@@ -1,0 +1,2291 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'engine/scoring_engine.dart';
+import 'models/diagnostics.dart';
+import 'models/intake_case.dart';
+
+double? _parseFiniteNumber(String value) {
+  final number = double.tryParse(value.replaceAll(',', '.'));
+  return number != null && number.isFinite ? number : null;
+}
+
+class DiagnosticApp extends StatefulWidget {
+  const DiagnosticApp({required this.dataset, super.key});
+
+  final DiagnosticDataset dataset;
+
+  @override
+  State<DiagnosticApp> createState() => _DiagnosticAppState();
+}
+
+class _DiagnosticAppState extends State<DiagnosticApp> {
+  static const _storeKey = 'diag_tester_v5';
+  static const _themeKey = 'diag_theme_v6';
+
+  late final ScoringEngine _engine = ScoringEngine(widget.dataset);
+  SharedPreferences? _preferences;
+  Future<void> _saveQueue = Future<void>.value();
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  IntakeCase _draft = IntakeCase();
+  final List<IntakeCase> _cases = [];
+  int? _lastExport;
+  bool _dark = false;
+  bool _ready = false;
+  String? _pendingMessage;
+  int _tab = 0;
+  int _formRevision = 0;
+  int _questionFilter = 0;
+  String _journalSearch = '';
+  String _journalStatus = 'Все';
+  String _journalComplaint = '';
+  final _actController = TextEditingController();
+  final _actFocus = FocusNode();
+  final _journalSearchController = TextEditingController();
+  final Map<String, GlobalKey> _questionKeys = {};
+
+  final _extraFields = const [
+    ('client', 'Клиент'),
+    ('phone', 'Телефон'),
+    ('imei', 'IMEI / серийный номер'),
+    ('lock', 'Блокировка (Find My / FRP / код)'),
+    ('kit', 'Комплектация'),
+    ('look', 'Внешний вид'),
+    ('prepay', 'Предоплата'),
+    ('consent', 'Согласие на вскрытие'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restore());
+  }
+
+  @override
+  void dispose() {
+    _actController.dispose();
+    _actFocus.dispose();
+    _journalSearchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _restore() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final raw = preferences.getString(_storeKey);
+      if (raw != null) {
+        try {
+          final saved = jsonDecode(raw) as Map<String, dynamic>;
+          final rawCases = saved['cases'];
+          if (rawCases is List) {
+            for (final item in rawCases) {
+              if (item is Map<String, dynamic> &&
+                  widget.dataset.scenarios.containsKey(item['complaint'])) {
+                _cases.add(IntakeCase.fromJson(item));
+              }
+            }
+          }
+          if (saved['draft'] is Map<String, dynamic>) {
+            final draft = IntakeCase.fromJson(
+              Map<String, dynamic>.from(saved['draft'] as Map),
+            );
+            if (draft.complaint.isEmpty ||
+                widget.dataset.scenarios.containsKey(draft.complaint)) {
+              _draft = draft;
+            } else {
+              _showMessage('В черновике найдено неизвестное обращение.');
+            }
+          }
+          _lastExport = (saved['lastExport'] as num?)?.toInt();
+        } on FormatException {
+          _showMessage('Не удалось прочитать сохранённые данные.');
+        } on TypeError {
+          _showMessage('Формат сохранённых данных повреждён.');
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _preferences = preferences;
+        _dark = preferences.getBool(_themeKey) ?? false;
+        _ready = true;
+      });
+    } on PlatformException {
+      if (!mounted) return;
+      setState(() => _ready = true);
+      _showMessage('Не удалось открыть локальное хранилище.');
+    } on MissingPluginException {
+      if (!mounted) return;
+      setState(() => _ready = true);
+      _showMessage('Локальное хранилище недоступно на этой платформе.');
+    }
+  }
+
+  Future<void> _persist() {
+    final preferences = _preferences;
+    if (preferences == null) return Future<void>.value();
+    final snapshot = jsonEncode({
+      'v': 7,
+      'cases': _cases.map((item) => item.toJson()).toList(),
+      'draft': _draft.toJson(),
+      'lastExport': _lastExport,
+    });
+    _saveQueue = _saveQueue.then((_) async {
+      try {
+        final success = await preferences.setString(_storeKey, snapshot);
+        if (!success && mounted) {
+          _showMessage('Не удалось сохранить данные на устройстве.');
+        }
+      } on PlatformException {
+        _showMessage('Ошибка при записи данных на устройство.');
+      } on MissingPluginException {
+        _showMessage('Локальное хранилище недоступно на этой платформе.');
+      }
+    });
+    return _saveQueue;
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    final messenger = _messengerKey.currentState;
+    if (messenger == null) {
+      _pendingMessage = message;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final pending = _pendingMessage;
+        final currentMessenger = _messengerKey.currentState;
+        if (!mounted || pending == null || currentMessenger == null) return;
+        _pendingMessage = null;
+        _displayMessage(currentMessenger, pending);
+      });
+      return;
+    }
+    _displayMessage(messenger, message);
+  }
+
+  void _displayMessage(
+    ScaffoldMessengerState messenger,
+    String message,
+  ) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _edit(VoidCallback change) {
+    setState(change);
+    unawaited(_persist());
+  }
+
+  Future<void> _toggleTheme() async {
+    final next = !_dark;
+    setState(() => _dark = next);
+    try {
+      final saved = await _preferences?.setBool(_themeKey, next);
+      if (saved == false) _showMessage('Не удалось сохранить настройку темы.');
+    } on PlatformException {
+      _showMessage('Ошибка при сохранении настройки темы.');
+    } on MissingPluginException {
+      _showMessage('Локальное хранилище недоступно на этой платформе.');
+    }
+  }
+
+  void _setAnswer(String key, Object? value) {
+    _edit(() {
+      if (value == null || value == '') {
+        _draft.answers.remove(key);
+      } else {
+        _draft.answers[key] = value;
+      }
+    });
+  }
+
+  void _selectComplaint(String name) {
+    final scenario = widget.dataset.scenarios[name]!;
+    final allowed = {
+      ...widget.dataset.shared,
+      ...scenario.questions.map((question) => question.label),
+    };
+    _edit(() {
+      _draft.complaint = name;
+      _draft.answers.removeWhere((key, _) => !allowed.contains(key));
+      _questionFilter = 0;
+    });
+  }
+
+  void _autoPlatform() {
+    if (_draft.platform.isNotEmpty) return;
+    final model = _draft.model.toLowerCase();
+    if (RegExp(r'iphone|ipad').hasMatch(model)) {
+      _draft.platform = 'iOS';
+    } else if (RegExp(
+      r'galaxy|redmi|poco|xiaomi|honor|realme|tecno|infinix|pixel|huawei|oneplus|vivo|oppo',
+    ).hasMatch(model)) {
+      _draft.platform = 'Android';
+    }
+  }
+
+  void _loadExample() {
+    _edit(() {
+      _draft = IntakeCase(
+        complaint: 'Не заряжается',
+        model: 'Redmi 9',
+        description: 'заряжает, если пошевелить кабель',
+        answers: {
+          'Мусор или окисление в разъёме': 'да',
+          'Штекер не садится до конца': 'да',
+          'Зависит от положения кабеля': 'да',
+          'Работает в одной ориентации штекера': 'да',
+          'С другим кабелем и БП то же': 'да',
+          'Беспроводная зарядка работает': 'да',
+          'Определяется на ПК': 'нет',
+          'Характер тока на тестере': 'скачет',
+        },
+      );
+      _questionFilter = 0;
+      _formRevision++;
+    });
+  }
+
+  Future<void> _clearDraft() async {
+    final navigatorContext = _navigatorKey.currentContext;
+    if (navigatorContext == null) {
+      _showMessage('Экран ещё загружается. Попробуйте снова.');
+      return;
+    }
+    final clear = await showDialog<bool>(
+      context: navigatorContext,
+      builder: (context) => AlertDialog(
+        title: const Text('Очистить форму?'),
+        content: const Text(
+          'Все несохранённые отметки по текущему аппарату будут сброшены.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Очистить'),
+          ),
+        ],
+      ),
+    );
+    if (clear == true) {
+      _edit(() {
+        _draft = IntakeCase();
+        _questionFilter = 0;
+        _formRevision++;
+      });
+    }
+  }
+
+  Future<void> _saveCase({IntakeCase? existing}) async {
+    final target = existing ?? _draft;
+    if (target.complaint.isEmpty) {
+      _showMessage('Сначала выберите обращение клиента.');
+      return;
+    }
+    final navigatorContext = _navigatorKey.currentContext;
+    if (navigatorContext == null) {
+      _showMessage('Экран ещё загружается. Попробуйте снова.');
+      return;
+    }
+    final confirmedController = TextEditingController(text: target.confirmed);
+    final basisController = TextEditingController(text: target.basis);
+    final costController = TextEditingController(text: target.cost);
+    final hoursController = TextEditingController(text: target.hours);
+    final hypothesisNames = widget.dataset.scenarios[target.complaint]!
+        .hypotheses
+        .map((hypothesis) => hypothesis.name)
+        .toList();
+    var confirmed = target.confirmed;
+    if (confirmed.isNotEmpty &&
+        confirmed != 'Другое' &&
+        !hypothesisNames.contains(confirmed)) {
+      confirmed = '';
+    }
+    final saved = await showDialog<bool>(
+      context: navigatorContext,
+      builder: (context) => StatefulBuilder(
+        builder: (context, updateDialog) => AlertDialog(
+          title: const Text('Сохранить и подтвердить причину'),
+          content: SizedBox(
+            width: 440,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '${target.model.isEmpty ? 'без модели' : target.model} · ${target.complaint}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: confirmed,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Подтверждённая причина',
+                    ),
+                    items: [
+                      const DropdownMenuItem(value: '', child: Text('— ещё не подтверждена —')),
+                      ...hypothesisNames.map(
+                        (name) => DropdownMenuItem(value: name, child: Text(name)),
+                      ),
+                      const DropdownMenuItem(value: 'Другое', child: Text('Другое')),
+                    ],
+                    onChanged: (value) => updateDialog(() {
+                      confirmed = value ?? '';
+                      confirmedController.text = confirmed;
+                    }),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: basisController,
+                    decoration: const InputDecoration(
+                      labelText: 'Чем подтверждено',
+                      hintText: 'Например: замена разъёма, тест заряда 1.8 А',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: costController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'Стоимость, ₽'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: hoursController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: const InputDecoration(labelText: 'Часов работы'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Отмена'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Сохранить'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final basis = basisController.text;
+    final cost = costController.text;
+    final hours = hoursController.text;
+    confirmedController.dispose();
+    basisController.dispose();
+    costController.dispose();
+    hoursController.dispose();
+    if (saved != true) return;
+    _edit(() {
+      target
+        ..confirmed = confirmed
+        ..basis = basis
+        ..cost = cost
+        ..hours = hours;
+      if (existing == null) {
+        target
+          ..id ??= 'c${DateTime.now().millisecondsSinceEpoch}'
+          ..timestamp = DateTime.now().millisecondsSinceEpoch;
+        final index = _cases.indexWhere((item) => item.id == target.id);
+        if (index < 0) {
+          _cases.add(target);
+        } else {
+          _cases[index] = target;
+        }
+        _draft = IntakeCase();
+        _questionFilter = 0;
+        _formRevision++;
+      }
+    });
+    _showMessage(existing == null ? 'Случай сохранён в журнал.' : 'Случай обновлён.');
+  }
+
+  Future<void> _removeCase(IntakeCase item) async {
+    final navigatorContext = _navigatorKey.currentContext;
+    if (navigatorContext == null) {
+      _showMessage('Экран ещё загружается. Попробуйте снова.');
+      return;
+    }
+    final remove = await showDialog<bool>(
+      context: navigatorContext,
+      builder: (context) => AlertDialog(
+        title: const Text('Удалить случай?'),
+        content: const Text('Запись будет удалена без возможности восстановления.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Удалить'),
+          ),
+        ],
+      ),
+    );
+    if (remove == true) {
+      _edit(() => _cases.remove(item));
+      _showMessage('Случай удалён.');
+    }
+  }
+
+  void _openCase(IntakeCase item) {
+    _edit(() {
+      _draft = IntakeCase.fromJson(item.toJson());
+      _tab = 0;
+      _questionFilter = 0;
+      _formRevision++;
+    });
+  }
+
+  String _actText(Evaluation? evaluation) {
+    if (_draft.complaint.isEmpty) return '';
+    final lines = <String>[
+      'Модель: ${_draft.model.isEmpty ? '—' : _draft.model}'
+          '${_draft.platform.isEmpty ? '' : ' (${_draft.platform})'} | Дата: ${_draft.date}',
+    ];
+    const labels = {
+      'client': 'Клиент',
+      'phone': 'Телефон',
+      'imei': 'IMEI/серийный №',
+      'lock': 'Блокировка',
+      'kit': 'Комплектация',
+      'look': 'Внешний вид',
+      'prepay': 'Предоплата',
+      'consent': 'Согласие',
+    };
+    for (final entry in labels.entries) {
+      final value = _draft.extra[entry.key] ?? '';
+      if (value.isNotEmpty) lines.add('${entry.value}: $value');
+    }
+    if ((_draft.extra['lock'] ?? '').isEmpty) {
+      if (_draft.platform == 'iOS') {
+        lines.add('Find My / Apple ID: не уточнено');
+      } else if (_draft.platform == 'Android') {
+        lines.add('Google-аккаунт / FRP: не уточнено');
+      }
+    }
+    lines
+      ..add('Обращение: ${_draft.complaint}'
+          '${_draft.description.isEmpty ? '' : ' («${_draft.description}»)'}')
+      ..add(
+        'Осмотр (выявлено): ${_sharedAnswered('да').isEmpty ? 'не выявлено' : _sharedAnswered('да').join('; ')}',
+      )
+      ..add(
+        'Осмотр (исключено): ${_sharedAnswered('нет').isEmpty ? 'не проверялось' : _sharedAnswered('нет').join('; ')}',
+      );
+    final details = widget.dataset.scenarios[_draft.complaint]!.questions
+        .where((question) => _engine.isKnown(_draft.answers[question.label]))
+        .map((question) => '${question.label}: ${_draft.answers[question.label]}')
+        .toList();
+    if (details.isNotEmpty) lines.add('Проверки и замеры: ${details.join('; ')}');
+    if (evaluation != null &&
+        evaluation.answered >= evaluation.minimum &&
+        evaluation.ranked.first.score >= 4) {
+      lines.add(
+        'Предварительно (без вскрытия, не окончательный диагноз): ${evaluation.ranked.first.name}',
+      );
+    }
+    return lines.join('\n');
+  }
+
+  List<String> _sharedAnswered(String answer) => widget.dataset.shared
+      .where((key) => _draft.answers[key] == answer)
+      .toList(growable: false);
+
+  Future<void> _copyAct(String text) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+      _showMessage('Текст акта скопирован.');
+    } on PlatformException {
+      _showMessage('Не удалось скопировать текст акта.');
+    } on MissingPluginException {
+      _showMessage('Копирование недоступно на этой платформе.');
+    }
+  }
+
+  Future<void> _printAct(String text) async {
+    try {
+      final document = pw.Document();
+      final regularFont = pw.Font.ttf(
+        await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'),
+      );
+      final boldFont = pw.Font.ttf(
+        await rootBundle.load('assets/fonts/NotoSans-Bold.ttf'),
+      );
+      document.addPage(
+        pw.MultiPage(
+          pageFormat: PdfPageFormat.a4,
+          theme: pw.ThemeData.withFont(base: regularFont, bold: boldFont),
+          build: (context) => [
+            pw.Text(
+              'АКТ ПРИЁМКИ',
+              style: const pw.TextStyle(
+                fontSize: 17,
+                fontWeight: pw.FontWeight.bold,
+              ),
+            ),
+            pw.SizedBox(height: 16),
+            pw.Text(text, style: const pw.TextStyle(fontSize: 10)),
+            pw.SizedBox(height: 30),
+            pw.Text('Подпись клиента: ____________    Приёмщик: ____________'),
+          ],
+        ),
+      );
+      await Printing.layoutPdf(
+        onLayout: (_) async => document.save(),
+        name: 'akt-priemki.pdf',
+      );
+    } on PlatformException {
+      _showMessage('Не удалось открыть окно печати.');
+    } on MissingPluginException {
+      _showMessage('Печать недоступна на этой платформе.');
+    }
+  }
+
+  Future<void> _exportJson() async {
+    try {
+      final content = jsonEncode(_cases.map((item) => item.toJson()).toList());
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: 'Сохранить резервную копию журнала',
+        fileName: 'diag-journal.json',
+        bytes: Uint8List.fromList(utf8.encode(content)),
+      );
+      if (path == null) return;
+      _edit(() => _lastExport = DateTime.now().millisecondsSinceEpoch);
+      _showMessage('JSON экспортирован.');
+    } on PlatformException {
+      _showMessage('Не удалось сохранить файл JSON.');
+    } on MissingPluginException {
+      _showMessage('Сохранение файлов недоступно на этой платформе.');
+    }
+  }
+
+  Future<void> _exportCsv() async {
+    String quote(Object? value) =>
+        '"${(value ?? '').toString().replaceAll('"', '""')}"';
+    final rows = <List<Object?>>[
+      ['дата', 'модель', 'платформа', 'обращение', 'жалоба', 'подтверждено', 'основание', 'стоимость', 'часы'],
+      ..._cases.map((item) => [
+            item.date,
+            item.model,
+            item.platform,
+            item.complaint,
+            item.description,
+            item.confirmed,
+            item.basis,
+            item.cost,
+            item.hours,
+          ]),
+    ];
+    final csv = '\ufeff${rows.map((row) => row.map(quote).join(';')).join('\n')}';
+    try {
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: 'Экспортировать журнал в CSV',
+        fileName: 'diag-journal.csv',
+        bytes: Uint8List.fromList(utf8.encode(csv)),
+      );
+      if (path != null) {
+        _edit(() => _lastExport = DateTime.now().millisecondsSinceEpoch);
+        _showMessage('CSV экспортирован.');
+      }
+    } on PlatformException {
+      _showMessage('Не удалось сохранить CSV-файл.');
+    } on MissingPluginException {
+      _showMessage('Сохранение файлов недоступно на этой платформе.');
+    }
+  }
+
+  Future<void> _importJson() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+        withData: true,
+      );
+      if (result == null || result.files.single.bytes == null) return;
+      final decoded = jsonDecode(utf8.decode(result.files.single.bytes!));
+      if (decoded is! List) {
+        _showMessage('В JSON ожидался список случаев.');
+        return;
+      }
+      var added = 0;
+      _edit(() {
+        final ids = _cases.map((item) => item.id).whereType<String>().toSet();
+        for (final item in decoded) {
+          if (item is! Map) continue;
+          final record = Map<String, dynamic>.from(item);
+          final complaint = record['complaint'];
+          final id = record['id'];
+          if (complaint is! String ||
+              !widget.dataset.scenarios.containsKey(complaint) ||
+              id is! String ||
+              !RegExp(r'^[\w-]+$').hasMatch(id) ||
+              ids.contains(id) ||
+              record['st'] is! Map) {
+            continue;
+          }
+          _cases.add(IntakeCase.fromJson(record));
+          ids.add(id);
+          added++;
+        }
+      });
+      _showMessage('Импортировано случаев: $added.');
+    } on FormatException {
+      _showMessage('Не удалось прочитать JSON-файл.');
+    } on TypeError {
+      _showMessage('В JSON найдена запись с неподдерживаемым форматом.');
+    } on PlatformException {
+      _showMessage('Не удалось открыть выбранный JSON-файл.');
+    } on MissingPluginException {
+      _showMessage('Импорт файлов недоступен на этой платформе.');
+    }
+  }
+
+  ThemeData _theme(Brightness brightness) {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xff2563eb),
+      brightness: brightness,
+    );
+    return ThemeData(
+      colorScheme: scheme,
+      useMaterial3: true,
+      visualDensity: VisualDensity.standard,
+      cardTheme: CardThemeData(
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        filled: true,
+        isDense: true,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        title: 'Диагностика приёмки',
+        scaffoldMessengerKey: _messengerKey,
+        locale: const Locale('ru'),
+        supportedLocales: const [Locale('ru'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        debugShowCheckedModeBanner: false,
+        theme: _theme(Brightness.light),
+        darkTheme: _theme(Brightness.dark),
+        themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
+        home: !_ready
+            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= 820;
+                  return Scaffold(
+                    appBar: AppBar(
+                      title: const Text('🔧 Диагностика приёмки  v7'),
+                      actions: [
+                        if (!wide)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: Center(child: Text('${_cases.length} в журнале')),
+                          ),
+                        IconButton(
+                          tooltip: _dark ? 'Светлая тема' : 'Тёмная тема',
+                          onPressed: _toggleTheme,
+                          icon: Icon(_dark ? Icons.light_mode : Icons.dark_mode),
+                        ),
+                      ],
+                    ),
+                    body: wide
+                        ? Row(
+                            children: [
+                              NavigationRail(
+                                selectedIndex: _tab,
+                                labelType: NavigationRailLabelType.all,
+                                onDestinationSelected: (index) =>
+                                    setState(() => _tab = index),
+                                destinations: const [
+                                  NavigationRailDestination(
+                                    icon: Icon(Icons.assignment_outlined),
+                                    selectedIcon: Icon(Icons.assignment),
+                                    label: Text('Приёмка'),
+                                  ),
+                                  NavigationRailDestination(
+                                    icon: Icon(Icons.history),
+                                    label: Text('Журнал'),
+                                  ),
+                                  NavigationRailDestination(
+                                    icon: Icon(Icons.bar_chart),
+                                    label: Text('Статистика'),
+                                  ),
+                                  NavigationRailDestination(
+                                    icon: Icon(Icons.info_outline),
+                                    label: Text('О тестере'),
+                                  ),
+                                ],
+                              ),
+                              const VerticalDivider(width: 1),
+                              Expanded(child: _currentScreen()),
+                            ],
+                          )
+                        : _currentScreen(),
+                    bottomNavigationBar: wide
+                        ? null
+                        : NavigationBar(
+                            selectedIndex: _tab,
+                            onDestinationSelected: (index) =>
+                                setState(() => _tab = index),
+                            destinations: const [
+                              NavigationDestination(
+                                icon: Icon(Icons.assignment_outlined),
+                                selectedIcon: Icon(Icons.assignment),
+                                label: 'Приёмка',
+                              ),
+                              NavigationDestination(
+                                icon: Icon(Icons.history),
+                                label: 'Журнал',
+                              ),
+                              NavigationDestination(
+                                icon: Icon(Icons.bar_chart),
+                                label: 'Статистика',
+                              ),
+                              NavigationDestination(
+                                icon: Icon(Icons.info_outline),
+                                label: 'О тестере',
+                              ),
+                            ],
+                          ),
+                  );
+                },
+              ),
+        navigatorKey: _navigatorKey,
+      );
+
+  Widget _currentScreen() {
+    final Widget page = switch (_tab) {
+      0 => _intakeScreen(),
+      1 => _journalScreen(),
+      2 => _statsScreen(),
+      _ => _aboutScreen(),
+    };
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      child: KeyedSubtree(key: ValueKey(_tab), child: page),
+    );
+  }
+
+  Widget _intakeScreen() => LayoutBuilder(
+        builder: (context, constraints) {
+          final twoColumns = constraints.maxWidth >= 920;
+          final form = _formContent();
+          final result = _resultContent();
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1320),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: twoColumns
+                    ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 11, child: form),
+                          const SizedBox(width: 16),
+                          Expanded(flex: 9, child: result),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [form, result],
+                      ),
+              ),
+            ),
+          );
+        },
+      );
+
+  Widget _formContent() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _deviceCard(),
+          _clientCard(),
+          _sharedCard(),
+          _calculatorCard(),
+          if (_draft.complaint.isNotEmpty) _checksCard(),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                onPressed: () => _saveCase(),
+                icon: const Icon(Icons.save_outlined),
+                label: const Text('Сохранить в журнал'),
+              ),
+              OutlinedButton(
+                onPressed: _loadExample,
+                child: const Text('Пример'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _clearDraft,
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Очистить'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+      );
+
+  Widget _deviceCard() => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('1. Аппарат и обращение',
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                children: [
+                  SizedBox(
+                    width: 300,
+                    child: Autocomplete<String>(
+                      key: ValueKey(_formRevision),
+                      initialValue: TextEditingValue(text: _draft.model),
+                      optionsBuilder: (value) {
+                        if (value.text.isEmpty) {
+                          return widget.dataset.models;
+                        }
+                        return widget.dataset.models.where(
+                          (model) => model
+                              .toLowerCase()
+                              .contains(value.text.toLowerCase()),
+                        );
+                      },
+                      onSelected: (value) => _edit(() {
+                        _draft.model = value;
+                        _autoPlatform();
+                      }),
+                      fieldViewBuilder: (
+                        context,
+                        controller,
+                        focusNode,
+                        onFieldSubmitted,
+                      ) =>
+                          TextField(
+                        controller: controller,
+                        focusNode: focusNode,
+                        minLines: 1,
+                        decoration: const InputDecoration(
+                          labelText: 'Модель',
+                          hintText: 'выберите или введите вручную',
+                        ),
+                        onChanged: (value) => _edit(() {
+                          _draft.model = value;
+                          _autoPlatform();
+                        }),
+                      ),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final current =
+                          DateTime.tryParse(_draft.date) ?? DateTime.now();
+                      final navigatorContext = _navigatorKey.currentContext;
+                      if (navigatorContext == null) {
+                        _showMessage('Экран ещё загружается. Попробуйте снова.');
+                        return;
+                      }
+                      final selected = await showDatePicker(
+                        context: navigatorContext,
+                        initialDate: current,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2100),
+                      );
+                      if (selected != null) {
+                        _edit(() => _draft.date =
+                            '${selected.year.toString().padLeft(4, '0')}-'
+                            '${selected.month.toString().padLeft(2, '0')}-'
+                            '${selected.day.toString().padLeft(2, '0')}');
+                      }
+                    },
+                    icon: const Icon(Icons.calendar_today_outlined),
+                    label: Text(_draft.date),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                key: ValueKey('desc-$_formRevision'),
+                initialValue: _draft.description,
+                decoration: const InputDecoration(
+                  labelText: 'Жалоба клиента своими словами',
+                  hintText: 'например: заряжает, только если пошевелить кабель',
+                ),
+                onChanged: (value) => _edit(() => _draft.description = value),
+              ),
+              const SizedBox(height: 10),
+              Text('Обращение клиента',
+                  style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: widget.dataset.scenarios.values.map((scenario) {
+                  final selected = _draft.complaint == scenario.name;
+                  return FilterChip(
+                    avatar: Text(scenario.icon),
+                    label: Text(scenario.name),
+                    selected: selected,
+                    showCheckmark: false,
+                    onSelected: (_) => _selectComplaint(scenario.name),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _clientCard() => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Клиент и аппарат',
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: const {'', 'iOS', 'Android', 'Другое'}
+                        .contains(_draft.platform)
+                    ? _draft.platform
+                    : '',
+                decoration: const InputDecoration(labelText: 'Платформа'),
+                items: const [
+                  DropdownMenuItem(value: '', child: Text('—')),
+                  DropdownMenuItem(value: 'iOS', child: Text('iOS')),
+                  DropdownMenuItem(value: 'Android', child: Text('Android')),
+                  DropdownMenuItem(value: 'Другое', child: Text('Другое')),
+                ],
+                onChanged: (value) =>
+                    _edit(() => _draft.platform = value ?? ''),
+              ),
+              const SizedBox(height: 8),
+              ..._extraFields.map((field) {
+                if (field.$1 == 'consent') {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: DropdownButtonFormField<String>(
+                      initialValue: const {
+                        '',
+                        'Согласие на вскрытие получено',
+                        'Клиент отказался от вскрытия',
+                      }.contains(_draft.extra[field.$1])
+                          ? _draft.extra[field.$1] ?? ''
+                          : '',
+                      decoration: InputDecoration(labelText: field.$2),
+                      items: const [
+                        DropdownMenuItem(value: '', child: Text('—')),
+                        DropdownMenuItem(
+                          value: 'Согласие на вскрытие получено',
+                          child: Text('Согласие на вскрытие получено'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'Клиент отказался от вскрытия',
+                          child: Text('Клиент отказался от вскрытия'),
+                        ),
+                      ],
+                      onChanged: (value) => _edit(
+                        () => _draft.extra[field.$1] = value ?? '',
+                      ),
+                    ),
+                  );
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: TextFormField(
+                    key: ValueKey('${field.$1}-$_formRevision'),
+                    initialValue: _draft.extra[field.$1],
+                    decoration: InputDecoration(labelText: field.$2),
+                    onChanged: (value) => _edit(
+                      () => _draft.extra[field.$1] = value,
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      );
+
+  Widget _sharedCard() {
+    final done = widget.dataset.shared
+        .where((key) => _engine.isKnown(_draft.answers[key]))
+        .length;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text('2. Осмотр при клиенте',
+                      style: Theme.of(context).textTheme.titleMedium),
+                ),
+                Chip(label: Text('$done / 8')),
+              ],
+            ),
+            const Text('Только то, что видно и проверяется без вскрытия.'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => _edit(() {
+                  for (final key in widget.dataset.shared) {
+                    if (!_engine.isKnown(_draft.answers[key])) {
+                      _draft.answers[key] = 'нет';
+                    }
+                  }
+                }),
+                child: const Text('Всё из осмотра: «нет»'),
+              ),
+            ),
+            ...widget.dataset.shared.map(
+              (key) => _questionRow(key, const ['не проверено', 'да', 'нет']),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _calculatorCard() => _CalculatorCard(
+        onPut: (voltage, amps) {
+          if (_draft.complaint.isEmpty) {
+            _showMessage('Сначала выберите обращение клиента.');
+            return;
+          }
+          final questions = widget.dataset.scenarios[_draft.complaint]!.questions;
+          final voltageQuestion = _firstOrNull(
+            questions.where((question) => question.kind == 'v'),
+          );
+          final currentQuestion = _firstOrNull(
+            questions.where((question) => question.kind == 'a'),
+          );
+          if (voltageQuestion == null && currentQuestion == null) {
+            _showMessage('В этом обращении нет полей для В и А.');
+            return;
+          }
+          if (voltage == null && amps == null) {
+            _showMessage('Введите напряжение или ток в калькулятор.');
+            return;
+          }
+          _edit(() {
+            if (voltageQuestion != null && voltage != null) {
+              _draft.answers[voltageQuestion.label] = voltage;
+            }
+            if (currentQuestion != null && amps != null) {
+              _draft.answers[currentQuestion.label] = amps;
+            }
+            _formRevision++;
+          });
+          _showMessage('Значения подставлены в проверки.');
+        },
+      );
+
+  Widget _checksCard() {
+    final questions = widget.dataset.scenarios[_draft.complaint]!.questions;
+    final answered =
+        questions.where((item) => _engine.isKnown(_draft.answers[item.label])).length;
+    final filtered = questions.where((item) {
+      final known = _engine.isKnown(_draft.answers[item.label]);
+      return _questionFilter == 0 ||
+          (_questionFilter == 1 && !known) ||
+          (_questionFilter == 2 && known);
+    }).toList();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '3. Проверки: ${_draft.complaint}',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                Chip(label: Text('$answered / ${questions.length}')),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 0, label: Text('Все')),
+                ButtonSegment(value: 1, label: Text('Не проверено')),
+                ButtonSegment(value: 2, label: Text('Отмеченные')),
+              ],
+              selected: {_questionFilter},
+              showSelectedIcon: false,
+              onSelectionChanged: (selection) =>
+                  setState(() => _questionFilter = selection.first),
+            ),
+            const SizedBox(height: 8),
+            if (filtered.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text('Нет проверок по выбранному фильтру.'),
+              ),
+            ...filtered.map((question) {
+              return _questionRow(
+                question.label,
+                question.isBoolean
+                    ? const ['не проверено', 'да', 'нет']
+                    : question.isNumeric
+                        ? null
+                        : question.choices,
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _questionRow(String label, List<String>? choices) => Padding(
+        key: _questionKeys.putIfAbsent(label, () => GlobalKey()),
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: LayoutBuilder(
+          builder: (context, constraints) => constraints.maxWidth < 560
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(label),
+                    const SizedBox(height: 6),
+                    _questionControl(label, choices),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: Text(label)),
+                    const SizedBox(width: 8),
+                    Flexible(child: _questionControl(label, choices)),
+                  ],
+                ),
+        ),
+      );
+
+  Widget _questionControl(String label, List<String>? choices) {
+    final question = _draft.complaint.isEmpty
+        ? null
+        : _firstOrNull(
+            widget.dataset.scenarios[_draft.complaint]!.questions
+                .where((item) => item.label == label),
+          );
+    if (choices == null || (question?.isNumeric ?? false)) {
+      final value = _draft.answers[label]?.toString() ?? '';
+      return SizedBox(
+        width: 132,
+        child: TextFormField(
+          key: ValueKey('question-$label-$_formRevision'),
+          initialValue: value,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[\d.,\-]')),
+          ],
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: '—',
+            suffixText: question?.kind == 'v'
+                ? 'В'
+                : question?.kind == 'a'
+                    ? 'А'
+                    : null,
+          ),
+          onChanged: (text) {
+            final value = _parseFiniteNumber(text);
+            _setAnswer(label, text.isEmpty ? null : value);
+          },
+        ),
+      );
+    }
+    final storedValue = _draft.answers[label]?.toString();
+    final selected =
+        storedValue != null && choices.contains(storedValue)
+            ? storedValue
+            : choices.first;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SegmentedButton<String>(
+        segments: choices
+            .map(
+              (value) => ButtonSegment<String>(
+                value: value,
+                label: Text(value == 'не проверено' || value == 'не замерено'
+                    ? '—'
+                    : value),
+              ),
+            )
+            .toList(),
+        selected: {selected},
+        showSelectedIcon: false,
+        onSelectionChanged: (values) => _setAnswer(label, values.first),
+      ),
+    );
+  }
+
+  Widget _resultContent() {
+    if (_draft.complaint.isEmpty) {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Результат', style: TextStyle(fontSize: 18)),
+              SizedBox(height: 8),
+              Text(
+                'Выберите обращение клиента: появятся нужные проверки и наиболее вероятные причины.',
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final calibration = _engine.calibFor(
+      _draft.complaint,
+      _draft.model,
+      _cases,
+      excludeId: _draft.id,
+    );
+    final evaluation =
+        _engine.evaluate(_draft.complaint, _draft.answers, calibration);
+    if (!_actFocus.hasFocus) {
+      _actController.value = TextEditingValue(
+        text: _actText(evaluation),
+        selection: TextSelection.collapsed(offset: _actText(evaluation).length),
+      );
+    }
+    final ranked = evaluation.ranked;
+    final top = ranked.first;
+    final alternative = ranked.length > 1 ? ranked[1] : null;
+    final totalExp =
+        ranked.fold<double>(0, (sum, item) => sum + math.exp(item.score / 2));
+    final nextChecks = _engine.suggestNextChecks(
+      evaluation.scenario,
+      _draft.answers,
+      ranked,
+    );
+    final alerts = <Widget>[];
+    if (_draft.answers['Корпус вздут или дисплей приподнят'] == 'да') {
+      alerts.add(
+        _notice(
+          color: Colors.red,
+          text: '⚠️ Вздутие АКБ: не оставлять на зарядке; предупредить клиента о риске при разборке.',
+        ),
+      );
+    }
+    if (_draft.answers['Следы влаги'] == 'да' ||
+        _draft.answers['Индикатор влаги сработал'] == 'да') {
+      alerts.add(
+        _notice(
+          color: Colors.orange,
+          text: '💧 Следы влаги: согласовать чистку после вскрытия и риск скрытых дефектов; предупредить о сохранности данных.',
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ...alerts,
+        if (evaluation.answered < evaluation.minimum)
+          _resultCard(
+            title: 'Результат',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Заполнено ${evaluation.answered} из ${evaluation.total}. Для вывода нужно минимум ${evaluation.minimum} отметки.',
+                ),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(
+                  value: (evaluation.answered / evaluation.minimum)
+                      .clamp(0, 1)
+                      .toDouble(),
+                ),
+              ],
+            ),
+          )
+        else if (top.score < 4)
+          _resultCard(
+            title: 'Пока не различить',
+            child: Text(
+              'Лучшая версия: ${top.name} (${_format(top.score)} б., порог — 4 б.). Отметьте ещё несколько проверок.',
+            ),
+            warning: true,
+          )
+        else ...[
+          _hypothesisCard(
+            title: alternative != null &&
+                    top.score - alternative.score < 3 &&
+                    alternative.score >= 4
+                ? 'Две версии идут вровень'
+                : 'Наиболее вероятная причина',
+            hypothesis: top,
+            next: evaluation.scenario.hypothesisByName[top.name]!.next,
+            warning: alternative != null &&
+                top.score - alternative.score < 3 &&
+                alternative.score >= 4,
+          ),
+          if (alternative != null &&
+              top.score - alternative.score < 3 &&
+              alternative.score >= 4)
+            _hypothesisCard(
+              title: 'Конкурирующая версия',
+              hypothesis: alternative,
+              next: evaluation.scenario.hypothesisByName[alternative.name]!.next,
+            )
+          else if (alternative != null && alternative.score >= 3)
+            _resultCard(
+              title: 'Альтернатива',
+              child: Text(
+                '${alternative.name} · ${_format(alternative.score)} б.\n\n'
+                '${evaluation.scenario.hypothesisByName[alternative.name]!.next}',
+              ),
+            ),
+        ],
+        if (nextChecks.isNotEmpty)
+          Card(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Что проверить следующим для уточнения:'),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    children: nextChecks
+                        .map((key) => ActionChip(
+                              label: Text(key),
+                              onPressed: () => _jumpToCheck(key),
+                            ))
+                        .toList(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Все версии',
+                          style: Theme.of(context).textTheme.titleMedium),
+                    ),
+                    Chip(
+                      label: Text(
+                        '${evaluation.answered} / ${evaluation.total} '
+                        '(${(evaluation.answered / evaluation.total * 100).round()}%)',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ...ranked.map((item) {
+                  final share = math.exp(item.score / 2) / totalExp;
+                  final barMax = ranked
+                      .map((item) => item.score.abs())
+                      .fold<double>(1, (a, b) => math.max(a, b).toDouble());
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: Text(item.name)),
+                            Text(
+                              '${_format(item.score)} б. · ~${(share * 100).round()}%',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(
+                            begin: 0,
+                            end: (item.score / barMax).clamp(0, 1).toDouble(),
+                          ),
+                          duration: const Duration(milliseconds: 400),
+                          builder: (context, value, _) => LinearProgressIndicator(
+                            value: value,
+                            minHeight: 8,
+                            color: item == top && item.score >= 4
+                                ? Colors.green
+                                : null,
+                          ),
+                        ),
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: const Text('Почему такой балл'),
+                          children: item.reasons
+                              .map((reason) => ListTile(
+                                    dense: true,
+                                    title: Text(
+                                      '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${reason.text}',
+                                    ),
+                                  ))
+                              .toList(),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                Text(
+                  'Баллы ранжируют версии; «~%» — относительная доля, не вероятность. '
+                  'Калибровка: ${calibration.count} подтверждённых по обращению'
+                  '${calibration.modelCount == 0 ? '' : ', по модели — ${calibration.modelCount}'}.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Запись для акта приёмки',
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _actController,
+                  focusNode: _actFocus,
+                  minLines: 7,
+                  maxLines: 12,
+                  decoration: const InputDecoration(),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => _copyAct(_actController.text),
+                      icon: const Icon(Icons.copy),
+                      label: const Text('Копировать текст акта'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _printAct(_actController.text),
+                      icon: const Icon(Icons.print_outlined),
+                      label: const Text('Печать'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _journalScreen() {
+    final all = [..._cases]
+      ..sort((a, b) => (b.timestamp ?? 0).compareTo(a.timestamp ?? 0));
+    final confirmed = all.where((item) => item.confirmed.isNotEmpty).length;
+    final open = all.length - confirmed;
+    final revenue = all.fold<double>(
+      0,
+      (sum, item) => sum + (double.tryParse(item.cost) ?? 0),
+    );
+    final hours = all.fold<double>(
+      0,
+      (sum, item) => sum + (double.tryParse(item.hours) ?? 0),
+    );
+    final models = all
+        .map((item) => item.model.trim().toLowerCase())
+        .where((item) => item.isNotEmpty)
+        .toSet()
+        .length;
+    final query = _journalSearch.trim().toLowerCase();
+    final filtered = all.where((item) {
+      if (_journalComplaint.isNotEmpty &&
+          item.complaint != _journalComplaint) {
+        return false;
+      }
+      if (_journalStatus == 'Открытые' && item.confirmed.isNotEmpty) {
+        return false;
+      }
+      if (_journalStatus == 'Подтверждённые' && item.confirmed.isEmpty) {
+        return false;
+      }
+      if (query.isNotEmpty &&
+          ![
+            item.model,
+            item.complaint,
+            item.description,
+            item.confirmed,
+            item.basis,
+          ].join(' ').toLowerCase().contains(query)) {
+        return false;
+      }
+      return true;
+    }).toList();
+    final backupDays = _lastExport == null
+        ? null
+        : DateTime.now()
+                .difference(DateTime.fromMillisecondsSinceEpoch(_lastExport!))
+                .inDays;
+    final showBackup = all.isNotEmpty && (backupDays == null || backupDays >= 7);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth < 680 ? 2 : 4;
+            final metrics = [
+              ('Всего случаев', '${all.length}'),
+              ('В работе (открыто)', '$open'),
+              ('Подтверждено', '$confirmed'),
+              ('Выручка, ₽ / часов', '${_format(revenue)} / ${_format(hours)}'),
+              ('Уникальных моделей', '$models'),
+            ];
+            return GridView.count(
+              crossAxisCount: columns,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              childAspectRatio: columns == 2 ? 1.35 : 1.65,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              children: metrics
+                  .map((metric) => _metricCard(label: metric.$1, value: metric.$2))
+                  .toList(),
+            );
+          },
+        ),
+        if (showBackup)
+          _notice(
+            color: Colors.orange,
+            text: backupDays == null
+                ? 'Напоминание: резервная копия журнала ещё не создавалась.'
+                : 'Напоминание: сделайте резервную копию — последний экспорт был $backupDays дн. назад.',
+          ),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    Text('Журнал', style: Theme.of(context).textTheme.titleLarge),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        OutlinedButton(
+                          onPressed: _exportJson,
+                          child: const Text('Экспорт JSON'),
+                        ),
+                        OutlinedButton(
+                          onPressed: _exportCsv,
+                          child: const Text('Экспорт CSV'),
+                        ),
+                        OutlinedButton(
+                          onPressed: _importJson,
+                          child: const Text('Импорт JSON'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _journalSearchController,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Поиск по модели, обращению, жалобе...',
+                  ),
+                  onChanged: (value) => setState(() => _journalSearch = value),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    DropdownButton<String>(
+                      value: _journalStatus,
+                      items: const [
+                        DropdownMenuItem(value: 'Все', child: Text('Все')),
+                        DropdownMenuItem(value: 'Открытые', child: Text('Открытые')),
+                        DropdownMenuItem(
+                          value: 'Подтверждённые',
+                          child: Text('Подтверждённые'),
+                        ),
+                      ],
+                      onChanged: (value) =>
+                          setState(() => _journalStatus = value ?? 'Все'),
+                    ),
+                    DropdownButton<String>(
+                      value: _journalComplaint,
+                      items: [
+                        const DropdownMenuItem(value: '', child: Text('Все обращения')),
+                        ...widget.dataset.scenarios.keys.map(
+                          (name) => DropdownMenuItem(value: name, child: Text(name)),
+                        ),
+                      ],
+                      onChanged: (value) =>
+                          setState(() => _journalComplaint = value ?? ''),
+                    ),
+                  ],
+                ),
+                const Divider(),
+                if (filtered.isEmpty)
+                  Text(all.isEmpty
+                      ? 'Пока пусто. Сохраните первый случай на вкладке «Приёмка».'
+                      : 'По фильтрам ничего не найдено.')
+                else
+                  ...filtered.map(_journalItem),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _jumpToCheck(String key) {
+    setState(() => _questionFilter = 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _questionKeys[key]?.currentContext;
+      if (target != null) {
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeInOut,
+          alignment: 0.35,
+        );
+      }
+    });
+  }
+
+  Widget _journalItem(IntakeCase item) {
+    final evaluation = _engine.evaluate(item.complaint, item.answers);
+    final forecast = evaluation.answered >= evaluation.minimum &&
+            evaluation.ranked.first.score >= 4
+        ? evaluation.ranked.first.name
+        : '—';
+    return Card(
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 10,
+              children: [
+                Text('${item.date} · ${item.model.isEmpty ? '—' : item.model}',
+                    style: Theme.of(context).textTheme.titleSmall),
+                Chip(
+                  label: Text(
+                    item.confirmed.isEmpty ? 'открыт' : item.confirmed,
+                  ),
+                  backgroundColor: item.confirmed.isEmpty
+                      ? Theme.of(context).colorScheme.tertiaryContainer
+                      : Theme.of(context).colorScheme.secondaryContainer,
+                ),
+              ],
+            ),
+            Text('${item.complaint} · прогноз: $forecast'),
+            if (item.description.isNotEmpty) Text(item.description),
+            if (item.basis.isNotEmpty)
+              Text('Подтверждение: ${item.basis}',
+                  style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: () => _openCase(item),
+                  child: const Text('Открыть'),
+                ),
+                OutlinedButton(
+                  onPressed: () => _saveCase(existing: item),
+                  child: const Text('Подтвердить'),
+                ),
+                IconButton(
+                  tooltip: 'Удалить запись',
+                  onPressed: () => _removeCase(item),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _statsScreen() {
+    var evaluatedTotal = 0;
+    var topOneTotal = 0;
+    var topTwoTotal = 0;
+    final scenarioCards = <Widget>[];
+    for (final scenario in widget.dataset.scenarios.values) {
+      final confirmedCases = _cases
+          .where((item) =>
+              item.complaint == scenario.name && item.confirmed.isNotEmpty)
+          .toList();
+      final calibration =
+          _engine.calibFor(scenario.name, '', confirmedCases);
+      final totalPrior =
+          scenario.hypotheses.fold<double>(0, (sum, item) => sum + item.prior);
+      var evaluated = 0;
+      var topOne = 0;
+      var topTwo = 0;
+      final misses = <String>[];
+      for (final item in confirmedCases) {
+        final result = _engine.evaluate(scenario.name, item.answers);
+        if (result.answered < result.minimum) continue;
+        evaluated++;
+        evaluatedTotal++;
+        if (result.ranked.first.name == item.confirmed) {
+          topOne++;
+          topOneTotal++;
+        }
+        if (result.ranked.take(2).any((entry) => entry.name == item.confirmed)) {
+          topTwo++;
+          topTwoTotal++;
+        }
+        if (result.ranked.first.name != item.confirmed) {
+          misses.add(
+            '${item.date} ${item.model}: тестер — ${result.ranked.first.name}, '
+            'подтверждено — ${item.confirmed}',
+          );
+        }
+      }
+      scenarioCards.add(
+        Card(
+          child: ExpansionTile(
+            title: Text('${scenario.icon} ${scenario.name}'),
+            subtitle: Text('Подтверждено: ${confirmedCases.length}'),
+            childrenPadding: const EdgeInsets.all(12),
+            children: [
+              ...scenario.hypotheses.map((hypothesis) {
+                final prior = hypothesis.prior / totalPrior;
+                final observed = calibration.all[hypothesis.name] ?? 0;
+                final current = (widget.dataset.alpha * prior + observed) /
+                    (widget.dataset.alpha + calibration.count);
+                return ListTile(
+                  dense: true,
+                  title: Text(hypothesis.name),
+                  subtitle: Text(
+                    'Старт ${(prior * 100).round()}% · '
+                    'подтверждено $observed · '
+                    'сейчас ${(current * 100).round()}%',
+                  ),
+                );
+              }),
+              if (evaluated > 0)
+                Text(
+                  'Попадание тестера: топ-1 — $topOne из $evaluated '
+                  '(${(topOne / evaluated * 100).round()}%), '
+                  'топ-2 — $topTwo из $evaluated '
+                  '(${(topTwo / evaluated * 100).round()}%).',
+                )
+              else
+                const Text('Нет подтверждённых случаев с достаточным числом проверок.'),
+              if (misses.isNotEmpty)
+                ExpansionTile(
+                  title: Text('Промахи (${misses.length})'),
+                  children: misses.map((item) => ListTile(title: Text(item))).toList(),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth < 680 ? 2 : 4;
+            return GridView.count(
+              crossAxisCount: columns,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              childAspectRatio: columns == 2 ? 1.35 : 1.65,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              children: [
+                _metricCard(label: 'Оценено случаев', value: '$evaluatedTotal'),
+                _metricCard(
+                  label: 'Точность Топ-1',
+                  value: evaluatedTotal == 0
+                      ? '—'
+                      : '${(topOneTotal / evaluatedTotal * 100).round()}%',
+                ),
+                _metricCard(
+                  label: 'Точность Топ-2',
+                  value: evaluatedTotal == 0
+                      ? '—'
+                      : '${(topTwoTotal / evaluatedTotal * 100).round()}%',
+                ),
+                _metricCard(
+                  label: 'Сценариев',
+                  value: '${widget.dataset.scenarios.length}',
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        ...scenarioCards,
+      ],
+    );
+  }
+
+  Widget _aboutScreen() => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Как это работает',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Это первичный осмотр при клиенте: только то, что видно и '
+                    'проверяется без вскрытия — внешний вид, функции, USB-тестер '
+                    'на зарядке клиента, сервисное меню, SIM в другом аппарате. '
+                    'Замеры ЛБП вне телефона и замена деталей на исправные '
+                    'вносятся при подтверждении причины в журнале.',
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Поправка за частоту в практике: ${_format(widget.dataset.k)} · '
+                    'ln(доля × число версий); доля = '
+                    '(${_format(widget.dataset.alpha)} · старт + подтверждённые) / '
+                    '(${_format(widget.dataset.alpha)} + всего подтверждённых). '
+                    'Случаи по той же модели весят ${_format(widget.dataset.modelWeight)}×. '
+                    'Версия выводится от 4 баллов, нужно минимум 4 отмеченные проверки.',
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Замеры и журнал хранятся локально на этом устройстве. '
+                    'Регулярно сохраняйте резервную копию JSON.',
+                  ),
+                ],
+              ),
+            ),
+          ),
+          _SelfCheckCard(
+            dataset: widget.dataset,
+            engine: _engine,
+          ),
+          ...widget.dataset.scenarios.values.map(
+            (scenario) => Card(
+              child: ExpansionTile(
+                leading: Text(scenario.icon),
+                title: Text(scenario.name),
+                subtitle: Text(
+                  '${scenario.hypotheses.length} версий · '
+                  '${scenario.questions.length} проверок · '
+                  '${scenario.rules.length} правил',
+                ),
+                children: [
+                  ...scenario.hypotheses.map(
+                    (hypothesis) => ListTile(
+                      title: Text(hypothesis.name),
+                      subtitle: Text(
+                        'Старт: ${(hypothesis.prior * 100).round()}% · '
+                        'Что делать дальше: ${hypothesis.next}',
+                      ),
+                    ),
+                  ),
+                  ...scenario.rules.map(
+                    (rule) => ListTile(
+                      dense: true,
+                      title: Text(
+                        rule.points.entries
+                            .map((entry) =>
+                                '${entry.key}: ${entry.value > 0 ? '+' : ''}${entry.value}')
+                            .join(', '),
+                      ),
+                      subtitle: Text('${rule.text}\nУсловие: ${rule.condition}'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+
+  static String _format(num value) {
+    final rounded = ((value * 10) + 0.5).floor() / 10;
+    return rounded % 1 == 0
+        ? rounded.toInt().toString()
+        : rounded.toStringAsFixed(1);
+  }
+
+  static T? _firstOrNull<T>(Iterable<T> values) {
+    final iterator = values.iterator;
+    return iterator.moveNext() ? iterator.current : null;
+  }
+
+  Widget _resultCard({
+    required String title,
+    required Widget child,
+    bool warning = false,
+  }) =>
+      Card(
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              left: BorderSide(
+                color: warning
+                    ? Colors.orange
+                    : Theme.of(context).colorScheme.outlineVariant,
+                width: 5,
+              ),
+            ),
+          ),
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              child,
+            ],
+          ),
+        ),
+      );
+
+  Widget _hypothesisCard({
+    required String title,
+    required RankedHypothesis hypothesis,
+    required String next,
+    bool warning = false,
+  }) =>
+      _resultCard(
+        title: title,
+        warning: warning,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${hypothesis.name} · ${_format(hypothesis.score)} б.',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            ...hypothesis.reasons.map(
+              (reason) => Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${reason.text}',
+                  style: TextStyle(
+                    color: reason.points >= 0
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text('Что делать дальше: $next'),
+          ],
+        ),
+      );
+
+  Widget _metricCard({required String label, required String value}) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(label, style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 4),
+              Text(value, style: Theme.of(context).textTheme.titleLarge),
+            ],
+          ),
+        ),
+      );
+
+  Widget _notice({required Color color, required String text}) => Card(
+        color: color.withValues(alpha: 0.12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(text),
+        ),
+      );
+}
+
+class _CalculatorCard extends StatefulWidget {
+  const _CalculatorCard({required this.onPut});
+
+  final void Function(double? voltage, double? amps) onPut;
+
+  @override
+  State<_CalculatorCard> createState() => _CalculatorCardState();
+}
+
+class _CalculatorCardState extends State<_CalculatorCard> {
+  final _voltage = TextEditingController();
+  final _amps = TextEditingController();
+  final _milliamps = TextEditingController();
+
+  double? get _watts {
+    final voltage = _parseFiniteNumber(_voltage.text);
+    final amps = _parseFiniteNumber(_amps.text);
+    return voltage == null || amps == null ? null : voltage * amps;
+  }
+
+  @override
+  void dispose() {
+    _voltage.dispose();
+    _amps.dispose();
+    _milliamps.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Калькулятор тока и мощности',
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _numberField('Напряжение, В', _voltage, (_) => setState(() {})),
+                  _numberField('Ток, А', _amps, (value) {
+                    setState(() {
+                      final amps = _parseFiniteNumber(value);
+                      _milliamps.text =
+                          amps == null ? '' : (amps * 1000).toStringAsFixed(3);
+                    });
+                  }),
+                  _numberField('Ток, мА', _milliamps, (value) {
+                    setState(() {
+                      final milliamps = _parseFiniteNumber(value);
+                      _amps.text = milliamps == null
+                          ? ''
+                          : (milliamps / 1000).toStringAsFixed(6);
+                    });
+                  }),
+                  SizedBox(
+                    width: 135,
+                    child: InputDecorator(
+                      decoration: const InputDecoration(labelText: 'Мощность'),
+                      child: Text(_watts == null
+                          ? '—'
+                          : '${_watts!.toStringAsFixed(3)} Вт'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => widget.onPut(
+                      _parseFiniteNumber(_voltage.text),
+                      _parseFiniteNumber(_amps.text),
+                    ),
+                    child: const Text('Подставить В и А в проверки'),
+                  ),
+                  const Text('Вводите ток в А или мА.'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _numberField(
+    String label,
+    TextEditingController controller,
+    ValueChanged<String> onChanged,
+  ) =>
+      SizedBox(
+        width: 135,
+        child: TextField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: label),
+          onChanged: onChanged,
+        ),
+      );
+}
+
+class _SelfCheckCard extends StatefulWidget {
+  const _SelfCheckCard({required this.dataset, required this.engine});
+
+  final DiagnosticDataset dataset;
+  final ScoringEngine engine;
+
+  @override
+  State<_SelfCheckCard> createState() => _SelfCheckCardState();
+}
+
+class _SelfCheckCardState extends State<_SelfCheckCard> {
+  List<String>? _results;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Самопроверка правил',
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: () {
+                  const examples = <(String, Map<String, dynamic>, String)>[
+                    (
+                      'Не заряжается',
+                      {
+                        'Мусор или окисление в разъёме': 'да',
+                        'Штекер не садится до конца': 'да',
+                        'Зависит от положения кабеля': 'да',
+                        'Работает в одной ориентации штекера': 'да',
+                        'Характер тока на тестере': 'скачет',
+                      },
+                      'Разъём',
+                    ),
+                    (
+                      'Не включается',
+                      {
+                        'Характер тока на тестере': 'сразу в лимит зарядки',
+                        'Нагрев корпуса в одной зоне при зарядке': 'да',
+                        'Оставлен на исправной зарядке 30 минут и больше': 'да',
+                        'Напряжение на USB-тестере, В': 3.6,
+                      },
+                      'КЗ или утечка',
+                    ),
+                    (
+                      'Сенсор',
+                      {
+                        'Ложные нажатия сами по себе': 'да',
+                        'Проблема только при зарядке': 'да',
+                        'Тач работает в recovery или загрузчике': 'да',
+                        'Трещины или удар по дисплею': 'нет',
+                      },
+                      'Помеха от зарядки',
+                    ),
+                    (
+                      'Залитие',
+                      {
+                        'Была солёная или сладкая жидкость': 'да',
+                        'Прошло более 24 часов до обращения': 'да',
+                        'Включали или заряжали после залития': 'да',
+                        'Индикатор влаги сработал': 'да',
+                      },
+                      'Коррозия платы',
+                    ),
+                    (
+                      'Нет данных по USB',
+                      {
+                        'Другой кабель с данными не помог': 'нет',
+                        'Телефон заряжается от этого кабеля': 'да',
+                        'На другом ПК то же': 'да',
+                        'Выбран режим передачи файлов': 'да',
+                      },
+                      'Кабель',
+                    ),
+                  ];
+                  setState(() {
+                    _results = examples.map((example) {
+                      final actual =
+                          widget.engine.evaluate(example.$1, example.$2)
+                              .ranked
+                              .first
+                              .name;
+                      return '${actual == example.$3 ? '✅' : '❌'} ${example.$1}: '
+                          'ожидалось «${example.$3}», получено «$actual»';
+                    }).toList();
+                  });
+                },
+                child: const Text('Запустить'),
+              ),
+              if (_results != null)
+                ..._results!.map((result) => Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(result),
+                    )),
+              Text(
+                'Загружено сценариев: ${widget.dataset.scenarios.length}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      );
+}
