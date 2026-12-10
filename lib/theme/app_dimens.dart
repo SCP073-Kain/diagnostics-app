@@ -22,6 +22,7 @@ class AppDimens {
   static const double pressedScale = 0.96;
   static const Duration pressDuration = Duration(milliseconds: 110);
   static const Duration releaseDuration = Duration(milliseconds: 320);
+  static const Duration collapseDuration = Duration(milliseconds: 500);
 
   static const double headerActionSize = 44;
   static const double headerActionRadius = 16;

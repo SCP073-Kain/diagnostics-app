@@ -1199,8 +1199,16 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       _entrance('client', 1, _clientCard(context)),
       _entrance('shared', 2, _sharedCard(context)),
       _entrance('calculator', 3, _calculatorCard()),
-      if (_draft.complaint.isNotEmpty)
-        _entrance('checks-${_draft.complaint}', 4, _checksCard(context)),
+      _entrance(
+        'checks',
+        4,
+        AppAnimatedCollapse(
+          expanded: _draft.complaint.isNotEmpty,
+          child: _draft.complaint.isEmpty
+              ? const SizedBox.shrink()
+              : _checksCard(context),
+        ),
+      ),
       _entrance(
         'intake-actions',
         5,
@@ -1504,6 +1512,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   );
 
   Widget _checksCard(BuildContext context) {
+    if (_draft.complaint.isEmpty) return const SizedBox.shrink();
     final questions = widget.dataset.scenarios[_draft.complaint]!.questions;
     final answered = questions
         .where((item) => _engine.isKnown(_draft.answers[item.label]))
@@ -2243,59 +2252,49 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             evaluation.ranked.first.score >= 4
         ? evaluation.ranked.first.name
         : '—';
-    return Card(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 10,
-              children: [
-                Text(
-                  '${item.date} · ${item.model.isEmpty ? '—' : item.model}',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                Chip(
-                  label: Text(
-                    item.confirmed.isEmpty ? 'открыт' : item.confirmed,
-                  ),
-                  backgroundColor: item.confirmed.isEmpty
-                      ? Theme.of(context).colorScheme.tertiaryContainer
-                      : Theme.of(context).colorScheme.secondaryContainer,
-                ),
-              ],
+    final theme = Theme.of(context);
+    return AppExpandablePanel(
+      key: ValueKey('journal-expand-${item.id ?? item.date}-${item.model}'),
+      title: Text(
+        '${item.date} · ${item.model.isEmpty ? '—' : item.model}',
+        style: theme.textTheme.titleSmall,
+      ),
+      subtitle: Text('${item.complaint} · прогноз: $forecast'),
+      trailing: Chip(
+        label: Text(item.confirmed.isEmpty ? 'открыт' : item.confirmed),
+        backgroundColor: item.confirmed.isEmpty
+            ? theme.colorScheme.tertiaryContainer
+            : theme.colorScheme.secondaryContainer,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (item.description.isNotEmpty) Text(item.description),
+          if (item.basis.isNotEmpty)
+            Text(
+              'Подтверждение: ${item.basis}',
+              style: theme.textTheme.bodySmall,
             ),
-            Text('${item.complaint} · прогноз: $forecast'),
-            if (item.description.isNotEmpty) Text(item.description),
-            if (item.basis.isNotEmpty)
-              Text(
-                'Подтверждение: ${item.basis}',
-                style: Theme.of(context).textTheme.bodySmall,
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: () => _openCase(item),
+                child: const Text('Открыть'),
               ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                OutlinedButton(
-                  onPressed: () => _openCase(item),
-                  child: const Text('Открыть'),
-                ),
-                OutlinedButton(
-                  onPressed: () => _saveCase(existing: item),
-                  child: const Text('Подтвердить'),
-                ),
-                IconButton(
-                  tooltip: 'Удалить запись',
-                  onPressed: () => _removeCase(item),
-                  icon: const Icon(Icons.delete_outline),
-                ),
-              ],
-            ),
-          ],
-        ),
+              OutlinedButton(
+                onPressed: () => _saveCase(existing: item),
+                child: const Text('Подтвердить'),
+              ),
+              IconButton(
+                tooltip: 'Удалить запись',
+                onPressed: () => _removeCase(item),
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -2347,11 +2346,11 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         _entrance(
           'stats-${scenario.name}',
           scenarioCards.length,
-          Card(
-            child: ExpansionTile(
-              title: Text('${scenario.icon} ${scenario.name}'),
-              subtitle: Text('Подтверждено: ${confirmedCases.length}'),
-              childrenPadding: const EdgeInsets.all(12),
+          AppExpandablePanel(
+            title: Text('${scenario.icon} ${scenario.name}'),
+            subtitle: Text('Подтверждено: ${confirmedCases.length}'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ...scenario.hypotheses.map((hypothesis) {
                   final prior = hypothesis.prior / totalPrior;
@@ -2360,6 +2359,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                       (widget.dataset.alpha * prior + observed) /
                       (widget.dataset.alpha + calibration.count);
                   return ListTile(
+                    contentPadding: EdgeInsets.zero,
                     dense: true,
                     title: Text(hypothesis.name),
                     subtitle: Text(
@@ -2381,11 +2381,18 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                     'Нет подтверждённых случаев с достаточным числом проверок.',
                   ),
                 if (misses.isNotEmpty)
-                  ExpansionTile(
+                  AppExpandablePanel(
                     title: Text('Промахи (${misses.length})'),
-                    children: misses
-                        .map((item) => ListTile(title: Text(item)))
-                        .toList(),
+                    child: Column(
+                      children: misses
+                          .map(
+                            (item) => ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(item),
+                            ),
+                          )
+                          .toList(),
+                    ),
                   ),
               ],
             ),
@@ -2499,18 +2506,20 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         (entry) => _entrance(
           'about-scenario-${entry.value.name}',
           entry.key + 2,
-          Card(
-            child: ExpansionTile(
-              leading: Text(entry.value.icon),
-              title: Text(entry.value.name),
-              subtitle: Text(
-                '${entry.value.hypotheses.length} версий · '
-                '${entry.value.questions.length} проверок · '
-                '${entry.value.rules.length} правил',
-              ),
+          AppExpandablePanel(
+            leading: Text(entry.value.icon),
+            title: Text(entry.value.name),
+            subtitle: Text(
+              '${entry.value.hypotheses.length} версий · '
+              '${entry.value.questions.length} проверок · '
+              '${entry.value.rules.length} правил',
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ...entry.value.hypotheses.map(
                   (hypothesis) => ListTile(
+                    contentPadding: EdgeInsets.zero,
                     title: Text(hypothesis.name),
                     subtitle: Text(
                       'Старт: ${(hypothesis.prior * 100).round()}% · '
@@ -2520,6 +2529,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                 ),
                 ...entry.value.rules.map(
                   (rule) => ListTile(
+                    contentPadding: EdgeInsets.zero,
                     dense: true,
                     title: Text(
                       rule.points.entries

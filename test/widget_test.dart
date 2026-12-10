@@ -86,7 +86,7 @@ void main() {
     await tester.ensureVisible(complaintChip);
     await tester.pump();
     await tester.tap(complaintChip);
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('3. Проверки: Не заряжается'), findsOneWidget);
@@ -651,6 +651,76 @@ void main() {
     await tester.pump();
     expect(tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale, 1);
     await reducedGesture.up();
+  });
+
+  testWidgets('collapsible panels animate size and honor reduced motion', (
+    tester,
+  ) async {
+    var expanded = false;
+    const collapseKey = ValueKey('animated-collapse');
+    const panelKey = ValueKey('expandable-panel');
+
+    Widget harness({required bool reduceMotion}) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduceMotion),
+        child: Scaffold(
+          body: Center(
+            child: StatefulBuilder(
+              builder: (context, setState) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    onPressed: () => setState(() => expanded = !expanded),
+                    child: const Text('toggle'),
+                  ),
+                  AppAnimatedCollapse(
+                    key: collapseKey,
+                    expanded: expanded,
+                    child: const SizedBox(height: 120, width: 180),
+                  ),
+                  const AppExpandablePanel(
+                    key: panelKey,
+                    title: Text('Expandable'),
+                    child: Text('Panel content'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(harness(reduceMotion: false));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byKey(collapseKey)).height, 0);
+
+    await tester.tap(find.text('toggle'));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 250));
+    final halfwayHeight = tester
+        .getSize(
+          find.descendant(
+            of: find.byKey(collapseKey),
+            matching: find.byType(AnimatedSize),
+          ),
+        )
+        .height;
+    expect(halfwayHeight, greaterThan(0));
+    expect(halfwayHeight, lessThan(120));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byKey(collapseKey)).height, 120);
+
+    await tester.tap(find.text('Expandable'));
+    await tester.pumpAndSettle();
+    expect(find.text('Panel content'), findsOneWidget);
+
+    expanded = false;
+    await tester.pumpWidget(harness(reduceMotion: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('toggle'));
+    await tester.pump();
+    expect(tester.getSize(find.byKey(collapseKey)).height, 120);
   });
 
   testWidgets('shared moisture check does not duplicate scroll keys', (

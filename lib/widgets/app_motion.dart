@@ -116,3 +116,155 @@ class _AppEntranceState extends State<AppEntrance>
     ),
   );
 }
+
+class AppAnimatedCollapse extends StatefulWidget {
+  const AppAnimatedCollapse({
+    required this.expanded,
+    required this.child,
+    super.key,
+  });
+
+  final bool expanded;
+  final Widget child;
+
+  @override
+  State<AppAnimatedCollapse> createState() => _AppAnimatedCollapseState();
+}
+
+class _AppAnimatedCollapseState extends State<AppAnimatedCollapse> {
+  Widget? _lastExpandedChild;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final duration = reduceMotion ? Duration.zero : AppDimens.collapseDuration;
+    if (widget.expanded) _lastExpandedChild = widget.child;
+    final visibleChild = widget.expanded
+        ? widget.child
+        : _lastExpandedChild ?? widget.child;
+
+    final animatedChild = Align(
+      alignment: Alignment.topCenter,
+      heightFactor: widget.expanded ? 1 : 0,
+      child: IgnorePointer(
+        ignoring: !widget.expanded,
+        child: ExcludeSemantics(
+          excluding: !widget.expanded,
+          child: AnimatedOpacity(
+            opacity: widget.expanded ? 1 : 0,
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 260),
+            curve: Curves.easeInOutCubic,
+            child: Transform.scale(
+              alignment: Alignment.topCenter,
+              scaleY: widget.expanded ? 1 : 0.985,
+              child: visibleChild,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return ClipRect(
+      child: reduceMotion
+          ? animatedChild
+          : AnimatedSize(
+              alignment: Alignment.topCenter,
+              duration: duration,
+              curve: Curves.easeInOutCubicEmphasized,
+              child: animatedChild,
+            ),
+    );
+  }
+}
+
+class AppExpandablePanel extends StatefulWidget {
+  const AppExpandablePanel({
+    required this.title,
+    required this.child,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.initiallyExpanded = false,
+    super.key,
+  });
+
+  final Widget title;
+  final Widget? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final Widget child;
+  final bool initiallyExpanded;
+
+  @override
+  State<AppExpandablePanel> createState() => _AppExpandablePanelState();
+}
+
+class _AppExpandablePanelState extends State<AppExpandablePanel> {
+  late bool _expanded = widget.initiallyExpanded;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          expanded: _expanded,
+          child: InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  if (widget.leading != null) ...[
+                    widget.leading!,
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        widget.title,
+                        if (widget.subtitle != null) ...[
+                          const SizedBox(height: 4),
+                          DefaultTextStyle(
+                            style:
+                                Theme.of(context).textTheme.bodySmall ??
+                                const TextStyle(),
+                            child: widget.subtitle!,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (widget.trailing != null) ...[
+                    const SizedBox(width: 8),
+                    widget.trailing!,
+                  ],
+                  const SizedBox(width: 8),
+                  AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 250),
+                    child: const Icon(Icons.expand_more),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        AppAnimatedCollapse(
+          expanded: _expanded,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: widget.child,
+          ),
+        ),
+      ],
+    ),
+  );
+}
