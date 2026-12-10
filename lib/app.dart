@@ -12,6 +12,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'act/intake_act_writer.dart';
 import 'engine/scoring_engine.dart';
 import 'models/diagnostics.dart';
 import 'models/intake_case.dart';
@@ -192,8 +193,11 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _edit(VoidCallback change) {
-    setState(change);
+  void _edit(VoidCallback change, {bool invalidateActText = true}) {
+    setState(() {
+      if (invalidateActText) _draft.actText = '';
+      change();
+    });
     unawaited(_persist());
   }
 
@@ -527,6 +531,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     final basis = basisController.text;
     final cost = costController.text;
     final hours = hoursController.text;
+    final actText = existing == null
+        ? _actController.text
+        : _caseActText(target);
     confirmedController.dispose();
     basisController.dispose();
     costController.dispose();
@@ -537,7 +544,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         ..confirmed = confirmed
         ..basis = basis
         ..cost = cost
-        ..hours = hours;
+        ..hours = hours
+        ..actText = actText;
       if (existing == null) {
         target
           ..id ??= 'c${DateTime.now().millisecondsSinceEpoch}'
@@ -572,7 +580,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       destructive: true,
     );
     if (remove == true) {
-      _edit(() => _cases.remove(item));
+      _edit(() => _cases.remove(item), invalidateActText: false);
       _showMessage('Случай удалён.');
     }
   }
@@ -587,65 +595,33 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   }
 
   String _actText(Evaluation? evaluation) {
-    if (_draft.complaint.isEmpty) return '';
-    final lines = <String>[
-      'Модель: ${_draft.model.isEmpty ? '—' : _draft.model}'
-          '${_draft.platform.isEmpty ? '' : ' (${_draft.platform})'} | Дата: ${_draft.date}',
-    ];
-    const labels = {
-      'client': 'Клиент',
-      'phone': 'Телефон',
-      'imei': 'IMEI/серийный №',
-      'lock': 'Блокировка',
-      'kit': 'Комплектация',
-      'look': 'Внешний вид',
-      'prepay': 'Предоплата',
-      'consent': 'Согласие',
-    };
-    for (final entry in labels.entries) {
-      final value = _draft.extra[entry.key] ?? '';
-      if (value.isNotEmpty) lines.add('${entry.value}: $value');
-    }
-    if ((_draft.extra['lock'] ?? '').isEmpty) {
-      if (_draft.platform == 'iOS') {
-        lines.add('Find My / Apple ID: не уточнено');
-      } else if (_draft.platform == 'Android') {
-        lines.add('Google-аккаунт / FRP: не уточнено');
-      }
-    }
-    lines
-      ..add(
-        'Обращение: ${_draft.complaint}'
-        '${_draft.description.isEmpty ? '' : ' («${_draft.description}»)'}',
-      )
-      ..add(
-        'Осмотр (выявлено): ${_sharedAnswered('да').isEmpty ? 'не выявлено' : _sharedAnswered('да').join('; ')}',
-      )
-      ..add(
-        'Осмотр (исключено): ${_sharedAnswered('нет').isEmpty ? 'не проверялось' : _sharedAnswered('нет').join('; ')}',
-      );
-    final details = widget.dataset.scenarios[_draft.complaint]!.questions
-        .where((question) => _engine.isKnown(_draft.answers[question.label]))
-        .map(
-          (question) => '${question.label}: ${_draft.answers[question.label]}',
-        )
-        .toList();
-    if (details.isNotEmpty) {
-      lines.add('Проверки и замеры: ${details.join('; ')}');
-    }
-    if (evaluation != null &&
-        evaluation.answered >= evaluation.minimum &&
-        evaluation.ranked.first.score >= 4) {
-      lines.add(
-        'Предварительно (без вскрытия, не окончательный диагноз): ${evaluation.ranked.first.name}',
-      );
-    }
-    return lines.join('\n');
+    if (_draft.actText.isNotEmpty) return _draft.actText;
+    return generateIntakeAct(
+      intakeCase: _draft,
+      dataset: widget.dataset,
+      evaluation: evaluation,
+    );
   }
 
-  List<String> _sharedAnswered(String answer) => widget.dataset.shared
-      .where((key) => _draft.answers[key] == answer)
-      .toList(growable: false);
+  String _caseActText(IntakeCase item) {
+    if (item.actText.isNotEmpty) return item.actText;
+    final calibration = _engine.calibFor(
+      item.complaint,
+      item.model,
+      _cases,
+      excludeId: item.id,
+    );
+    final evaluation = _engine.evaluate(
+      item.complaint,
+      item.answers,
+      calibration,
+    );
+    return generateIntakeAct(
+      intakeCase: item,
+      dataset: widget.dataset,
+      evaluation: evaluation,
+    );
+  }
 
   Future<void> _copyAct(String text) async {
     try {
@@ -672,17 +648,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
           pageFormat: PdfPageFormat.a4,
           theme: pw.ThemeData.withFont(base: regularFont, bold: boldFont),
           build: (context) => [
-            pw.Text(
-              'АКТ ПРИЁМКИ',
-              style: const pw.TextStyle(
-                fontSize: 17,
-                fontWeight: pw.FontWeight.bold,
-              ),
-            ),
-            pw.SizedBox(height: 16),
             pw.Text(text, style: const pw.TextStyle(fontSize: 10)),
-            pw.SizedBox(height: 30),
-            pw.Text('Подпись клиента: ____________    Приёмщик: ____________'),
           ],
         ),
       );
@@ -699,7 +665,12 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
 
   Future<void> _exportJson() async {
     try {
-      final content = jsonEncode(_cases.map((item) => item.toJson()).toList());
+      final records = _cases.map((item) {
+        final record = item.toJson();
+        record['act'] = _caseActText(item);
+        return record;
+      }).toList();
+      final content = jsonEncode(records);
       final path = await FilePicker.saveFile(
         dialogTitle: 'Сохранить резервную копию журнала',
         fileName: 'diag-journal.json',
@@ -710,7 +681,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         linuxOptions: const LinuxOptions(saveExtensions: ['json']),
       );
       if (path == null) return;
-      _edit(() => _lastExport = DateTime.now().millisecondsSinceEpoch);
+      _edit(
+        () => _lastExport = DateTime.now().millisecondsSinceEpoch,
+        invalidateActText: false,
+      );
       _showMessage('JSON экспортирован.');
     } on PlatformException {
       _showMessage('Не удалось сохранить файл JSON.');
@@ -733,6 +707,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         'основание',
         'стоимость',
         'часы',
+        'акт',
       ],
       ..._cases.map(
         (item) => [
@@ -745,6 +720,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
           item.basis,
           item.cost,
           item.hours,
+          _caseActText(item),
         ],
       ),
     ];
@@ -761,7 +737,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         linuxOptions: const LinuxOptions(saveExtensions: ['csv']),
       );
       if (path != null) {
-        _edit(() => _lastExport = DateTime.now().millisecondsSinceEpoch);
+        _edit(
+          () => _lastExport = DateTime.now().millisecondsSinceEpoch,
+          invalidateActText: false,
+        );
         _showMessage('CSV экспортирован.');
       }
     } on PlatformException {
@@ -1986,6 +1965,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                     minLines: 7,
                     maxLines: 12,
                     decoration: const InputDecoration(),
+                    onChanged: (value) {
+                      _draft.actText = value;
+                      unawaited(_persist());
+                    },
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -2233,6 +2216,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
 
   Widget _journalItem(BuildContext context, IntakeCase item) {
     final evaluation = _engine.evaluate(item.complaint, item.answers);
+    final actText = _caseActText(item);
     final forecast =
         evaluation.answered >= evaluation.minimum &&
             evaluation.ranked.first.score >= 4
@@ -2255,16 +2239,21 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (item.description.isNotEmpty) Text(item.description),
-          if (item.basis.isNotEmpty)
-            Text(
-              'Подтверждение: ${item.basis}',
-              style: theme.textTheme.bodySmall,
-            ),
+          SelectableText(actText),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             children: [
+              OutlinedButton.icon(
+                onPressed: () => _copyAct(actText),
+                icon: const Icon(Icons.copy),
+                label: const Text('Копировать акт'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _printAct(actText),
+                icon: const Icon(Icons.print_outlined),
+                label: const Text('Печать акта'),
+              ),
               OutlinedButton(
                 onPressed: () => _openCase(item),
                 child: const Text('Открыть'),

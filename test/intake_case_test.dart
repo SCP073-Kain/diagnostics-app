@@ -9,14 +9,17 @@ void main() {
       'st': <String, Object?>{},
       'cost': '1500',
       'hours': '2.5',
+      'act': 'АКТ ПРИЁМКИ\nОсмотр выполнен.',
       'openCount': 1,
       'revenueTotal': 1500,
     });
 
     expect(record.cost, '1500');
     expect(record.hours, '2.5');
+    expect(record.actText, 'АКТ ПРИЁМКИ\nОсмотр выполнен.');
     expect(record.toJson()['cost'], '1500');
     expect(record.toJson()['hours'], '2.5');
+    expect(record.toJson()['act'], 'АКТ ПРИЁМКИ\nОсмотр выполнен.');
     expect(record.toJson().containsKey('openCount'), isFalse);
     expect(record.toJson().containsKey('revenueTotal'), isFalse);
   });
@@ -29,5 +32,6 @@ void main() {
 
     expect(record.cost, isEmpty);
     expect(record.hours, isEmpty);
+    expect(record.actText, isEmpty);
   });
 }
