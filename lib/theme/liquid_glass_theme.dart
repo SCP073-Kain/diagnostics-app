@@ -25,6 +25,10 @@ class LiquidGlassTheme {
   static const double smallRadius = 16;
   static const double mediumRadius = 20;
   static const double largeRadius = 28;
+  static const double sidebarRadius = 24;
+  static const double sidebarWidth = 104;
+  static const double sidebarInset = 12;
+  static const double sidebarContentGap = 16;
   static const Color lightForeground = Color(0xff1c1c1e);
   static const Color darkForeground = Color(0xfff5f5f7);
   static const Color lightRim = Color(0xBFFFFFFF);

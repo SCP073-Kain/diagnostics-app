@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
 import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
+import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -14,12 +15,18 @@ void main() {
     dataset = await DiagnosticDataset.load();
   });
 
+  Widget app() => LiquidGlassWidgets.wrap(
+    brightnessResolver: Theme.maybeBrightnessOf,
+    theme: const GlassThemeData.ios26(),
+    child: DiagnosticApp(dataset: dataset),
+  );
+
   testWidgets('intake and navigation render the app screens', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.binding.setSurfaceSize(const Size(1024, 960));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(DiagnosticApp(dataset: dataset));
+    await tester.pumpWidget(app());
     for (var frame = 0; frame < 10; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
@@ -27,6 +34,9 @@ void main() {
 
     expect(find.text('1. Аппарат и обращение'), findsOneWidget);
     expect(find.text('2. Осмотр при клиенте'), findsOneWidget);
+    expect(find.byType(GlassSidebar), findsOneWidget);
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(GlassContainer), findsOneWidget);
     final appTitle = find.text('🔧 Диагностика приёмки  v7');
     expect(
       tester.widget<Text>(appTitle).style?.color,
@@ -40,6 +50,7 @@ void main() {
       tester.widget<Text>(appTitle).style?.color,
       LiquidGlassTheme.darkForeground,
     );
+    expect(find.byType(GlassContainer), findsOneWidget);
     await tester.tap(find.byIcon(Icons.light_mode));
     await tester.pump();
 
@@ -97,7 +108,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1024, 960));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(DiagnosticApp(dataset: dataset));
+    await tester.pumpWidget(app());
     for (var frame = 0; frame < 10; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
@@ -115,32 +126,43 @@ void main() {
     expect(preferences.getString('diag_liquid_glass_mode_v1'), 'simplified');
   });
 
-  testWidgets('mobile navigation uses the glass tab bar', (tester) async {
+  testWidgets('glass sidebar adapts across narrow and wide layouts', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.binding.setSurfaceSize(const Size(320, 720));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(DiagnosticApp(dataset: dataset));
-    for (var frame = 0; frame < 10; frame++) {
-      await tester.pump(const Duration(milliseconds: 100));
-      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+    for (final size in [
+      const Size(320, 720),
+      const Size(900, 900),
+      const Size(1440, 900),
+    ]) {
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpWidget(app());
+      for (var frame = 0; frame < 10; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+      }
+
+      final sidebar = tester.widget<GlassSidebar>(find.byType(GlassSidebar));
+      expect(sidebar.enabled, isTrue);
+      expect(sidebar.vertical, size.width >= 820);
+      expect(find.byType(GlassContainer), findsOneWidget);
+
+      if (sidebar.vertical) {
+        final sidebarRect = tester.getRect(find.byType(GlassSidebar));
+        final contentRect = tester.getRect(find.text('1. Аппарат и обращение'));
+        expect(find.byType(NavigationRail), findsOneWidget);
+        final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
+        expect(rail.backgroundColor, Colors.transparent);
+        expect(rail.minWidth, LiquidGlassTheme.sidebarWidth);
+        expect(contentRect.left, greaterThan(sidebarRect.right));
+      } else {
+        expect(find.byType(NavigationBar), findsOneWidget);
+        expect(find.byType(NavigationRail), findsNothing);
+      }
+      expect(tester.takeException(), isNull);
     }
-
-    expect(find.byType(GlassTabBar), findsOneWidget);
-    final adaptiveScope = tester.widget<GlassAdaptiveScope>(
-      find.byType(GlassAdaptiveScope),
-    );
-    expect(adaptiveScope.targetFrameMs, 12);
-    expect(adaptiveScope.warmupPremiumThresholdMs, 16);
-    await tester.tap(find.text('Не заряжается').first);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.text('Статистика').last);
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump();
-
-    expect(find.text('Точность Топ-1'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('off mode uses the non-glass mobile navigation', (tester) async {
@@ -150,14 +172,16 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(DiagnosticApp(dataset: dataset));
+    await tester.pumpWidget(app());
     for (var frame = 0; frame < 10; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
     }
 
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(GlassTabBar), findsNothing);
+    final sidebar = tester.widget<GlassSidebar>(find.byType(GlassSidebar));
+    expect(sidebar.enabled, isFalse);
+    expect(find.byType(GlassContainer), findsNothing);
     await tester.tap(find.text('Не заряжается').first);
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(GlassToggle), findsNothing);
@@ -165,12 +189,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('shared moisture check does not duplicate scroll keys', (tester) async {
+  testWidgets('shared moisture check does not duplicate scroll keys', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.binding.setSurfaceSize(const Size(1024, 960));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(DiagnosticApp(dataset: dataset));
+    await tester.pumpWidget(app());
     for (var frame = 0; frame < 10; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;

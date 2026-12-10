@@ -16,6 +16,7 @@ import 'engine/scoring_engine.dart';
 import 'models/diagnostics.dart';
 import 'models/intake_case.dart';
 import 'theme/liquid_glass_theme.dart';
+import 'widgets/glass_sidebar.dart';
 
 double? _parseFiniteNumber(String value) {
   final number = double.tryParse(value.replaceAll(',', '.'));
@@ -868,46 +869,101 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   }
 
   Widget _mobileNavigationBar() {
-    const tabs = [
-      GlassTab(
-        icon: Icon(Icons.assignment_outlined),
-        activeIcon: Icon(Icons.assignment),
-        label: 'Приёмка',
-      ),
-      GlassTab(icon: Icon(Icons.history), label: 'Журнал'),
-      GlassTab(icon: Icon(Icons.bar_chart), label: 'Статистика'),
-      GlassTab(icon: Icon(Icons.info_outline), label: 'О тестере'),
-    ];
-    if (_glassMode == LiquidGlassMode.off) {
-      return NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (index) => setState(() => _tab = index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.assignment_outlined),
-            selectedIcon: Icon(Icons.assignment),
-            label: 'Приёмка',
-          ),
-          NavigationDestination(icon: Icon(Icons.history), label: 'Журнал'),
-          NavigationDestination(
-            icon: Icon(Icons.bar_chart),
-            label: 'Статистика',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.info_outline),
-            label: 'О тестере',
-          ),
-        ],
-      );
-    }
-    return GlassTabBar.bottom(
-      tabs: tabs,
+    final glassEnabled = _glassMode != LiquidGlassMode.off;
+    final navigationBar = NavigationBar(
+      backgroundColor: glassEnabled ? Colors.transparent : null,
+      elevation: glassEnabled ? 0 : null,
+      surfaceTintColor: glassEnabled ? Colors.transparent : null,
       selectedIndex: _tab,
-      onTabSelected: (index) => setState(() => _tab = index),
-      quality: _glassMode == LiquidGlassMode.simplified
-          ? GlassQuality.standard
-          : null,
-      labelFontSize: 11,
+      onDestinationSelected: (index) => setState(() => _tab = index),
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.assignment_outlined),
+          selectedIcon: Icon(Icons.assignment),
+          label: 'Приёмка',
+        ),
+        NavigationDestination(icon: Icon(Icons.history), label: 'Журнал'),
+        NavigationDestination(
+          icon: Icon(Icons.bar_chart),
+          label: 'Статистика',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.info_outline),
+          label: 'О тестере',
+        ),
+      ],
+    );
+    final sidebar = GlassSidebar(
+      vertical: false,
+      enabled: glassEnabled,
+      quality: LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform),
+      child: navigationBar,
+    );
+    return glassEnabled
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: sidebar,
+          )
+        : sidebar;
+  }
+
+  Widget _wideNavigationBody(BuildContext context) {
+    final glassEnabled = _glassMode != LiquidGlassMode.off;
+    final navigationRail = NavigationRail(
+      backgroundColor: glassEnabled
+          ? Colors.transparent
+          : Theme.of(context).colorScheme.surface,
+      minWidth: LiquidGlassTheme.sidebarWidth,
+      selectedIndex: _tab,
+      labelType: NavigationRailLabelType.all,
+      onDestinationSelected: (index) => setState(() => _tab = index),
+      destinations: const [
+        NavigationRailDestination(
+          icon: Icon(Icons.assignment_outlined),
+          selectedIcon: Icon(Icons.assignment),
+          label: Text('Приёмка'),
+        ),
+        NavigationRailDestination(
+          icon: Icon(Icons.history),
+          label: Text('Журнал'),
+        ),
+        NavigationRailDestination(
+          icon: Icon(Icons.bar_chart),
+          label: Text('Статистика'),
+        ),
+        NavigationRailDestination(
+          icon: Icon(Icons.info_outline),
+          label: Text('О тестере'),
+        ),
+      ],
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          left: LiquidGlassTheme.sidebarInset +
+              LiquidGlassTheme.sidebarWidth +
+              LiquidGlassTheme.sidebarContentGap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(0, 12, 12, 12),
+            child: _currentScreen(),
+          ),
+        ),
+        Positioned(
+          top: 12,
+          left: LiquidGlassTheme.sidebarInset,
+          bottom: 12,
+          child: GlassSidebar(
+            vertical: true,
+            enabled: glassEnabled,
+            quality: LiquidGlassTheme.maxQuality(
+              _glassMode,
+              defaultTargetPlatform,
+            ),
+            child: navigationRail,
+          ),
+        ),
+      ],
     );
   }
 
@@ -987,39 +1043,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                   return Scaffold(
                     backgroundColor: Colors.transparent,
                     appBar: _appBar(wide: wide),
-                    body: wide
-                        ? Row(
-                            children: [
-                              NavigationRail(
-                                selectedIndex: _tab,
-                                labelType: NavigationRailLabelType.all,
-                                onDestinationSelected: (index) =>
-                                    setState(() => _tab = index),
-                                destinations: const [
-                                  NavigationRailDestination(
-                                    icon: Icon(Icons.assignment_outlined),
-                                    selectedIcon: Icon(Icons.assignment),
-                                    label: Text('Приёмка'),
-                                  ),
-                                  NavigationRailDestination(
-                                    icon: Icon(Icons.history),
-                                    label: Text('Журнал'),
-                                  ),
-                                  NavigationRailDestination(
-                                    icon: Icon(Icons.bar_chart),
-                                    label: Text('Статистика'),
-                                  ),
-                                  NavigationRailDestination(
-                                    icon: Icon(Icons.info_outline),
-                                    label: Text('О тестере'),
-                                  ),
-                                ],
-                              ),
-                              const VerticalDivider(width: 1),
-                              Expanded(child: _currentScreen()),
-                            ],
-                          )
-                        : _currentScreen(),
+                    body: wide ? _wideNavigationBody(context) : _currentScreen(),
                     bottomNavigationBar:
                         wide ? null : _mobileNavigationBar(),
                   );
@@ -1046,7 +1070,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
 
   Widget _intakeScreen() => LayoutBuilder(
         builder: (context, constraints) {
-          final twoColumns = constraints.maxWidth >= 920;
+          final twoColumns = constraints.maxWidth >= 880;
           final form = _formContent();
           final result = RepaintBoundary(child: _resultContent());
           return Center(
