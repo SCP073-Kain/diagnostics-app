@@ -11,6 +11,7 @@ Future<void> main() async {
   runApp(
     LiquidGlassWidgets.wrap(
       brightnessResolver: Theme.maybeBrightnessOf,
+      theme: const GlassThemeData.ios26(),
       child: DiagnosticApp(dataset: dataset),
     ),
   );

@@ -25,6 +25,8 @@ class LiquidGlassTheme {
   static const double largeRadius = 28;
   static const Color lightRim = Color(0xBFFFFFFF);
   static const Color darkRim = Color(0x40FFFFFF);
+  static const Color lightSurfaceTint = Color(0x38FFFFFF);
+  static const Color darkSurfaceTint = Color(0x4D1C1C1E);
   static const Duration screenTransitionDuration = Duration(milliseconds: 280);
 
   static GlassQuality maxQuality(LiquidGlassMode mode, TargetPlatform platform) => switch (mode) {

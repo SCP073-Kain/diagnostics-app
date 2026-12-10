@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
@@ -76,7 +77,7 @@ void main() {
       if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
     }
 
-    await tester.tap(find.byTooltip('Настройки жидкого стекла'));
+    await tester.tap(find.byIcon(Icons.blur_on));
     await tester.pumpAndSettle();
     expect(find.text('Жидкое стекло'), findsOneWidget);
 
@@ -85,5 +86,24 @@ void main() {
 
     final preferences = await SharedPreferences.getInstance();
     expect(preferences.getString('diag_liquid_glass_mode_v1'), 'simplified');
+  });
+
+  testWidgets('mobile navigation uses the glass tab bar', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(DiagnosticApp(dataset: dataset));
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+    }
+    expect(find.byType(GlassTabBar), findsOneWidget);
+    await tester.tap(find.text('Статистика').last);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+
+    expect(find.text('Точность Топ-1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

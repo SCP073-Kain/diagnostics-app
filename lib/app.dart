@@ -760,6 +760,159 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     );
   }
 
+  Widget _barAction({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) =>
+      _glassMode == LiquidGlassMode.off
+          ? IconButton(
+              tooltip: label,
+              onPressed: onPressed,
+              icon: Icon(icon),
+            )
+          : GlassIconButton(
+              icon: Icon(icon),
+              onPressed: onPressed,
+              semanticLabel: label,
+              size: 44,
+              shape: GlassIconButtonShape.roundedSquare,
+              borderRadius: LiquidGlassTheme.smallRadius,
+            );
+
+  PreferredSizeWidget _appBar({required bool wide}) {
+    const title = Text('🔧 Диагностика приёмки  v7');
+    final actions = <Widget>[
+      if (!wide)
+        Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: Center(child: Text('${_cases.length} в журнале')),
+        ),
+      _barAction(
+        icon: _dark ? Icons.light_mode : Icons.dark_mode,
+        label: _dark ? 'Светлая тема' : 'Тёмная тема',
+        onPressed: _toggleTheme,
+      ),
+      _barAction(
+        icon: Icons.blur_on,
+        label: 'Настройки жидкого стекла',
+        onPressed: _showGlassSettings,
+      ),
+    ];
+    if (_glassMode == LiquidGlassMode.off) {
+      return AppBar(title: title, actions: actions);
+    }
+    return GlassAppBar(
+      title: title,
+      actions: actions,
+      toolbarHeight: 56,
+      surfaceStyle: GlassAppBarSurfaceStyle.fullBlur,
+      automaticSurfaceVisibility: false,
+      backdropTint: _dark
+          ? LiquidGlassTheme.darkSurfaceTint
+          : LiquidGlassTheme.lightSurfaceTint,
+      backdropBlurSigma: 16,
+      bottomBorder: BorderSide(
+        color: _dark ? LiquidGlassTheme.darkRim : LiquidGlassTheme.lightRim,
+        width: 0.5,
+      ),
+    );
+  }
+
+  Widget _mobileNavigationBar() {
+    const tabs = [
+      GlassTab(
+        icon: Icon(Icons.assignment_outlined),
+        activeIcon: Icon(Icons.assignment),
+        label: 'Приёмка',
+      ),
+      GlassTab(icon: Icon(Icons.history), label: 'Журнал'),
+      GlassTab(icon: Icon(Icons.bar_chart), label: 'Статистика'),
+      GlassTab(icon: Icon(Icons.info_outline), label: 'О тестере'),
+    ];
+    if (_glassMode == LiquidGlassMode.off) {
+      return NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (index) => setState(() => _tab = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.assignment_outlined),
+            selectedIcon: Icon(Icons.assignment),
+            label: 'Приёмка',
+          ),
+          NavigationDestination(icon: Icon(Icons.history), label: 'Журнал'),
+          NavigationDestination(
+            icon: Icon(Icons.bar_chart),
+            label: 'Статистика',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.info_outline),
+            label: 'О тестере',
+          ),
+        ],
+      );
+    }
+    return GlassTabBar.bottom(
+      tabs: tabs,
+      selectedIndex: _tab,
+      onTabSelected: (index) => setState(() => _tab = index),
+      quality: _glassMode == LiquidGlassMode.simplified
+          ? GlassQuality.standard
+          : null,
+      labelFontSize: 11,
+    );
+  }
+
+  Widget _ambientBackground(Widget? child) {
+    final colors = _dark
+        ? const [Color(0xff0d1424), Color(0xff121a2b), Color(0xff11131c)]
+        : const [Color(0xfff3f6ff), Color(0xffedf4fb), Color(0xfff8f9fc)];
+    final accent = _dark ? const Color(0xff748dff) : const Color(0xff7c99ff);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: colors,
+            ),
+          ),
+        ),
+        Positioned(
+          top: -150,
+          right: -90,
+          child: _ambientGlow(accent.withValues(alpha: 0.24), 420),
+        ),
+        Positioned(
+          bottom: -180,
+          left: -150,
+          child: _ambientGlow(
+            const Color(0xff4fc5d8).withValues(alpha: _dark ? 0.14 : 0.18),
+            460,
+          ),
+        ),
+        if (child != null)
+          Material(
+            type: MaterialType.transparency,
+            child: child,
+          ),
+      ],
+    );
+  }
+
+  Widget _ambientGlow(Color color, double size) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [color, color.withValues(alpha: 0)],
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => GlassAdaptiveScope(
         minQuality: GlassQuality.minimal,
@@ -771,6 +924,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         supportedLocales: const [Locale('ru'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         debugShowCheckedModeBanner: false,
+        builder: (context, child) => _ambientBackground(child),
         theme: _theme(Brightness.light),
         darkTheme: _theme(Brightness.dark),
         themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
@@ -780,26 +934,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                 builder: (context, constraints) {
                   final wide = constraints.maxWidth >= 820;
                   return Scaffold(
-                    appBar: AppBar(
-                      title: const Text('🔧 Диагностика приёмки  v7'),
-                      actions: [
-                        if (!wide)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 4),
-                            child: Center(child: Text('${_cases.length} в журнале')),
-                          ),
-                        IconButton(
-                          tooltip: _dark ? 'Светлая тема' : 'Тёмная тема',
-                          onPressed: _toggleTheme,
-                          icon: Icon(_dark ? Icons.light_mode : Icons.dark_mode),
-                        ),
-                        IconButton(
-                          tooltip: 'Настройки жидкого стекла',
-                          onPressed: _showGlassSettings,
-                          icon: const Icon(Icons.blur_on),
-                        ),
-                      ],
-                    ),
+                    backgroundColor: Colors.transparent,
+                    appBar: _appBar(wide: wide),
                     body: wide
                         ? Row(
                             children: [
@@ -833,32 +969,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                             ],
                           )
                         : _currentScreen(),
-                    bottomNavigationBar: wide
-                        ? null
-                        : NavigationBar(
-                            selectedIndex: _tab,
-                            onDestinationSelected: (index) =>
-                                setState(() => _tab = index),
-                            destinations: const [
-                              NavigationDestination(
-                                icon: Icon(Icons.assignment_outlined),
-                                selectedIcon: Icon(Icons.assignment),
-                                label: 'Приёмка',
-                              ),
-                              NavigationDestination(
-                                icon: Icon(Icons.history),
-                                label: 'Журнал',
-                              ),
-                              NavigationDestination(
-                                icon: Icon(Icons.bar_chart),
-                                label: 'Статистика',
-                              ),
-                              NavigationDestination(
-                                icon: Icon(Icons.info_outline),
-                                label: 'О тестере',
-                              ),
-                            ],
-                          ),
+                    bottomNavigationBar:
+                        wide ? null : _mobileNavigationBar(),
                   );
                 },
               ),
@@ -1085,6 +1197,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: const {
                         '',
                         'Согласие на вскрытие получено',
