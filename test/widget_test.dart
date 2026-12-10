@@ -778,6 +778,10 @@ void main() {
       tester.widget<Text>(journalValue).style?.color,
       darkScheme.onSurface,
     );
+    expect(find.text('Подтверждено'), findsOneWidget);
+    expect(find.text('Уникальных моделей'), findsOneWidget);
+    expect(find.text('В работе (открыто)'), findsNothing);
+    expect(find.text('Выручка, ₽ / часов'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('navigation-Статистика')));
     await tester.pump(const Duration(milliseconds: 300));

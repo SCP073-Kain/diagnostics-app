@@ -2016,15 +2016,6 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     final all = [..._cases]
       ..sort((a, b) => (b.timestamp ?? 0).compareTo(a.timestamp ?? 0));
     final confirmed = all.where((item) => item.confirmed.isNotEmpty).length;
-    final open = all.length - confirmed;
-    final revenue = all.fold<double>(
-      0,
-      (sum, item) => sum + (double.tryParse(item.cost) ?? 0),
-    );
-    final hours = all.fold<double>(
-      0,
-      (sum, item) => sum + (double.tryParse(item.hours) ?? 0),
-    );
     final models = all
         .map((item) => item.model.trim().toLowerCase())
         .where((item) => item.isNotEmpty)
@@ -2069,12 +2060,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
               final columns = constraints.maxWidth < 680 ? 2 : 4;
               final metrics = [
                 ('Всего случаев', '${all.length}'),
-                ('В работе (открыто)', '$open'),
                 ('Подтверждено', '$confirmed'),
-                (
-                  'Выручка, ₽ / часов',
-                  '${_format(revenue)} / ${_format(hours)}',
-                ),
                 ('Уникальных моделей', '$models'),
               ];
               return GridView.count(
