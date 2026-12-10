@@ -18,6 +18,7 @@ import 'models/intake_case.dart';
 import 'theme/app_dimens.dart';
 import 'theme/liquid_glass_theme.dart';
 import 'widgets/app_controls.dart';
+import 'widgets/app_motion.dart';
 import 'widgets/glass_sidebar.dart';
 
 double? _parseFiniteNumber(String value) {
@@ -1124,9 +1125,29 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : LiquidGlassTheme.screenTransitionDuration,
+      transitionBuilder: (child, animation) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.025),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
       child: KeyedSubtree(key: ValueKey(_tab), child: page),
     );
   }
+
+  Widget _entrance(String id, int index, Widget child) =>
+      AppEntrance(key: ValueKey('entrance-$id'), index: index, child: child);
 
   EdgeInsets _screenScrollPadding({required bool wide}) {
     return EdgeInsets.fromLTRB(
@@ -1174,27 +1195,35 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   Widget _formContent(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _deviceCard(context),
-      _clientCard(context),
-      _sharedCard(context),
-      _calculatorCard(),
-      if (_draft.complaint.isNotEmpty) _checksCard(context),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          FilledButton.icon(
-            onPressed: () => _saveCase(),
-            icon: const Icon(Icons.save_outlined),
-            label: const Text('Сохранить в журнал'),
-          ),
-          OutlinedButton(onPressed: _loadExample, child: const Text('Пример')),
-          OutlinedButton.icon(
-            onPressed: _clearDraft,
-            icon: const Icon(Icons.delete_outline),
-            label: const Text('Очистить'),
-          ),
-        ],
+      _entrance('device', 0, _deviceCard(context)),
+      _entrance('client', 1, _clientCard(context)),
+      _entrance('shared', 2, _sharedCard(context)),
+      _entrance('calculator', 3, _calculatorCard()),
+      if (_draft.complaint.isNotEmpty)
+        _entrance('checks-${_draft.complaint}', 4, _checksCard(context)),
+      _entrance(
+        'intake-actions',
+        5,
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilledButton.icon(
+              onPressed: () => _saveCase(),
+              icon: const Icon(Icons.save_outlined),
+              label: const Text('Сохранить в журнал'),
+            ),
+            OutlinedButton(
+              onPressed: _loadExample,
+              child: const Text('Пример'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _clearDraft,
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Очистить'),
+            ),
+          ],
+        ),
       ),
       const SizedBox(height: 8),
     ],
@@ -1650,18 +1679,22 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   Widget _resultContent(BuildContext context) {
     final theme = Theme.of(context);
     if (_draft.complaint.isEmpty) {
-      return const Card(
-        child: Padding(
-          padding: EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Результат', style: TextStyle(fontSize: 18)),
-              SizedBox(height: 8),
-              Text(
-                'Выберите обращение клиента: появятся нужные проверки и наиболее вероятные причины.',
-              ),
-            ],
+      return _entrance(
+        'empty-result',
+        0,
+        const Card(
+          child: Padding(
+            padding: EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Результат', style: TextStyle(fontSize: 18)),
+                SizedBox(height: 8),
+                Text(
+                  'Выберите обращение клиента: появятся нужные проверки и наиболее вероятные причины.',
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -1716,7 +1749,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ...alerts,
+        ...alerts.asMap().entries.map(
+          (entry) =>
+              _entrance('result-alert-${entry.key}', entry.key, entry.value),
+        ),
         if (evaluation.answered < evaluation.minimum)
           _resultCard(
             context,
@@ -1728,10 +1764,19 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                   'Заполнено ${evaluation.answered} из ${evaluation.total}. Для вывода нужно минимум ${evaluation.minimum} отметки.',
                 ),
                 const SizedBox(height: 8),
-                LinearProgressIndicator(
-                  value: (evaluation.answered / evaluation.minimum)
-                      .clamp(0, 1)
-                      .toDouble(),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(
+                    begin: 0,
+                    end: (evaluation.answered / evaluation.minimum)
+                        .clamp(0, 1)
+                        .toDouble(),
+                  ),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 400),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, _) =>
+                      LinearProgressIndicator(value: value),
                 ),
               ],
             ),
@@ -1783,160 +1828,174 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             ),
         ],
         if (nextChecks.isNotEmpty)
-          Card(
-            color: theme.colorScheme.secondaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Что проверить следующим для уточнения:'),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    children: nextChecks
-                        .map(
-                          (key) => ActionChip(
-                            backgroundColor:
-                                theme.colorScheme.surfaceContainerHighest,
-                            label: Text(
-                              key,
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurface,
+          _entrance(
+            'result-next-checks',
+            3,
+            Card(
+              color: theme.colorScheme.secondaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Что проверить следующим для уточнения:'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      children: nextChecks
+                          .map(
+                            (key) => ActionChip(
+                              backgroundColor:
+                                  theme.colorScheme.surfaceContainerHighest,
+                              label: Text(
+                                key,
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurface,
+                                ),
                               ),
+                              onPressed: () => _jumpToCheck(key),
                             ),
-                            onPressed: () => _jumpToCheck(key),
+                          )
+                          .toList(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        _entrance(
+          'result-all-hypotheses',
+          4,
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Все версии',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      Chip(
+                        label: Text(
+                          '${evaluation.answered} / ${evaluation.total} '
+                          '(${(evaluation.answered / evaluation.total * 100).round()}%)',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ...ranked.map((item) {
+                    final share = math.exp(item.score / 2) / totalExp;
+                    final barMax = ranked
+                        .map((item) => item.score.abs())
+                        .fold<double>(1, (a, b) => math.max(a, b).toDouble());
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: Text(item.name)),
+                              Text(
+                                '${_format(item.score)} б. · ~${(share * 100).round()}%',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
                           ),
-                        )
-                        .toList(),
+                          const SizedBox(height: 4),
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(
+                              begin: 0,
+                              end: (item.score / barMax).clamp(0, 1).toDouble(),
+                            ),
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 400),
+                            builder: (context, value, _) =>
+                                LinearProgressIndicator(
+                                  value: value,
+                                  minHeight: 8,
+                                  color: item == top && item.score >= 4
+                                      ? LiquidGlassTheme.success(
+                                          theme.brightness,
+                                        )
+                                      : null,
+                                ),
+                          ),
+                          ExpansionTile(
+                            tilePadding: EdgeInsets.zero,
+                            title: const Text('Почему такой балл'),
+                            children: item.reasons
+                                .map(
+                                  (reason) => ListTile(
+                                    dense: true,
+                                    title: Text(
+                                      '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${reason.text}',
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                  Text(
+                    'Баллы ранжируют версии; «~%» — относительная доля, не вероятность. '
+                    'Калибровка: ${calibration.count} подтверждённых по обращению'
+                    '${calibration.modelCount == 0 ? '' : ', по модели — ${calibration.modelCount}'}.',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
               ),
             ),
           ),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Все версии',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    Chip(
-                      label: Text(
-                        '${evaluation.answered} / ${evaluation.total} '
-                        '(${(evaluation.answered / evaluation.total * 100).round()}%)',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                ...ranked.map((item) {
-                  final share = math.exp(item.score / 2) / totalExp;
-                  final barMax = ranked
-                      .map((item) => item.score.abs())
-                      .fold<double>(1, (a, b) => math.max(a, b).toDouble());
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(child: Text(item.name)),
-                            Text(
-                              '${_format(item.score)} б. · ~${(share * 100).round()}%',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        TweenAnimationBuilder<double>(
-                          tween: Tween(
-                            begin: 0,
-                            end: (item.score / barMax).clamp(0, 1).toDouble(),
-                          ),
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : const Duration(milliseconds: 400),
-                          builder: (context, value, _) =>
-                              LinearProgressIndicator(
-                                value: value,
-                                minHeight: 8,
-                                color: item == top && item.score >= 4
-                                    ? LiquidGlassTheme.success(theme.brightness)
-                                    : null,
-                              ),
-                        ),
-                        ExpansionTile(
-                          tilePadding: EdgeInsets.zero,
-                          title: const Text('Почему такой балл'),
-                          children: item.reasons
-                              .map(
-                                (reason) => ListTile(
-                                  dense: true,
-                                  title: Text(
-                                    '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${reason.text}',
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-                Text(
-                  'Баллы ранжируют версии; «~%» — относительная доля, не вероятность. '
-                  'Калибровка: ${calibration.count} подтверждённых по обращению'
-                  '${calibration.modelCount == 0 ? '' : ', по модели — ${calibration.modelCount}'}.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
         ),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Запись для акта приёмки',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _actController,
-                  focusNode: _actFocus,
-                  minLines: 7,
-                  maxLines: 12,
-                  decoration: const InputDecoration(),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => _copyAct(_actController.text),
-                      icon: const Icon(Icons.copy),
-                      label: const Text('Копировать текст акта'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => _printAct(_actController.text),
-                      icon: const Icon(Icons.print_outlined),
-                      label: const Text('Печать'),
-                    ),
-                  ],
-                ),
-              ],
+        _entrance(
+          'result-act',
+          5,
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Запись для акта приёмки',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _actController,
+                    focusNode: _actFocus,
+                    minLines: 7,
+                    maxLines: 12,
+                    decoration: const InputDecoration(),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () => _copyAct(_actController.text),
+                        icon: const Icon(Icons.copy),
+                        label: const Text('Копировать текст акта'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _printAct(_actController.text),
+                        icon: const Icon(Icons.print_outlined),
+                        label: const Text('Печать'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -2017,11 +2076,14 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
                 children: metrics
+                    .asMap()
+                    .entries
                     .map(
-                      (metric) => _metricCard(
+                      (entry) => _metricCard(
                         context,
-                        label: metric.$1,
-                        value: metric.$2,
+                        label: entry.value.$1,
+                        value: entry.value.$2,
+                        entranceIndex: entry.key,
                       ),
                     )
                     .toList(),
@@ -2143,7 +2205,13 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                           : 'По фильтрам ничего не найдено.',
                     )
                   else
-                    ...filtered.map((item) => _journalItem(context, item)),
+                    ...filtered.asMap().entries.map(
+                      (entry) => _entrance(
+                        'journal-item-${entry.value.id ?? entry.key}',
+                        entry.key,
+                        _journalItem(context, entry.value),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -2276,47 +2344,51 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         }
       }
       scenarioCards.add(
-        Card(
-          child: ExpansionTile(
-            title: Text('${scenario.icon} ${scenario.name}'),
-            subtitle: Text('Подтверждено: ${confirmedCases.length}'),
-            childrenPadding: const EdgeInsets.all(12),
-            children: [
-              ...scenario.hypotheses.map((hypothesis) {
-                final prior = hypothesis.prior / totalPrior;
-                final observed = calibration.all[hypothesis.name] ?? 0;
-                final current =
-                    (widget.dataset.alpha * prior + observed) /
-                    (widget.dataset.alpha + calibration.count);
-                return ListTile(
-                  dense: true,
-                  title: Text(hypothesis.name),
-                  subtitle: Text(
-                    'Старт ${(prior * 100).round()}% · '
-                    'подтверждено $observed · '
-                    'сейчас ${(current * 100).round()}%',
+        _entrance(
+          'stats-${scenario.name}',
+          scenarioCards.length,
+          Card(
+            child: ExpansionTile(
+              title: Text('${scenario.icon} ${scenario.name}'),
+              subtitle: Text('Подтверждено: ${confirmedCases.length}'),
+              childrenPadding: const EdgeInsets.all(12),
+              children: [
+                ...scenario.hypotheses.map((hypothesis) {
+                  final prior = hypothesis.prior / totalPrior;
+                  final observed = calibration.all[hypothesis.name] ?? 0;
+                  final current =
+                      (widget.dataset.alpha * prior + observed) /
+                      (widget.dataset.alpha + calibration.count);
+                  return ListTile(
+                    dense: true,
+                    title: Text(hypothesis.name),
+                    subtitle: Text(
+                      'Старт ${(prior * 100).round()}% · '
+                      'подтверждено $observed · '
+                      'сейчас ${(current * 100).round()}%',
+                    ),
+                  );
+                }),
+                if (evaluated > 0)
+                  Text(
+                    'Попадание тестера: топ-1 — $topOne из $evaluated '
+                    '(${(topOne / evaluated * 100).round()}%), '
+                    'топ-2 — $topTwo из $evaluated '
+                    '(${(topTwo / evaluated * 100).round()}%).',
+                  )
+                else
+                  const Text(
+                    'Нет подтверждённых случаев с достаточным числом проверок.',
                   ),
-                );
-              }),
-              if (evaluated > 0)
-                Text(
-                  'Попадание тестера: топ-1 — $topOne из $evaluated '
-                  '(${(topOne / evaluated * 100).round()}%), '
-                  'топ-2 — $topTwo из $evaluated '
-                  '(${(topTwo / evaluated * 100).round()}%).',
-                )
-              else
-                const Text(
-                  'Нет подтверждённых случаев с достаточным числом проверок.',
-                ),
-              if (misses.isNotEmpty)
-                ExpansionTile(
-                  title: Text('Промахи (${misses.length})'),
-                  children: misses
-                      .map((item) => ListTile(title: Text(item)))
-                      .toList(),
-                ),
-            ],
+                if (misses.isNotEmpty)
+                  ExpansionTile(
+                    title: Text('Промахи (${misses.length})'),
+                    children: misses
+                        .map((item) => ListTile(title: Text(item)))
+                        .toList(),
+                  ),
+              ],
+            ),
           ),
         ),
       );
@@ -2340,6 +2412,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                     context,
                     label: 'Оценено случаев',
                     value: '$evaluatedTotal',
+                    entranceIndex: 0,
                   ),
                   _metricCard(
                     context,
@@ -2347,6 +2420,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                     value: evaluatedTotal == 0
                         ? '—'
                         : '${(topOneTotal / evaluatedTotal * 100).round()}%',
+                    entranceIndex: 1,
                   ),
                   _metricCard(
                     context,
@@ -2354,11 +2428,13 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                     value: evaluatedTotal == 0
                         ? '—'
                         : '${(topTwoTotal / evaluatedTotal * 100).round()}%',
+                    entranceIndex: 2,
                   ),
                   _metricCard(
                     context,
                     label: 'Сценариев',
                     value: '${widget.dataset.scenarios.length}',
+                    entranceIndex: 3,
                   ),
                 ],
               );
@@ -2374,78 +2450,90 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   Widget _aboutScreen(BuildContext context, {required bool wide}) => ListView(
     padding: _screenScrollPadding(wide: wide),
     children: [
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Как это работает',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Это первичный осмотр при клиенте: только то, что видно и '
-                'проверяется без вскрытия — внешний вид, функции, USB-тестер '
-                'на зарядке клиента, сервисное меню, SIM в другом аппарате. '
-                'Замеры ЛБП вне телефона и замена деталей на исправные '
-                'вносятся при подтверждении причины в журнале.',
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Поправка за частоту в практике: ${_format(widget.dataset.k)} · '
-                'ln(доля × число версий); доля = '
-                '(${_format(widget.dataset.alpha)} · старт + подтверждённые) / '
-                '(${_format(widget.dataset.alpha)} + всего подтверждённых). '
-                'Случаи по той же модели весят ${_format(widget.dataset.modelWeight)}×. '
-                'Версия выводится от 4 баллов, нужно минимум 4 отмеченные проверки.',
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Замеры и журнал хранятся локально на этом устройстве. '
-                'Регулярно сохраняйте резервную копию JSON.',
-              ),
-            ],
+      _entrance(
+        'about-overview',
+        0,
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Как это работает',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Это первичный осмотр при клиенте: только то, что видно и '
+                  'проверяется без вскрытия — внешний вид, функции, USB-тестер '
+                  'на зарядке клиента, сервисное меню, SIM в другом аппарате. '
+                  'Замеры ЛБП вне телефона и замена деталей на исправные '
+                  'вносятся при подтверждении причины в журнале.',
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Поправка за частоту в практике: ${_format(widget.dataset.k)} · '
+                  'ln(доля × число версий); доля = '
+                  '(${_format(widget.dataset.alpha)} · старт + подтверждённые) / '
+                  '(${_format(widget.dataset.alpha)} + всего подтверждённых). '
+                  'Случаи по той же модели весят ${_format(widget.dataset.modelWeight)}×. '
+                  'Версия выводится от 4 баллов, нужно минимум 4 отмеченные проверки.',
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Замеры и журнал хранятся локально на этом устройстве. '
+                  'Регулярно сохраняйте резервную копию JSON.',
+                ),
+              ],
+            ),
           ),
         ),
       ),
-      _SelfCheckCard(dataset: widget.dataset, engine: _engine),
-      ...widget.dataset.scenarios.values.map(
-        (scenario) => Card(
-          child: ExpansionTile(
-            leading: Text(scenario.icon),
-            title: Text(scenario.name),
-            subtitle: Text(
-              '${scenario.hypotheses.length} версий · '
-              '${scenario.questions.length} проверок · '
-              '${scenario.rules.length} правил',
+      _entrance(
+        'about-self-check',
+        1,
+        _SelfCheckCard(dataset: widget.dataset, engine: _engine),
+      ),
+      ...widget.dataset.scenarios.values.toList().asMap().entries.map(
+        (entry) => _entrance(
+          'about-scenario-${entry.value.name}',
+          entry.key + 2,
+          Card(
+            child: ExpansionTile(
+              leading: Text(entry.value.icon),
+              title: Text(entry.value.name),
+              subtitle: Text(
+                '${entry.value.hypotheses.length} версий · '
+                '${entry.value.questions.length} проверок · '
+                '${entry.value.rules.length} правил',
+              ),
+              children: [
+                ...entry.value.hypotheses.map(
+                  (hypothesis) => ListTile(
+                    title: Text(hypothesis.name),
+                    subtitle: Text(
+                      'Старт: ${(hypothesis.prior * 100).round()}% · '
+                      'Что делать дальше: ${hypothesis.next}',
+                    ),
+                  ),
+                ),
+                ...entry.value.rules.map(
+                  (rule) => ListTile(
+                    dense: true,
+                    title: Text(
+                      rule.points.entries
+                          .map(
+                            (entry) =>
+                                '${entry.key}: ${entry.value > 0 ? '+' : ''}${entry.value}',
+                          )
+                          .join(', '),
+                    ),
+                    subtitle: Text('${rule.text}\nУсловие: ${rule.condition}'),
+                  ),
+                ),
+              ],
             ),
-            children: [
-              ...scenario.hypotheses.map(
-                (hypothesis) => ListTile(
-                  title: Text(hypothesis.name),
-                  subtitle: Text(
-                    'Старт: ${(hypothesis.prior * 100).round()}% · '
-                    'Что делать дальше: ${hypothesis.next}',
-                  ),
-                ),
-              ),
-              ...scenario.rules.map(
-                (rule) => ListTile(
-                  dense: true,
-                  title: Text(
-                    rule.points.entries
-                        .map(
-                          (entry) =>
-                              '${entry.key}: ${entry.value > 0 ? '+' : ''}${entry.value}',
-                        )
-                        .join(', '),
-                  ),
-                  subtitle: Text('${rule.text}\nУсловие: ${rule.condition}'),
-                ),
-              ),
-            ],
           ),
         ),
       ),
@@ -2492,17 +2580,17 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         ],
       ),
     );
-    if (glass && _glassMode != LiquidGlassMode.off) {
-      return GlassContainer.card(
-        shape: const LiquidRoundedSuperellipse(
-          borderRadius: LiquidGlassTheme.mediumRadius,
-        ),
-        padding: EdgeInsets.zero,
-        quality: LiquidGlassTheme.scrollingContentQuality,
-        child: cardContent,
-      );
-    }
-    return Card(child: cardContent);
+    final card = glass && _glassMode != LiquidGlassMode.off
+        ? GlassContainer.card(
+            shape: const LiquidRoundedSuperellipse(
+              borderRadius: LiquidGlassTheme.mediumRadius,
+            ),
+            padding: EdgeInsets.zero,
+            quality: LiquidGlassTheme.scrollingContentQuality,
+            child: cardContent,
+          )
+        : Card(child: cardContent);
+    return _entrance('result-$title', 0, card);
   }
 
   Widget _hypothesisCard(
@@ -2547,32 +2635,37 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     BuildContext context, {
     required String label,
     required String value,
+    int entranceIndex = 0,
   }) {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
-    return Card(
-      key: ValueKey('metric-card:$label'),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              label,
-              style: textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+    return _entrance(
+      'metric-$label',
+      entranceIndex,
+      Card(
+        key: ValueKey('metric-card:$label'),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                label,
+                style: textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: textTheme.titleLarge?.copyWith(
-                color: theme.colorScheme.onSurface,
-                fontWeight: FontWeight.w700,
+              const SizedBox(height: 4),
+              Text(
+                value,
+                style: textTheme.titleLarge?.copyWith(
+                  color: theme.colorScheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

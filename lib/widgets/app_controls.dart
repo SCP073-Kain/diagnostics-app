@@ -3,6 +3,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_dimens.dart';
 import '../theme/liquid_glass_theme.dart';
+import 'app_motion.dart';
 
 class AppSurfaceButton extends StatelessWidget {
   const AppSurfaceButton({
@@ -81,27 +82,30 @@ class AppSurfaceButton extends StatelessWidget {
     );
 
     if (mode != LiquidGlassMode.off) {
-      return DecoratedBox(
-        decoration: selectedDecoration,
-        child: GlassButton.custom(
-          label: semanticLabel ?? '',
-          onTap: onPressed ?? () {},
-          enabled: onPressed != null,
-          width: width,
-          height: height,
-          shape: LiquidRoundedSuperellipse(
-            borderRadius: borderRadius.topLeft.x,
+      return AppPressScale(
+        enabled: onPressed != null,
+        child: DecoratedBox(
+          decoration: selectedDecoration,
+          child: GlassButton.custom(
+            label: semanticLabel ?? '',
+            onTap: onPressed ?? () {},
+            enabled: onPressed != null,
+            width: width,
+            height: height,
+            shape: LiquidRoundedSuperellipse(
+              borderRadius: borderRadius.topLeft.x,
+            ),
+            style: style,
+            surfaceStyle: GlassSurfaceStyle.glass,
+            tintColor: tintColor,
+            quality: quality,
+            useOwnLayer: useOwnLayer,
+            interactionScale: 1,
+            stretch: 0,
+            alignment: alignment,
+            isSelected: selected,
+            child: content,
           ),
-          style: style,
-          surfaceStyle: GlassSurfaceStyle.glass,
-          tintColor: tintColor,
-          quality: quality,
-          useOwnLayer: useOwnLayer,
-          interactionScale: 1,
-          stretch: 0,
-          alignment: alignment,
-          isSelected: selected,
-          child: content,
         ),
       );
     }
@@ -117,26 +121,29 @@ class AppSurfaceButton extends StatelessWidget {
             )
           : BorderSide.none,
     );
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: semanticLabel,
-      child: DecoratedBox(
-        decoration: selectedDecoration,
-        child: Material(
-          color: fill,
-          shape: shape,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: borderRadius,
-            child: SizedBox(
-              width: width,
-              height: height,
-              child: Align(
-                alignment: alignment,
-                widthFactor: width == null ? 1 : null,
-                child: content,
+    return AppPressScale(
+      enabled: onPressed != null,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: semanticLabel,
+        child: DecoratedBox(
+          decoration: selectedDecoration,
+          child: Material(
+            color: fill,
+            shape: shape,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onPressed,
+              borderRadius: borderRadius,
+              child: SizedBox(
+                width: width,
+                height: height,
+                child: Align(
+                  alignment: alignment,
+                  widthFactor: width == null ? 1 : null,
+                  child: content,
+                ),
               ),
             ),
           ),
@@ -338,76 +345,79 @@ class AppSegmentedControl extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppDimens.segmentedGap / 2,
                         ),
-                        child: Semantics(
-                          button: true,
-                          selected: index == selectedIndex,
-                          label: options[index],
-                          child: InkWell(
-                            key: ValueKey('segment-$index-${options[index]}'),
-                            onTap: () => onSelected(index),
-                            borderRadius: BorderRadius.circular(
-                              AppDimens.segmentedRadius,
-                            ),
-                            child: SizedBox(
-                              height: AppDimens.segmentedHeight,
-                              child: Center(
-                                child: selectedValue == null
-                                    ? Text(
-                                        options[index],
-                                        maxLines: 1,
-                                        softWrap: false,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: index == selectedIndex
-                                              ? selectedForeground
-                                              : LiquidGlassTheme.mutedForeground(
-                                                  theme.brightness,
-                                                ),
-                                          fontSize: AppDimens.segmentedFontSize,
-                                          fontWeight: index == selectedIndex
-                                              ? FontWeight.w700
-                                              : AppDimens.controlFontWeight,
-                                        ),
-                                      )
-                                    : Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            statusIcons[options[index]
-                                                    .toLowerCase()] ??
-                                                Icons.remove_rounded,
-                                            size: AppDimens.answerIconSize,
+                        child: AppPressScale(
+                          child: Semantics(
+                            button: true,
+                            selected: index == selectedIndex,
+                            label: options[index],
+                            child: InkWell(
+                              key: ValueKey('segment-$index-${options[index]}'),
+                              onTap: () => onSelected(index),
+                              borderRadius: BorderRadius.circular(
+                                AppDimens.segmentedRadius,
+                              ),
+                              child: SizedBox(
+                                height: AppDimens.segmentedHeight,
+                                child: Center(
+                                  child: selectedValue == null
+                                      ? Text(
+                                          options[index],
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
                                             color: index == selectedIndex
                                                 ? selectedForeground
-                                                : Colors.transparent,
+                                                : LiquidGlassTheme.mutedForeground(
+                                                    theme.brightness,
+                                                  ),
+                                            fontSize:
+                                                AppDimens.segmentedFontSize,
+                                            fontWeight: index == selectedIndex
+                                                ? FontWeight.w700
+                                                : AppDimens.controlFontWeight,
                                           ),
-                                          const SizedBox(width: 3),
-                                          Flexible(
-                                            child: Text(
-                                              options[index],
-                                              maxLines: 1,
-                                              softWrap: false,
-                                              overflow: TextOverflow.ellipsis,
-                                              textAlign: TextAlign.center,
-                                              style: TextStyle(
-                                                color: index == selectedIndex
-                                                    ? selectedForeground
-                                                    : LiquidGlassTheme.mutedForeground(
-                                                        theme.brightness,
-                                                      ),
-                                                fontSize:
-                                                    AppDimens.segmentedFontSize,
-                                                fontWeight:
-                                                    index == selectedIndex
-                                                    ? FontWeight.w700
-                                                    : AppDimens
-                                                          .controlFontWeight,
+                                        )
+                                      : Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              statusIcons[options[index]
+                                                      .toLowerCase()] ??
+                                                  Icons.remove_rounded,
+                                              size: AppDimens.answerIconSize,
+                                              color: index == selectedIndex
+                                                  ? selectedForeground
+                                                  : Colors.transparent,
+                                            ),
+                                            const SizedBox(width: 3),
+                                            Flexible(
+                                              child: Text(
+                                                options[index],
+                                                maxLines: 1,
+                                                softWrap: false,
+                                                overflow: TextOverflow.ellipsis,
+                                                textAlign: TextAlign.center,
+                                                style: TextStyle(
+                                                  color: index == selectedIndex
+                                                      ? selectedForeground
+                                                      : LiquidGlassTheme.mutedForeground(
+                                                          theme.brightness,
+                                                        ),
+                                                  fontSize: AppDimens
+                                                      .segmentedFontSize,
+                                                  fontWeight:
+                                                      index == selectedIndex
+                                                      ? FontWeight.w700
+                                                      : AppDimens
+                                                            .controlFontWeight,
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                        ],
-                                      ),
+                                          ],
+                                        ),
+                                ),
                               ),
                             ),
                           ),
@@ -450,61 +460,115 @@ class AppBottomNavigationBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      child: Row(
-        children: [
-          for (var index = 0; index < _destinations.length; index++)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: AppSurfaceButton(
-                  key: ValueKey('bottom-nav-${_destinations[index].$3}'),
-                  mode: mode,
-                  quality: quality,
-                  height: AppDimens.bottomNavItemHeight,
-                  borderRadius: BorderRadius.circular(
-                    AppDimens.bottomNavItemRadius,
-                  ),
-                  padding: EdgeInsets.zero,
-                  selected: index == selectedIndex,
-                  solidColor: index == selectedIndex
-                      ? scheme.primary
-                      : scheme.surfaceContainerLow,
-                  tintColor: index == selectedIndex
-                      ? scheme.primary.withValues(alpha: 0.82)
-                      : null,
-                  foregroundColor: index == selectedIndex
-                      ? scheme.onPrimary
-                      : scheme.onSurfaceVariant,
-                  style: index == selectedIndex
-                      ? GlassButtonStyle.prominent
-                      : GlassButtonStyle.filled,
-                  onPressed: () => onSelected(index),
-                  semanticLabel: _destinations[index].$3,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        index == selectedIndex
-                            ? _destinations[index].$2
-                            : _destinations[index].$1,
-                        size: AppDimens.bottomNavIconSize,
-                      ),
-                      const SizedBox(height: AppDimens.bottomNavIconLabelGap),
-                      Text(
-                        _destinations[index].$3,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: AppDimens.bottomNavLabelFontSize,
-                          fontWeight: AppDimens.controlFontWeight,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final slotWidth = constraints.maxWidth / _destinations.length;
+          final animationDuration = MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 300);
+          final indicatorAlignment = Alignment(
+            -1 + 2 * selectedIndex / (_destinations.length - 1),
+            0,
+          );
+          return SizedBox(
+            height: AppDimens.bottomNavItemHeight,
+            child: Stack(
+              children: [
+                AnimatedAlign(
+                  alignment: indicatorAlignment,
+                  duration: animationDuration,
+                  curve: Curves.easeOutCubic,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: IgnorePointer(
+                      child: ExcludeSemantics(
+                        child: AppSurfaceButton(
+                          mode: mode,
+                          quality: quality,
+                          width: slotWidth - 4,
+                          height: AppDimens.bottomNavItemHeight,
+                          borderRadius: BorderRadius.circular(
+                            AppDimens.bottomNavItemRadius,
+                          ),
+                          padding: EdgeInsets.zero,
+                          selected: true,
+                          solidColor: scheme.primary,
+                          tintColor: scheme.primary.withValues(alpha: 0.82),
+                          foregroundColor: scheme.onPrimary,
+                          style: GlassButtonStyle.prominent,
+                          showBorder: false,
+                          onPressed: null,
+                          semanticLabel: '',
+                          child: const SizedBox.expand(),
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+                Row(
+                  children: [
+                    for (var index = 0; index < _destinations.length; index++)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: AppPressScale(
+                            child: Semantics(
+                              button: true,
+                              selected: index == selectedIndex,
+                              label: _destinations[index].$3,
+                              child: InkWell(
+                                key: ValueKey(
+                                  'bottom-nav-${_destinations[index].$3}',
+                                ),
+                                onTap: () => onSelected(index),
+                                borderRadius: BorderRadius.circular(
+                                  AppDimens.bottomNavItemRadius,
+                                ),
+                                child: SizedBox(
+                                  height: AppDimens.bottomNavItemHeight,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        index == selectedIndex
+                                            ? _destinations[index].$2
+                                            : _destinations[index].$1,
+                                        size: AppDimens.bottomNavIconSize,
+                                        color: index == selectedIndex
+                                            ? scheme.onPrimary
+                                            : scheme.onSurfaceVariant,
+                                      ),
+                                      const SizedBox(
+                                        height: AppDimens.bottomNavIconLabelGap,
+                                      ),
+                                      Text(
+                                        _destinations[index].$3,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: index == selectedIndex
+                                              ? scheme.onPrimary
+                                              : scheme.onSurfaceVariant,
+                                          fontSize:
+                                              AppDimens.bottomNavLabelFontSize,
+                                          fontWeight:
+                                              AppDimens.controlFontWeight,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ),
-        ],
+          );
+        },
       ),
     );
 

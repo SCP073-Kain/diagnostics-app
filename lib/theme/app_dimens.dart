@@ -19,6 +19,9 @@ class AppDimens {
   static const double selectedBorderWidth = 1.75;
   static const double selectionGlowBlur = 12;
   static const double answerIconSize = 15;
+  static const double pressedScale = 0.96;
+  static const Duration pressDuration = Duration(milliseconds: 110);
+  static const Duration releaseDuration = Duration(milliseconds: 320);
 
   static const double headerActionSize = 44;
   static const double headerActionRadius = 16;

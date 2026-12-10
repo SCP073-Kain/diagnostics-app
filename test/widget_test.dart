@@ -7,6 +7,7 @@ import 'package:phone_intake_flutter/models/diagnostics.dart';
 import 'package:phone_intake_flutter/theme/app_dimens.dart';
 import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
+import 'package:phone_intake_flutter/widgets/app_motion.dart';
 import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -602,6 +603,54 @@ void main() {
     }
 
     expect(AppDimens.controlRadius, 22);
+  });
+
+  testWidgets('press feedback compresses and respects reduced motion', (
+    tester,
+  ) async {
+    const controlKey = ValueKey('press-feedback-control');
+
+    Widget harness({required bool reduceMotion}) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduceMotion),
+        child: Scaffold(
+          body: Center(
+            child: AppPillButton(
+              key: controlKey,
+              label: 'Пример',
+              mode: LiquidGlassMode.off,
+              quality: GlassQuality.minimal,
+              onPressed: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(harness(reduceMotion: false));
+    final pressScale = find.byType(AppPressScale);
+    final controlSize = tester.getSize(find.byKey(controlKey));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Пример')),
+    );
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(
+      tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale,
+      0.96,
+    );
+    expect(tester.getSize(find.byKey(controlKey)), controlSize);
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 320));
+    expect(tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale, 1);
+    expect(pressScale, findsOneWidget);
+
+    await tester.pumpWidget(harness(reduceMotion: true));
+    final reducedGesture = await tester.startGesture(
+      tester.getCenter(find.text('Пример')),
+    );
+    await tester.pump();
+    expect(tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale, 1);
+    await reducedGesture.up();
   });
 
   testWidgets('shared moisture check does not duplicate scroll keys', (
