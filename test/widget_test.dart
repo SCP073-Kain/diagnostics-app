@@ -64,4 +64,26 @@ void main() {
     await tester.pump();
     expect(find.text('Самопроверка правил'), findsOneWidget);
   });
+
+  testWidgets('glass mode can be changed and persists locally', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(1024, 960));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(DiagnosticApp(dataset: dataset));
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+    }
+
+    await tester.tap(find.byTooltip('Настройки жидкого стекла'));
+    await tester.pumpAndSettle();
+    expect(find.text('Жидкое стекло'), findsOneWidget);
+
+    await tester.tap(find.text('Упрощённое'));
+    await tester.pumpAndSettle();
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getString('diag_liquid_glass_mode_v1'), 'simplified');
+  });
 }

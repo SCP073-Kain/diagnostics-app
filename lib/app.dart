@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -13,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'engine/scoring_engine.dart';
 import 'models/diagnostics.dart';
 import 'models/intake_case.dart';
+import 'theme/liquid_glass_theme.dart';
 
 double? _parseFiniteNumber(String value) {
   final number = double.tryParse(value.replaceAll(',', '.'));
@@ -31,6 +34,7 @@ class DiagnosticApp extends StatefulWidget {
 class _DiagnosticAppState extends State<DiagnosticApp> {
   static const _storeKey = 'diag_tester_v5';
   static const _themeKey = 'diag_theme_v6';
+  static const _glassModeKey = 'diag_liquid_glass_mode_v1';
 
   late final ScoringEngine _engine = ScoringEngine(widget.dataset);
   SharedPreferences? _preferences;
@@ -41,6 +45,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   final List<IntakeCase> _cases = [];
   int? _lastExport;
   bool _dark = false;
+  LiquidGlassMode _glassMode = LiquidGlassMode.full;
   bool _ready = false;
   String? _pendingMessage;
   int _tab = 0;
@@ -117,6 +122,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       setState(() {
         _preferences = preferences;
         _dark = preferences.getBool(_themeKey) ?? false;
+        _glassMode = LiquidGlassTheme.fromName(
+          preferences.getString(_glassModeKey),
+        );
         _ready = true;
       });
     } on PlatformException {
@@ -196,6 +204,59 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     } on MissingPluginException {
       _showMessage('Локальное хранилище недоступно на этой платформе.');
     }
+  }
+
+  Future<void> _setGlassMode(LiquidGlassMode mode) async {
+    setState(() => _glassMode = mode);
+    try {
+      final saved = await _preferences?.setString(_glassModeKey, mode.name);
+      if (saved == false) {
+        _showMessage('Не удалось сохранить настройку стекла.');
+      }
+    } on PlatformException {
+      _showMessage('Ошибка при сохранении настройки стекла.');
+    } on MissingPluginException {
+      _showMessage('Локальное хранилище недоступно на этой платформе.');
+    }
+  }
+
+  Future<void> _showGlassSettings() async {
+    final navigatorContext = _navigatorKey.currentContext;
+    if (navigatorContext == null) {
+      _showMessage('Экран ещё загружается. Попробуйте снова.');
+      return;
+    }
+    final mode = await showDialog<LiquidGlassMode>(
+      context: navigatorContext,
+      builder: (context) => AlertDialog(
+        title: const Text('Жидкое стекло'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: LiquidGlassMode.values
+              .map(
+                (mode) => ListTile(
+                  selected: mode == _glassMode,
+                  leading: Icon(
+                    mode == _glassMode
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                  ),
+                  title: Text(mode.label),
+                  subtitle: Text(mode.description),
+                  onTap: () => Navigator.pop(context, mode),
+                ),
+              )
+              .toList(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Закрыть'),
+          ),
+        ],
+      ),
+    );
+    if (mode != null) await _setGlassMode(mode);
   }
 
   void _setAnswer(String key, Object? value) {
@@ -508,7 +569,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         .where((question) => _engine.isKnown(_draft.answers[question.label]))
         .map((question) => '${question.label}: ${_draft.answers[question.label]}')
         .toList();
-    if (details.isNotEmpty) lines.add('Проверки и замеры: ${details.join('; ')}');
+    if (details.isNotEmpty) {
+      lines.add('Проверки и замеры: ${details.join('; ')}');
+    }
     if (evaluation != null &&
         evaluation.answered >= evaluation.minimum &&
         evaluation.ranked.first.score >= 4) {
@@ -698,7 +761,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => GlassAdaptiveScope(
+        minQuality: GlassQuality.minimal,
+        maxQuality: LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform),
+        child: MaterialApp(
         title: 'Диагностика приёмки',
         scaffoldMessengerKey: _messengerKey,
         locale: const Locale('ru'),
@@ -726,6 +792,11 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                           tooltip: _dark ? 'Светлая тема' : 'Тёмная тема',
                           onPressed: _toggleTheme,
                           icon: Icon(_dark ? Icons.light_mode : Icons.dark_mode),
+                        ),
+                        IconButton(
+                          tooltip: 'Настройки жидкого стекла',
+                          onPressed: _showGlassSettings,
+                          icon: const Icon(Icons.blur_on),
                         ),
                       ],
                     ),
@@ -792,6 +863,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                 },
               ),
         navigatorKey: _navigatorKey,
+        ),
       );
 
   Widget _currentScreen() {
@@ -802,7 +874,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       _ => _aboutScreen(),
     };
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : LiquidGlassTheme.screenTransitionDuration,
       child: KeyedSubtree(key: ValueKey(_tab), child: page),
     );
   }
