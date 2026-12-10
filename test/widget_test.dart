@@ -3,6 +3,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -26,6 +27,21 @@ void main() {
 
     expect(find.text('1. Аппарат и обращение'), findsOneWidget);
     expect(find.text('2. Осмотр при клиенте'), findsOneWidget);
+    final appTitle = find.text('🔧 Диагностика приёмки  v7');
+    expect(
+      tester.widget<Text>(appTitle).style?.color,
+      LiquidGlassTheme.lightForeground,
+    );
+
+    await tester.tap(find.byIcon(Icons.dark_mode));
+    await tester.pump();
+    expect(find.byIcon(Icons.light_mode), findsOneWidget);
+    expect(
+      tester.widget<Text>(appTitle).style?.color,
+      LiquidGlassTheme.darkForeground,
+    );
+    await tester.tap(find.byIcon(Icons.light_mode));
+    await tester.pump();
 
     final putButton = find.text('Подставить В и А в проверки');
     await tester.ensureVisible(putButton);
@@ -44,6 +60,16 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('3. Проверки: Не заряжается'), findsOneWidget);
     expect(find.textContaining('Для вывода нужно минимум'), findsOneWidget);
+    final positionCheck = find.byKey(
+      const ValueKey('answer-Зависит от положения кабеля'),
+    );
+    expect(positionCheck, findsOneWidget);
+    await tester.ensureVisible(positionCheck);
+    await tester.tap(
+      find.descendant(of: positionCheck, matching: find.text('да')),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
 
     final saveButton = find.text('Сохранить в журнал');
     await tester.ensureVisible(saveButton);
@@ -80,6 +106,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.blur_on));
     await tester.pumpAndSettle();
     expect(find.text('Жидкое стекло'), findsOneWidget);
+    expect(find.byType(GlassDialog), findsOneWidget);
 
     await tester.tap(find.text('Упрощённое'));
     await tester.pumpAndSettle();
@@ -90,6 +117,36 @@ void main() {
 
   testWidgets('mobile navigation uses the glass tab bar', (tester) async {
     SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(320, 720));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(DiagnosticApp(dataset: dataset));
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+    }
+
+    expect(find.byType(GlassTabBar), findsOneWidget);
+    final adaptiveScope = tester.widget<GlassAdaptiveScope>(
+      find.byType(GlassAdaptiveScope),
+    );
+    expect(adaptiveScope.targetFrameMs, 12);
+    expect(adaptiveScope.warmupPremiumThresholdMs, 16);
+    await tester.tap(find.text('Не заряжается').first);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Статистика').last);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+
+    expect(find.text('Точность Топ-1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('off mode uses the non-glass mobile navigation', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'diag_liquid_glass_mode_v1': 'off',
+    });
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -98,12 +155,32 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
     }
-    expect(find.byType(GlassTabBar), findsOneWidget);
-    await tester.tap(find.text('Статистика').last);
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(GlassTabBar), findsNothing);
+    await tester.tap(find.text('Не заряжается').first);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(GlassToggle), findsNothing);
+    expect(find.byType(FilterChip), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shared moisture check does not duplicate scroll keys', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(1024, 960));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(DiagnosticApp(dataset: dataset));
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+    }
+
+    await tester.tap(find.text('Залитие').first);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump();
 
-    expect(find.text('Точность Топ-1'), findsOneWidget);
+    expect(find.text('Индикатор влаги сработал'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 }

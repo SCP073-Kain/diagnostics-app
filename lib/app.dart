@@ -59,6 +59,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   final _journalSearchController = TextEditingController();
   final Map<String, GlobalKey> _questionKeys = {};
 
+  GlassQuality? get _glassQuality =>
+      _glassMode == LiquidGlassMode.simplified ? GlassQuality.standard : null;
+
   final _extraFields = const [
     ('client', 'Клиент'),
     ('phone', 'Телефон'),
@@ -226,11 +229,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       _showMessage('Экран ещё загружается. Попробуйте снова.');
       return;
     }
-    final mode = await showDialog<LiquidGlassMode>(
-      context: navigatorContext,
-      builder: (context) => AlertDialog(
-        title: const Text('Жидкое стекло'),
-        content: Column(
+    Widget choices(BuildContext context) => Column(
           mainAxisSize: MainAxisSize.min,
           children: LiquidGlassMode.values
               .map(
@@ -247,16 +246,80 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                 ),
               )
               .toList(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Закрыть'),
-          ),
-        ],
-      ),
-    );
+        );
+    final mode = _glassMode == LiquidGlassMode.off
+        ? await showDialog<LiquidGlassMode>(
+            context: navigatorContext,
+            builder: (context) => AlertDialog(
+              title: const Text('Жидкое стекло'),
+              content: choices(context),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Закрыть'),
+                ),
+              ],
+            ),
+          )
+        : await GlassDialog.show<LiquidGlassMode>(
+            context: navigatorContext,
+            title: 'Жидкое стекло',
+            content: Builder(builder: choices),
+            quality: _glassQuality,
+            actions: [
+              GlassDialogAction(
+                label: 'Закрыть',
+                onPressed: () => Navigator.pop(navigatorContext),
+              ),
+            ],
+          );
     if (mode != null) await _setGlassMode(mode);
+  }
+
+  Future<bool?> _confirmAction({
+    required BuildContext context,
+    required String title,
+    required String message,
+    required String confirmLabel,
+    bool destructive = false,
+  }) {
+    if (_glassMode == LiquidGlassMode.off) {
+      return showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Отмена'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(confirmLabel),
+            ),
+          ],
+        ),
+      );
+    }
+    return GlassDialog.show<bool>(
+      context: context,
+      title: title,
+      message: message,
+      quality: _glassQuality,
+      actions: [
+        GlassDialogAction(
+          label: 'Отмена',
+          onPressed: () => Navigator.pop(context, false),
+        ),
+        GlassDialogAction(
+          label: confirmLabel,
+          isPrimary: true,
+          isDestructive: destructive,
+          onPressed: () => Navigator.pop(context, true),
+        ),
+      ],
+    );
   }
 
   void _setAnswer(String key, Object? value) {
@@ -322,24 +385,12 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       _showMessage('Экран ещё загружается. Попробуйте снова.');
       return;
     }
-    final clear = await showDialog<bool>(
+    final clear = await _confirmAction(
       context: navigatorContext,
-      builder: (context) => AlertDialog(
-        title: const Text('Очистить форму?'),
-        content: const Text(
-          'Все несохранённые отметки по текущему аппарату будут сброшены.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Отмена'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Очистить'),
-          ),
-        ],
-      ),
+      title: 'Очистить форму?',
+      message: 'Все несохранённые отметки по текущему аппарату будут сброшены.',
+      confirmLabel: 'Очистить',
+      destructive: true,
     );
     if (clear == true) {
       _edit(() {
@@ -497,22 +548,12 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       _showMessage('Экран ещё загружается. Попробуйте снова.');
       return;
     }
-    final remove = await showDialog<bool>(
+    final remove = await _confirmAction(
       context: navigatorContext,
-      builder: (context) => AlertDialog(
-        title: const Text('Удалить случай?'),
-        content: const Text('Запись будет удалена без возможности восстановления.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Отмена'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Удалить'),
-          ),
-        ],
-      ),
+      title: 'Удалить случай?',
+      message: 'Запись будет удалена без возможности восстановления.',
+      confirmLabel: 'Удалить',
+      destructive: true,
     );
     if (remove == true) {
       _edit(() => _cases.remove(item));
@@ -781,7 +822,14 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             );
 
   PreferredSizeWidget _appBar({required bool wide}) {
-    const title = Text('🔧 Диагностика приёмки  v7');
+    final title = Text(
+      '🔧 Диагностика приёмки  v7',
+      style: TextStyle(
+        color: _dark
+            ? LiquidGlassTheme.darkForeground
+            : LiquidGlassTheme.lightForeground,
+      ),
+    );
     final actions = <Widget>[
       if (!wide)
         Padding(
@@ -916,6 +964,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   @override
   Widget build(BuildContext context) => GlassAdaptiveScope(
         minQuality: GlassQuality.minimal,
+        targetFrameMs: 12,
+        warmupPremiumThresholdMs: 16,
+        warmupStandardThresholdMs: 24,
         maxQuality: LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform),
         child: MaterialApp(
         title: 'Диагностика приёмки',
@@ -997,7 +1048,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         builder: (context, constraints) {
           final twoColumns = constraints.maxWidth >= 920;
           final form = _formContent();
-          final result = _resultContent();
+          final result = RepaintBoundary(child: _resultContent());
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1320),
@@ -1153,13 +1204,29 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                 runSpacing: 8,
                 children: widget.dataset.scenarios.values.map((scenario) {
                   final selected = _draft.complaint == scenario.name;
-                  return FilterChip(
-                    avatar: Text(scenario.icon),
-                    label: Text(scenario.name),
-                    selected: selected,
-                    showCheckmark: false,
-                    onSelected: (_) => _selectComplaint(scenario.name),
-                  );
+                  return _glassMode == LiquidGlassMode.off
+                      ? FilterChip(
+                          avatar: Text(scenario.icon),
+                          label: Text(scenario.name),
+                          selected: selected,
+                          showCheckmark: false,
+                          onSelected: (_) => _selectComplaint(scenario.name),
+                        )
+                      : GlassToggle.button(
+                          value: selected,
+                          onChanged: (_) => _selectComplaint(scenario.name),
+                          icon: Text(scenario.icon),
+                          label: scenario.name,
+                          minHeight: 44,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          activeColor: Theme.of(context).colorScheme.primary,
+                          quality: LiquidGlassTheme.scrollingContentQuality,
+                          semanticLabel: scenario.name,
+                          semanticsInMutuallyExclusiveGroup: true,
+                        );
                 }).toList(),
               ),
             ],
@@ -1274,7 +1341,11 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
               ),
             ),
             ...widget.dataset.shared.map(
-              (key) => _questionRow(key, const ['не проверено', 'да', 'нет']),
+              (key) => _questionRow(
+                key,
+                const ['не проверено', 'да', 'нет'],
+                scrollTarget: false,
+              ),
             ),
           ],
         ),
@@ -1344,17 +1415,30 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
               ],
             ),
             const SizedBox(height: 8),
-            SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 0, label: Text('Все')),
-                ButtonSegment(value: 1, label: Text('Не проверено')),
-                ButtonSegment(value: 2, label: Text('Отмеченные')),
-              ],
-              selected: {_questionFilter},
-              showSelectedIcon: false,
-              onSelectionChanged: (selection) =>
-                  setState(() => _questionFilter = selection.first),
-            ),
+            _glassMode == LiquidGlassMode.off
+                ? SegmentedButton<int>(
+                    segments: const [
+                      ButtonSegment(value: 0, label: Text('Все')),
+                      ButtonSegment(value: 1, label: Text('Не проверено')),
+                      ButtonSegment(value: 2, label: Text('Отмеченные')),
+                    ],
+                    selected: {_questionFilter},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (selection) =>
+                        setState(() => _questionFilter = selection.first),
+                  )
+                : GlassSegmentedControl(
+                    segments: const [
+                      GlassSegment(label: 'Все'),
+                      GlassSegment(label: 'Не проверено'),
+                      GlassSegment(label: 'Отмеченные'),
+                    ],
+                    selectedIndex: _questionFilter,
+                    onSegmentSelected: (index) =>
+                        setState(() => _questionFilter = index),
+                    height: 44,
+                    quality: LiquidGlassTheme.scrollingContentQuality,
+                  ),
             const SizedBox(height: 8),
             if (filtered.isEmpty)
               const Padding(
@@ -1377,8 +1461,13 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     );
   }
 
-  Widget _questionRow(String label, List<String>? choices) => Padding(
-        key: _questionKeys.putIfAbsent(label, () => GlobalKey()),
+  Widget _questionRow(
+    String label,
+    List<String>? choices, {
+    bool scrollTarget = true,
+  }) =>
+      Padding(
+        key: scrollTarget ? _questionKeys.putIfAbsent(label, () => GlobalKey()) : null,
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: LayoutBuilder(
           builder: (context, constraints) => constraints.maxWidth < 560
@@ -1439,9 +1528,31 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         storedValue != null && choices.contains(storedValue)
             ? storedValue
             : choices.first;
+    final isYesNo = choices.length == 3 &&
+        choices.contains('да') &&
+        choices.contains('нет');
+    if (_glassMode != LiquidGlassMode.off && isYesNo) {
+      return GlassSegmentedControl(
+        key: ValueKey('answer-$label'),
+        segments: choices
+            .map(
+              (value) => GlassSegment(
+                label: value == 'не проверено' || value == 'не замерено'
+                    ? '—'
+                    : value,
+              ),
+            )
+            .toList(),
+        selectedIndex: choices.indexOf(selected),
+        onSegmentSelected: (index) => _setAnswer(label, choices[index]),
+        height: 44,
+        quality: LiquidGlassTheme.scrollingContentQuality,
+      );
+    }
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: SegmentedButton<String>(
+        key: ValueKey('answer-$label'),
         segments: choices
             .map(
               (value) => ButtonSegment<String>(
@@ -1561,6 +1672,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             warning: alternative != null &&
                 top.score - alternative.score < 3 &&
                 alternative.score >= 4,
+            glass: true,
           ),
           if (alternative != null &&
               top.score - alternative.score < 3 &&
@@ -1648,7 +1760,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                             begin: 0,
                             end: (item.score / barMax).clamp(0, 1).toDouble(),
                           ),
-                          duration: const Duration(milliseconds: 400),
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 400),
                           builder: (context, value, _) => LinearProgressIndicator(
                             value: value,
                             minHeight: 8,
@@ -1771,7 +1885,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                 .difference(DateTime.fromMillisecondsSinceEpoch(_lastExport!))
                 .inDays;
     final showBackup = all.isNotEmpty && (backupDays == null || backupDays >= 7);
-    return ListView(
+    return RepaintBoundary(
+      child: ListView(
       padding: const EdgeInsets.all(16),
       children: [
         LayoutBuilder(
@@ -1888,6 +2003,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
           ),
         ),
       ],
+      ),
     );
   }
 
@@ -2044,7 +2160,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         ),
       );
     }
-    return ListView(
+    return RepaintBoundary(
+      child: ListView(
       padding: const EdgeInsets.all(16),
       children: [
         LayoutBuilder(
@@ -2082,6 +2199,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         const SizedBox(height: 8),
         ...scenarioCards,
       ],
+      ),
     );
   }
 
@@ -2181,40 +2299,53 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     required String title,
     required Widget child,
     bool warning = false,
-  }) =>
-      Card(
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border(
-              left: BorderSide(
-                color: warning
-                    ? Colors.orange
-                    : Theme.of(context).colorScheme.outlineVariant,
-                width: 5,
-              ),
-            ),
-          ),
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              child,
-            ],
+    bool glass = false,
+  }) {
+    final cardContent = Container(
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(
+            color: warning
+                ? Colors.orange
+                : Theme.of(context).colorScheme.outlineVariant,
+            width: 5,
           ),
         ),
+      ),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          child,
+        ],
+      ),
+    );
+    if (glass && _glassMode != LiquidGlassMode.off) {
+      return GlassContainer.card(
+        shape: const LiquidRoundedSuperellipse(
+          borderRadius: LiquidGlassTheme.mediumRadius,
+        ),
+        padding: EdgeInsets.zero,
+        quality: LiquidGlassTheme.scrollingContentQuality,
+        child: cardContent,
       );
+    }
+    return Card(child: cardContent);
+  }
 
   Widget _hypothesisCard({
     required String title,
     required RankedHypothesis hypothesis,
     required String next,
     bool warning = false,
+    bool glass = false,
   }) =>
       _resultCard(
         title: title,
         warning: warning,
+        glass: glass,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
