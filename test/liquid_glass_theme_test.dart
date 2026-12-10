@@ -91,7 +91,7 @@ void main() {
 
     for (final brightness in Brightness.values) {
       final scheme = ColorScheme.fromSeed(
-        seedColor: const Color(0xff2563eb),
+        seedColor: LiquidGlassTheme.seedColor,
         brightness: brightness,
       );
       final accent = scheme.primary;
@@ -109,5 +109,44 @@ void main() {
         reason: 'Navigation label against the ${brightness.name} indicator',
       );
     }
+  });
+
+  test('Material text colors meet WCAG contrast on dark and light cards', () {
+    final results = <String, (double, double)>{};
+    for (final brightness in Brightness.values) {
+      final scheme = ColorScheme.fromSeed(
+        seedColor: LiquidGlassTheme.seedColor,
+        brightness: brightness,
+      );
+      final surfaceTextRatio = contrastRatio(
+        scheme.onSurface,
+        scheme.surfaceContainerLow,
+      );
+      final mutedTextRatio = contrastRatio(
+        scheme.onSurfaceVariant,
+        scheme.surfaceContainerLow,
+      );
+      final secondaryTextRatio = contrastRatio(
+        scheme.onSurface,
+        scheme.secondaryContainer,
+      );
+      final secondaryContainerTextRatio = contrastRatio(
+        scheme.onSecondaryContainer,
+        scheme.secondaryContainer,
+      );
+      results[brightness.name] = (surfaceTextRatio, secondaryTextRatio);
+      expect(surfaceTextRatio, greaterThanOrEqualTo(4.5));
+      expect(mutedTextRatio, greaterThanOrEqualTo(4.5));
+      expect(secondaryTextRatio, greaterThanOrEqualTo(4.5));
+      expect(secondaryContainerTextRatio, greaterThanOrEqualTo(4.5));
+    }
+
+    final light = results[Brightness.light.name]!;
+    final dark = results[Brightness.dark.name]!;
+    debugPrint(
+      'WCAG contrast (surface / secondaryContainer): '
+      'light ${light.$1.toStringAsFixed(2)} / ${light.$2.toStringAsFixed(2)}; '
+      'dark ${dark.$1.toStringAsFixed(2)} / ${dark.$2.toStringAsFixed(2)}',
+    );
   });
 }

@@ -36,7 +36,8 @@ void main() {
     expect(find.text('1. Аппарат и обращение'), findsOneWidget);
     expect(find.text('2. Осмотр при клиенте'), findsOneWidget);
     expect(find.byType(GlassSidebar), findsOneWidget);
-    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(GlassSidebarDestination), findsNWidgets(4));
+    expect(find.byType(NavigationRail), findsNothing);
     expect(find.byType(GlassContainer), findsOneWidget);
     final sidebarGlass = tester.widget<GlassContainer>(
       find.byType(GlassContainer),
@@ -47,6 +48,10 @@ void main() {
     expect(
       tester.widget<Text>(appTitle).style?.color,
       LiquidGlassTheme.lightForeground,
+    );
+    expect(
+      Theme.of(tester.element(appTitle)).textTheme.titleLarge?.fontFamily,
+      LiquidGlassTheme.fontFamily,
     );
     expect(
       tester
@@ -210,10 +215,40 @@ void main() {
             defaultTargetPlatform,
           ),
         );
-        expect(find.byType(NavigationRail), findsOneWidget);
-        final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
-        expect(rail.backgroundColor, Colors.transparent);
-        expect(rail.minWidth, LiquidGlassTheme.sidebarWidth);
+        final destinations = tester
+            .widgetList<GlassButton>(
+              find.descendant(
+                of: find.byType(GlassSidebar),
+                matching: find.byType(GlassButton),
+              ),
+            )
+            .toList();
+        expect(destinations, hasLength(4));
+        expect(destinations.every((button) => button.useOwnLayer), isTrue);
+        expect(
+          destinations.every(
+            (button) =>
+                button.quality ==
+                LiquidGlassTheme.maxQuality(
+                  LiquidGlassMode.full,
+                  defaultTargetPlatform,
+                ),
+          ),
+          isTrue,
+        );
+        expect(
+          destinations
+              .where((button) => button.isSelected == true)
+              .single
+              .style,
+          GlassButtonStyle.prominent,
+        );
+        expect(
+          destinations
+              .where((button) => button.isSelected == false)
+              .every((button) => button.style == GlassButtonStyle.filled),
+          isTrue,
+        );
         final scrollRect = tester.getRect(
           find.byKey(const ValueKey('intake-screen-scroll')),
         );
@@ -316,6 +351,98 @@ void main() {
     await tester.pump();
 
     expect(find.text('Индикатор влаги сработал'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dark summary and result cards use dark-theme colors', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(1024, 960));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(app());
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+    }
+    await tester.tap(find.byIcon(Icons.dark_mode));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byKey(const ValueKey('navigation-Журнал')));
+    await tester.pump(const Duration(milliseconds: 300));
+    final journalMetric = find.byKey(
+      const ValueKey('metric-card:Всего случаев'),
+    );
+    final journalLabel = find.text('Всего случаев');
+    final darkScheme = Theme.of(tester.element(journalLabel)).colorScheme;
+    expect(
+      tester.widget<Text>(journalLabel).style?.color,
+      darkScheme.onSurfaceVariant,
+    );
+    final journalValue = find.descendant(
+      of: journalMetric,
+      matching: find.text('0'),
+    );
+    expect(
+      tester.widget<Text>(journalValue).style?.color,
+      darkScheme.onSurface,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('navigation-Статистика')));
+    await tester.pump(const Duration(milliseconds: 300));
+    final statsMetric = find.byKey(
+      const ValueKey('metric-card:Оценено случаев'),
+    );
+    expect(statsMetric, findsOneWidget);
+    final statsValue = find.descendant(
+      of: statsMetric,
+      matching: find.text('0'),
+    );
+    expect(
+      tester.widget<Text>(statsValue).style?.color,
+      Theme.of(tester.element(statsValue)).colorScheme.onSurface,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('navigation-Приёмка')));
+    await tester.pump(const Duration(milliseconds: 300));
+    final complaintChip = find.text('Не заряжается').first;
+    await tester.ensureVisible(complaintChip);
+    await tester.tap(complaintChip);
+    await tester.pump(const Duration(milliseconds: 300));
+    final resultTitle = find.text('Результат');
+    expect(
+      tester.widget<Text>(resultTitle).style?.color,
+      Theme.of(tester.element(resultTitle)).textTheme.titleMedium?.color,
+    );
+    final nextChecksTitle = find.text('Что проверить следующим для уточнения:');
+    expect(nextChecksTitle, findsOneWidget);
+    final nextChecksCard = tester.widget<Card>(
+      find.ancestor(of: nextChecksTitle, matching: find.byType(Card)).first,
+    );
+    expect(
+      nextChecksCard.color,
+      Theme.of(tester.element(nextChecksTitle)).colorScheme.secondaryContainer,
+    );
+    final nextChecksChips = tester.widgetList<ActionChip>(
+      find.descendant(
+        of: find
+            .ancestor(of: nextChecksTitle, matching: find.byType(Card))
+            .first,
+        matching: find.byType(ActionChip),
+      ),
+    );
+    final nextChecksScheme = Theme.of(tester.element(nextChecksTitle))
+        .colorScheme;
+    expect(nextChecksChips, isNotEmpty);
+    expect(
+      nextChecksChips.every(
+        (chip) =>
+            chip.backgroundColor == nextChecksScheme.surfaceContainerHighest &&
+            (chip.label as Text).style?.color == nextChecksScheme.onSurface,
+      ),
+      isTrue,
+    );
     expect(tester.takeException(), isNull);
   });
 }

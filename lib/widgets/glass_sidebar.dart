@@ -86,3 +86,61 @@ class GlassSidebar extends StatelessWidget {
     );
   }
 }
+
+class GlassSidebarDestination extends StatelessWidget {
+  const GlassSidebarDestination({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.selected,
+    required this.quality,
+    required this.onPressed,
+    super.key,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final bool selected;
+  final GlassQuality quality;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final foreground = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      child: GlassButton.custom(
+        label: label,
+        onTap: onPressed,
+        width: 92,
+        height: 68,
+        shape: const LiquidRoundedSuperellipse(borderRadius: 18),
+        style: selected ? GlassButtonStyle.prominent : GlassButtonStyle.filled,
+        surfaceStyle: GlassSurfaceStyle.glass,
+        tintColor: selected ? scheme.primary.withValues(alpha: 0.82) : null,
+        quality: quality,
+        useOwnLayer: true,
+        isSelected: selected,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(selected ? selectedIcon : icon, size: 19, color: foreground),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: foreground,
+                fontSize: 11,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

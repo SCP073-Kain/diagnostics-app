@@ -183,10 +183,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     _displayMessage(messenger, message);
   }
 
-  void _displayMessage(
-    ScaffoldMessengerState messenger,
-    String message,
-  ) {
+  void _displayMessage(ScaffoldMessengerState messenger, String message) {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -231,23 +228,23 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       return;
     }
     Widget choices(BuildContext context) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: LiquidGlassMode.values
-              .map(
-                (mode) => ListTile(
-                  selected: mode == _glassMode,
-                  leading: Icon(
-                    mode == _glassMode
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
-                  ),
-                  title: Text(mode.label),
-                  subtitle: Text(mode.description),
-                  onTap: () => Navigator.pop(context, mode),
-                ),
-              )
-              .toList(),
-        );
+      mainAxisSize: MainAxisSize.min,
+      children: LiquidGlassMode.values
+          .map(
+            (mode) => ListTile(
+              selected: mode == _glassMode,
+              leading: Icon(
+                mode == _glassMode
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+              ),
+              title: Text(mode.label),
+              subtitle: Text(mode.description),
+              onTap: () => Navigator.pop(context, mode),
+            ),
+          )
+          .toList(),
+    );
     final mode = _glassMode == LiquidGlassMode.off
         ? await showDialog<LiquidGlassMode>(
             context: navigatorContext,
@@ -417,7 +414,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     final basisController = TextEditingController(text: target.basis);
     final costController = TextEditingController(text: target.cost);
     final hoursController = TextEditingController(text: target.hours);
-    final hypothesisNames = widget.dataset.scenarios[target.complaint]!
+    final hypothesisNames = widget
+        .dataset
+        .scenarios[target.complaint]!
         .hypotheses
         .map((hypothesis) => hypothesis.name)
         .toList();
@@ -453,11 +452,18 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                       labelText: 'Подтверждённая причина',
                     ),
                     items: [
-                      const DropdownMenuItem(value: '', child: Text('— ещё не подтверждена —')),
-                      ...hypothesisNames.map(
-                        (name) => DropdownMenuItem(value: name, child: Text(name)),
+                      const DropdownMenuItem(
+                        value: '',
+                        child: Text('— ещё не подтверждена —'),
                       ),
-                      const DropdownMenuItem(value: 'Другое', child: Text('Другое')),
+                      ...hypothesisNames.map(
+                        (name) =>
+                            DropdownMenuItem(value: name, child: Text(name)),
+                      ),
+                      const DropdownMenuItem(
+                        value: 'Другое',
+                        child: Text('Другое'),
+                      ),
                     ],
                     onChanged: (value) => updateDialog(() {
                       confirmed = value ?? '';
@@ -479,7 +485,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                         child: TextField(
                           controller: costController,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'Стоимость, ₽'),
+                          decoration: const InputDecoration(
+                            labelText: 'Стоимость, ₽',
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -489,7 +497,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          decoration: const InputDecoration(labelText: 'Часов работы'),
+                          decoration: const InputDecoration(
+                            labelText: 'Часов работы',
+                          ),
                         ),
                       ),
                     ],
@@ -540,7 +550,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         _formRevision++;
       }
     });
-    _showMessage(existing == null ? 'Случай сохранён в журнал.' : 'Случай обновлён.');
+    _showMessage(
+      existing == null ? 'Случай сохранён в журнал.' : 'Случай обновлён.',
+    );
   }
 
   Future<void> _removeCase(IntakeCase item) async {
@@ -599,8 +611,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       }
     }
     lines
-      ..add('Обращение: ${_draft.complaint}'
-          '${_draft.description.isEmpty ? '' : ' («${_draft.description}»)'}')
+      ..add(
+        'Обращение: ${_draft.complaint}'
+        '${_draft.description.isEmpty ? '' : ' («${_draft.description}»)'}',
+      )
       ..add(
         'Осмотр (выявлено): ${_sharedAnswered('да').isEmpty ? 'не выявлено' : _sharedAnswered('да').join('; ')}',
       )
@@ -609,7 +623,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       );
     final details = widget.dataset.scenarios[_draft.complaint]!.questions
         .where((question) => _engine.isKnown(_draft.answers[question.label]))
-        .map((question) => '${question.label}: ${_draft.answers[question.label]}')
+        .map(
+          (question) => '${question.label}: ${_draft.answers[question.label]}',
+        )
         .toList();
     if (details.isNotEmpty) {
       lines.add('Проверки и замеры: ${details.join('; ')}');
@@ -800,11 +816,12 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
 
   ThemeData _theme(Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xff2563eb),
+      seedColor: LiquidGlassTheme.seedColor,
       brightness: brightness,
     );
     return ThemeData(
       colorScheme: scheme,
+      fontFamily: LiquidGlassTheme.fontFamily,
       useMaterial3: true,
       visualDensity: VisualDensity.standard,
       navigationBarTheme: NavigationBarThemeData(
@@ -843,6 +860,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         ),
       ),
       cardTheme: CardThemeData(
+        color: scheme.surfaceContainerLow,
         elevation: 0,
         margin: const EdgeInsets.only(bottom: 12),
         shape: RoundedRectangleBorder(
@@ -986,34 +1004,58 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
 
   Widget _wideNavigationBody(BuildContext context) {
     final glassEnabled = _glassMode != LiquidGlassMode.off;
-    final navigationRail = NavigationRail(
-      backgroundColor: glassEnabled
-          ? Colors.transparent
-          : Theme.of(context).colorScheme.surface,
-      minWidth: LiquidGlassTheme.sidebarWidth,
-      selectedIndex: _tab,
-      labelType: NavigationRailLabelType.all,
-      onDestinationSelected: (index) => setState(() => _tab = index),
-      destinations: const [
-        NavigationRailDestination(
-          icon: Icon(Icons.assignment_outlined),
-          selectedIcon: Icon(Icons.assignment),
-          label: Text('Приёмка'),
-        ),
-        NavigationRailDestination(
-          icon: Icon(Icons.history),
-          label: Text('Журнал'),
-        ),
-        NavigationRailDestination(
-          icon: Icon(Icons.bar_chart),
-          label: Text('Статистика'),
-        ),
-        NavigationRailDestination(
-          icon: Icon(Icons.info_outline),
-          label: Text('О тестере'),
-        ),
-      ],
+    final quality = LiquidGlassTheme.maxQuality(
+      _glassMode,
+      defaultTargetPlatform,
     );
+    final destinations = [
+      (Icons.assignment_outlined, Icons.assignment, 'Приёмка'),
+      (Icons.history, Icons.history, 'Журнал'),
+      (Icons.bar_chart, Icons.bar_chart, 'Статистика'),
+      (Icons.info_outline, Icons.info_outline, 'О тестере'),
+    ];
+    final navigationRail = glassEnabled
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var index = 0; index < destinations.length; index++)
+                GlassSidebarDestination(
+                  key: ValueKey('navigation-${destinations[index].$3}'),
+                  icon: destinations[index].$1,
+                  selectedIcon: destinations[index].$2,
+                  label: destinations[index].$3,
+                  selected: index == _tab,
+                  quality: quality,
+                  onPressed: () => setState(() => _tab = index),
+                ),
+            ],
+          )
+        : NavigationRail(
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            minWidth: LiquidGlassTheme.sidebarWidth,
+            selectedIndex: _tab,
+            labelType: NavigationRailLabelType.all,
+            onDestinationSelected: (index) => setState(() => _tab = index),
+            destinations: const [
+              NavigationRailDestination(
+                icon: Icon(Icons.assignment_outlined),
+                selectedIcon: Icon(Icons.assignment),
+                label: Text('Приёмка'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.history),
+                label: Text('Журнал'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.bar_chart),
+                label: Text('Статистика'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.info_outline),
+                label: Text('О тестере'),
+              ),
+            ],
+          );
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -1030,10 +1072,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
           child: GlassSidebar(
             vertical: true,
             enabled: glassEnabled,
-            quality: LiquidGlassTheme.maxQuality(
-              _glassMode,
-              defaultTargetPlatform,
-            ),
+            quality: quality,
             child: navigationRail,
           ),
         ),
@@ -1043,8 +1082,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
 
   Widget _ambientBackground(Widget? child) {
     final colors = _dark
-        ? const [Color(0xff0d1424), Color(0xff121a2b), Color(0xff11131c)]
-        : const [Color(0xfff3f6ff), Color(0xffedf4fb), Color(0xfff8f9fc)];
+        ? LiquidGlassTheme.darkBackdropBase
+        : LiquidGlassTheme.lightBackdropBase;
     final blue = _dark
         ? LiquidGlassTheme.darkBackdropBlue
         : LiquidGlassTheme.lightBackdropBlue;
@@ -1073,7 +1112,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
           bottom: -180,
           left: -150,
           child: _ambientGlow(
-            const Color(0xff4fc5d8).withValues(alpha: _dark ? 0.14 : 0.18),
+            (_dark
+                    ? LiquidGlassTheme.darkBackdropCyan
+                    : LiquidGlassTheme.lightBackdropCyan)
+                .withValues(alpha: _dark ? 0.14 : 0.18),
             460,
           ),
         ),
@@ -1084,15 +1126,13 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   }
 
   Widget _ambientGlow(Color color, double size) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [color, color.withValues(alpha: 0)],
-          ),
-        ),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => GlassAdaptiveScope(
@@ -1148,9 +1188,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   }
 
   EdgeInsets _screenScrollPadding({required bool wide}) {
-    final hasGlassBottomBar =
-        _glassMode != LiquidGlassMode.off &&
-        !wide;
+    final hasGlassBottomBar = _glassMode != LiquidGlassMode.off && !wide;
     return EdgeInsets.fromLTRB(
       wide
           ? LiquidGlassTheme.sidebarInset +
@@ -1166,8 +1204,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   Widget _intakeScreen({required bool wide}) => LayoutBuilder(
     builder: (context, constraints) {
       final twoColumns = constraints.maxWidth >= 880;
-      final form = _formContent();
-      final result = RepaintBoundary(child: _resultContent());
+      final form = _formContent(context);
+      final result = RepaintBoundary(child: _resultContent(context));
       return Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1320),
@@ -1193,14 +1231,14 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     },
   );
 
-  Widget _formContent() => Column(
+  Widget _formContent(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _deviceCard(),
-      _clientCard(),
-      _sharedCard(),
+      _deviceCard(context),
+      _clientCard(context),
+      _sharedCard(context),
       _calculatorCard(),
-      if (_draft.complaint.isNotEmpty) _checksCard(),
+      if (_draft.complaint.isNotEmpty) _checksCard(context),
       Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -1222,209 +1260,211 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     ],
   );
 
-  Widget _deviceCard() => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _deviceCard(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '1. Аппарат и обращение',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
             children: [
-              Text('1. Аппарат и обращение',
-                  style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 12,
-                runSpacing: 10,
-                children: [
-                  SizedBox(
-                    width: 300,
-                    child: Autocomplete<String>(
-                      key: ValueKey(_formRevision),
-                      initialValue: TextEditingValue(text: _draft.model),
-                      optionsBuilder: (value) {
-                        if (value.text.isEmpty) {
-                          return widget.dataset.models;
-                        }
-                        return widget.dataset.models.where(
-                          (model) => model
-                              .toLowerCase()
-                              .contains(value.text.toLowerCase()),
-                        );
-                      },
-                      onSelected: (value) => _edit(() {
-                        _draft.model = value;
-                        _autoPlatform();
-                      }),
-                      fieldViewBuilder: (
-                        context,
-                        controller,
-                        focusNode,
-                        onFieldSubmitted,
-                      ) =>
-                          TextField(
-                        controller: controller,
-                        focusNode: focusNode,
-                        minLines: 1,
-                        decoration: const InputDecoration(
-                          labelText: 'Модель',
-                          hintText: 'выберите или введите вручную',
-                        ),
-                        onChanged: (value) => _edit(() {
-                          _draft.model = value;
-                          _autoPlatform();
-                        }),
+              SizedBox(
+                width: 300,
+                child: Autocomplete<String>(
+                  key: ValueKey(_formRevision),
+                  initialValue: TextEditingValue(text: _draft.model),
+                  optionsBuilder: (value) {
+                    if (value.text.isEmpty) {
+                      return widget.dataset.models;
+                    }
+                    return widget.dataset.models.where(
+                      (model) => model.toLowerCase().contains(
+                        value.text.toLowerCase(),
                       ),
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final current =
-                          DateTime.tryParse(_draft.date) ?? DateTime.now();
-                      final navigatorContext = _navigatorKey.currentContext;
-                      if (navigatorContext == null) {
-                        _showMessage('Экран ещё загружается. Попробуйте снова.');
-                        return;
-                      }
-                      final selected = await showDatePicker(
-                        context: navigatorContext,
-                        initialDate: current,
-                        firstDate: DateTime(2000),
-                        lastDate: DateTime(2100),
-                      );
-                      if (selected != null) {
-                        _edit(() => _draft.date =
-                            '${selected.year.toString().padLeft(4, '0')}-'
-                            '${selected.month.toString().padLeft(2, '0')}-'
-                            '${selected.day.toString().padLeft(2, '0')}');
-                      }
-                    },
-                    icon: const Icon(Icons.calendar_today_outlined),
-                    label: Text(_draft.date),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              TextFormField(
-                key: ValueKey('desc-$_formRevision'),
-                initialValue: _draft.description,
-                decoration: const InputDecoration(
-                  labelText: 'Жалоба клиента своими словами',
-                  hintText: 'например: заряжает, только если пошевелить кабель',
-                ),
-                onChanged: (value) => _edit(() => _draft.description = value),
-              ),
-              const SizedBox(height: 10),
-              Text('Обращение клиента',
-                  style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: widget.dataset.scenarios.values.map((scenario) {
-                  final selected = _draft.complaint == scenario.name;
-                  return _glassMode == LiquidGlassMode.off
-                      ? FilterChip(
-                          avatar: Text(scenario.icon),
-                          label: Text(scenario.name),
-                          selected: selected,
-                          showCheckmark: false,
-                          onSelected: (_) => _selectComplaint(scenario.name),
-                        )
-                      : GlassToggle.button(
-                          value: selected,
-                          onChanged: (_) => _selectComplaint(scenario.name),
-                          icon: Text(scenario.icon),
-                          label: scenario.name,
-                          minHeight: 44,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
+                    );
+                  },
+                  onSelected: (value) => _edit(() {
+                    _draft.model = value;
+                    _autoPlatform();
+                  }),
+                  fieldViewBuilder:
+                      (context, controller, focusNode, onFieldSubmitted) =>
+                          TextField(
+                            controller: controller,
+                            focusNode: focusNode,
+                            minLines: 1,
+                            decoration: const InputDecoration(
+                              labelText: 'Модель',
+                              hintText: 'выберите или введите вручную',
+                            ),
+                            onChanged: (value) => _edit(() {
+                              _draft.model = value;
+                              _autoPlatform();
+                            }),
                           ),
-                          activeColor: Theme.of(context).colorScheme.primary,
-                          quality: LiquidGlassTheme.scrollingContentQuality,
-                          semanticLabel: scenario.name,
-                          semanticsInMutuallyExclusiveGroup: true,
-                        );
-                }).toList(),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final current =
+                      DateTime.tryParse(_draft.date) ?? DateTime.now();
+                  final navigatorContext = _navigatorKey.currentContext;
+                  if (navigatorContext == null) {
+                    _showMessage('Экран ещё загружается. Попробуйте снова.');
+                    return;
+                  }
+                  final selected = await showDatePicker(
+                    context: navigatorContext,
+                    initialDate: current,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                  );
+                  if (selected != null) {
+                    _edit(
+                      () => _draft.date =
+                          '${selected.year.toString().padLeft(4, '0')}-'
+                          '${selected.month.toString().padLeft(2, '0')}-'
+                          '${selected.day.toString().padLeft(2, '0')}',
+                    );
+                  }
+                },
+                icon: const Icon(Icons.calendar_today_outlined),
+                label: Text(_draft.date),
               ),
             ],
           ),
-        ),
-      );
+          const SizedBox(height: 10),
+          TextFormField(
+            key: ValueKey('desc-$_formRevision'),
+            initialValue: _draft.description,
+            decoration: const InputDecoration(
+              labelText: 'Жалоба клиента своими словами',
+              hintText: 'например: заряжает, только если пошевелить кабель',
+            ),
+            onChanged: (value) => _edit(() => _draft.description = value),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Обращение клиента',
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: widget.dataset.scenarios.values.map((scenario) {
+              final selected = _draft.complaint == scenario.name;
+              return _glassMode == LiquidGlassMode.off
+                  ? FilterChip(
+                      avatar: Text(scenario.icon),
+                      label: Text(scenario.name),
+                      selected: selected,
+                      showCheckmark: false,
+                      onSelected: (_) => _selectComplaint(scenario.name),
+                    )
+                  : GlassToggle.button(
+                      value: selected,
+                      onChanged: (_) => _selectComplaint(scenario.name),
+                      icon: Text(scenario.icon),
+                      label: scenario.name,
+                      minHeight: 44,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      activeColor: Theme.of(context).colorScheme.primary,
+                      quality: LiquidGlassTheme.scrollingContentQuality,
+                      semanticLabel: scenario.name,
+                      semanticsInMutuallyExclusiveGroup: true,
+                    );
+            }).toList(),
+          ),
+        ],
+      ),
+    ),
+  );
 
-  Widget _clientCard() => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Клиент и аппарат',
-                  style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: const {'', 'iOS', 'Android', 'Другое'}
-                        .contains(_draft.platform)
-                    ? _draft.platform
-                    : '',
-                decoration: const InputDecoration(labelText: 'Платформа'),
-                items: const [
-                  DropdownMenuItem(value: '', child: Text('—')),
-                  DropdownMenuItem(value: 'iOS', child: Text('iOS')),
-                  DropdownMenuItem(value: 'Android', child: Text('Android')),
-                  DropdownMenuItem(value: 'Другое', child: Text('Другое')),
-                ],
-                onChanged: (value) =>
-                    _edit(() => _draft.platform = value ?? ''),
-              ),
-              const SizedBox(height: 8),
-              ..._extraFields.map((field) {
-                if (field.$1 == 'consent') {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: const {
+  Widget _clientCard(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Клиент и аппарат',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            initialValue:
+                const {'', 'iOS', 'Android', 'Другое'}.contains(_draft.platform)
+                ? _draft.platform
+                : '',
+            decoration: const InputDecoration(labelText: 'Платформа'),
+            items: const [
+              DropdownMenuItem(value: '', child: Text('—')),
+              DropdownMenuItem(value: 'iOS', child: Text('iOS')),
+              DropdownMenuItem(value: 'Android', child: Text('Android')),
+              DropdownMenuItem(value: 'Другое', child: Text('Другое')),
+            ],
+            onChanged: (value) => _edit(() => _draft.platform = value ?? ''),
+          ),
+          const SizedBox(height: 8),
+          ..._extraFields.map((field) {
+            if (field.$1 == 'consent') {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue:
+                      const {
                         '',
                         'Согласие на вскрытие получено',
                         'Клиент отказался от вскрытия',
                       }.contains(_draft.extra[field.$1])
-                          ? _draft.extra[field.$1] ?? ''
-                          : '',
-                      decoration: InputDecoration(labelText: field.$2),
-                      items: const [
-                        DropdownMenuItem(value: '', child: Text('—')),
-                        DropdownMenuItem(
-                          value: 'Согласие на вскрытие получено',
-                          child: Text('Согласие на вскрытие получено'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Клиент отказался от вскрытия',
-                          child: Text('Клиент отказался от вскрытия'),
-                        ),
-                      ],
-                      onChanged: (value) => _edit(
-                        () => _draft.extra[field.$1] = value ?? '',
-                      ),
+                      ? _draft.extra[field.$1] ?? ''
+                      : '',
+                  decoration: InputDecoration(labelText: field.$2),
+                  items: const [
+                    DropdownMenuItem(value: '', child: Text('—')),
+                    DropdownMenuItem(
+                      value: 'Согласие на вскрытие получено',
+                      child: Text('Согласие на вскрытие получено'),
                     ),
-                  );
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: TextFormField(
-                    key: ValueKey('${field.$1}-$_formRevision'),
-                    initialValue: _draft.extra[field.$1],
-                    decoration: InputDecoration(labelText: field.$2),
-                    onChanged: (value) => _edit(
-                      () => _draft.extra[field.$1] = value,
+                    DropdownMenuItem(
+                      value: 'Клиент отказался от вскрытия',
+                      child: Text('Клиент отказался от вскрытия'),
                     ),
-                  ),
-                );
-              }),
-            ],
-          ),
-        ),
-      );
+                  ],
+                  onChanged: (value) =>
+                      _edit(() => _draft.extra[field.$1] = value ?? ''),
+                ),
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: TextFormField(
+                key: ValueKey('${field.$1}-$_formRevision'),
+                initialValue: _draft.extra[field.$1],
+                decoration: InputDecoration(labelText: field.$2),
+                onChanged: (value) =>
+                    _edit(() => _draft.extra[field.$1] = value),
+              ),
+            );
+          }),
+        ],
+      ),
+    ),
+  );
 
-  Widget _sharedCard() {
+  Widget _sharedCard(BuildContext context) {
     final done = widget.dataset.shared
         .where((key) => _engine.isKnown(_draft.answers[key]))
         .length;
@@ -1437,8 +1477,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             Row(
               children: [
                 Expanded(
-                  child: Text('2. Осмотр при клиенте',
-                      style: Theme.of(context).textTheme.titleMedium),
+                  child: Text(
+                    '2. Осмотр при клиенте',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
                 Chip(label: Text('$done / 8')),
               ],
@@ -1458,11 +1500,11 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
               ),
             ),
             ...widget.dataset.shared.map(
-              (key) => _questionRow(
-                key,
-                const ['не проверено', 'да', 'нет'],
-                scrollTarget: false,
-              ),
+              (key) => _questionRow(key, const [
+                'не проверено',
+                'да',
+                'нет',
+              ], scrollTarget: false),
             ),
           ],
         ),
@@ -1471,40 +1513,40 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   }
 
   Widget _calculatorCard() => _CalculatorCard(
-        onPut: (voltage, amps) {
-          if (_draft.complaint.isEmpty) {
-            _showMessage('Сначала выберите обращение клиента.');
-            return;
-          }
-          final questions = widget.dataset.scenarios[_draft.complaint]!.questions;
-          final voltageQuestion = _firstOrNull(
-            questions.where((question) => question.kind == 'v'),
-          );
-          final currentQuestion = _firstOrNull(
-            questions.where((question) => question.kind == 'a'),
-          );
-          if (voltageQuestion == null && currentQuestion == null) {
-            _showMessage('В этом обращении нет полей для В и А.');
-            return;
-          }
-          if (voltage == null && amps == null) {
-            _showMessage('Введите напряжение или ток в калькулятор.');
-            return;
-          }
-          _edit(() {
-            if (voltageQuestion != null && voltage != null) {
-              _draft.answers[voltageQuestion.label] = voltage;
-            }
-            if (currentQuestion != null && amps != null) {
-              _draft.answers[currentQuestion.label] = amps;
-            }
-            _formRevision++;
-          });
-          _showMessage('Значения подставлены в проверки.');
-        },
+    onPut: (voltage, amps) {
+      if (_draft.complaint.isEmpty) {
+        _showMessage('Сначала выберите обращение клиента.');
+        return;
+      }
+      final questions = widget.dataset.scenarios[_draft.complaint]!.questions;
+      final voltageQuestion = _firstOrNull(
+        questions.where((question) => question.kind == 'v'),
       );
+      final currentQuestion = _firstOrNull(
+        questions.where((question) => question.kind == 'a'),
+      );
+      if (voltageQuestion == null && currentQuestion == null) {
+        _showMessage('В этом обращении нет полей для В и А.');
+        return;
+      }
+      if (voltage == null && amps == null) {
+        _showMessage('Введите напряжение или ток в калькулятор.');
+        return;
+      }
+      _edit(() {
+        if (voltageQuestion != null && voltage != null) {
+          _draft.answers[voltageQuestion.label] = voltage;
+        }
+        if (currentQuestion != null && amps != null) {
+          _draft.answers[currentQuestion.label] = amps;
+        }
+        _formRevision++;
+      });
+      _showMessage('Значения подставлены в проверки.');
+    },
+  );
 
-  Widget _checksCard() {
+  Widget _checksCard(BuildContext context) {
     final questions = widget.dataset.scenarios[_draft.complaint]!.questions;
     final answered = questions
         .where((item) => _engine.isKnown(_draft.answers[item.label]))
@@ -1593,29 +1635,30 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     String label,
     List<String>? choices, {
     bool scrollTarget = true,
-  }) =>
-      Padding(
-        key: scrollTarget ? _questionKeys.putIfAbsent(label, () => GlobalKey()) : null,
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: LayoutBuilder(
-          builder: (context, constraints) => constraints.maxWidth < 560
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(label),
-                    const SizedBox(height: 6),
-                    _questionControl(label, choices),
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(child: Text(label)),
-                    const SizedBox(width: 8),
-                    Flexible(child: _questionControl(label, choices)),
-                  ],
-                ),
-        ),
-      );
+  }) => Padding(
+    key: scrollTarget
+        ? _questionKeys.putIfAbsent(label, () => GlobalKey())
+        : null,
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth < 560
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(label),
+                const SizedBox(height: 6),
+                _questionControl(label, choices),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: Text(label)),
+                const SizedBox(width: 8),
+                Flexible(child: _questionControl(label, choices)),
+              ],
+            ),
+    ),
+  );
 
   Widget _questionControl(String label, List<String>? choices) {
     final question = _draft.complaint.isEmpty
@@ -1712,7 +1755,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     );
   }
 
-  Widget _resultContent() {
+  Widget _resultContent(BuildContext context) {
+    final theme = Theme.of(context);
     if (_draft.complaint.isEmpty) {
       return const Card(
         child: Padding(
@@ -1736,8 +1780,11 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       _cases,
       excludeId: _draft.id,
     );
-    final evaluation =
-        _engine.evaluate(_draft.complaint, _draft.answers, calibration);
+    final evaluation = _engine.evaluate(
+      _draft.complaint,
+      _draft.answers,
+      calibration,
+    );
     if (!_actFocus.hasFocus) {
       _actController.value = TextEditingValue(
         text: _actText(evaluation),
@@ -1747,8 +1794,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     final ranked = evaluation.ranked;
     final top = ranked.first;
     final alternative = ranked.length > 1 ? ranked[1] : null;
-    final totalExp =
-        ranked.fold<double>(0, (sum, item) => sum + math.exp(item.score / 2));
+    final totalExp = ranked.fold<double>(
+      0,
+      (sum, item) => sum + math.exp(item.score / 2),
+    );
     final nextChecks = _engine.suggestNextChecks(
       evaluation.scenario,
       _draft.answers,
@@ -1758,7 +1807,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     if (_draft.answers['Корпус вздут или дисплей приподнят'] == 'да') {
       alerts.add(
         _notice(
-          color: Colors.red,
+          color: theme.colorScheme.error,
           text: '⚠️ Вздутие АКБ: не оставлять на зарядке; предупредить клиента о риске при разборке.',
         ),
       );
@@ -1767,7 +1816,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         _draft.answers['Индикатор влаги сработал'] == 'да') {
       alerts.add(
         _notice(
-          color: Colors.orange,
+          color: LiquidGlassTheme.warning(theme.brightness),
           text: '💧 Следы влаги: согласовать чистку после вскрытия и риск скрытых дефектов; предупредить о сохранности данных.',
         ),
       );
@@ -1778,6 +1827,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         ...alerts,
         if (evaluation.answered < evaluation.minimum)
           _resultCard(
+            context,
             title: 'Результат',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1796,6 +1846,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
           )
         else if (top.score < 4)
           _resultCard(
+            context,
             title: 'Пока не различить',
             child: Text(
               'Лучшая версия: ${top.name} (${_format(top.score)} б., порог — 4 б.). Отметьте ещё несколько проверок.',
@@ -1804,14 +1855,17 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
           )
         else ...[
           _hypothesisCard(
-            title: alternative != null &&
+            context,
+            title:
+                alternative != null &&
                     top.score - alternative.score < 3 &&
                     alternative.score >= 4
                 ? 'Две версии идут вровень'
                 : 'Наиболее вероятная причина',
             hypothesis: top,
             next: evaluation.scenario.hypothesisByName[top.name]!.next,
-            warning: alternative != null &&
+            warning:
+                alternative != null &&
                 top.score - alternative.score < 3 &&
                 alternative.score >= 4,
             glass: true,
@@ -1820,12 +1874,15 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
               top.score - alternative.score < 3 &&
               alternative.score >= 4)
             _hypothesisCard(
+              context,
               title: 'Конкурирующая версия',
               hypothesis: alternative,
-              next: evaluation.scenario.hypothesisByName[alternative.name]!.next,
+              next:
+                  evaluation.scenario.hypothesisByName[alternative.name]!.next,
             )
           else if (alternative != null && alternative.score >= 3)
             _resultCard(
+              context,
               title: 'Альтернатива',
               child: Text(
                 '${alternative.name} · ${_format(alternative.score)} б.\n\n'
@@ -1835,7 +1892,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         ],
         if (nextChecks.isNotEmpty)
           Card(
-            color: Theme.of(context).colorScheme.secondaryContainer,
+            color: theme.colorScheme.secondaryContainer,
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -1846,10 +1903,19 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                   Wrap(
                     spacing: 6,
                     children: nextChecks
-                        .map((key) => ActionChip(
-                              label: Text(key),
-                              onPressed: () => _jumpToCheck(key),
-                            ))
+                        .map(
+                          (key) => ActionChip(
+                            backgroundColor:
+                                theme.colorScheme.surfaceContainerHighest,
+                            label: Text(
+                              key,
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                            onPressed: () => _jumpToCheck(key),
+                          ),
+                        )
                         .toList(),
                   ),
                 ],
@@ -1865,8 +1931,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Все версии',
-                          style: Theme.of(context).textTheme.titleMedium),
+                      child: Text(
+                        'Все версии',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                     ),
                     Chip(
                       label: Text(
@@ -1905,24 +1973,27 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                           duration: MediaQuery.disableAnimationsOf(context)
                               ? Duration.zero
                               : const Duration(milliseconds: 400),
-                          builder: (context, value, _) => LinearProgressIndicator(
-                            value: value,
-                            minHeight: 8,
-                            color: item == top && item.score >= 4
-                                ? Colors.green
-                                : null,
-                          ),
+                          builder: (context, value, _) =>
+                              LinearProgressIndicator(
+                                value: value,
+                                minHeight: 8,
+                                color: item == top && item.score >= 4
+                                    ? LiquidGlassTheme.success(theme.brightness)
+                                    : null,
+                              ),
                         ),
                         ExpansionTile(
                           tilePadding: EdgeInsets.zero,
                           title: const Text('Почему такой балл'),
                           children: item.reasons
-                              .map((reason) => ListTile(
-                                    dense: true,
-                                    title: Text(
-                                      '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${reason.text}',
-                                    ),
-                                  ))
+                              .map(
+                                (reason) => ListTile(
+                                  dense: true,
+                                  title: Text(
+                                    '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${reason.text}',
+                                  ),
+                                ),
+                              )
                               .toList(),
                         ),
                       ],
@@ -1945,8 +2016,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Запись для акта приёмки',
-                    style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  'Запись для акта приёмки',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _actController,
@@ -1999,8 +2072,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         .length;
     final query = _journalSearch.trim().toLowerCase();
     final filtered = all.where((item) {
-      if (_journalComplaint.isNotEmpty &&
-          item.complaint != _journalComplaint) {
+      if (_journalComplaint.isNotEmpty && item.complaint != _journalComplaint) {
         return false;
       }
       if (_journalStatus == 'Открытые' && item.confirmed.isNotEmpty) {
@@ -2024,127 +2096,152 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     final backupDays = _lastExport == null
         ? null
         : DateTime.now()
-                .difference(DateTime.fromMillisecondsSinceEpoch(_lastExport!))
-                .inDays;
-    final showBackup = all.isNotEmpty && (backupDays == null || backupDays >= 7);
+              .difference(DateTime.fromMillisecondsSinceEpoch(_lastExport!))
+              .inDays;
+    final showBackup =
+        all.isNotEmpty && (backupDays == null || backupDays >= 7);
     return RepaintBoundary(
       child: ListView(
-      padding: _screenScrollPadding(wide: wide),
-      children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = constraints.maxWidth < 680 ? 2 : 4;
-            final metrics = [
-              ('Всего случаев', '${all.length}'),
-              ('В работе (открыто)', '$open'),
-              ('Подтверждено', '$confirmed'),
-              ('Выручка, ₽ / часов', '${_format(revenue)} / ${_format(hours)}'),
-              ('Уникальных моделей', '$models'),
-            ];
-            return GridView.count(
-              crossAxisCount: columns,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: columns == 2 ? 1.35 : 1.65,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              children: metrics
-                  .map((metric) => _metricCard(label: metric.$1, value: metric.$2))
-                  .toList(),
-            );
-          },
-        ),
-        if (showBackup)
-          _notice(
-            color: Colors.orange,
-            text: backupDays == null
-                ? 'Напоминание: резервная копия журнала ещё не создавалась.'
-                : 'Напоминание: сделайте резервную копию — последний экспорт был $backupDays дн. назад.',
+        padding: _screenScrollPadding(wide: wide),
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth < 680 ? 2 : 4;
+              final metrics = [
+                ('Всего случаев', '${all.length}'),
+                ('В работе (открыто)', '$open'),
+                ('Подтверждено', '$confirmed'),
+                (
+                  'Выручка, ₽ / часов',
+                  '${_format(revenue)} / ${_format(hours)}',
+                ),
+                ('Уникальных моделей', '$models'),
+              ];
+              return GridView.count(
+                crossAxisCount: columns,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                childAspectRatio: columns == 2 ? 1.35 : 1.65,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                children: metrics
+                    .map(
+                      (metric) => _metricCard(
+                        context,
+                        label: metric.$1,
+                        value: metric.$2,
+                      ),
+                    )
+                    .toList(),
+              );
+            },
           ),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    Text('Журнал', style: Theme.of(context).textTheme.titleLarge),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        OutlinedButton(
-                          onPressed: _exportJson,
-                          child: const Text('Экспорт JSON'),
-                        ),
-                        OutlinedButton(
-                          onPressed: _exportCsv,
-                          child: const Text('Экспорт CSV'),
-                        ),
-                        OutlinedButton(
-                          onPressed: _importJson,
-                          child: const Text('Импорт JSON'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _journalSearchController,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'Поиск по модели, обращению, жалобе...',
+          if (showBackup)
+            _notice(
+              color: LiquidGlassTheme.warning(Theme.of(context).brightness),
+              text: backupDays == null
+                  ? 'Напоминание: резервная копия журнала ещё не создавалась.'
+                  : 'Напоминание: сделайте резервную копию — последний экспорт был $backupDays дн. назад.',
+            ),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      Text(
+                        'Журнал',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          OutlinedButton(
+                            onPressed: _exportJson,
+                            child: const Text('Экспорт JSON'),
+                          ),
+                          OutlinedButton(
+                            onPressed: _exportCsv,
+                            child: const Text('Экспорт CSV'),
+                          ),
+                          OutlinedButton(
+                            onPressed: _importJson,
+                            child: const Text('Импорт JSON'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  onChanged: (value) => setState(() => _journalSearch = value),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    DropdownButton<String>(
-                      value: _journalStatus,
-                      items: const [
-                        DropdownMenuItem(value: 'Все', child: Text('Все')),
-                        DropdownMenuItem(value: 'Открытые', child: Text('Открытые')),
-                        DropdownMenuItem(
-                          value: 'Подтверждённые',
-                          child: Text('Подтверждённые'),
-                        ),
-                      ],
-                      onChanged: (value) =>
-                          setState(() => _journalStatus = value ?? 'Все'),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _journalSearchController,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search),
+                      hintText: 'Поиск по модели, обращению, жалобе...',
                     ),
-                    DropdownButton<String>(
-                      value: _journalComplaint,
-                      items: [
-                        const DropdownMenuItem(value: '', child: Text('Все обращения')),
-                        ...widget.dataset.scenarios.keys.map(
-                          (name) => DropdownMenuItem(value: name, child: Text(name)),
-                        ),
-                      ],
-                      onChanged: (value) =>
-                          setState(() => _journalComplaint = value ?? ''),
-                    ),
-                  ],
-                ),
-                const Divider(),
-                if (filtered.isEmpty)
-                  Text(all.isEmpty
-                      ? 'Пока пусто. Сохраните первый случай на вкладке «Приёмка».'
-                      : 'По фильтрам ничего не найдено.')
-                else
-                  ...filtered.map(_journalItem),
-              ],
+                    onChanged: (value) =>
+                        setState(() => _journalSearch = value),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      DropdownButton<String>(
+                        value: _journalStatus,
+                        items: const [
+                          DropdownMenuItem(value: 'Все', child: Text('Все')),
+                          DropdownMenuItem(
+                            value: 'Открытые',
+                            child: Text('Открытые'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Подтверждённые',
+                            child: Text('Подтверждённые'),
+                          ),
+                        ],
+                        onChanged: (value) =>
+                            setState(() => _journalStatus = value ?? 'Все'),
+                      ),
+                      DropdownButton<String>(
+                        value: _journalComplaint,
+                        items: [
+                          const DropdownMenuItem(
+                            value: '',
+                            child: Text('Все обращения'),
+                          ),
+                          ...widget.dataset.scenarios.keys.map(
+                            (name) => DropdownMenuItem(
+                              value: name,
+                              child: Text(name),
+                            ),
+                          ),
+                        ],
+                        onChanged: (value) =>
+                            setState(() => _journalComplaint = value ?? ''),
+                      ),
+                    ],
+                  ),
+                  const Divider(),
+                  if (filtered.isEmpty)
+                    Text(
+                      all.isEmpty
+                          ? 'Пока пусто. Сохраните первый случай на вкладке «Приёмка».'
+                          : 'По фильтрам ничего не найдено.',
+                    )
+                  else
+                    ...filtered.map((item) => _journalItem(context, item)),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
       ),
     );
   }
@@ -2164,9 +2261,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     });
   }
 
-  Widget _journalItem(IntakeCase item) {
+  Widget _journalItem(BuildContext context, IntakeCase item) {
     final evaluation = _engine.evaluate(item.complaint, item.answers);
-    final forecast = evaluation.answered >= evaluation.minimum &&
+    final forecast =
+        evaluation.answered >= evaluation.minimum &&
             evaluation.ranked.first.score >= 4
         ? evaluation.ranked.first.name
         : '—';
@@ -2181,8 +2279,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
               alignment: WrapAlignment.spaceBetween,
               spacing: 10,
               children: [
-                Text('${item.date} · ${item.model.isEmpty ? '—' : item.model}',
-                    style: Theme.of(context).textTheme.titleSmall),
+                Text(
+                  '${item.date} · ${item.model.isEmpty ? '—' : item.model}',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
                 Chip(
                   label: Text(
                     item.confirmed.isEmpty ? 'открыт' : item.confirmed,
@@ -2196,8 +2296,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             Text('${item.complaint} · прогноз: $forecast'),
             if (item.description.isNotEmpty) Text(item.description),
             if (item.basis.isNotEmpty)
-              Text('Подтверждение: ${item.basis}',
-                  style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                'Подтверждение: ${item.basis}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -2230,13 +2332,16 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     final scenarioCards = <Widget>[];
     for (final scenario in widget.dataset.scenarios.values) {
       final confirmedCases = _cases
-          .where((item) =>
-              item.complaint == scenario.name && item.confirmed.isNotEmpty)
+          .where(
+            (item) =>
+                item.complaint == scenario.name && item.confirmed.isNotEmpty,
+          )
           .toList();
-      final calibration =
-          _engine.calibFor(scenario.name, '', confirmedCases);
-      final totalPrior =
-          scenario.hypotheses.fold<double>(0, (sum, item) => sum + item.prior);
+      final calibration = _engine.calibFor(scenario.name, '', confirmedCases);
+      final totalPrior = scenario.hypotheses.fold<double>(
+        0,
+        (sum, item) => sum + item.prior,
+      );
       var evaluated = 0;
       var topOne = 0;
       var topTwo = 0;
@@ -2250,7 +2355,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
           topOne++;
           topOneTotal++;
         }
-        if (result.ranked.take(2).any((entry) => entry.name == item.confirmed)) {
+        if (result.ranked
+            .take(2)
+            .any((entry) => entry.name == item.confirmed)) {
           topTwo++;
           topTwoTotal++;
         }
@@ -2271,7 +2378,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
               ...scenario.hypotheses.map((hypothesis) {
                 final prior = hypothesis.prior / totalPrior;
                 final observed = calibration.all[hypothesis.name] ?? 0;
-                final current = (widget.dataset.alpha * prior + observed) /
+                final current =
+                    (widget.dataset.alpha * prior + observed) /
                     (widget.dataset.alpha + calibration.count);
                 return ListTile(
                   dense: true,
@@ -2291,11 +2399,15 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                   '(${(topTwo / evaluated * 100).round()}%).',
                 )
               else
-                const Text('Нет подтверждённых случаев с достаточным числом проверок.'),
+                const Text(
+                  'Нет подтверждённых случаев с достаточным числом проверок.',
+                ),
               if (misses.isNotEmpty)
                 ExpansionTile(
                   title: Text('Промахи (${misses.length})'),
-                  children: misses.map((item) => ListTile(title: Text(item))).toList(),
+                  children: misses
+                      .map((item) => ListTile(title: Text(item)))
+                      .toList(),
                 ),
             ],
           ),
@@ -2304,126 +2416,134 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     }
     return RepaintBoundary(
       child: ListView(
-      padding: _screenScrollPadding(wide: wide),
-      children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = constraints.maxWidth < 680 ? 2 : 4;
-            return GridView.count(
-              crossAxisCount: columns,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: columns == 2 ? 1.35 : 1.65,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              children: [
-                _metricCard(label: 'Оценено случаев', value: '$evaluatedTotal'),
-                _metricCard(
-                  label: 'Точность Топ-1',
-                  value: evaluatedTotal == 0
-                      ? '—'
-                      : '${(topOneTotal / evaluatedTotal * 100).round()}%',
-                ),
-                _metricCard(
-                  label: 'Точность Топ-2',
-                  value: evaluatedTotal == 0
-                      ? '—'
-                      : '${(topTwoTotal / evaluatedTotal * 100).round()}%',
-                ),
-                _metricCard(
-                  label: 'Сценариев',
-                  value: '${widget.dataset.scenarios.length}',
-                ),
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: 8),
-        ...scenarioCards,
-      ],
+        padding: _screenScrollPadding(wide: wide),
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth < 680 ? 2 : 4;
+              return GridView.count(
+                crossAxisCount: columns,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                childAspectRatio: columns == 2 ? 1.35 : 1.65,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                children: [
+                  _metricCard(
+                    context,
+                    label: 'Оценено случаев',
+                    value: '$evaluatedTotal',
+                  ),
+                  _metricCard(
+                    context,
+                    label: 'Точность Топ-1',
+                    value: evaluatedTotal == 0
+                        ? '—'
+                        : '${(topOneTotal / evaluatedTotal * 100).round()}%',
+                  ),
+                  _metricCard(
+                    context,
+                    label: 'Точность Топ-2',
+                    value: evaluatedTotal == 0
+                        ? '—'
+                        : '${(topTwoTotal / evaluatedTotal * 100).round()}%',
+                  ),
+                  _metricCard(
+                    context,
+                    label: 'Сценариев',
+                    value: '${widget.dataset.scenarios.length}',
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          ...scenarioCards,
+        ],
       ),
     );
   }
 
   Widget _aboutScreen(BuildContext context, {required bool wide}) => ListView(
-        padding: _screenScrollPadding(wide: wide),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Как это работает',
-                      style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Это первичный осмотр при клиенте: только то, что видно и '
-                    'проверяется без вскрытия — внешний вид, функции, USB-тестер '
-                    'на зарядке клиента, сервисное меню, SIM в другом аппарате. '
-                    'Замеры ЛБП вне телефона и замена деталей на исправные '
-                    'вносятся при подтверждении причины в журнале.',
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Поправка за частоту в практике: ${_format(widget.dataset.k)} · '
-                    'ln(доля × число версий); доля = '
-                    '(${_format(widget.dataset.alpha)} · старт + подтверждённые) / '
-                    '(${_format(widget.dataset.alpha)} + всего подтверждённых). '
-                    'Случаи по той же модели весят ${_format(widget.dataset.modelWeight)}×. '
-                    'Версия выводится от 4 баллов, нужно минимум 4 отмеченные проверки.',
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Замеры и журнал хранятся локально на этом устройстве. '
-                    'Регулярно сохраняйте резервную копию JSON.',
-                  ),
-                ],
+    padding: _screenScrollPadding(wide: wide),
+    children: [
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Как это работает',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
+              const SizedBox(height: 8),
+              const Text(
+                'Это первичный осмотр при клиенте: только то, что видно и '
+                'проверяется без вскрытия — внешний вид, функции, USB-тестер '
+                'на зарядке клиента, сервисное меню, SIM в другом аппарате. '
+                'Замеры ЛБП вне телефона и замена деталей на исправные '
+                'вносятся при подтверждении причины в журнале.',
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Поправка за частоту в практике: ${_format(widget.dataset.k)} · '
+                'ln(доля × число версий); доля = '
+                '(${_format(widget.dataset.alpha)} · старт + подтверждённые) / '
+                '(${_format(widget.dataset.alpha)} + всего подтверждённых). '
+                'Случаи по той же модели весят ${_format(widget.dataset.modelWeight)}×. '
+                'Версия выводится от 4 баллов, нужно минимум 4 отмеченные проверки.',
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Замеры и журнал хранятся локально на этом устройстве. '
+                'Регулярно сохраняйте резервную копию JSON.',
+              ),
+            ],
+          ),
+        ),
+      ),
+      _SelfCheckCard(dataset: widget.dataset, engine: _engine),
+      ...widget.dataset.scenarios.values.map(
+        (scenario) => Card(
+          child: ExpansionTile(
+            leading: Text(scenario.icon),
+            title: Text(scenario.name),
+            subtitle: Text(
+              '${scenario.hypotheses.length} версий · '
+              '${scenario.questions.length} проверок · '
+              '${scenario.rules.length} правил',
             ),
-          ),
-          _SelfCheckCard(
-            dataset: widget.dataset,
-            engine: _engine,
-          ),
-          ...widget.dataset.scenarios.values.map(
-            (scenario) => Card(
-              child: ExpansionTile(
-                leading: Text(scenario.icon),
-                title: Text(scenario.name),
-                subtitle: Text(
-                  '${scenario.hypotheses.length} версий · '
-                  '${scenario.questions.length} проверок · '
-                  '${scenario.rules.length} правил',
+            children: [
+              ...scenario.hypotheses.map(
+                (hypothesis) => ListTile(
+                  title: Text(hypothesis.name),
+                  subtitle: Text(
+                    'Старт: ${(hypothesis.prior * 100).round()}% · '
+                    'Что делать дальше: ${hypothesis.next}',
+                  ),
                 ),
-                children: [
-                  ...scenario.hypotheses.map(
-                    (hypothesis) => ListTile(
-                      title: Text(hypothesis.name),
-                      subtitle: Text(
-                        'Старт: ${(hypothesis.prior * 100).round()}% · '
-                        'Что делать дальше: ${hypothesis.next}',
-                      ),
-                    ),
-                  ),
-                  ...scenario.rules.map(
-                    (rule) => ListTile(
-                      dense: true,
-                      title: Text(
-                        rule.points.entries
-                            .map((entry) =>
-                                '${entry.key}: ${entry.value > 0 ? '+' : ''}${entry.value}')
-                            .join(', '),
-                      ),
-                      subtitle: Text('${rule.text}\nУсловие: ${rule.condition}'),
-                    ),
-                  ),
-                ],
               ),
-            ),
+              ...scenario.rules.map(
+                (rule) => ListTile(
+                  dense: true,
+                  title: Text(
+                    rule.points.entries
+                        .map(
+                          (entry) =>
+                              '${entry.key}: ${entry.value > 0 ? '+' : ''}${entry.value}',
+                        )
+                        .join(', '),
+                  ),
+                  subtitle: Text('${rule.text}\nУсловие: ${rule.condition}'),
+                ),
+              ),
+            ],
           ),
-        ],
-      );
+        ),
+      ),
+    ],
+  );
 
   static String _format(num value) {
     final rounded = ((value * 10) + 0.5).floor() / 10;
@@ -2437,7 +2557,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     return iterator.moveNext() ? iterator.current : null;
   }
 
-  Widget _resultCard({
+  Widget _resultCard(
+    BuildContext context, {
     required String title,
     required Widget child,
     bool warning = false,
@@ -2448,7 +2569,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         border: Border(
           left: BorderSide(
             color: warning
-                ? Colors.orange
+                ? LiquidGlassTheme.warning(Theme.of(context).brightness)
                 : Theme.of(context).colorScheme.outlineVariant,
             width: 5,
           ),
@@ -2477,65 +2598,83 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     return Card(child: cardContent);
   }
 
-  Widget _hypothesisCard({
+  Widget _hypothesisCard(
+    BuildContext context, {
     required String title,
     required RankedHypothesis hypothesis,
     required String next,
     bool warning = false,
     bool glass = false,
-  }) =>
-      _resultCard(
-        title: title,
-        warning: warning,
-        glass: glass,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${hypothesis.name} · ${_format(hypothesis.score)} б.',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            ...hypothesis.reasons.map(
-              (reason) => Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${reason.text}',
-                  style: TextStyle(
-                    color: reason.points >= 0
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.error,
-                  ),
-                ),
+  }) => _resultCard(
+    context,
+    title: title,
+    warning: warning,
+    glass: glass,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${hypothesis.name} · ${_format(hypothesis.score)} б.',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        ...hypothesis.reasons.map(
+          (reason) => Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${reason.text}',
+              style: TextStyle(
+                color: reason.points >= 0
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.error,
               ),
             ),
-            const SizedBox(height: 8),
-            Text('Что делать дальше: $next'),
-          ],
-        ),
-      );
-
-  Widget _metricCard({required String label, required String value}) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(label, style: Theme.of(context).textTheme.bodySmall),
-              const SizedBox(height: 4),
-              Text(value, style: Theme.of(context).textTheme.titleLarge),
-            ],
           ),
         ),
-      );
+        const SizedBox(height: 8),
+        Text('Что делать дальше: $next'),
+      ],
+    ),
+  );
+
+  Widget _metricCard(
+    BuildContext context, {
+    required String label,
+    required String value,
+  }) {
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    return Card(
+      key: ValueKey('metric-card:$label'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              label,
+              style: textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              style: textTheme.titleLarge?.copyWith(
+                color: theme.colorScheme.onSurface,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _notice({required Color color, required String text}) => Card(
-        color: color.withValues(alpha: 0.12),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Text(text),
-        ),
-      );
+    color: color.withValues(alpha: 0.12),
+    child: Padding(padding: const EdgeInsets.all(12), child: Text(text)),
+  );
 }
 
 class _CalculatorCard extends StatefulWidget {
@@ -2568,79 +2707,81 @@ class _CalculatorCardState extends State<_CalculatorCard> {
 
   @override
   Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Калькулятор тока и мощности',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Text('Калькулятор тока и мощности',
-                  style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _numberField('Напряжение, В', _voltage, (_) => setState(() {})),
-                  _numberField('Ток, А', _amps, (value) {
-                    setState(() {
-                      final amps = _parseFiniteNumber(value);
-                      _milliamps.text =
-                          amps == null ? '' : (amps * 1000).toStringAsFixed(3);
-                    });
-                  }),
-                  _numberField('Ток, мА', _milliamps, (value) {
-                    setState(() {
-                      final milliamps = _parseFiniteNumber(value);
-                      _amps.text = milliamps == null
-                          ? ''
-                          : (milliamps / 1000).toStringAsFixed(6);
-                    });
-                  }),
-                  SizedBox(
-                    width: 135,
-                    child: InputDecorator(
-                      decoration: const InputDecoration(labelText: 'Мощность'),
-                      child: Text(_watts == null
-                          ? '—'
-                          : '${_watts!.toStringAsFixed(3)} Вт'),
-                    ),
+              _numberField('Напряжение, В', _voltage, (_) => setState(() {})),
+              _numberField('Ток, А', _amps, (value) {
+                setState(() {
+                  final amps = _parseFiniteNumber(value);
+                  _milliamps.text = amps == null
+                      ? ''
+                      : (amps * 1000).toStringAsFixed(3);
+                });
+              }),
+              _numberField('Ток, мА', _milliamps, (value) {
+                setState(() {
+                  final milliamps = _parseFiniteNumber(value);
+                  _amps.text = milliamps == null
+                      ? ''
+                      : (milliamps / 1000).toStringAsFixed(6);
+                });
+              }),
+              SizedBox(
+                width: 135,
+                child: InputDecorator(
+                  decoration: const InputDecoration(labelText: 'Мощность'),
+                  child: Text(
+                    _watts == null ? '—' : '${_watts!.toStringAsFixed(3)} Вт',
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 10,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  OutlinedButton(
-                    onPressed: () => widget.onPut(
-                      _parseFiniteNumber(_voltage.text),
-                      _parseFiniteNumber(_amps.text),
-                    ),
-                    child: const Text('Подставить В и А в проверки'),
-                  ),
-                  const Text('Вводите ток в А или мА.'),
-                ],
+                ),
               ),
             ],
           ),
-        ),
-      );
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OutlinedButton(
+                onPressed: () => widget.onPut(
+                  _parseFiniteNumber(_voltage.text),
+                  _parseFiniteNumber(_amps.text),
+                ),
+                child: const Text('Подставить В и А в проверки'),
+              ),
+              const Text('Вводите ток в А или мА.'),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _numberField(
     String label,
     TextEditingController controller,
     ValueChanged<String> onChanged,
-  ) =>
-      SizedBox(
-        width: 135,
-        child: TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: label),
-          onChanged: onChanged,
-        ),
-      );
+  ) => SizedBox(
+    width: 135,
+    child: TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: InputDecoration(labelText: label),
+      onChanged: onChanged,
+    ),
+  );
 }
 
 class _SelfCheckCard extends StatefulWidget {
@@ -2658,94 +2799,98 @@ class _SelfCheckCardState extends State<_SelfCheckCard> {
 
   @override
   Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Самопроверка правил',
-                  style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              OutlinedButton(
-                onPressed: () {
-                  const examples = <(String, Map<String, dynamic>, String)>[
-                    (
-                      'Не заряжается',
-                      {
-                        'Мусор или окисление в разъёме': 'да',
-                        'Штекер не садится до конца': 'да',
-                        'Зависит от положения кабеля': 'да',
-                        'Работает в одной ориентации штекера': 'да',
-                        'Характер тока на тестере': 'скачет',
-                      },
-                      'Разъём',
-                    ),
-                    (
-                      'Не включается',
-                      {
-                        'Характер тока на тестере': 'сразу в лимит зарядки',
-                        'Нагрев корпуса в одной зоне при зарядке': 'да',
-                        'Оставлен на исправной зарядке 30 минут и больше': 'да',
-                        'Напряжение на USB-тестере, В': 3.6,
-                      },
-                      'КЗ или утечка',
-                    ),
-                    (
-                      'Сенсор',
-                      {
-                        'Ложные нажатия сами по себе': 'да',
-                        'Проблема только при зарядке': 'да',
-                        'Тач работает в recovery или загрузчике': 'да',
-                        'Трещины или удар по дисплею': 'нет',
-                      },
-                      'Помеха от зарядки',
-                    ),
-                    (
-                      'Залитие',
-                      {
-                        'Была солёная или сладкая жидкость': 'да',
-                        'Прошло более 24 часов до обращения': 'да',
-                        'Включали или заряжали после залития': 'да',
-                        'Индикатор влаги сработал': 'да',
-                      },
-                      'Коррозия платы',
-                    ),
-                    (
-                      'Нет данных по USB',
-                      {
-                        'Другой кабель с данными не помог': 'нет',
-                        'Телефон заряжается от этого кабеля': 'да',
-                        'На другом ПК то же': 'да',
-                        'Выбран режим передачи файлов': 'да',
-                      },
-                      'Кабель',
-                    ),
-                  ];
-                  setState(() {
-                    _results = examples.map((example) {
-                      final actual =
-                          widget.engine.evaluate(example.$1, example.$2)
-                              .ranked
-                              .first
-                              .name;
-                      return '${actual == example.$3 ? '✅' : '❌'} ${example.$1}: '
-                          'ожидалось «${example.$3}», получено «$actual»';
-                    }).toList();
-                  });
-                },
-                child: const Text('Запустить'),
-              ),
-              if (_results != null)
-                ..._results!.map((result) => Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(result),
-                    )),
-              Text(
-                'Загружено сценариев: ${widget.dataset.scenarios.length}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Самопроверка правил',
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-        ),
-      );
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: () {
+              const examples = <(String, Map<String, dynamic>, String)>[
+                (
+                  'Не заряжается',
+                  {
+                    'Мусор или окисление в разъёме': 'да',
+                    'Штекер не садится до конца': 'да',
+                    'Зависит от положения кабеля': 'да',
+                    'Работает в одной ориентации штекера': 'да',
+                    'Характер тока на тестере': 'скачет',
+                  },
+                  'Разъём',
+                ),
+                (
+                  'Не включается',
+                  {
+                    'Характер тока на тестере': 'сразу в лимит зарядки',
+                    'Нагрев корпуса в одной зоне при зарядке': 'да',
+                    'Оставлен на исправной зарядке 30 минут и больше': 'да',
+                    'Напряжение на USB-тестере, В': 3.6,
+                  },
+                  'КЗ или утечка',
+                ),
+                (
+                  'Сенсор',
+                  {
+                    'Ложные нажатия сами по себе': 'да',
+                    'Проблема только при зарядке': 'да',
+                    'Тач работает в recovery или загрузчике': 'да',
+                    'Трещины или удар по дисплею': 'нет',
+                  },
+                  'Помеха от зарядки',
+                ),
+                (
+                  'Залитие',
+                  {
+                    'Была солёная или сладкая жидкость': 'да',
+                    'Прошло более 24 часов до обращения': 'да',
+                    'Включали или заряжали после залития': 'да',
+                    'Индикатор влаги сработал': 'да',
+                  },
+                  'Коррозия платы',
+                ),
+                (
+                  'Нет данных по USB',
+                  {
+                    'Другой кабель с данными не помог': 'нет',
+                    'Телефон заряжается от этого кабеля': 'да',
+                    'На другом ПК то же': 'да',
+                    'Выбран режим передачи файлов': 'да',
+                  },
+                  'Кабель',
+                ),
+              ];
+              setState(() {
+                _results = examples.map((example) {
+                  final actual = widget.engine
+                      .evaluate(example.$1, example.$2)
+                      .ranked
+                      .first
+                      .name;
+                  return '${actual == example.$3 ? '✅' : '❌'} ${example.$1}: '
+                      'ожидалось «${example.$3}», получено «$actual»';
+                }).toList();
+              });
+            },
+            child: const Text('Запустить'),
+          ),
+          if (_results != null)
+            ..._results!.map(
+              (result) => Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(result),
+              ),
+            ),
+          Text(
+            'Загружено сценариев: ${widget.dataset.scenarios.length}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    ),
+  );
 }

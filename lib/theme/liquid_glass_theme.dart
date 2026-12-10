@@ -22,6 +22,8 @@ extension LiquidGlassModeLabel on LiquidGlassMode {
 class LiquidGlassTheme {
   const LiquidGlassTheme._();
 
+  static const String fontFamily = 'NotoSans';
+  static const Color seedColor = Color(0xff2563eb);
   static const double smallRadius = 16;
   static const double mediumRadius = 20;
   static const double largeRadius = 28;
@@ -50,6 +52,22 @@ class LiquidGlassTheme {
   static const Color darkBackdropBlue = Color(0x50748dff);
   static const Color darkBackdropViolet = Color(0x3d8b5cf6);
   static const Color darkBackdropRose = Color(0x29f472b6);
+  static const Color lightBackdropCyan = Color(0x2e4fc5d8);
+  static const Color darkBackdropCyan = Color(0x244fc5d8);
+  static const List<Color> lightBackdropBase = [
+    Color(0xfff3f6ff),
+    Color(0xffedf4fb),
+    Color(0xfff8f9fc),
+  ];
+  static const List<Color> darkBackdropBase = [
+    Color(0xff0d1424),
+    Color(0xff121a2b),
+    Color(0xff11131c),
+  ];
+  static const Color lightWarning = Color(0xff8a4b08);
+  static const Color darkWarning = Color(0xffffc266);
+  static const Color lightSuccess = Color(0xff166534);
+  static const Color darkSuccess = Color(0xff86efac);
   static const GlassQuality scrollingContentQuality = GlassQuality.standard;
   static const Duration screenTransitionDuration = Duration(milliseconds: 280);
 
@@ -60,6 +78,12 @@ class LiquidGlassTheme {
       brightness == Brightness.dark
       ? darkMutedForeground
       : lightMutedForeground;
+
+  static Color warning(Brightness brightness) =>
+      brightness == Brightness.dark ? darkWarning : lightWarning;
+
+  static Color success(Brightness brightness) =>
+      brightness == Brightness.dark ? darkSuccess : lightSuccess;
 
   static Color answerForeground(String value, Brightness brightness) {
     if (brightness == Brightness.dark) return darkForeground;
