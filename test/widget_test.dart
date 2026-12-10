@@ -4,7 +4,9 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/theme/app_dimens.dart';
 import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
+import 'package:phone_intake_flutter/widgets/app_controls.dart';
 import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -55,10 +57,8 @@ void main() {
     );
     expect(
       tester
-          .widgetList<GlassIconButton>(find.byType(GlassIconButton))
-          .every(
-            (button) => button.iconColor == LiquidGlassTheme.lightForeground,
-          ),
+          .widgetList<AppHeaderIconButton>(find.byType(AppHeaderIconButton))
+          .every((button) => button.mode == LiquidGlassMode.full),
       isTrue,
     );
 
@@ -100,33 +100,37 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
-    var answerControl = tester.widget<GlassSegmentedControl>(
+    var answerControl = tester.widget<AppSegmentedControl>(
       find.byKey(const ValueKey('answer-Зависит от положения кабеля')),
     );
-    expect(
-      answerControl.selectedTextStyle?.color,
-      LiquidGlassTheme.lightAnswerYes,
+    expect(answerControl.selectedValue, 'да');
+    final yesLabel = find.descendant(
+      of: positionCheck,
+      matching: find.text('да'),
     );
     expect(
-      answerControl.unselectedTextStyle?.color,
+      DefaultTextStyle.of(tester.element(yesLabel)).style.color,
+      LiquidGlassTheme.lightAnswerYes,
+    );
+    final noLabel = find.descendant(
+      of: positionCheck,
+      matching: find.text('нет'),
+    );
+    expect(
+      DefaultTextStyle.of(tester.element(noLabel)).style.color,
       LiquidGlassTheme.lightMutedForeground,
     );
 
     await tester.tap(find.byIcon(Icons.dark_mode));
     await tester.pump();
-    answerControl = tester.widget<GlassSegmentedControl>(
+    answerControl = tester.widget<AppSegmentedControl>(
       find.byKey(const ValueKey('answer-Зависит от положения кабеля')),
     );
-    expect(
-      answerControl.selectedTextStyle?.color,
-      LiquidGlassTheme.darkForeground,
-    );
+    expect(answerControl.selectedValue, 'да');
     expect(
       tester
-          .widgetList<GlassIconButton>(find.byType(GlassIconButton))
-          .every(
-            (button) => button.iconColor == LiquidGlassTheme.darkForeground,
-          ),
+          .widgetList<AppHeaderIconButton>(find.byType(AppHeaderIconButton))
+          .every((button) => button.mode == LiquidGlassMode.full),
       isTrue,
     );
     expect(
@@ -263,12 +267,14 @@ void main() {
         );
         expect(scrollRect.left, lessThan(sidebarRect.right));
         expect(contentRect.left, greaterThan(sidebarRect.right));
-        expect(find.byType(GlassTabBar), findsNothing);
+        expect(find.byType(AppBottomNavigationBar), findsNothing);
       } else {
-        expect(find.byType(GlassTabBar), findsOneWidget);
+        expect(find.byType(AppBottomNavigationBar), findsOneWidget);
         expect(find.byType(NavigationBar), findsNothing);
         expect(find.byType(NavigationRail), findsNothing);
-        final bar = tester.widget<GlassTabBar>(find.byType(GlassTabBar));
+        final bar = tester.widget<AppBottomNavigationBar>(
+          find.byType(AppBottomNavigationBar),
+        );
         expect(
           bar.quality,
           LiquidGlassTheme.maxQuality(
@@ -276,12 +282,11 @@ void main() {
             defaultTargetPlatform,
           ),
         );
-        expect(bar.selectedLabelColor, LiquidGlassTheme.lightForeground);
-        expect(bar.unselectedLabelColor, LiquidGlassTheme.lightMutedForeground);
+        expect(bar.mode, LiquidGlassMode.full);
         final scaffold = tester.widget<Scaffold>(
           find
               .ancestor(
-                of: find.byType(GlassTabBar),
+                of: find.byType(AppBottomNavigationBar),
                 matching: find.byType(Scaffold),
               )
               .first,
@@ -297,12 +302,10 @@ void main() {
         await tester.tap(find.byIcon(Icons.dark_mode));
         await tester.pumpAndSettle();
         expect(find.byIcon(Icons.light_mode), findsOneWidget);
-        final darkBar = tester.widget<GlassTabBar>(find.byType(GlassTabBar));
-        expect(darkBar.selectedLabelColor, LiquidGlassTheme.darkForeground);
-        expect(
-          darkBar.unselectedLabelColor,
-          LiquidGlassTheme.darkMutedForeground,
+        final darkBar = tester.widget<AppBottomNavigationBar>(
+          find.byType(AppBottomNavigationBar),
         );
+        expect(darkBar.mode, LiquidGlassMode.full);
         await tester.tap(find.byIcon(Icons.light_mode));
         await tester.pumpAndSettle();
       }
@@ -310,7 +313,9 @@ void main() {
     }
   });
 
-  testWidgets('off mode uses the non-glass mobile navigation', (tester) async {
+  testWidgets('off mode preserves shared mobile control geometry', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({
       'diag_liquid_glass_mode_v1': 'off',
     });
@@ -323,14 +328,272 @@ void main() {
       if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
     }
 
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(GlassTabBar), findsNothing);
+    expect(find.byType(AppBottomNavigationBar), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(GlassContainer), findsNothing);
     await tester.tap(find.text('Не заряжается').first);
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(GlassToggle), findsNothing);
-    expect(find.byType(FilterChip), findsWidgets);
+    expect(find.byType(AppPillButton), findsWidgets);
+    expect(find.byType(FilterChip), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('control geometry matches in all liquid glass modes', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    const headerKey = ValueKey('geometry-header');
+    const headerSettingsKey = ValueKey('geometry-header-settings');
+    const complaintKey = ValueKey('geometry-complaint');
+    const selectedComplaintKey = ValueKey('geometry-selected-complaint');
+    const exportJsonKey = ValueKey('geometry-export-json');
+    const exportCsvKey = ValueKey('geometry-export-csv');
+    const importJsonKey = ValueKey('geometry-import-json');
+    const filterKey = ValueKey('geometry-filter');
+    const answerKey = ValueKey('geometry-answer');
+    const sidebarKey = ValueKey('geometry-sidebar');
+    const sidebarItemKey = ValueKey('geometry-sidebar-item');
+    const sidebarSecondaryItemKey = ValueKey('geometry-sidebar-secondary-item');
+    const bottomBarKey = ValueKey('geometry-bottom-bar');
+    const bottomNavItemKey = ValueKey('bottom-nav-Приёмка');
+    const keys = [
+      headerKey,
+      headerSettingsKey,
+      complaintKey,
+      selectedComplaintKey,
+      exportJsonKey,
+      exportCsvKey,
+      importJsonKey,
+      filterKey,
+      answerKey,
+      sidebarKey,
+      sidebarItemKey,
+      sidebarSecondaryItemKey,
+      bottomBarKey,
+      bottomNavItemKey,
+    ];
+
+    Widget harness(LiquidGlassMode mode) {
+      final quality = LiquidGlassTheme.maxQuality(mode, TargetPlatform.macOS);
+      return LiquidGlassWidgets.wrap(
+        brightnessResolver: Theme.maybeBrightnessOf,
+        theme: const GlassThemeData.ios26(),
+        child: GlassAdaptiveScope(
+          minQuality: GlassQuality.minimal,
+          maxQuality: quality,
+          child: MaterialApp(
+            theme: ThemeData(
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: const Color(0xff2563eb),
+              ),
+              useMaterial3: true,
+            ),
+            home: Scaffold(
+              backgroundColor: Colors.transparent,
+              body: Stack(
+                children: [
+                  const Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xffd8e8ff), Color(0xfff5dcf4)],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 16,
+                    top: 16,
+                    child: AppHeaderIconButton(
+                      key: headerKey,
+                      icon: Icons.dark_mode,
+                      label: 'Тема',
+                      mode: mode,
+                      quality: quality,
+                      onPressed: () {},
+                    ),
+                  ),
+                  Positioned(
+                    left: 16,
+                    top: 76,
+                    child: SizedBox(
+                      width: 300,
+                      child: AppSegmentedControl(
+                        key: filterKey,
+                        options: const ['Все', 'Не проверено', 'Отмеченные'],
+                        selectedIndex: 0,
+                        onSelected: (_) {},
+                        mode: mode,
+                        quality: quality,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 76,
+                    top: 16,
+                    child: AppHeaderIconButton(
+                      key: headerSettingsKey,
+                      icon: Icons.blur_on,
+                      label: 'Стекло',
+                      mode: mode,
+                      quality: quality,
+                      onPressed: () {},
+                    ),
+                  ),
+                  Positioned(
+                    left: 16,
+                    top: 132,
+                    child: AppPillButton(
+                      key: complaintKey,
+                      label: 'Не заряжается',
+                      leading: const Text('🔋'),
+                      mode: mode,
+                      quality: quality,
+                      onPressed: () {},
+                    ),
+                  ),
+                  Positioned(
+                    left: 250,
+                    top: 132,
+                    child: AppPillButton(
+                      key: selectedComplaintKey,
+                      label: 'Не включается',
+                      leading: const Text('⚡'),
+                      selected: true,
+                      mode: mode,
+                      quality: quality,
+                      onPressed: () {},
+                    ),
+                  ),
+                  Positioned(
+                    left: 16,
+                    top: 188,
+                    child: AppPillButton(
+                      key: exportJsonKey,
+                      label: 'Экспорт JSON',
+                      mode: mode,
+                      quality: quality,
+                      onPressed: () {},
+                    ),
+                  ),
+                  Positioned(
+                    left: 16,
+                    top: 244,
+                    child: SizedBox(
+                      width: 240,
+                      child: AppSegmentedControl(
+                        key: answerKey,
+                        options: const ['—', 'да', 'нет'],
+                        selectedIndex: 1,
+                        selectedValue: 'да',
+                        onSelected: (_) {},
+                        mode: mode,
+                        quality: quality,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 190,
+                    top: 188,
+                    child: AppPillButton(
+                      key: exportCsvKey,
+                      label: 'Экспорт CSV',
+                      mode: mode,
+                      quality: quality,
+                      onPressed: () {},
+                    ),
+                  ),
+                  Positioned(
+                    left: 360,
+                    top: 188,
+                    child: AppPillButton(
+                      key: importJsonKey,
+                      label: 'Импорт JSON',
+                      mode: mode,
+                      quality: quality,
+                      onPressed: () {},
+                    ),
+                  ),
+                  Positioned(
+                    left: 500,
+                    top: 16,
+                    child: GlassSidebar(
+                      key: sidebarKey,
+                      enabled: mode != LiquidGlassMode.off,
+                      quality: quality,
+                      vertical: true,
+                      child: SizedBox(
+                        width: LiquidGlassTheme.sidebarWidth,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            GlassSidebarDestination(
+                              key: sidebarItemKey,
+                              icon: Icons.assignment_outlined,
+                              selectedIcon: Icons.assignment,
+                              label: 'Приёмка',
+                              selected: true,
+                              mode: mode,
+                              quality: quality,
+                              onPressed: () {},
+                            ),
+                            GlassSidebarDestination(
+                              icon: Icons.history,
+                              selectedIcon: Icons.history,
+                              label: 'Журнал',
+                              selected: false,
+                              mode: mode,
+                              quality: quality,
+                              onPressed: () {},
+                            ),
+                            GlassSidebarDestination(
+                              key: sidebarSecondaryItemKey,
+                              icon: Icons.bar_chart,
+                              selectedIcon: Icons.bar_chart,
+                              label: 'Статистика',
+                              selected: false,
+                              mode: mode,
+                              quality: quality,
+                              onPressed: () {},
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              bottomNavigationBar: AppBottomNavigationBar(
+                key: bottomBarKey,
+                selectedIndex: 0,
+                onSelected: (_) {},
+                mode: mode,
+                quality: quality,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Future<Map<Key, Rect>> rectsForMode(LiquidGlassMode mode) async {
+      await tester.pumpWidget(harness(mode));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.takeException(), isNull);
+      return {for (final key in keys) key: tester.getRect(find.byKey(key))};
+    }
+
+    final fullRects = await rectsForMode(LiquidGlassMode.full);
+    for (final mode in [LiquidGlassMode.simplified, LiquidGlassMode.off]) {
+      final modeRects = await rectsForMode(mode);
+      for (final key in keys) {
+        expect(modeRects[key], fullRects[key], reason: '$key in $mode');
+      }
+    }
+
+    expect(AppDimens.controlRadius, 22);
   });
 
   testWidgets('shared moisture check does not duplicate scroll keys', (

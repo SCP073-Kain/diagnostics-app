@@ -15,7 +15,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'engine/scoring_engine.dart';
 import 'models/diagnostics.dart';
 import 'models/intake_case.dart';
+import 'theme/app_dimens.dart';
 import 'theme/liquid_glass_theme.dart';
+import 'widgets/app_controls.dart';
 import 'widgets/glass_sidebar.dart';
 
 double? _parseFiniteNumber(String value) {
@@ -819,11 +821,32 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       seedColor: LiquidGlassTheme.seedColor,
       brightness: brightness,
     );
+    final controlShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppDimens.controlRadius),
+    );
+    final controlStyle = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(
+        Size(0, AppDimens.controlHeight),
+      ),
+      padding: const WidgetStatePropertyAll(AppDimens.controlPadding),
+      textStyle: const WidgetStatePropertyAll(
+        TextStyle(
+          fontSize: AppDimens.controlFontSize,
+          fontWeight: AppDimens.controlFontWeight,
+        ),
+      ),
+      iconSize: const WidgetStatePropertyAll(AppDimens.iconSize),
+      shape: WidgetStatePropertyAll(controlShape),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
     return ThemeData(
       colorScheme: scheme,
       fontFamily: LiquidGlassTheme.fontFamily,
       useMaterial3: true,
       visualDensity: VisualDensity.standard,
+      filledButtonTheme: FilledButtonThemeData(style: controlStyle),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: controlStyle),
+      textButtonTheme: TextButtonThemeData(style: controlStyle),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -880,19 +903,13 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     required IconData icon,
     required String label,
     required VoidCallback onPressed,
-  }) => _glassMode == LiquidGlassMode.off
-      ? IconButton(tooltip: label, onPressed: onPressed, icon: Icon(icon))
-      : GlassIconButton(
-          icon: Icon(icon),
-          onPressed: onPressed,
-          semanticLabel: label,
-          size: 44,
-          iconColor: LiquidGlassTheme.foreground(
-            _dark ? Brightness.dark : Brightness.light,
-          ),
-          shape: GlassIconButtonShape.roundedSquare,
-          borderRadius: LiquidGlassTheme.smallRadius,
-        );
+  }) => AppHeaderIconButton(
+    icon: icon,
+    label: label,
+    mode: _glassMode,
+    quality: LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform),
+    onPressed: onPressed,
+  );
 
   PreferredSizeWidget _appBar({required bool wide}) {
     final title = Text(
@@ -921,7 +938,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       ),
     ];
     if (_glassMode == LiquidGlassMode.off) {
-      return AppBar(title: title, actions: actions);
+      return AppBar(title: title, actions: actions, toolbarHeight: 56);
     }
     return GlassAppBar(
       title: title,
@@ -941,64 +958,11 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   }
 
   Widget _mobileNavigationBar() {
-    if (_glassMode == LiquidGlassMode.off) {
-      return NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (index) => setState(() => _tab = index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.assignment_outlined),
-            selectedIcon: Icon(Icons.assignment),
-            label: 'Приёмка',
-          ),
-          NavigationDestination(icon: Icon(Icons.history), label: 'Журнал'),
-          NavigationDestination(
-            icon: Icon(Icons.bar_chart),
-            label: 'Статистика',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.info_outline),
-            label: 'О тестере',
-          ),
-        ],
-      );
-    }
-
-    final brightness = _dark ? Brightness.dark : Brightness.light;
-    final quality = LiquidGlassTheme.maxQuality(
-      _glassMode,
-      defaultTargetPlatform,
-    );
-    final foreground = LiquidGlassTheme.foreground(brightness);
-    final mutedForeground = LiquidGlassTheme.mutedForeground(brightness);
-    return GlassTabBar.bottom(
-      tabs: const [
-        GlassTab(
-          icon: Icon(Icons.assignment_outlined),
-          activeIcon: Icon(Icons.assignment),
-          label: 'Приёмка',
-        ),
-        GlassTab(icon: Icon(Icons.history), label: 'Журнал'),
-        GlassTab(icon: Icon(Icons.bar_chart), label: 'Статистика'),
-        GlassTab(icon: Icon(Icons.info_outline), label: 'О тестере'),
-      ],
+    return AppBottomNavigationBar(
       selectedIndex: _tab,
-      onTabSelected: (index) => setState(() => _tab = index),
-      quality: quality,
-      backgroundQuality: quality,
-      barBorderRadius: LiquidGlassTheme.sidebarRadius,
-      selectedIconColor: foreground,
-      unselectedIconColor: mutedForeground,
-      selectedLabelColor: foreground,
-      unselectedLabelColor: mutedForeground,
-      selectedLabelStyle: TextStyle(
-        color: foreground,
-        fontWeight: FontWeight.w700,
-      ),
-      unselectedLabelStyle: TextStyle(
-        color: mutedForeground,
-        fontWeight: FontWeight.w600,
-      ),
+      onSelected: (index) => setState(() => _tab = index),
+      mode: _glassMode,
+      quality: LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform),
     );
   }
 
@@ -1014,48 +978,25 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       (Icons.bar_chart, Icons.bar_chart, 'Статистика'),
       (Icons.info_outline, Icons.info_outline, 'О тестере'),
     ];
-    final navigationRail = glassEnabled
-        ? Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var index = 0; index < destinations.length; index++)
-                GlassSidebarDestination(
-                  key: ValueKey('navigation-${destinations[index].$3}'),
-                  icon: destinations[index].$1,
-                  selectedIcon: destinations[index].$2,
-                  label: destinations[index].$3,
-                  selected: index == _tab,
-                  quality: quality,
-                  onPressed: () => setState(() => _tab = index),
-                ),
-            ],
-          )
-        : NavigationRail(
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            minWidth: LiquidGlassTheme.sidebarWidth,
-            selectedIndex: _tab,
-            labelType: NavigationRailLabelType.all,
-            onDestinationSelected: (index) => setState(() => _tab = index),
-            destinations: const [
-              NavigationRailDestination(
-                icon: Icon(Icons.assignment_outlined),
-                selectedIcon: Icon(Icons.assignment),
-                label: Text('Приёмка'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.history),
-                label: Text('Журнал'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.bar_chart),
-                label: Text('Статистика'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.info_outline),
-                label: Text('О тестере'),
-              ),
-            ],
-          );
+    final navigationRail = SizedBox(
+      width: LiquidGlassTheme.sidebarWidth,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var index = 0; index < destinations.length; index++)
+            GlassSidebarDestination(
+              key: ValueKey('navigation-${destinations[index].$3}'),
+              icon: destinations[index].$1,
+              selectedIcon: destinations[index].$2,
+              label: destinations[index].$3,
+              selected: index == _tab,
+              mode: _glassMode,
+              quality: quality,
+              onPressed: () => setState(() => _tab = index),
+            ),
+        ],
+      ),
+    );
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -1159,7 +1100,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                 final wide = constraints.maxWidth >= 820;
                 return Scaffold(
                   backgroundColor: Colors.transparent,
-                  extendBody: !wide && _glassMode != LiquidGlassMode.off,
+                  extendBody: !wide,
                   appBar: _appBar(wide: wide),
                   body: wide
                       ? _wideNavigationBody(context)
@@ -1188,7 +1129,6 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   }
 
   EdgeInsets _screenScrollPadding({required bool wide}) {
-    final hasGlassBottomBar = _glassMode != LiquidGlassMode.off && !wide;
     return EdgeInsets.fromLTRB(
       wide
           ? LiquidGlassTheme.sidebarInset +
@@ -1197,7 +1137,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
           : 16,
       16,
       16,
-      hasGlassBottomBar ? LiquidGlassTheme.bottomBarScrollInset : 16,
+      wide ? 16 : LiquidGlassTheme.bottomBarScrollInset,
     );
   }
 
@@ -1361,29 +1301,17 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             runSpacing: 8,
             children: widget.dataset.scenarios.values.map((scenario) {
               final selected = _draft.complaint == scenario.name;
-              return _glassMode == LiquidGlassMode.off
-                  ? FilterChip(
-                      avatar: Text(scenario.icon),
-                      label: Text(scenario.name),
-                      selected: selected,
-                      showCheckmark: false,
-                      onSelected: (_) => _selectComplaint(scenario.name),
-                    )
-                  : GlassToggle.button(
-                      value: selected,
-                      onChanged: (_) => _selectComplaint(scenario.name),
-                      icon: Text(scenario.icon),
-                      label: scenario.name,
-                      minHeight: 44,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      activeColor: Theme.of(context).colorScheme.primary,
-                      quality: LiquidGlassTheme.scrollingContentQuality,
-                      semanticLabel: scenario.name,
-                      semanticsInMutuallyExclusiveGroup: true,
-                    );
+              return AppPillButton(
+                label: scenario.name,
+                leading: Text(scenario.icon),
+                mode: _glassMode,
+                quality: LiquidGlassTheme.maxQuality(
+                  _glassMode,
+                  defaultTargetPlatform,
+                ),
+                selected: selected,
+                onPressed: () => _selectComplaint(scenario.name),
+              );
             }).toList(),
           ),
         ],
@@ -1575,40 +1503,17 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
               ],
             ),
             const SizedBox(height: 8),
-            _glassMode == LiquidGlassMode.off
-                ? SegmentedButton<int>(
-                    segments: const [
-                      ButtonSegment(value: 0, label: Text('Все')),
-                      ButtonSegment(value: 1, label: Text('Не проверено')),
-                      ButtonSegment(value: 2, label: Text('Отмеченные')),
-                    ],
-                    selected: {_questionFilter},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (selection) =>
-                        setState(() => _questionFilter = selection.first),
-                  )
-                : GlassSegmentedControl(
-                    segments: const [
-                      GlassSegment(label: 'Все'),
-                      GlassSegment(label: 'Не проверено'),
-                      GlassSegment(label: 'Отмеченные'),
-                    ],
-                    selectedIndex: _questionFilter,
-                    onSegmentSelected: (index) =>
-                        setState(() => _questionFilter = index),
-                    height: 44,
-                    selectedTextStyle: LiquidGlassTheme.selectedSegmentStyle(
-                      _dark ? Brightness.dark : Brightness.light,
-                    ),
-                    unselectedTextStyle:
-                        LiquidGlassTheme.unselectedSegmentStyle(
-                          _dark ? Brightness.dark : Brightness.light,
-                        ),
-                    activeSelectedColor: LiquidGlassTheme.foreground(
-                      _dark ? Brightness.dark : Brightness.light,
-                    ),
-                    quality: LiquidGlassTheme.scrollingContentQuality,
-                  ),
+            AppSegmentedControl(
+              key: const ValueKey('question-filter'),
+              options: const ['Все', 'Не проверено', 'Отмеченные'],
+              selectedIndex: _questionFilter,
+              onSelected: (index) => setState(() => _questionFilter = index),
+              mode: _glassMode,
+              quality: LiquidGlassTheme.maxQuality(
+                _glassMode,
+                defaultTargetPlatform,
+              ),
+            ),
             const SizedBox(height: 8),
             if (filtered.isEmpty)
               const Padding(
@@ -1703,55 +1608,42 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         choices.length == 3 &&
         choices.contains('да') &&
         choices.contains('нет');
-    if (_glassMode != LiquidGlassMode.off && isYesNo) {
-      return GlassSegmentedControl(
-        key: ValueKey('answer-$label'),
-        segments: choices
-            .map(
-              (value) => GlassSegment(
-                label: value == 'не проверено' || value == 'не замерено'
-                    ? '—'
-                    : value,
-              ),
-            )
-            .toList(),
-        selectedIndex: choices.indexOf(selected),
-        onSegmentSelected: (index) => _setAnswer(label, choices[index]),
-        height: 44,
-        selectedTextStyle: LiquidGlassTheme.selectedSegmentStyle(
-          _dark ? Brightness.dark : Brightness.light,
-          value: selected,
+    if (!isYesNo) {
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SegmentedButton<String>(
+          key: ValueKey('answer-$label'),
+          segments: choices
+              .map(
+                (value) => ButtonSegment<String>(
+                  value: value,
+                  label: Text(
+                    value == 'не проверено' || value == 'не замерено'
+                        ? '—'
+                        : value,
+                  ),
+                ),
+              )
+              .toList(),
+          selected: {selected},
+          showSelectedIcon: false,
+          onSelectionChanged: (values) => _setAnswer(label, values.first),
         ),
-        unselectedTextStyle: LiquidGlassTheme.unselectedSegmentStyle(
-          _dark ? Brightness.dark : Brightness.light,
-        ),
-        activeSelectedColor: LiquidGlassTheme.answerForeground(
-          selected,
-          _dark ? Brightness.dark : Brightness.light,
-        ),
-        quality: LiquidGlassTheme.scrollingContentQuality,
       );
     }
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: SegmentedButton<String>(
-        key: ValueKey('answer-$label'),
-        segments: choices
-            .map(
-              (value) => ButtonSegment<String>(
-                value: value,
-                label: Text(
-                  value == 'не проверено' || value == 'не замерено'
-                      ? '—'
-                      : value,
-                ),
-              ),
-            )
-            .toList(),
-        selected: {selected},
-        showSelectedIcon: false,
-        onSelectionChanged: (values) => _setAnswer(label, values.first),
-      ),
+    return AppSegmentedControl(
+      key: ValueKey('answer-$label'),
+      options: choices
+          .map(
+            (value) =>
+                value == 'не проверено' || value == 'не замерено' ? '—' : value,
+          )
+          .toList(),
+      selectedIndex: choices.indexOf(selected),
+      onSelected: (index) => _setAnswer(label, choices[index]),
+      mode: _glassMode,
+      quality: LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform),
+      selectedValue: selected,
     );
   }
 
@@ -2162,17 +2054,32 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                       Wrap(
                         spacing: 8,
                         children: [
-                          OutlinedButton(
+                          AppPillButton(
+                            label: 'Экспорт JSON',
+                            mode: _glassMode,
+                            quality: LiquidGlassTheme.maxQuality(
+                              _glassMode,
+                              defaultTargetPlatform,
+                            ),
                             onPressed: _exportJson,
-                            child: const Text('Экспорт JSON'),
                           ),
-                          OutlinedButton(
+                          AppPillButton(
+                            label: 'Экспорт CSV',
+                            mode: _glassMode,
+                            quality: LiquidGlassTheme.maxQuality(
+                              _glassMode,
+                              defaultTargetPlatform,
+                            ),
                             onPressed: _exportCsv,
-                            child: const Text('Экспорт CSV'),
                           ),
-                          OutlinedButton(
+                          AppPillButton(
+                            label: 'Импорт JSON',
+                            mode: _glassMode,
+                            quality: LiquidGlassTheme.maxQuality(
+                              _glassMode,
+                              defaultTargetPlatform,
+                            ),
                             onPressed: _importJson,
-                            child: const Text('Импорт JSON'),
                           ),
                         ],
                       ),

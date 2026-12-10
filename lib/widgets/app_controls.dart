@@ -1,0 +1,430 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+
+import '../theme/app_dimens.dart';
+import '../theme/liquid_glass_theme.dart';
+
+class AppSurfaceButton extends StatelessWidget {
+  const AppSurfaceButton({
+    required this.mode,
+    required this.quality,
+    required this.child,
+    required this.onPressed,
+    required this.borderRadius,
+    this.width,
+    this.height = AppDimens.controlHeight,
+    this.padding = EdgeInsets.zero,
+    this.selected = false,
+    this.solidColor,
+    this.tintColor,
+    this.foregroundColor,
+    this.style = GlassButtonStyle.filled,
+    this.showBorder = true,
+    this.useOwnLayer = false,
+    this.alignment = Alignment.center,
+    this.semanticLabel,
+    super.key,
+  });
+
+  final LiquidGlassMode mode;
+  final GlassQuality quality;
+  final Widget child;
+  final VoidCallback? onPressed;
+  final double? width;
+  final double height;
+  final BorderRadius borderRadius;
+  final EdgeInsetsGeometry padding;
+  final bool selected;
+  final Color? solidColor;
+  final Color? tintColor;
+  final Color? foregroundColor;
+  final GlassButtonStyle style;
+  final bool showBorder;
+  final bool useOwnLayer;
+  final AlignmentGeometry alignment;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fill =
+        solidColor ??
+        (selected ? scheme.secondaryContainer : scheme.surfaceContainerHigh);
+    final foreground =
+        foregroundColor ??
+        (selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant);
+    final content = Padding(
+      padding: padding,
+      child: IconTheme.merge(
+        data: IconThemeData(color: foreground),
+        child: DefaultTextStyle.merge(
+          style: TextStyle(color: foreground),
+          child: child,
+        ),
+      ),
+    );
+
+    if (mode != LiquidGlassMode.off) {
+      return GlassButton.custom(
+        label: semanticLabel ?? '',
+        onTap: onPressed ?? () {},
+        enabled: onPressed != null,
+        width: width,
+        height: height,
+        shape: LiquidRoundedSuperellipse(borderRadius: borderRadius.topLeft.x),
+        style: style,
+        surfaceStyle: GlassSurfaceStyle.glass,
+        tintColor: tintColor,
+        quality: quality,
+        useOwnLayer: useOwnLayer,
+        interactionScale: 1,
+        stretch: 0,
+        alignment: alignment,
+        isSelected: selected,
+        child: content,
+      );
+    }
+
+    final shape = RoundedRectangleBorder(
+      borderRadius: borderRadius,
+      side: showBorder
+          ? BorderSide(color: scheme.outlineVariant)
+          : BorderSide.none,
+    );
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semanticLabel,
+      child: Material(
+        color: fill,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: borderRadius,
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: Align(
+              alignment: alignment,
+              widthFactor: width == null ? 1 : null,
+              child: content,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class AppPillButton extends StatelessWidget {
+  const AppPillButton({
+    required this.label,
+    required this.mode,
+    required this.quality,
+    required this.onPressed,
+    this.leading,
+    this.selected = false,
+    this.width,
+    super.key,
+  });
+
+  final String label;
+  final LiquidGlassMode mode;
+  final GlassQuality quality;
+  final VoidCallback? onPressed;
+  final Widget? leading;
+  final bool selected;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final foreground = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
+    return AppSurfaceButton(
+      mode: mode,
+      quality: quality,
+      width: width,
+      height: AppDimens.controlHeight,
+      borderRadius: BorderRadius.circular(AppDimens.controlRadius),
+      padding: AppDimens.controlPadding,
+      onPressed: onPressed,
+      selected: selected,
+      solidColor: selected ? scheme.primary : scheme.surfaceContainerHighest,
+      tintColor: selected ? scheme.primary.withValues(alpha: 0.82) : null,
+      foregroundColor: foreground,
+      style: selected ? GlassButtonStyle.prominent : GlassButtonStyle.filled,
+      semanticLabel: label,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (leading != null) ...[
+            IconTheme.merge(
+              data: IconThemeData(size: AppDimens.iconSize, color: foreground),
+              child: DefaultTextStyle.merge(
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: AppDimens.iconSize,
+                ),
+                child: leading!,
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: AppDimens.controlFontSize,
+                fontWeight: AppDimens.controlFontWeight,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AppHeaderIconButton extends StatelessWidget {
+  const AppHeaderIconButton({
+    required this.icon,
+    required this.label,
+    required this.mode,
+    required this.quality,
+    required this.onPressed,
+    super.key,
+  });
+
+  final IconData icon;
+  final String label;
+  final LiquidGlassMode mode;
+  final GlassQuality quality;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AppSurfaceButton(
+      mode: mode,
+      quality: quality,
+      width: AppDimens.headerActionSize,
+      height: AppDimens.headerActionSize,
+      borderRadius: BorderRadius.circular(AppDimens.headerActionRadius),
+      onPressed: onPressed,
+      padding: EdgeInsets.zero,
+      solidColor: scheme.surfaceContainerHigh,
+      foregroundColor: scheme.onSurface,
+      semanticLabel: label,
+      child: Icon(icon, size: AppDimens.iconSize),
+    );
+  }
+}
+
+class AppSegmentedControl extends StatelessWidget {
+  const AppSegmentedControl({
+    required this.options,
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.mode,
+    required this.quality,
+    this.selectedValue,
+    super.key,
+  });
+
+  final List<String> options;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final LiquidGlassMode mode;
+  final GlassQuality quality;
+  final String? selectedValue;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final selectedFill = selectedValue == null
+        ? scheme.secondaryContainer
+        : theme.brightness == Brightness.light
+        ? scheme.surface
+        : scheme.surfaceContainerHigh;
+    return SizedBox(
+      height: AppDimens.segmentedHeight,
+      child: Row(
+        children: [
+          for (var index = 0; index < options.length; index++)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimens.segmentedGap / 2,
+                ),
+                child: AppSurfaceButton(
+                  key: ValueKey('segment-$index-${options[index]}'),
+                  mode: mode,
+                  quality: quality,
+                  height: AppDimens.segmentedHeight,
+                  borderRadius: BorderRadius.circular(
+                    AppDimens.segmentedRadius,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimens.segmentedPadding,
+                  ),
+                  selected: index == selectedIndex,
+                  solidColor: index == selectedIndex
+                      ? selectedFill
+                      : scheme.surfaceContainerLow,
+                  tintColor: index == selectedIndex
+                      ? selectedFill.withValues(alpha: 0.9)
+                      : null,
+                  foregroundColor: index == selectedIndex
+                      ? selectedValue == null
+                            ? scheme.onSecondaryContainer
+                            : LiquidGlassTheme.answerForeground(
+                                selectedValue!,
+                                theme.brightness,
+                              )
+                      : LiquidGlassTheme.mutedForeground(theme.brightness),
+                  style: GlassButtonStyle.filled,
+                  onPressed: () => onSelected(index),
+                  semanticLabel: options[index],
+                  child: Text(
+                    options[index],
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: AppDimens.segmentedFontSize,
+                      fontWeight: index == selectedIndex
+                          ? FontWeight.w700
+                          : AppDimens.controlFontWeight,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class AppBottomNavigationBar extends StatelessWidget {
+  const AppBottomNavigationBar({
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.mode,
+    required this.quality,
+    super.key,
+  });
+
+  static const _destinations = <(IconData, IconData, String)>[
+    (Icons.assignment_outlined, Icons.assignment, 'Приёмка'),
+    (Icons.history, Icons.history, 'Журнал'),
+    (Icons.bar_chart, Icons.bar_chart, 'Статистика'),
+    (Icons.info_outline, Icons.info, 'О тестере'),
+  ];
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final LiquidGlassMode mode;
+  final GlassQuality quality;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      child: Row(
+        children: [
+          for (var index = 0; index < _destinations.length; index++)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: AppSurfaceButton(
+                  key: ValueKey('bottom-nav-${_destinations[index].$3}'),
+                  mode: mode,
+                  quality: quality,
+                  height: AppDimens.bottomNavItemHeight,
+                  borderRadius: BorderRadius.circular(
+                    AppDimens.bottomNavItemRadius,
+                  ),
+                  padding: EdgeInsets.zero,
+                  selected: index == selectedIndex,
+                  solidColor: index == selectedIndex
+                      ? scheme.primary
+                      : scheme.surfaceContainerLow,
+                  tintColor: index == selectedIndex
+                      ? scheme.primary.withValues(alpha: 0.82)
+                      : null,
+                  foregroundColor: index == selectedIndex
+                      ? scheme.onPrimary
+                      : scheme.onSurfaceVariant,
+                  style: index == selectedIndex
+                      ? GlassButtonStyle.prominent
+                      : GlassButtonStyle.filled,
+                  onPressed: () => onSelected(index),
+                  semanticLabel: _destinations[index].$3,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        index == selectedIndex
+                            ? _destinations[index].$2
+                            : _destinations[index].$1,
+                        size: AppDimens.bottomNavIconSize,
+                      ),
+                      const SizedBox(height: AppDimens.bottomNavIconLabelGap),
+                      Text(
+                        _destinations[index].$3,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: AppDimens.bottomNavLabelFontSize,
+                          fontWeight: AppDimens.controlFontWeight,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    final bar = mode == LiquidGlassMode.off
+        ? Material(
+            color: scheme.surfaceContainerLow,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppDimens.bottomBarRadius),
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
+            child: content,
+          )
+        : GlassContainer(
+            padding: EdgeInsets.zero,
+            shape: const LiquidRoundedSuperellipse(
+              borderRadius: AppDimens.bottomBarRadius,
+            ),
+            useOwnLayer: true,
+            quality: quality,
+            clipBehavior: Clip.antiAlias,
+            allowElevation: true,
+            child: content,
+          );
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppDimens.bottomBarHorizontalInset,
+          vertical: AppDimens.bottomBarVerticalInset,
+        ),
+        child: SizedBox(height: AppDimens.bottomBarSurfaceHeight, child: bar),
+      ),
+    );
+  }
+}
