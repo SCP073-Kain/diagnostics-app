@@ -25,18 +25,69 @@ class LiquidGlassTheme {
   static const double smallRadius = 16;
   static const double mediumRadius = 20;
   static const double largeRadius = 28;
-  static const double sidebarRadius = 24;
+  static const double sidebarRadius = 26;
   static const double sidebarWidth = 104;
   static const double sidebarInset = 12;
   static const double sidebarContentGap = 16;
+  static const double bottomBarScrollInset = 112;
   static const Color lightForeground = Color(0xff1c1c1e);
+  static const Color lightMutedForeground = Color(0xd93c3c43);
+  static const Color lightAnswerYes = Color(0xff9a3412);
+  static const Color lightAnswerNo = Color(0xff166534);
+  static const Color lightAnswerUnknown = Color(0xff3c3c43);
   static const Color darkForeground = Color(0xfff5f5f7);
+  static const Color darkMutedForeground = Color(0xe6ffffff);
+  static const Color whiteForeground = Color(0xffffffff);
   static const Color lightRim = Color(0xBFFFFFFF);
   static const Color darkRim = Color(0x40FFFFFF);
+  static const Color lightPanelShadow = Color(0x260d1b36);
+  static const Color darkPanelShadow = Color(0x70000000);
   static const Color lightSurfaceTint = Color(0x38FFFFFF);
   static const Color darkSurfaceTint = Color(0x4D1C1C1E);
+  static const Color lightBackdropBlue = Color(0x497c99ff);
+  static const Color lightBackdropViolet = Color(0x3d9b7cf6);
+  static const Color lightBackdropRose = Color(0x33f472b6);
+  static const Color darkBackdropBlue = Color(0x50748dff);
+  static const Color darkBackdropViolet = Color(0x3d8b5cf6);
+  static const Color darkBackdropRose = Color(0x29f472b6);
   static const GlassQuality scrollingContentQuality = GlassQuality.standard;
   static const Duration screenTransitionDuration = Duration(milliseconds: 280);
+
+  static Color foreground(Brightness brightness) =>
+      brightness == Brightness.dark ? darkForeground : lightForeground;
+
+  static Color mutedForeground(Brightness brightness) =>
+      brightness == Brightness.dark
+      ? darkMutedForeground
+      : lightMutedForeground;
+
+  static Color answerForeground(String value, Brightness brightness) {
+    if (brightness == Brightness.dark) return darkForeground;
+    return switch (value.toLowerCase()) {
+      'да' => lightAnswerYes,
+      'нет' => lightAnswerNo,
+      'не проверено' || 'не замерено' || 'не замерялся' => lightAnswerUnknown,
+      _ => lightForeground,
+    };
+  }
+
+  static Color foregroundOnAccent(Color accent) =>
+      accent.computeLuminance() > 0.55 ? lightForeground : whiteForeground;
+
+  static TextStyle selectedSegmentStyle(
+    Brightness brightness, {
+    String? value,
+  }) => TextStyle(
+    color: value == null
+        ? foreground(brightness)
+        : answerForeground(value, brightness),
+    fontWeight: FontWeight.w700,
+  );
+
+  static TextStyle unselectedSegmentStyle(Brightness brightness) => TextStyle(
+    color: mutedForeground(brightness),
+    fontWeight: FontWeight.w600,
+  );
 
   static GlassQuality maxQuality(
     LiquidGlassMode mode,

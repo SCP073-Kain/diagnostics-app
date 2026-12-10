@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,10 +38,23 @@ void main() {
     expect(find.byType(GlassSidebar), findsOneWidget);
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(GlassContainer), findsOneWidget);
+    final sidebarGlass = tester.widget<GlassContainer>(
+      find.byType(GlassContainer),
+    );
+    expect(sidebarGlass.useOwnLayer, isTrue);
+    expect(sidebarGlass.allowElevation, isTrue);
     final appTitle = find.text('🔧 Диагностика приёмки  v7');
     expect(
       tester.widget<Text>(appTitle).style?.color,
       LiquidGlassTheme.lightForeground,
+    );
+    expect(
+      tester
+          .widgetList<GlassIconButton>(find.byType(GlassIconButton))
+          .every(
+            (button) => button.iconColor == LiquidGlassTheme.lightForeground,
+          ),
+      isTrue,
     );
 
     await tester.tap(find.byIcon(Icons.dark_mode));
@@ -81,6 +95,41 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
+    var answerControl = tester.widget<GlassSegmentedControl>(
+      find.byKey(const ValueKey('answer-Зависит от положения кабеля')),
+    );
+    expect(
+      answerControl.selectedTextStyle?.color,
+      LiquidGlassTheme.lightAnswerYes,
+    );
+    expect(
+      answerControl.unselectedTextStyle?.color,
+      LiquidGlassTheme.lightMutedForeground,
+    );
+
+    await tester.tap(find.byIcon(Icons.dark_mode));
+    await tester.pump();
+    answerControl = tester.widget<GlassSegmentedControl>(
+      find.byKey(const ValueKey('answer-Зависит от положения кабеля')),
+    );
+    expect(
+      answerControl.selectedTextStyle?.color,
+      LiquidGlassTheme.darkForeground,
+    );
+    expect(
+      tester
+          .widgetList<GlassIconButton>(find.byType(GlassIconButton))
+          .every(
+            (button) => button.iconColor == LiquidGlassTheme.darkForeground,
+          ),
+      isTrue,
+    );
+    expect(
+      tester.widget<GlassContainer>(find.byType(GlassContainer)).useOwnLayer,
+      isTrue,
+    );
+    await tester.tap(find.byIcon(Icons.light_mode));
+    await tester.pump();
 
     final saveButton = find.text('Сохранить в журнал');
     await tester.ensureVisible(saveButton);
@@ -144,22 +193,83 @@ void main() {
         if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
       }
 
-      final sidebar = tester.widget<GlassSidebar>(find.byType(GlassSidebar));
-      expect(sidebar.enabled, isTrue);
-      expect(sidebar.vertical, size.width >= 820);
-      expect(find.byType(GlassContainer), findsOneWidget);
-
-      if (sidebar.vertical) {
+      if (size.width >= 820) {
+        final sidebar = tester.widget<GlassSidebar>(find.byType(GlassSidebar));
+        expect(sidebar.enabled, isTrue);
+        expect(sidebar.vertical, isTrue);
         final sidebarRect = tester.getRect(find.byType(GlassSidebar));
         final contentRect = tester.getRect(find.text('1. Аппарат и обращение'));
+        final glass = tester.widget<GlassContainer>(
+          find.byType(GlassContainer),
+        );
+        expect(glass.useOwnLayer, isTrue);
+        expect(
+          glass.quality,
+          LiquidGlassTheme.maxQuality(
+            LiquidGlassMode.full,
+            defaultTargetPlatform,
+          ),
+        );
         expect(find.byType(NavigationRail), findsOneWidget);
         final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
         expect(rail.backgroundColor, Colors.transparent);
         expect(rail.minWidth, LiquidGlassTheme.sidebarWidth);
+        final scrollRect = tester.getRect(
+          find.byKey(const ValueKey('intake-screen-scroll')),
+        );
+        final intakeScroll = tester.widget<SingleChildScrollView>(
+          find.byKey(const ValueKey('intake-screen-scroll')),
+        );
+        expect(
+          intakeScroll.padding?.resolve(TextDirection.ltr).left,
+          LiquidGlassTheme.sidebarInset +
+              LiquidGlassTheme.sidebarWidth +
+              LiquidGlassTheme.sidebarContentGap,
+        );
+        expect(scrollRect.left, lessThan(sidebarRect.right));
         expect(contentRect.left, greaterThan(sidebarRect.right));
+        expect(find.byType(GlassTabBar), findsNothing);
       } else {
-        expect(find.byType(NavigationBar), findsOneWidget);
+        expect(find.byType(GlassTabBar), findsOneWidget);
+        expect(find.byType(NavigationBar), findsNothing);
         expect(find.byType(NavigationRail), findsNothing);
+        final bar = tester.widget<GlassTabBar>(find.byType(GlassTabBar));
+        expect(
+          bar.quality,
+          LiquidGlassTheme.maxQuality(
+            LiquidGlassMode.full,
+            defaultTargetPlatform,
+          ),
+        );
+        expect(bar.selectedLabelColor, LiquidGlassTheme.lightForeground);
+        expect(bar.unselectedLabelColor, LiquidGlassTheme.lightMutedForeground);
+        final scaffold = tester.widget<Scaffold>(
+          find
+              .ancestor(
+                of: find.byType(GlassTabBar),
+                matching: find.byType(Scaffold),
+              )
+              .first,
+        );
+        expect(scaffold.extendBody, isTrue);
+        final intakeScroll = tester.widget<SingleChildScrollView>(
+          find.byKey(const ValueKey('intake-screen-scroll')),
+        );
+        expect(
+          intakeScroll.padding?.resolve(TextDirection.ltr).bottom,
+          LiquidGlassTheme.bottomBarScrollInset,
+        );
+        await tester.tap(find.byIcon(Icons.dark_mode));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.light_mode), findsOneWidget);
+        final darkBar = tester.widget<GlassTabBar>(find.byType(GlassTabBar));
+        expect(darkBar.selectedLabelColor, LiquidGlassTheme.darkForeground);
+        expect(
+          darkBar.unselectedLabelColor,
+          LiquidGlassTheme.darkMutedForeground,
+        );
+        await tester.tap(find.byIcon(Icons.light_mode));
+        await tester.pumpAndSettle();
       }
       expect(tester.takeException(), isNull);
     }
@@ -179,8 +289,7 @@ void main() {
     }
 
     expect(find.byType(NavigationBar), findsOneWidget);
-    final sidebar = tester.widget<GlassSidebar>(find.byType(GlassSidebar));
-    expect(sidebar.enabled, isFalse);
+    expect(find.byType(GlassTabBar), findsNothing);
     expect(find.byType(GlassContainer), findsNothing);
     await tester.tap(find.text('Не заряжается').first);
     await tester.pump(const Duration(milliseconds: 300));

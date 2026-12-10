@@ -681,10 +681,14 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   Future<void> _exportJson() async {
     try {
       final content = jsonEncode(_cases.map((item) => item.toJson()).toList());
-      final path = await FilePicker.platform.saveFile(
+      final path = await FilePicker.saveFile(
         dialogTitle: 'Сохранить резервную копию журнала',
         fileName: 'diag-journal.json',
         bytes: Uint8List.fromList(utf8.encode(content)),
+        mimeType: 'application/json',
+        darwinOptions: const DarwinOptions(saveExtensions: ['json']),
+        windowsOptions: const WindowsOptions(saveExtensions: ['json']),
+        linuxOptions: const LinuxOptions(saveExtensions: ['json']),
       );
       if (path == null) return;
       _edit(() => _lastExport = DateTime.now().millisecondsSinceEpoch);
@@ -700,25 +704,42 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     String quote(Object? value) =>
         '"${(value ?? '').toString().replaceAll('"', '""')}"';
     final rows = <List<Object?>>[
-      ['дата', 'модель', 'платформа', 'обращение', 'жалоба', 'подтверждено', 'основание', 'стоимость', 'часы'],
-      ..._cases.map((item) => [
-            item.date,
-            item.model,
-            item.platform,
-            item.complaint,
-            item.description,
-            item.confirmed,
-            item.basis,
-            item.cost,
-            item.hours,
-          ]),
+      [
+        'дата',
+        'модель',
+        'платформа',
+        'обращение',
+        'жалоба',
+        'подтверждено',
+        'основание',
+        'стоимость',
+        'часы',
+      ],
+      ..._cases.map(
+        (item) => [
+          item.date,
+          item.model,
+          item.platform,
+          item.complaint,
+          item.description,
+          item.confirmed,
+          item.basis,
+          item.cost,
+          item.hours,
+        ],
+      ),
     ];
-    final csv = '\ufeff${rows.map((row) => row.map(quote).join(';')).join('\n')}';
+    final csv =
+        '\ufeff${rows.map((row) => row.map(quote).join(';')).join('\n')}';
     try {
-      final path = await FilePicker.platform.saveFile(
+      final path = await FilePicker.saveFile(
         dialogTitle: 'Экспортировать журнал в CSV',
         fileName: 'diag-journal.csv',
         bytes: Uint8List.fromList(utf8.encode(csv)),
+        mimeType: 'text/csv',
+        darwinOptions: const DarwinOptions(saveExtensions: ['csv']),
+        windowsOptions: const WindowsOptions(saveExtensions: ['csv']),
+        linuxOptions: const LinuxOptions(saveExtensions: ['csv']),
       );
       if (path != null) {
         _edit(() => _lastExport = DateTime.now().millisecondsSinceEpoch);
@@ -733,13 +754,13 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
 
   Future<void> _importJson() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final file = await FilePicker.pickFile(
+        dialogTitle: 'Выберите резервную копию журнала',
         type: FileType.custom,
         allowedExtensions: const ['json'],
-        withData: true,
       );
-      if (result == null || result.files.single.bytes == null) return;
-      final decoded = jsonDecode(utf8.decode(result.files.single.bytes!));
+      if (file == null) return;
+      final decoded = jsonDecode(utf8.decode(await file.readAsBytes()));
       if (decoded is! List) {
         _showMessage('В JSON ожидался список случаев.');
         return;
@@ -786,6 +807,41 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       colorScheme: scheme,
       useMaterial3: true,
       visualDensity: VisualDensity.standard,
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        indicatorColor: scheme.secondaryContainer,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            color: states.contains(WidgetState.selected)
+                ? LiquidGlassTheme.foreground(brightness)
+                : LiquidGlassTheme.mutedForeground(brightness),
+          ),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? LiquidGlassTheme.foreground(brightness)
+                : LiquidGlassTheme.mutedForeground(brightness),
+          ),
+        ),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: Colors.transparent,
+        indicatorColor: scheme.secondaryContainer,
+        selectedIconTheme: IconThemeData(
+          color: LiquidGlassTheme.foreground(brightness),
+        ),
+        unselectedIconTheme: IconThemeData(
+          color: LiquidGlassTheme.mutedForeground(brightness),
+        ),
+        selectedLabelTextStyle: TextStyle(
+          color: LiquidGlassTheme.foreground(brightness),
+        ),
+        unselectedLabelTextStyle: TextStyle(
+          color: LiquidGlassTheme.mutedForeground(brightness),
+        ),
+      ),
       cardTheme: CardThemeData(
         elevation: 0,
         margin: const EdgeInsets.only(bottom: 12),
@@ -806,29 +862,27 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     required IconData icon,
     required String label,
     required VoidCallback onPressed,
-  }) =>
-      _glassMode == LiquidGlassMode.off
-          ? IconButton(
-              tooltip: label,
-              onPressed: onPressed,
-              icon: Icon(icon),
-            )
-          : GlassIconButton(
-              icon: Icon(icon),
-              onPressed: onPressed,
-              semanticLabel: label,
-              size: 44,
-              shape: GlassIconButtonShape.roundedSquare,
-              borderRadius: LiquidGlassTheme.smallRadius,
-            );
+  }) => _glassMode == LiquidGlassMode.off
+      ? IconButton(tooltip: label, onPressed: onPressed, icon: Icon(icon))
+      : GlassIconButton(
+          icon: Icon(icon),
+          onPressed: onPressed,
+          semanticLabel: label,
+          size: 44,
+          iconColor: LiquidGlassTheme.foreground(
+            _dark ? Brightness.dark : Brightness.light,
+          ),
+          shape: GlassIconButtonShape.roundedSquare,
+          borderRadius: LiquidGlassTheme.smallRadius,
+        );
 
   PreferredSizeWidget _appBar({required bool wide}) {
     final title = Text(
       '🔧 Диагностика приёмки  v7',
       style: TextStyle(
-        color: _dark
-            ? LiquidGlassTheme.darkForeground
-            : LiquidGlassTheme.lightForeground,
+        color: LiquidGlassTheme.foreground(
+          _dark ? Brightness.dark : Brightness.light,
+        ),
       ),
     );
     final actions = <Widget>[
@@ -869,42 +923,65 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   }
 
   Widget _mobileNavigationBar() {
-    final glassEnabled = _glassMode != LiquidGlassMode.off;
-    final navigationBar = NavigationBar(
-      backgroundColor: glassEnabled ? Colors.transparent : null,
-      elevation: glassEnabled ? 0 : null,
-      surfaceTintColor: glassEnabled ? Colors.transparent : null,
-      selectedIndex: _tab,
-      onDestinationSelected: (index) => setState(() => _tab = index),
-      destinations: const [
-        NavigationDestination(
+    if (_glassMode == LiquidGlassMode.off) {
+      return NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (index) => setState(() => _tab = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.assignment_outlined),
+            selectedIcon: Icon(Icons.assignment),
+            label: 'Приёмка',
+          ),
+          NavigationDestination(icon: Icon(Icons.history), label: 'Журнал'),
+          NavigationDestination(
+            icon: Icon(Icons.bar_chart),
+            label: 'Статистика',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.info_outline),
+            label: 'О тестере',
+          ),
+        ],
+      );
+    }
+
+    final brightness = _dark ? Brightness.dark : Brightness.light;
+    final quality = LiquidGlassTheme.maxQuality(
+      _glassMode,
+      defaultTargetPlatform,
+    );
+    final foreground = LiquidGlassTheme.foreground(brightness);
+    final mutedForeground = LiquidGlassTheme.mutedForeground(brightness);
+    return GlassTabBar.bottom(
+      tabs: const [
+        GlassTab(
           icon: Icon(Icons.assignment_outlined),
-          selectedIcon: Icon(Icons.assignment),
+          activeIcon: Icon(Icons.assignment),
           label: 'Приёмка',
         ),
-        NavigationDestination(icon: Icon(Icons.history), label: 'Журнал'),
-        NavigationDestination(
-          icon: Icon(Icons.bar_chart),
-          label: 'Статистика',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.info_outline),
-          label: 'О тестере',
-        ),
+        GlassTab(icon: Icon(Icons.history), label: 'Журнал'),
+        GlassTab(icon: Icon(Icons.bar_chart), label: 'Статистика'),
+        GlassTab(icon: Icon(Icons.info_outline), label: 'О тестере'),
       ],
+      selectedIndex: _tab,
+      onTabSelected: (index) => setState(() => _tab = index),
+      quality: quality,
+      backgroundQuality: quality,
+      barBorderRadius: LiquidGlassTheme.sidebarRadius,
+      selectedIconColor: foreground,
+      unselectedIconColor: mutedForeground,
+      selectedLabelColor: foreground,
+      unselectedLabelColor: mutedForeground,
+      selectedLabelStyle: TextStyle(
+        color: foreground,
+        fontWeight: FontWeight.w700,
+      ),
+      unselectedLabelStyle: TextStyle(
+        color: mutedForeground,
+        fontWeight: FontWeight.w600,
+      ),
     );
-    final sidebar = GlassSidebar(
-      vertical: false,
-      enabled: glassEnabled,
-      quality: LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform),
-      child: navigationBar,
-    );
-    return glassEnabled
-        ? Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: sidebar,
-          )
-        : sidebar;
   }
 
   Widget _wideNavigationBody(BuildContext context) {
@@ -941,12 +1018,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       fit: StackFit.expand,
       children: [
         Positioned.fill(
-          left: LiquidGlassTheme.sidebarInset +
-              LiquidGlassTheme.sidebarWidth +
-              LiquidGlassTheme.sidebarContentGap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(0, 12, 12, 12),
-            child: _currentScreen(),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            child: _currentScreen(context, wide: true),
           ),
         ),
         Positioned(
@@ -971,7 +1045,15 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     final colors = _dark
         ? const [Color(0xff0d1424), Color(0xff121a2b), Color(0xff11131c)]
         : const [Color(0xfff3f6ff), Color(0xffedf4fb), Color(0xfff8f9fc)];
-    final accent = _dark ? const Color(0xff748dff) : const Color(0xff7c99ff);
+    final blue = _dark
+        ? LiquidGlassTheme.darkBackdropBlue
+        : LiquidGlassTheme.lightBackdropBlue;
+    final violet = _dark
+        ? LiquidGlassTheme.darkBackdropViolet
+        : LiquidGlassTheme.lightBackdropViolet;
+    final rose = _dark
+        ? LiquidGlassTheme.darkBackdropRose
+        : LiquidGlassTheme.lightBackdropRose;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -984,11 +1066,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             ),
           ),
         ),
-        Positioned(
-          top: -150,
-          right: -90,
-          child: _ambientGlow(accent.withValues(alpha: 0.24), 420),
-        ),
+        Positioned(top: -150, right: -90, child: _ambientGlow(blue, 420)),
+        Positioned(top: 100, left: -180, child: _ambientGlow(violet, 420)),
+        Positioned(bottom: -240, right: -180, child: _ambientGlow(rose, 460)),
         Positioned(
           bottom: -180,
           left: -150,
@@ -998,10 +1078,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
           ),
         ),
         if (child != null)
-          Material(
-            type: MaterialType.transparency,
-            child: child,
-          ),
+          Material(type: MaterialType.transparency, child: child),
       ],
     );
   }
@@ -1019,46 +1096,48 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
 
   @override
   Widget build(BuildContext context) => GlassAdaptiveScope(
-        minQuality: GlassQuality.minimal,
-        targetFrameMs: 12,
-        warmupPremiumThresholdMs: 16,
-        warmupStandardThresholdMs: 24,
-        maxQuality: LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform),
-        child: MaterialApp(
-        title: 'Диагностика приёмки',
-        scaffoldMessengerKey: _messengerKey,
-        locale: const Locale('ru'),
-        supportedLocales: const [Locale('ru'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        debugShowCheckedModeBanner: false,
-        builder: (context, child) => _ambientBackground(child),
-        theme: _theme(Brightness.light),
-        darkTheme: _theme(Brightness.dark),
-        themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
-        home: !_ready
-            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-            : LayoutBuilder(
-                builder: (context, constraints) {
-                  final wide = constraints.maxWidth >= 820;
-                  return Scaffold(
-                    backgroundColor: Colors.transparent,
-                    appBar: _appBar(wide: wide),
-                    body: wide ? _wideNavigationBody(context) : _currentScreen(),
-                    bottomNavigationBar:
-                        wide ? null : _mobileNavigationBar(),
-                  );
-                },
-              ),
-        navigatorKey: _navigatorKey,
-        ),
-      );
+    minQuality: GlassQuality.minimal,
+    targetFrameMs: 12,
+    warmupPremiumThresholdMs: 16,
+    warmupStandardThresholdMs: 24,
+    maxQuality: LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform),
+    child: MaterialApp(
+      title: 'Диагностика приёмки',
+      scaffoldMessengerKey: _messengerKey,
+      locale: const Locale('ru'),
+      supportedLocales: const [Locale('ru'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      debugShowCheckedModeBanner: false,
+      builder: (context, child) => _ambientBackground(child),
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
+      themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
+      home: !_ready
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 820;
+                return Scaffold(
+                  backgroundColor: Colors.transparent,
+                  extendBody: !wide && _glassMode != LiquidGlassMode.off,
+                  appBar: _appBar(wide: wide),
+                  body: wide
+                      ? _wideNavigationBody(context)
+                      : _currentScreen(context, wide: false),
+                  bottomNavigationBar: wide ? null : _mobileNavigationBar(),
+                );
+              },
+            ),
+      navigatorKey: _navigatorKey,
+    ),
+  );
 
-  Widget _currentScreen() {
+  Widget _currentScreen(BuildContext context, {required bool wide}) {
     final Widget page = switch (_tab) {
-      0 => _intakeScreen(),
-      1 => _journalScreen(),
-      2 => _statsScreen(),
-      _ => _aboutScreen(),
+      0 => _intakeScreen(wide: wide),
+      1 => _journalScreen(context, wide: wide),
+      2 => _statsScreen(context, wide: wide),
+      _ => _aboutScreen(context, wide: wide),
     };
     return AnimatedSwitcher(
       duration: MediaQuery.disableAnimationsOf(context)
@@ -1068,66 +1147,80 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     );
   }
 
-  Widget _intakeScreen() => LayoutBuilder(
-        builder: (context, constraints) {
-          final twoColumns = constraints.maxWidth >= 880;
-          final form = _formContent();
-          final result = RepaintBoundary(child: _resultContent());
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1320),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: twoColumns
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(flex: 11, child: form),
-                          const SizedBox(width: 16),
-                          Expanded(flex: 9, child: result),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [form, result],
-                      ),
-              ),
-            ),
-          );
-        },
+  EdgeInsets _screenScrollPadding({required bool wide}) {
+    final hasGlassBottomBar =
+        _glassMode != LiquidGlassMode.off &&
+        !wide;
+    return EdgeInsets.fromLTRB(
+      wide
+          ? LiquidGlassTheme.sidebarInset +
+                LiquidGlassTheme.sidebarWidth +
+                LiquidGlassTheme.sidebarContentGap
+          : 16,
+      16,
+      16,
+      hasGlassBottomBar ? LiquidGlassTheme.bottomBarScrollInset : 16,
+    );
+  }
+
+  Widget _intakeScreen({required bool wide}) => LayoutBuilder(
+    builder: (context, constraints) {
+      final twoColumns = constraints.maxWidth >= 880;
+      final form = _formContent();
+      final result = RepaintBoundary(child: _resultContent());
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1320),
+          child: SingleChildScrollView(
+            key: const ValueKey('intake-screen-scroll'),
+            padding: _screenScrollPadding(wide: wide),
+            child: twoColumns
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 11, child: form),
+                      const SizedBox(width: 16),
+                      Expanded(flex: 9, child: result),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [form, result],
+                  ),
+          ),
+        ),
       );
+    },
+  );
 
   Widget _formContent() => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _deviceCard(),
+      _clientCard(),
+      _sharedCard(),
+      _calculatorCard(),
+      if (_draft.complaint.isNotEmpty) _checksCard(),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
-          _deviceCard(),
-          _clientCard(),
-          _sharedCard(),
-          _calculatorCard(),
-          if (_draft.complaint.isNotEmpty) _checksCard(),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton.icon(
-                onPressed: () => _saveCase(),
-                icon: const Icon(Icons.save_outlined),
-                label: const Text('Сохранить в журнал'),
-              ),
-              OutlinedButton(
-                onPressed: _loadExample,
-                child: const Text('Пример'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _clearDraft,
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Очистить'),
-              ),
-            ],
+          FilledButton.icon(
+            onPressed: () => _saveCase(),
+            icon: const Icon(Icons.save_outlined),
+            label: const Text('Сохранить в журнал'),
           ),
-          const SizedBox(height: 8),
+          OutlinedButton(onPressed: _loadExample, child: const Text('Пример')),
+          OutlinedButton.icon(
+            onPressed: _clearDraft,
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Очистить'),
+          ),
         ],
-      );
+      ),
+      const SizedBox(height: 8),
+    ],
+  );
 
   Widget _deviceCard() => Card(
         child: Padding(
@@ -1413,8 +1506,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
 
   Widget _checksCard() {
     final questions = widget.dataset.scenarios[_draft.complaint]!.questions;
-    final answered =
-        questions.where((item) => _engine.isKnown(_draft.answers[item.label])).length;
+    final answered = questions
+        .where((item) => _engine.isKnown(_draft.answers[item.label]))
+        .length;
     final filtered = questions.where((item) {
       final known = _engine.isKnown(_draft.answers[item.label]);
       return _questionFilter == 0 ||
@@ -1461,6 +1555,16 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                     onSegmentSelected: (index) =>
                         setState(() => _questionFilter = index),
                     height: 44,
+                    selectedTextStyle: LiquidGlassTheme.selectedSegmentStyle(
+                      _dark ? Brightness.dark : Brightness.light,
+                    ),
+                    unselectedTextStyle:
+                        LiquidGlassTheme.unselectedSegmentStyle(
+                          _dark ? Brightness.dark : Brightness.light,
+                        ),
+                    activeSelectedColor: LiquidGlassTheme.foreground(
+                      _dark ? Brightness.dark : Brightness.light,
+                    ),
                     quality: LiquidGlassTheme.scrollingContentQuality,
                   ),
             const SizedBox(height: 8),
@@ -1475,8 +1579,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                 question.isBoolean
                     ? const ['не проверено', 'да', 'нет']
                     : question.isNumeric
-                        ? null
-                        : question.choices,
+                    ? null
+                    : question.choices,
               );
             }),
           ],
@@ -1517,8 +1621,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     final question = _draft.complaint.isEmpty
         ? null
         : _firstOrNull(
-            widget.dataset.scenarios[_draft.complaint]!.questions
-                .where((item) => item.label == label),
+            widget.dataset.scenarios[_draft.complaint]!.questions.where(
+              (item) => item.label == label,
+            ),
           );
     if (choices == null || (question?.isNumeric ?? false)) {
       final value = _draft.answers[label]?.toString() ?? '';
@@ -1537,8 +1642,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             suffixText: question?.kind == 'v'
                 ? 'В'
                 : question?.kind == 'a'
-                    ? 'А'
-                    : null,
+                ? 'А'
+                : null,
           ),
           onChanged: (text) {
             final value = _parseFiniteNumber(text);
@@ -1548,11 +1653,11 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       );
     }
     final storedValue = _draft.answers[label]?.toString();
-    final selected =
-        storedValue != null && choices.contains(storedValue)
-            ? storedValue
-            : choices.first;
-    final isYesNo = choices.length == 3 &&
+    final selected = storedValue != null && choices.contains(storedValue)
+        ? storedValue
+        : choices.first;
+    final isYesNo =
+        choices.length == 3 &&
         choices.contains('да') &&
         choices.contains('нет');
     if (_glassMode != LiquidGlassMode.off && isYesNo) {
@@ -1570,6 +1675,17 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         selectedIndex: choices.indexOf(selected),
         onSegmentSelected: (index) => _setAnswer(label, choices[index]),
         height: 44,
+        selectedTextStyle: LiquidGlassTheme.selectedSegmentStyle(
+          _dark ? Brightness.dark : Brightness.light,
+          value: selected,
+        ),
+        unselectedTextStyle: LiquidGlassTheme.unselectedSegmentStyle(
+          _dark ? Brightness.dark : Brightness.light,
+        ),
+        activeSelectedColor: LiquidGlassTheme.answerForeground(
+          selected,
+          _dark ? Brightness.dark : Brightness.light,
+        ),
         quality: LiquidGlassTheme.scrollingContentQuality,
       );
     }
@@ -1581,9 +1697,11 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             .map(
               (value) => ButtonSegment<String>(
                 value: value,
-                label: Text(value == 'не проверено' || value == 'не замерено'
-                    ? '—'
-                    : value),
+                label: Text(
+                  value == 'не проверено' || value == 'не замерено'
+                      ? '—'
+                      : value,
+                ),
               ),
             )
             .toList(),
@@ -1861,7 +1979,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     );
   }
 
-  Widget _journalScreen() {
+  Widget _journalScreen(BuildContext context, {required bool wide}) {
     final all = [..._cases]
       ..sort((a, b) => (b.timestamp ?? 0).compareTo(a.timestamp ?? 0));
     final confirmed = all.where((item) => item.confirmed.isNotEmpty).length;
@@ -1911,7 +2029,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     final showBackup = all.isNotEmpty && (backupDays == null || backupDays >= 7);
     return RepaintBoundary(
       child: ListView(
-      padding: const EdgeInsets.all(16),
+      padding: _screenScrollPadding(wide: wide),
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
@@ -2105,7 +2223,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     );
   }
 
-  Widget _statsScreen() {
+  Widget _statsScreen(BuildContext context, {required bool wide}) {
     var evaluatedTotal = 0;
     var topOneTotal = 0;
     var topTwoTotal = 0;
@@ -2186,7 +2304,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     }
     return RepaintBoundary(
       child: ListView(
-      padding: const EdgeInsets.all(16),
+      padding: _screenScrollPadding(wide: wide),
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
@@ -2227,8 +2345,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     );
   }
 
-  Widget _aboutScreen() => ListView(
-        padding: const EdgeInsets.all(16),
+  Widget _aboutScreen(BuildContext context, {required bool wide}) => ListView(
+        padding: _screenScrollPadding(wide: wide),
         children: [
           Card(
             child: Padding(
