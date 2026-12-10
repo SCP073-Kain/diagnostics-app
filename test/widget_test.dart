@@ -109,15 +109,15 @@ void main() {
       matching: find.text('да'),
     );
     expect(
-      DefaultTextStyle.of(tester.element(yesLabel)).style.color,
-      LiquidGlassTheme.lightAnswerYes,
+      tester.widget<Text>(yesLabel).style?.color,
+      LiquidGlassTheme.whiteForeground,
     );
     final noLabel = find.descendant(
       of: positionCheck,
       matching: find.text('нет'),
     );
     expect(
-      DefaultTextStyle.of(tester.element(noLabel)).style.color,
+      tester.widget<Text>(noLabel).style?.color,
       LiquidGlassTheme.lightMutedForeground,
     );
 
@@ -586,6 +586,14 @@ void main() {
     }
 
     final fullRects = await rectsForMode(LiquidGlassMode.full);
+    final segmentAnimation = tester.widget<AnimatedAlign>(
+      find.descendant(
+        of: find.byKey(filterKey),
+        matching: find.byType(AnimatedAlign),
+      ),
+    );
+    expect(segmentAnimation.duration, const Duration(milliseconds: 300));
+    expect(segmentAnimation.curve, Curves.easeOutCubic);
     for (final mode in [LiquidGlassMode.simplified, LiquidGlassMode.off]) {
       final modeRects = await rectsForMode(mode);
       for (final key in keys) {

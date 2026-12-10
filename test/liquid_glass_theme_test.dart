@@ -69,17 +69,6 @@ void main() {
       contrastRatio(LiquidGlassTheme.mutedForeground(light), whiteIndicator),
       greaterThanOrEqualTo(4.5),
     );
-    for (final answer in ['да', 'нет', 'не проверено']) {
-      expect(
-        contrastRatio(
-          LiquidGlassTheme.answerForeground(answer, light),
-          whiteIndicator,
-        ),
-        greaterThanOrEqualTo(4.5),
-        reason: 'Light-theme "$answer" label on the selected white segment',
-      );
-    }
-
     expect(
       contrastRatio(LiquidGlassTheme.mutedForeground(dark), darkSurface),
       greaterThanOrEqualTo(4.5),
@@ -88,6 +77,19 @@ void main() {
       contrastRatio(LiquidGlassTheme.foreground(dark), darkSurface),
       greaterThanOrEqualTo(4.5),
     );
+
+    for (final brightness in Brightness.values) {
+      for (final answer in ['да', 'нет', 'не проверено']) {
+        expect(
+          contrastRatio(
+            LiquidGlassTheme.answerForeground(answer, brightness),
+            LiquidGlassTheme.answerBackground(answer, brightness),
+          ),
+          greaterThanOrEqualTo(4.5),
+          reason: '${brightness.name} "$answer" label on selected segment',
+        );
+      }
+    }
 
     for (final brightness in Brightness.values) {
       final scheme = ColorScheme.fromSeed(

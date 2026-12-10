@@ -53,6 +53,22 @@ class AppSurfaceButton extends StatelessWidget {
     final foreground =
         foregroundColor ??
         (selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant);
+    final selectedDecoration = selected
+        ? BoxDecoration(
+            borderRadius: borderRadius,
+            border: Border.all(
+              color: foreground.withValues(alpha: 0.9),
+              width: AppDimens.selectedBorderWidth,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: fill.withValues(alpha: 0.34),
+                blurRadius: AppDimens.selectionGlowBlur,
+                spreadRadius: 1,
+              ),
+            ],
+          )
+        : const BoxDecoration();
     final content = Padding(
       padding: padding,
       child: IconTheme.merge(
@@ -65,50 +81,63 @@ class AppSurfaceButton extends StatelessWidget {
     );
 
     if (mode != LiquidGlassMode.off) {
-      return GlassButton.custom(
-        label: semanticLabel ?? '',
-        onTap: onPressed ?? () {},
-        enabled: onPressed != null,
-        width: width,
-        height: height,
-        shape: LiquidRoundedSuperellipse(borderRadius: borderRadius.topLeft.x),
-        style: style,
-        surfaceStyle: GlassSurfaceStyle.glass,
-        tintColor: tintColor,
-        quality: quality,
-        useOwnLayer: useOwnLayer,
-        interactionScale: 1,
-        stretch: 0,
-        alignment: alignment,
-        isSelected: selected,
-        child: content,
+      return DecoratedBox(
+        decoration: selectedDecoration,
+        child: GlassButton.custom(
+          label: semanticLabel ?? '',
+          onTap: onPressed ?? () {},
+          enabled: onPressed != null,
+          width: width,
+          height: height,
+          shape: LiquidRoundedSuperellipse(
+            borderRadius: borderRadius.topLeft.x,
+          ),
+          style: style,
+          surfaceStyle: GlassSurfaceStyle.glass,
+          tintColor: tintColor,
+          quality: quality,
+          useOwnLayer: useOwnLayer,
+          interactionScale: 1,
+          stretch: 0,
+          alignment: alignment,
+          isSelected: selected,
+          child: content,
+        ),
       );
     }
 
     final shape = RoundedRectangleBorder(
       borderRadius: borderRadius,
-      side: showBorder
-          ? BorderSide(color: scheme.outlineVariant)
+      side: showBorder || selected
+          ? BorderSide(
+              color: selected
+                  ? foreground.withValues(alpha: 0.9)
+                  : scheme.outlineVariant,
+              width: selected ? AppDimens.selectedBorderWidth : 1,
+            )
           : BorderSide.none,
     );
     return Semantics(
       button: true,
       selected: selected,
       label: semanticLabel,
-      child: Material(
-        color: fill,
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: borderRadius,
-          child: SizedBox(
-            width: width,
-            height: height,
-            child: Align(
-              alignment: alignment,
-              widthFactor: width == null ? 1 : null,
-              child: content,
+      child: DecoratedBox(
+        decoration: selectedDecoration,
+        child: Material(
+          color: fill,
+          shape: shape,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: borderRadius,
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: Align(
+                alignment: alignment,
+                widthFactor: width == null ? 1 : null,
+                child: content,
+              ),
             ),
           ),
         ),
@@ -248,66 +277,149 @@ class AppSegmentedControl extends StatelessWidget {
     final scheme = theme.colorScheme;
     final selectedFill = selectedValue == null
         ? scheme.secondaryContainer
-        : theme.brightness == Brightness.light
-        ? scheme.surface
-        : scheme.surfaceContainerHigh;
-    return SizedBox(
-      height: AppDimens.segmentedHeight,
-      child: Row(
-        children: [
-          for (var index = 0; index < options.length; index++)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppDimens.segmentedGap / 2,
-                ),
-                child: AppSurfaceButton(
-                  key: ValueKey('segment-$index-${options[index]}'),
-                  mode: mode,
-                  quality: quality,
-                  height: AppDimens.segmentedHeight,
-                  borderRadius: BorderRadius.circular(
-                    AppDimens.segmentedRadius,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppDimens.segmentedPadding,
-                  ),
-                  selected: index == selectedIndex,
-                  solidColor: index == selectedIndex
-                      ? selectedFill
-                      : scheme.surfaceContainerLow,
-                  tintColor: index == selectedIndex
-                      ? selectedFill.withValues(alpha: 0.9)
-                      : null,
-                  foregroundColor: index == selectedIndex
-                      ? selectedValue == null
-                            ? scheme.onSecondaryContainer
-                            : LiquidGlassTheme.answerForeground(
-                                selectedValue!,
-                                theme.brightness,
-                              )
-                      : LiquidGlassTheme.mutedForeground(theme.brightness),
-                  style: GlassButtonStyle.filled,
-                  onPressed: () => onSelected(index),
-                  semanticLabel: options[index],
-                  child: Text(
-                    options[index],
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: AppDimens.segmentedFontSize,
-                      fontWeight: index == selectedIndex
-                          ? FontWeight.w700
-                          : AppDimens.controlFontWeight,
+        : LiquidGlassTheme.answerBackground(selectedValue!, theme.brightness);
+    final selectedForeground = selectedValue == null
+        ? scheme.onSecondaryContainer
+        : LiquidGlassTheme.answerForeground(selectedValue!, theme.brightness);
+    final animationDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 300);
+    final statusIcons = {
+      'да': Icons.check_rounded,
+      'нет': Icons.close_rounded,
+      'не проверено': Icons.remove_rounded,
+      'не замерено': Icons.remove_rounded,
+      'не замерялся': Icons.remove_rounded,
+    };
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final slotWidth = constraints.maxWidth / options.length;
+        final indicatorAlignment = options.length == 1
+            ? Alignment.centerLeft
+            : Alignment(-1 + 2 * selectedIndex / (options.length - 1), 0);
+        return SizedBox(
+          height: AppDimens.segmentedHeight,
+          child: Stack(
+            children: [
+              AnimatedAlign(
+                alignment: indicatorAlignment,
+                duration: animationDuration,
+                curve: Curves.easeOutCubic,
+                child: IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: AppSurfaceButton(
+                      mode: mode,
+                      quality: quality,
+                      width: slotWidth - AppDimens.segmentedGap,
+                      height: AppDimens.segmentedHeight,
+                      borderRadius: BorderRadius.circular(
+                        AppDimens.segmentedRadius,
+                      ),
+                      padding: EdgeInsets.zero,
+                      selected: true,
+                      solidColor: selectedFill,
+                      tintColor: selectedFill.withValues(alpha: 0.9),
+                      foregroundColor: selectedForeground,
+                      showBorder: false,
+                      style: GlassButtonStyle.filled,
+                      semanticLabel: '',
+                      onPressed: null,
+                      child: const SizedBox.expand(),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
-      ),
+              Row(
+                children: [
+                  for (var index = 0; index < options.length; index++)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppDimens.segmentedGap / 2,
+                        ),
+                        child: Semantics(
+                          button: true,
+                          selected: index == selectedIndex,
+                          label: options[index],
+                          child: InkWell(
+                            key: ValueKey('segment-$index-${options[index]}'),
+                            onTap: () => onSelected(index),
+                            borderRadius: BorderRadius.circular(
+                              AppDimens.segmentedRadius,
+                            ),
+                            child: SizedBox(
+                              height: AppDimens.segmentedHeight,
+                              child: Center(
+                                child: selectedValue == null
+                                    ? Text(
+                                        options[index],
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: index == selectedIndex
+                                              ? selectedForeground
+                                              : LiquidGlassTheme.mutedForeground(
+                                                  theme.brightness,
+                                                ),
+                                          fontSize: AppDimens.segmentedFontSize,
+                                          fontWeight: index == selectedIndex
+                                              ? FontWeight.w700
+                                              : AppDimens.controlFontWeight,
+                                        ),
+                                      )
+                                    : Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            statusIcons[options[index]
+                                                    .toLowerCase()] ??
+                                                Icons.remove_rounded,
+                                            size: AppDimens.answerIconSize,
+                                            color: index == selectedIndex
+                                                ? selectedForeground
+                                                : Colors.transparent,
+                                          ),
+                                          const SizedBox(width: 3),
+                                          Flexible(
+                                            child: Text(
+                                              options[index],
+                                              maxLines: 1,
+                                              softWrap: false,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                color: index == selectedIndex
+                                                    ? selectedForeground
+                                                    : LiquidGlassTheme.mutedForeground(
+                                                        theme.brightness,
+                                                      ),
+                                                fontSize:
+                                                    AppDimens.segmentedFontSize,
+                                                fontWeight:
+                                                    index == selectedIndex
+                                                    ? FontWeight.w700
+                                                    : AppDimens
+                                                          .controlFontWeight,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

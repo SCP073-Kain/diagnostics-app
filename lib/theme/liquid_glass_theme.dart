@@ -34,9 +34,9 @@ class LiquidGlassTheme {
   static const double bottomBarScrollInset = 112;
   static const Color lightForeground = Color(0xff1c1c1e);
   static const Color lightMutedForeground = Color(0xd93c3c43);
-  static const Color lightAnswerYes = Color(0xff9a3412);
-  static const Color lightAnswerNo = Color(0xff166534);
-  static const Color lightAnswerUnknown = Color(0xff3c3c43);
+  static const Color answerYesAccent = Color(0xff9a3412);
+  static const Color answerNoAccent = Color(0xff166534);
+  static const Color answerUnknownAccent = Color(0xff3c3c43);
   static const Color darkForeground = Color(0xfff5f5f7);
   static const Color darkMutedForeground = Color(0xe6ffffff);
   static const Color whiteForeground = Color(0xffffffff);
@@ -85,14 +85,31 @@ class LiquidGlassTheme {
   static Color success(Brightness brightness) =>
       brightness == Brightness.dark ? darkSuccess : lightSuccess;
 
+  static Color answerBackground(String value, Brightness brightness) =>
+      switch (value.toLowerCase()) {
+        'да' => answerYesAccent,
+        'нет' => answerNoAccent,
+        'не проверено' ||
+        'не замерено' ||
+        'не замерялся' => answerUnknownAccent,
+        _ =>
+          brightness == Brightness.dark
+              ? darkMutedForeground
+              : lightMutedForeground,
+      };
+
   static Color answerForeground(String value, Brightness brightness) {
-    if (brightness == Brightness.dark) return darkForeground;
-    return switch (value.toLowerCase()) {
-      'да' => lightAnswerYes,
-      'нет' => lightAnswerNo,
-      'не проверено' || 'не замерено' || 'не замерялся' => lightAnswerUnknown,
-      _ => lightForeground,
-    };
+    final normalized = value.toLowerCase();
+    if (const {
+      'да',
+      'нет',
+      'не проверено',
+      'не замерено',
+      'не замерялся',
+    }.contains(normalized)) {
+      return whiteForeground;
+    }
+    return foreground(brightness);
   }
 
   static Color foregroundOnAccent(Color accent) =>

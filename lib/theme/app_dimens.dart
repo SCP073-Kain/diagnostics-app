@@ -16,6 +16,9 @@ class AppDimens {
   static const double segmentedGap = 2;
   static const double segmentedPadding = 4;
   static const double segmentedFontSize = 13;
+  static const double selectedBorderWidth = 1.75;
+  static const double selectionGlowBlur = 12;
+  static const double answerIconSize = 15;
 
   static const double headerActionSize = 44;
   static const double headerActionRadius = 16;
