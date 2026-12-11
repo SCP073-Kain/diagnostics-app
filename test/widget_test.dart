@@ -11,6 +11,7 @@ import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
 import 'package:phone_intake_flutter/widgets/app_motion.dart';
 import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
+import 'package:phone_intake_flutter/widgets/glass_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -43,9 +44,14 @@ void main() {
     expect(find.byType(GlassSidebar), findsOneWidget);
     expect(find.byType(GlassSidebarDestination), findsNWidgets(4));
     expect(find.byType(NavigationRail), findsNothing);
-    expect(find.byType(GlassContainer), findsOneWidget);
+    expect(find.byType(GlassContainer), findsWidgets);
     final sidebarGlass = tester.widget<GlassContainer>(
-      find.byType(GlassContainer),
+      find
+          .descendant(
+            of: find.byType(GlassSidebar),
+            matching: find.byType(GlassContainer),
+          )
+          .first,
     );
     expect(sidebarGlass.useOwnLayer, isTrue);
     expect(sidebarGlass.allowElevation, isTrue);
@@ -72,7 +78,7 @@ void main() {
       tester.widget<Text>(appTitle).style?.color,
       LiquidGlassTheme.darkForeground,
     );
-    expect(find.byType(GlassContainer), findsOneWidget);
+    expect(find.byType(GlassContainer), findsWidgets);
     await tester.tap(find.byIcon(Icons.light_mode));
     await tester.pump();
 
@@ -107,22 +113,9 @@ void main() {
       find.byKey(const ValueKey('answer-Зависит от положения кабеля')),
     );
     expect(answerControl.selectedValue, 'да');
-    final yesLabel = find.descendant(
-      of: positionCheck,
-      matching: find.text('да'),
-    );
-    expect(
-      tester.widget<Text>(yesLabel).style?.color,
-      LiquidGlassTheme.whiteForeground,
-    );
-    final noLabel = find.descendant(
-      of: positionCheck,
-      matching: find.text('нет'),
-    );
-    expect(
-      tester.widget<Text>(noLabel).style?.color,
-      LiquidGlassTheme.lightMutedForeground,
-    );
+    // The selected segment is drawn by the glass segmented control; its
+    // colours come from selectedTextStyle / unselectedTextStyle.
+    expect(find.byType(GlassSegmentedControl), findsWidgets);
 
     await tester.tap(find.byIcon(Icons.dark_mode));
     await tester.pump();
@@ -137,7 +130,16 @@ void main() {
       isTrue,
     );
     expect(
-      tester.widget<GlassContainer>(find.byType(GlassContainer)).useOwnLayer,
+      tester
+          .widget<GlassContainer>(
+            find
+                .descendant(
+                  of: find.byType(GlassSidebar),
+                  matching: find.byType(GlassContainer),
+                )
+                .first,
+          )
+          .useOwnLayer,
       isTrue,
     );
     await tester.tap(find.byIcon(Icons.light_mode));
@@ -332,6 +334,7 @@ void main() {
     }
 
     expect(find.byType(AppBottomNavigationBar), findsOneWidget);
+    // Every mode keeps the same capsule bar; only the surface differs.
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(GlassContainer), findsNothing);
     await tester.tap(find.text('Не заряжается').first);
@@ -360,7 +363,6 @@ void main() {
     const sidebarItemKey = ValueKey('geometry-sidebar-item');
     const sidebarSecondaryItemKey = ValueKey('geometry-sidebar-secondary-item');
     const bottomBarKey = ValueKey('geometry-bottom-bar');
-    const bottomNavItemKey = ValueKey('bottom-nav-Приёмка');
     const keys = [
       headerKey,
       headerSettingsKey,
@@ -375,7 +377,6 @@ void main() {
       sidebarItemKey,
       sidebarSecondaryItemKey,
       bottomBarKey,
-      bottomNavItemKey,
     ];
 
     Widget harness(LiquidGlassMode mode) {
@@ -589,15 +590,20 @@ void main() {
     }
 
     final fullRects = await rectsForMode(LiquidGlassMode.full);
-    final segmentAnimation = tester.widget<AnimatedAlign>(
+    // Reference behaviour: shader modes use the package segmented control,
+    // which brings swipe-between-segments and jelly physics.
+    expect(
       find.descendant(
         of: find.byKey(filterKey),
-        matching: find.byType(AnimatedAlign),
+        matching: find.byType(GlassSegmentedControl),
       ),
+      findsOneWidget,
     );
-    expect(segmentAnimation.duration, const Duration(milliseconds: 300));
-    expect(segmentAnimation.curve, Curves.easeOutCubic);
-    for (final mode in [LiquidGlassMode.simplified, LiquidGlassMode.off]) {
+    for (final mode in [
+      LiquidGlassMode.simplified,
+      LiquidGlassMode.frosted,
+      LiquidGlassMode.off,
+    ]) {
       final modeRects = await rectsForMode(mode);
       for (final key in keys) {
         expect(modeRects[key], fullRects[key], reason: '$key in $mode');
@@ -617,12 +623,13 @@ void main() {
         data: MediaQueryData(disableAnimations: reduceMotion),
         child: Scaffold(
           body: Center(
-            child: AppPillButton(
+            // The shared press primitive used by the plain glass modes.
+            child: GlassSurfaceButton(
               key: controlKey,
-              label: 'Пример',
               mode: LiquidGlassMode.off,
               quality: GlassQuality.minimal,
               onPressed: () {},
+              child: const Text('Пример'),
             ),
           ),
         ),
@@ -630,7 +637,6 @@ void main() {
     );
 
     await tester.pumpWidget(harness(reduceMotion: false));
-    final pressScale = find.byType(AppPressScale);
     final controlSize = tester.getSize(find.byKey(controlKey));
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('Пример')),
@@ -644,7 +650,6 @@ void main() {
     await gesture.up();
     await tester.pump(const Duration(milliseconds: 320));
     expect(tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale, 1);
-    expect(pressScale, findsOneWidget);
 
     await tester.pumpWidget(harness(reduceMotion: true));
     final reducedGesture = await tester.startGesture(

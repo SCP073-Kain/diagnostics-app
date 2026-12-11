@@ -20,6 +20,7 @@ import 'theme/app_dimens.dart';
 import 'theme/liquid_glass_theme.dart';
 import 'widgets/app_controls.dart';
 import 'widgets/app_motion.dart';
+import 'widgets/glass_surface.dart';
 import 'widgets/glass_sidebar.dart';
 
 double? _parseFiniteNumber(String value) {
@@ -79,8 +80,8 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   /// settings sheet can explain automatic degradation.
   GlassQuality? _effectiveGlassQuality;
 
-  GlassQuality? get _glassQuality =>
-      _glassMode == LiquidGlassMode.simplified ? GlassQuality.standard : null;
+  GlassQuality get _glassQuality =>
+      LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform);
 
   final _extraFields = const [
     ('client', 'Клиент'),
@@ -147,6 +148,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         _dark = preferences.getBool(_themeKey) ?? false;
         _glassMode = LiquidGlassTheme.fromName(
           preferences.getString(_glassModeKey),
+          platform: defaultTargetPlatform,
         );
         _ready = true;
       });
@@ -265,16 +267,36 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                   : Icons.radio_button_unchecked,
             ),
             title: Text(mode.label),
-            subtitle: Text(mode.description),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(mode.description),
+                const SizedBox(height: 2),
+                Text(
+                  'нагрузка: ${mode.load}',
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ],
+            ),
             onTap: () => Navigator.pop(context, mode),
           ),
         ),
-        if (_glassMode != LiquidGlassMode.off)
+        if (!LiquidGlassTheme.supportsFullGlass(defaultTargetPlatform))
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              'На этой платформе полное стекло недоступно — выбрано «Матовое». '
+              'Полное можно включить вручную, но шейдер преломления здесь '
+              'может работать нестабильно.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        if (_glassMode.usesShader)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(
               'Фактическое качество отрисовки: '
-              '${_glassQualityLabel(_effectiveGlassQuality ?? LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform))}. '
+              '${_glassQualityLabel(_effectiveGlassQuality ?? _glassQuality)}. '
               'Понижается автоматически, если кадры перестают укладываться '
               'в бюджет; настройка сохраняется на устройстве.',
               style: Theme.of(context).textTheme.bodySmall,
@@ -2627,23 +2649,32 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         ],
       ),
     );
-    // The result column scrolls, so a backdrop blur here would be re-rastered
-    // on every scroll frame. A tinted fill keeps the same visual weight for a
-    // fraction of the cost.
-    final card = Card(
-      color: hero
-          ? Color.alphaBlend(accent.withValues(alpha: 0.10), scheme.surfaceContainerLow)
-          : null,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: hero
-              ? accent.withValues(alpha: 0.55)
-              : scheme.outlineVariant,
-        ),
-      ),
-      child: cardContent,
-    );
+    // Reference behaviour: the highlighted result is a glass card. Frosted and
+    // disabled modes get the same geometry with their own surface.
+    final card = _glassMode.usesShader
+        ? GlassSurfaceCard(
+            mode: _glassMode,
+            quality: LiquidGlassTheme.scrollingContentQuality,
+            borderRadius: LiquidGlassTheme.mediumRadius,
+            child: cardContent,
+          )
+        : Card(
+            color: hero
+                ? Color.alphaBlend(
+                    accent.withValues(alpha: 0.10),
+                    scheme.surfaceContainerLow,
+                  )
+                : null,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(
+                color: hero
+                    ? accent.withValues(alpha: 0.55)
+                    : scheme.outlineVariant,
+              ),
+            ),
+            child: cardContent,
+          );
     return _entrance('result-$title', 0, card);
   }
 
