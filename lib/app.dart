@@ -71,6 +71,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   /// edit.
   String? _actTextCache;
 
+  /// Cached per-scenario statistics, dropped whenever the journal or draft
+  /// changes.
+  Map<String, _ScenarioStats>? _scenarioStatsCache;
+
   /// Last effective glass quality reported by [GlassAdaptiveScope], so the
   /// settings sheet can explain automatic degradation.
   GlassQuality? _effectiveGlassQuality;
@@ -210,6 +214,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         _draft.actText = '';
         _actTextCache = null;
       }
+      _scenarioStatsCache = null;
       change();
     });
     unawaited(_persist());
@@ -2070,167 +2075,176 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
               .inDays;
     final showBackup =
         all.isNotEmpty && (backupDays == null || backupDays >= 7);
+    const headerItems = 3;
     return RepaintBoundary(
-      child: ListView(
+      // A builder keeps the list lazy: with a large journal only the visible
+      // cards build, so switching tabs no longer evaluates every saved case.
+      child: ListView.builder(
         padding: _screenScrollPadding(wide: wide),
-        children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth < 680 ? 2 : 4;
-              final metrics = [
-                ('Всего случаев', '${all.length}'),
-                ('Подтверждено', '$confirmed'),
-                ('Уникальных моделей', '$models'),
-              ];
-              return GridView.count(
-                crossAxisCount: columns,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: columns == 2 ? 1.35 : 1.65,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                children: metrics
-                    .asMap()
-                    .entries
-                    .map(
-                      (entry) => _metricCard(
-                        context,
-                        label: entry.value.$1,
-                        value: entry.value.$2,
-                        entranceIndex: entry.key,
-                      ),
-                    )
-                    .toList(),
-              );
-            },
-          ),
-          if (showBackup)
-            _notice(
+        itemCount: headerItems + filtered.length,
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth < 680 ? 2 : 4;
+                final metrics = [
+                  ('Всего случаев', '${all.length}'),
+                  ('Подтверждено', '$confirmed'),
+                  ('Уникальных моделей', '$models'),
+                ];
+                return GridView.count(
+                  crossAxisCount: columns,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  childAspectRatio: columns == 2 ? 1.35 : 1.65,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  children: metrics
+                      .asMap()
+                      .entries
+                      .map(
+                        (entry) => _metricCard(
+                          context,
+                          label: entry.value.$1,
+                          value: entry.value.$2,
+                          entranceIndex: entry.key,
+                        ),
+                      )
+                      .toList(),
+                );
+              },
+            );
+          }
+          if (index == 1) {
+            if (!showBackup) return const SizedBox.shrink();
+            return _notice(
               color: LiquidGlassTheme.warning(Theme.of(context).brightness),
               text: backupDays == null
                   ? 'Напоминание: резервная копия журнала ещё не создавалась.'
                   : 'Напоминание: сделайте резервную копию — последний экспорт был $backupDays дн. назад.',
-            ),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
+            );
+          }
+          if (index == 2) {
+            return Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        Text(
+                          'Журнал',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            AppPillButton(
+                              label: 'Экспорт JSON',
+                              mode: _glassMode,
+                              quality: LiquidGlassTheme.maxQuality(
+                                _glassMode,
+                                defaultTargetPlatform,
+                              ),
+                              onPressed: _exportJson,
+                            ),
+                            AppPillButton(
+                              label: 'Экспорт CSV',
+                              mode: _glassMode,
+                              quality: LiquidGlassTheme.maxQuality(
+                                _glassMode,
+                                defaultTargetPlatform,
+                              ),
+                              onPressed: _exportCsv,
+                            ),
+                            AppPillButton(
+                              label: 'Импорт JSON',
+                              mode: _glassMode,
+                              quality: LiquidGlassTheme.maxQuality(
+                                _glassMode,
+                                defaultTargetPlatform,
+                              ),
+                              onPressed: _importJson,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _journalSearchController,
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: 'Поиск по модели, обращению, жалобе...',
+                      ),
+                      onChanged: (value) =>
+                          setState(() => _journalSearch = value),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        DropdownButton<String>(
+                          value: _journalStatus,
+                          items: const [
+                            DropdownMenuItem(value: 'Все', child: Text('Все')),
+                            DropdownMenuItem(
+                              value: 'Открытые',
+                              child: Text('Открытые'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'Подтверждённые',
+                              child: Text('Подтверждённые'),
+                            ),
+                          ],
+                          onChanged: (value) =>
+                              setState(() => _journalStatus = value ?? 'Все'),
+                        ),
+                        DropdownButton<String>(
+                          value: _journalComplaint,
+                          items: [
+                            const DropdownMenuItem(
+                              value: '',
+                              child: Text('Все обращения'),
+                            ),
+                            ...widget.dataset.scenarios.keys.map(
+                              (name) => DropdownMenuItem(
+                                value: name,
+                                child: Text(name),
+                              ),
+                            ),
+                          ],
+                          onChanged: (value) =>
+                              setState(() => _journalComplaint = value ?? ''),
+                        ),
+                      ],
+                    ),
+                    const Divider(),
+                    if (filtered.isEmpty)
                       Text(
-                        'Журнал',
-                        style: Theme.of(context).textTheme.titleLarge,
+                        all.isEmpty
+                            ? 'Пока пусто. Сохраните первый случай на вкладке «Приёмка».'
+                            : 'По фильтрам ничего не найдено.',
                       ),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          AppPillButton(
-                            label: 'Экспорт JSON',
-                            mode: _glassMode,
-                            quality: LiquidGlassTheme.maxQuality(
-                              _glassMode,
-                              defaultTargetPlatform,
-                            ),
-                            onPressed: _exportJson,
-                          ),
-                          AppPillButton(
-                            label: 'Экспорт CSV',
-                            mode: _glassMode,
-                            quality: LiquidGlassTheme.maxQuality(
-                              _glassMode,
-                              defaultTargetPlatform,
-                            ),
-                            onPressed: _exportCsv,
-                          ),
-                          AppPillButton(
-                            label: 'Импорт JSON',
-                            mode: _glassMode,
-                            quality: LiquidGlassTheme.maxQuality(
-                              _glassMode,
-                              defaultTargetPlatform,
-                            ),
-                            onPressed: _importJson,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _journalSearchController,
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.search),
-                      hintText: 'Поиск по модели, обращению, жалобе...',
-                    ),
-                    onChanged: (value) =>
-                        setState(() => _journalSearch = value),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      DropdownButton<String>(
-                        value: _journalStatus,
-                        items: const [
-                          DropdownMenuItem(value: 'Все', child: Text('Все')),
-                          DropdownMenuItem(
-                            value: 'Открытые',
-                            child: Text('Открытые'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'Подтверждённые',
-                            child: Text('Подтверждённые'),
-                          ),
-                        ],
-                        onChanged: (value) =>
-                            setState(() => _journalStatus = value ?? 'Все'),
-                      ),
-                      DropdownButton<String>(
-                        value: _journalComplaint,
-                        items: [
-                          const DropdownMenuItem(
-                            value: '',
-                            child: Text('Все обращения'),
-                          ),
-                          ...widget.dataset.scenarios.keys.map(
-                            (name) => DropdownMenuItem(
-                              value: name,
-                              child: Text(name),
-                            ),
-                          ),
-                        ],
-                        onChanged: (value) =>
-                            setState(() => _journalComplaint = value ?? ''),
-                      ),
-                    ],
-                  ),
-                  const Divider(),
-                  if (filtered.isEmpty)
-                    Text(
-                      all.isEmpty
-                          ? 'Пока пусто. Сохраните первый случай на вкладке «Приёмка».'
-                          : 'По фильтрам ничего не найдено.',
-                    )
-                  else
-                    ...filtered.asMap().entries.map(
-                      (entry) => _entrance(
-                        'journal-item-${entry.value.id ?? entry.key}',
-                        entry.key,
-                        _journalItem(context, entry.value),
-                      ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ),
-        ],
+            );
+          }
+          final entryIndex = index - headerItems;
+          final item = filtered[entryIndex];
+          return _entrance(
+            'journal-item-${item.id ?? entryIndex}',
+            entryIndex,
+            _journalItem(context, item),
+          );
+        },
       ),
     );
   }
@@ -2311,159 +2325,196 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   }
 
   Widget _statsScreen(BuildContext context, {required bool wide}) {
+    final scenarios = widget.dataset.scenarios.values.toList(growable: false);
+    final stats = _scenarioStatsCache ??= {
+      for (final scenario in scenarios)
+        scenario.name: _computeScenarioStats(scenario),
+    };
     var evaluatedTotal = 0;
     var topOneTotal = 0;
     var topTwoTotal = 0;
-    final scenarioCards = <Widget>[];
-    for (final scenario in widget.dataset.scenarios.values) {
-      final confirmedCases = _cases
-          .where(
-            (item) =>
-                item.complaint == scenario.name && item.confirmed.isNotEmpty,
-          )
-          .toList();
-      final calibration = _engine.calibFor(scenario.name, '', confirmedCases);
-      final totalPrior = scenario.hypotheses.fold<double>(
-        0,
-        (sum, item) => sum + item.prior,
-      );
-      var evaluated = 0;
-      var topOne = 0;
-      var topTwo = 0;
-      final misses = <String>[];
-      for (final item in confirmedCases) {
-        final result = _engine.evaluate(scenario.name, item.answers);
-        if (result.answered < result.minimum) continue;
-        evaluated++;
-        evaluatedTotal++;
-        if (result.ranked.first.name == item.confirmed) {
-          topOne++;
-          topOneTotal++;
-        }
-        if (result.ranked
-            .take(2)
-            .any((entry) => entry.name == item.confirmed)) {
-          topTwo++;
-          topTwoTotal++;
-        }
-        if (result.ranked.first.name != item.confirmed) {
-          misses.add(
-            '${item.date} ${item.model}: тестер — ${result.ranked.first.name}, '
-            'подтверждено — ${item.confirmed}',
-          );
-        }
-      }
-      scenarioCards.add(
-        _entrance(
-          'stats-${scenario.name}',
-          scenarioCards.length,
-          AppExpandablePanel(
-            title: Text('${scenario.icon} ${scenario.name}'),
-            subtitle: Text('Подтверждено: ${confirmedCases.length}'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ...scenario.hypotheses.map((hypothesis) {
-                  final prior = hypothesis.prior / totalPrior;
-                  final observed = calibration.all[hypothesis.name] ?? 0;
-                  final current =
-                      (widget.dataset.alpha * prior + observed) /
-                      (widget.dataset.alpha + calibration.count);
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: Text(hypothesis.name),
-                    subtitle: Text(
-                      'Старт ${(prior * 100).round()}% · '
-                      'подтверждено $observed · '
-                      'сейчас ${(current * 100).round()}%',
-                    ),
-                  );
-                }),
-                if (evaluated > 0)
-                  Text(
-                    'Попадание тестера: топ-1 — $topOne из $evaluated '
-                    '(${(topOne / evaluated * 100).round()}%), '
-                    'топ-2 — $topTwo из $evaluated '
-                    '(${(topTwo / evaluated * 100).round()}%).',
-                  )
-                else
-                  const Text(
-                    'Нет подтверждённых случаев с достаточным числом проверок.',
-                  ),
-                if (misses.isNotEmpty)
-                  AppExpandablePanel(
-                    title: Text('Промахи (${misses.length})'),
-                    child: Column(
-                      children: misses
-                          .map(
-                            (item) => ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(item),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      );
+    for (final item in stats.values) {
+      evaluatedTotal += item.evaluated;
+      topOneTotal += item.topOne;
+      topTwoTotal += item.topTwo;
     }
     return RepaintBoundary(
-      child: ListView(
+      // Scenario cards build lazily; their numbers come from the cache above,
+      // so opening the tab no longer evaluates every saved case.
+      child: ListView.builder(
         padding: _screenScrollPadding(wide: wide),
-        children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth < 680 ? 2 : 4;
-              return GridView.count(
-                crossAxisCount: columns,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: columns == 2 ? 1.35 : 1.65,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                children: [
-                  _metricCard(
-                    context,
-                    label: 'Оценено случаев',
-                    value: '$evaluatedTotal',
-                    entranceIndex: 0,
-                  ),
-                  _metricCard(
-                    context,
-                    label: 'Точность Топ-1',
-                    value: evaluatedTotal == 0
-                        ? '—'
-                        : '${(topOneTotal / evaluatedTotal * 100).round()}%',
-                    entranceIndex: 1,
-                  ),
-                  _metricCard(
-                    context,
-                    label: 'Точность Топ-2',
-                    value: evaluatedTotal == 0
-                        ? '—'
-                        : '${(topTwoTotal / evaluatedTotal * 100).round()}%',
-                    entranceIndex: 2,
-                  ),
-                  _metricCard(
-                    context,
-                    label: 'Сценариев',
-                    value: '${widget.dataset.scenarios.length}',
-                    entranceIndex: 3,
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 8),
-          ...scenarioCards,
-        ],
+        itemCount: scenarios.length + 1,
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = constraints.maxWidth < 680 ? 2 : 4;
+                  return GridView.count(
+                    crossAxisCount: columns,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    childAspectRatio: columns == 2 ? 1.35 : 1.65,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    children: [
+                      _metricCard(
+                        context,
+                        label: 'Оценено случаев',
+                        value: '$evaluatedTotal',
+                        entranceIndex: 0,
+                      ),
+                      _metricCard(
+                        context,
+                        label: 'Точность Топ-1',
+                        value: evaluatedTotal == 0
+                            ? '—'
+                            : '${(topOneTotal / evaluatedTotal * 100).round()}%',
+                        entranceIndex: 1,
+                      ),
+                      _metricCard(
+                        context,
+                        label: 'Точность Топ-2',
+                        value: evaluatedTotal == 0
+                            ? '—'
+                            : '${(topTwoTotal / evaluatedTotal * 100).round()}%',
+                        entranceIndex: 2,
+                      ),
+                      _metricCard(
+                        context,
+                        label: 'Сценариев',
+                        value: '${widget.dataset.scenarios.length}',
+                        entranceIndex: 3,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            );
+          }
+          final scenario = scenarios[index - 1];
+          return _entrance(
+            'stats-${scenario.name}',
+            index - 1,
+            _statsScenarioCard(context, scenario, stats[scenario.name]!),
+          );
+        },
       ),
     );
   }
+
+  /// Computes the hit-rate numbers for one scenario.
+  ///
+  /// Called once per scenario and cached until the journal changes: the
+  /// previous implementation re-evaluated every confirmed case on every
+  /// rebuild of the statistics tab.
+  _ScenarioStats _computeScenarioStats(DiagnosticScenario scenario) {
+    final confirmedCases = _cases
+        .where(
+          (item) =>
+              item.complaint == scenario.name && item.confirmed.isNotEmpty,
+        )
+        .toList(growable: false);
+    final calibration = _engine.calibFor(scenario.name, '', confirmedCases);
+    final totalPrior = scenario.hypotheses.fold<double>(
+      0,
+      (sum, item) => sum + item.prior,
+    );
+    var evaluated = 0;
+    var topOne = 0;
+    var topTwo = 0;
+    final misses = <String>[];
+    for (final item in confirmedCases) {
+      final result = _engine.evaluate(scenario.name, item.answers);
+      if (result.answered < result.minimum) continue;
+      evaluated++;
+      if (result.ranked.first.name == item.confirmed) topOne++;
+      if (result.ranked.take(2).any((entry) => entry.name == item.confirmed)) {
+        topTwo++;
+      }
+      if (result.ranked.first.name != item.confirmed) {
+        misses.add(
+          '${item.date} ${item.model}: тестер — ${result.ranked.first.name}, '
+          'подтверждено — ${item.confirmed}',
+        );
+      }
+    }
+    return _ScenarioStats(
+      confirmedCount: confirmedCases.length,
+      hypothesisRows: [
+        for (final hypothesis in scenario.hypotheses)
+          (
+            hypothesis.name,
+            _hypothesisCalibrationText(
+              hypothesis: hypothesis,
+              totalPrior: totalPrior,
+              calibration: calibration,
+            ),
+          ),
+      ],
+      evaluated: evaluated,
+      topOne: topOne,
+      topTwo: topTwo,
+      misses: List.unmodifiable(misses),
+    );
+  }
+
+  String _hypothesisCalibrationText({
+    required Hypothesis hypothesis,
+    required double totalPrior,
+    required Calibration calibration,
+  }) {
+    final prior = hypothesis.prior / totalPrior;
+    final observed = calibration.all[hypothesis.name] ?? 0;
+    final current = (widget.dataset.alpha * prior + observed) /
+        (widget.dataset.alpha + calibration.count);
+    return 'Старт ${(prior * 100).round()}% · '
+        'подтверждено $observed · '
+        'сейчас ${(current * 100).round()}%';
+  }
+
+  Widget _statsScenarioCard(
+    BuildContext context,
+    DiagnosticScenario scenario,
+    _ScenarioStats stats,
+  ) => AppExpandablePanel(
+    title: Text('${scenario.icon} ${scenario.name}'),
+    subtitle: Text('Подтверждено: ${stats.confirmedCount}'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final row in stats.hypothesisRows)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text(row.$1),
+            subtitle: Text(row.$2),
+          ),
+        if (stats.evaluated > 0)
+          Text(
+            'Попадание тестера: топ-1 — ${stats.topOne} из ${stats.evaluated} '
+            '(${(stats.topOne / stats.evaluated * 100).round()}%), '
+            'топ-2 — ${stats.topTwo} из ${stats.evaluated} '
+            '(${(stats.topTwo / stats.evaluated * 100).round()}%).',
+          )
+        else
+          const Text(
+            'Нет подтверждённых случаев с достаточным числом проверок.',
+          ),
+        if (stats.misses.isNotEmpty)
+          AppExpandablePanel(
+            title: Text('Промахи (${stats.misses.length})'),
+            child: Column(
+              children: [
+                for (final item in stats.misses)
+                  ListTile(contentPadding: EdgeInsets.zero, title: Text(item)),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 
   Widget _aboutScreen(BuildContext context, {required bool wide}) => ListView(
     padding: _screenScrollPadding(wide: wide),
@@ -2927,4 +2978,26 @@ class _SelfCheckCardState extends State<_SelfCheckCard> {
       ),
     ),
   );
+}
+
+/// Cached hit-rate numbers for one scenario on the statistics tab.
+class _ScenarioStats {
+  const _ScenarioStats({
+    required this.confirmedCount,
+    required this.hypothesisRows,
+    required this.evaluated,
+    required this.topOne,
+    required this.topTwo,
+    required this.misses,
+  });
+
+  final int confirmedCount;
+
+  /// `(hypothesis name, calibration line)` pairs.
+  final List<(String, String)> hypothesisRows;
+
+  final int evaluated;
+  final int topOne;
+  final int topTwo;
+  final List<String> misses;
 }

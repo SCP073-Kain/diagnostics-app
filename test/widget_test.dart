@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -837,6 +839,68 @@ void main() {
       ),
       isTrue,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('journal and statistics build lazily with a large journal', (
+    tester,
+  ) async {
+    final cases = List.generate(30, (index) {
+      return {
+        'id': 'case-$index',
+        'complaint': 'Не заряжается',
+        'model': 'Redmi ${index % 7 + 9}',
+        'desc': 'жалоба $index',
+        'date': '2026-11-${(index % 28 + 1).toString().padLeft(2, '0')}',
+        'st': {'Зависит от положения кабеля': 'да'},
+        'confirmed': index.isEven ? 'Разъём' : '',
+        'basis': '',
+        'platform': 'Android',
+        'ex': <String, String>{},
+        'cost': '',
+        'hours': '',
+        'act': '',
+        'ts': 1700000000000 + index,
+      };
+    });
+    SharedPreferences.setMockInitialValues({
+      'diag_tester_v5': jsonEncode({
+        'v': 7,
+        'cases': cases,
+        'draft': <String, Object?>{},
+        'lastExport': null,
+      }),
+    });
+    await tester.binding.setSurfaceSize(const Size(1024, 960));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(app());
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+    }
+
+    await tester.tap(find.byKey(const ValueKey('navigation-Журнал')));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Всего случаев'), findsOneWidget);
+    expect(find.text('30'), findsOneWidget);
+    expect(find.text('Подтверждено'), findsOneWidget);
+    expect(find.text('В работе (открыто)'), findsNothing);
+    expect(find.text('Выручка, ₽ / часов'), findsNothing);
+    // The list is lazy: only the cards that fit on screen are built.
+    expect(
+      tester.widgetList(find.byType(AppExpandablePanel)).length,
+      lessThan(30),
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('navigation-Статистика')));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Оценено случаев'), findsOneWidget);
+    expect(find.text('Точность Топ-1'), findsOneWidget);
+    expect(tester.widgetList(find.byType(AppExpandablePanel)).length, lessThan(20));
     expect(tester.takeException(), isNull);
   });
 }
