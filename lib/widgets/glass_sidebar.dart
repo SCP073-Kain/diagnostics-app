@@ -144,13 +144,9 @@ class GlassSidebarDestination extends StatelessWidget {
         padding: EdgeInsets.zero,
         onPressed: onPressed,
         selected: selected,
-        // The sidebar is a panel, so its destinations keep a glass surface;
-        // they are static and therefore cached in their own layers.
-        glass: true,
         solidColor: selected ? scheme.primary : scheme.surfaceContainerLow,
         tintColor: selected ? scheme.primary.withValues(alpha: 0.82) : null,
         foregroundColor: foreground,
-        style: selected ? GlassButtonStyle.prominent : GlassButtonStyle.filled,
         useOwnLayer: true,
         semanticLabel: label,
         child: Column(

@@ -1,10 +1,16 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_dimens.dart';
+import '../theme/glass_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
-import 'app_motion.dart';
+import 'glass_surface.dart';
 
+/// Shared glass control used by chips, header actions and pills.
+///
+/// The surface treatment is resolved by [GlassSurfaceButton] from the current
+/// [LiquidGlassMode], so the same call site is glass in `full`/`simplified`,
+/// frosted in `frosted` and a plain fill in `off` — with identical geometry.
 class AppSurfaceButton extends StatelessWidget {
   const AppSurfaceButton({
     required this.mode,
@@ -19,12 +25,10 @@ class AppSurfaceButton extends StatelessWidget {
     this.solidColor,
     this.tintColor,
     this.foregroundColor,
-    this.style = GlassButtonStyle.filled,
     this.showBorder = true,
     this.useOwnLayer = false,
     this.alignment = Alignment.center,
     this.semanticLabel,
-    this.glass = false,
     super.key,
   });
 
@@ -40,129 +44,44 @@ class AppSurfaceButton extends StatelessWidget {
   final Color? solidColor;
   final Color? tintColor;
   final Color? foregroundColor;
-  final GlassButtonStyle style;
   final bool showBorder;
   final bool useOwnLayer;
   final AlignmentGeometry alignment;
   final String? semanticLabel;
 
-  /// Opts this control into a real glass surface.
-  ///
-  /// Glass is reserved for panels, the header, sheets and the few active
-  /// elements that must stand out. Ordinary controls (chips, segmented
-  /// indicators, list rows) use a plain fill with the same geometry: a
-  /// backdrop blur behind every one of them is what makes scrolling and
-  /// answering questions expensive on mid-range phones.
-  final bool glass;
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fill =
-        solidColor ??
-        (selected ? scheme.secondaryContainer : scheme.surfaceContainerHigh);
     final foreground =
         foregroundColor ??
         (selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant);
-    final selectedDecoration = selected
-        ? BoxDecoration(
-            borderRadius: borderRadius,
-            border: Border.all(
-              color: foreground.withValues(alpha: 0.9),
-              width: AppDimens.selectedBorderWidth,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: fill.withValues(alpha: 0.34),
-                blurRadius: AppDimens.selectionGlowBlur,
-                spreadRadius: 1,
-              ),
-            ],
-          )
-        : const BoxDecoration();
-    final content = Padding(
+    return GlassSurfaceButton(
+      mode: mode,
+      quality: quality,
+      onPressed: onPressed,
+      height: height,
+      width: width,
+      borderRadius: borderRadius.topLeft.x,
       padding: padding,
-      child: IconTheme.merge(
-        data: IconThemeData(color: foreground),
-        child: DefaultTextStyle.merge(
-          style: TextStyle(color: foreground),
-          child: child,
-        ),
-      ),
-    );
-
-    if (glass && mode != LiquidGlassMode.off) {
-      return AppPressScale(
-        enabled: onPressed != null,
-        child: DecoratedBox(
-          decoration: selectedDecoration,
-          child: GlassButton.custom(
-            label: semanticLabel ?? '',
-            onTap: onPressed ?? () {},
-            enabled: onPressed != null,
-            width: width,
-            height: height,
-            shape: LiquidRoundedSuperellipse(
-              borderRadius: borderRadius.topLeft.x,
-            ),
-            style: style,
-            surfaceStyle: GlassSurfaceStyle.glass,
-            tintColor: tintColor,
-            quality: quality,
-            useOwnLayer: useOwnLayer,
-            interactionScale: 1,
-            stretch: 0,
-            alignment: alignment,
-            isSelected: selected,
-            child: content,
-          ),
-        ),
-      );
-    }
-
-    final shape = RoundedRectangleBorder(
-      borderRadius: borderRadius,
-      side: showBorder || selected
-          ? BorderSide(
-              color: selected
-                  ? foreground.withValues(alpha: 0.9)
-                  : scheme.outlineVariant,
-              width: selected ? AppDimens.selectedBorderWidth : 1,
-            )
-          : BorderSide.none,
-    );
-    return AppPressScale(
-      enabled: onPressed != null,
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: semanticLabel,
-        child: DecoratedBox(
-          decoration: selectedDecoration,
-          child: Material(
-            color: fill,
-            shape: shape,
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onPressed,
-              borderRadius: borderRadius,
-              child: SizedBox(
-                width: width,
-                height: height,
-                child: Align(
-                  alignment: alignment,
-                  widthFactor: width == null ? 1 : null,
-                  child: content,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+      selected: selected,
+      solidColor: solidColor,
+      tintColor: tintColor,
+      foregroundColor: foreground,
+      semanticLabel: semanticLabel,
+      alignment: alignment,
+      useOwnLayer: useOwnLayer,
+      child: child,
     );
   }
 }
 
+/// Capsule chip / pill button, e.g. the complaint selector.
+///
+/// One package widget renders every mode, so the capsule keeps exactly the
+/// same size and shape: shader glass for `full`/`simplified`, backdrop-blur
+/// glass (`GlassQuality.minimal`, no shader) for `frosted`, and a flat fill
+/// for `off`. The selected pill is tinted by the package with `activeColor`,
+/// which is what the reference design used.
 class AppPillButton extends StatelessWidget {
   const AppPillButton({
     required this.label,
@@ -186,55 +105,56 @@ class AppPillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final foreground = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
-    return AppSurfaceButton(
-      mode: mode,
-      quality: quality,
+    // Reference call shape (796dbaf): icon + label params, not a custom child.
+    // The package only applies `activeColor` to the icon/label layout.
+    final pill = GlassToggle.button(
+      value: selected,
+      onChanged: (_) => onPressed?.call(),
+      icon: leading,
+      label: label,
       width: width,
-      height: AppDimens.controlHeight,
-      borderRadius: BorderRadius.circular(AppDimens.controlRadius),
-      padding: AppDimens.controlPadding,
-      onPressed: onPressed,
-      selected: selected,
-      solidColor: selected ? scheme.primary : scheme.surfaceContainerHighest,
-      tintColor: selected ? scheme.primary.withValues(alpha: 0.82) : null,
-      foregroundColor: foreground,
-      style: selected ? GlassButtonStyle.prominent : GlassButtonStyle.filled,
-      semanticLabel: label,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (leading != null) ...[
-            IconTheme.merge(
-              data: IconThemeData(size: AppDimens.iconSize, color: foreground),
-              child: DefaultTextStyle.merge(
-                style: TextStyle(
-                  color: foreground,
-                  fontSize: AppDimens.iconSize,
-                ),
-                child: leading!,
-              ),
-            ),
-            const SizedBox(width: 6),
-          ],
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: AppDimens.controlFontSize,
-                fontWeight: AppDimens.controlFontWeight,
-              ),
-            ),
-          ),
-        ],
+      minHeight: AppDimens.controlHeight,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      activeColor: scheme.primary,
+      activeForegroundColor: scheme.onPrimary,
+      foregroundColor: scheme.onSurface,
+      color: mode == LiquidGlassMode.off ? scheme.surfaceContainerLow : null,
+      surfaceStyle: mode == LiquidGlassMode.off
+          ? GlassSurfaceStyle.solid
+          : GlassSurfaceStyle.glass,
+      shape: const LiquidRoundedSuperellipse(
+        borderRadius: GlassTokens.capsuleRadius,
       ),
+      // Reference quality: chips sit inside scrolling content, where the
+      // lightweight shader is both cheaper and renders the active tint
+      // correctly.
+      quality: mode == LiquidGlassMode.off
+          ? null
+          : mode == LiquidGlassMode.frosted
+          ? GlassQuality.minimal
+          : LiquidGlassTheme.scrollingContentQuality,
+      semanticLabel: label,
+      semanticsInMutuallyExclusiveGroup: true,
+    );
+
+    if (mode != LiquidGlassMode.off) return pill;
+    // "Off" keeps the same capsule with a flat fill and a hairline outline.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(GlassTokens.capsuleRadius),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: pill,
     );
   }
 }
 
+/// Rounded-square glass action in the header.
+///
+/// Mirrors the reference `GlassIconButton`; `frosted` drops to the shader-free
+/// backdrop-blur tier and `off` uses a solid surface, so the square keeps its
+/// size in every mode.
 class AppHeaderIconButton extends StatelessWidget {
   const AppHeaderIconButton({
     required this.icon,
@@ -254,22 +174,42 @@ class AppHeaderIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return AppSurfaceButton(
-      mode: mode,
-      quality: quality,
-      width: AppDimens.headerActionSize,
-      height: AppDimens.headerActionSize,
-      borderRadius: BorderRadius.circular(AppDimens.headerActionRadius),
+    final button = GlassIconButton(
+      icon: Icon(icon, color: scheme.onSurface),
       onPressed: onPressed,
-      padding: EdgeInsets.zero,
-      solidColor: scheme.surfaceContainerHigh,
-      foregroundColor: scheme.onSurface,
       semanticLabel: label,
-      child: Icon(icon, size: AppDimens.iconSize),
+      size: GlassTokens.iconButtonSize,
+      shape: GlassIconButtonShape.roundedSquare,
+      borderRadius: GlassTokens.iconButtonRadius,
+      color: mode == LiquidGlassMode.off ? scheme.surfaceContainerLow : null,
+      surfaceStyle: mode == LiquidGlassMode.off
+          ? GlassSurfaceStyle.solid
+          : GlassSurfaceStyle.glass,
+      quality: mode == LiquidGlassMode.off
+          ? null
+          : mode == LiquidGlassMode.frosted
+          ? GlassQuality.minimal
+          : quality,
+    );
+    if (mode != LiquidGlassMode.off) return button;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(GlassTokens.iconButtonRadius),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: button,
     );
   }
 }
 
+/// Segmented control with the reference interaction.
+///
+/// * `full` / `simplified` — the package's [GlassSegmentedControl]: swipe
+///   between segments, jelly physics and a press glow on the indicator.
+/// * `frosted` — a frosted track with a sliding capsule and the same swipe
+///   gesture, but a plain eased animation instead of deformation.
+/// * `off` — an opaque track with the same geometry.
 class AppSegmentedControl extends StatelessWidget {
   const AppSegmentedControl({
     required this.options,
@@ -286,157 +226,186 @@ class AppSegmentedControl extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final LiquidGlassMode mode;
   final GlassQuality quality;
+
+  /// Semantic answer value (`да` / `нет` / `не проверено`), used to colour the
+  /// selected segment by meaning.
   final String? selectedValue;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final brightness = theme.brightness;
     final scheme = theme.colorScheme;
     final selectedFill = selectedValue == null
         ? scheme.secondaryContainer
-        : LiquidGlassTheme.answerBackground(selectedValue!, theme.brightness);
+        : LiquidGlassTheme.answerBackground(selectedValue!, brightness);
     final selectedForeground = selectedValue == null
         ? scheme.onSecondaryContainer
-        : LiquidGlassTheme.answerForeground(selectedValue!, theme.brightness);
-    final animationDuration = MediaQuery.disableAnimationsOf(context)
+        : LiquidGlassTheme.answerForeground(selectedValue!, brightness);
+
+    if (mode.usesShader) {
+      return SizedBox(
+        height: AppDimens.segmentedHeight,
+        child: GlassSegmentedControl(
+          segments: [for (final option in options) GlassSegment(label: option)],
+          selectedIndex: selectedIndex,
+          onSegmentSelected: onSelected,
+          height: AppDimens.segmentedHeight,
+          borderRadius: GlassTokens.capsuleRadius,
+          indicatorColor: selectedFill,
+          activeSelectedColor: selectedForeground,
+          selectedTextStyle: TextStyle(
+            color: selectedForeground,
+            fontSize: AppDimens.segmentedFontSize,
+            fontWeight: FontWeight.w700,
+          ),
+          unselectedTextStyle: TextStyle(
+            color: LiquidGlassTheme.mutedForeground(brightness),
+            fontSize: AppDimens.segmentedFontSize,
+            fontWeight: AppDimens.controlFontWeight,
+          ),
+          quality: quality,
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: AppDimens.segmentedHeight,
+      child: _PlainSegmented(
+        options: options,
+        selectedIndex: selectedIndex,
+        onSelected: onSelected,
+        mode: mode,
+        quality: quality,
+        selectedFill: selectedFill,
+        selectedForeground: selectedForeground,
+        unselectedForeground: LiquidGlassTheme.mutedForeground(brightness),
+      ),
+    );
+  }
+}
+
+/// Frosted / opaque segmented control with a sliding indicator.
+class _PlainSegmented extends StatefulWidget {
+  const _PlainSegmented({
+    required this.options,
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.mode,
+    required this.quality,
+    required this.selectedFill,
+    required this.selectedForeground,
+    required this.unselectedForeground,
+  });
+
+  final List<String> options;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final LiquidGlassMode mode;
+  final GlassQuality quality;
+  final Color selectedFill;
+  final Color selectedForeground;
+  final Color unselectedForeground;
+
+  @override
+  State<_PlainSegmented> createState() => _PlainSegmentedState();
+}
+
+class _PlainSegmentedState extends State<_PlainSegmented> {
+  void _selectFromDx(double dx, double width) {
+    if (widget.options.isEmpty) return;
+    final slot = width / widget.options.length;
+    final index = (dx / slot).floor().clamp(0, widget.options.length - 1);
+    if (index != widget.selectedIndex) widget.onSelected(index);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final duration = reduceMotion
         ? Duration.zero
         : const Duration(milliseconds: 300);
-    final statusIcons = {
-      'да': Icons.check_rounded,
-      'нет': Icons.close_rounded,
-      'не проверено': Icons.remove_rounded,
-      'не замерено': Icons.remove_rounded,
-      'не замерялся': Icons.remove_rounded,
-    };
-
     return LayoutBuilder(
       builder: (context, constraints) {
-        final slotWidth = constraints.maxWidth / options.length;
-        final indicatorAlignment = options.length == 1
+        final slotWidth = constraints.maxWidth / widget.options.length;
+        final alignment = widget.options.length == 1
             ? Alignment.centerLeft
-            : Alignment(-1 + 2 * selectedIndex / (options.length - 1), 0);
-        return SizedBox(
-          height: AppDimens.segmentedHeight,
-          child: Stack(
-            children: [
-              AnimatedAlign(
-                alignment: indicatorAlignment,
-                duration: animationDuration,
-                curve: Curves.easeOutCubic,
-                child: IgnorePointer(
-                  child: ExcludeSemantics(
-                    child: AppSurfaceButton(
-                      mode: mode,
-                      quality: quality,
-                      width: slotWidth - AppDimens.segmentedGap,
-                      height: AppDimens.segmentedHeight,
-                      borderRadius: BorderRadius.circular(
-                        AppDimens.segmentedRadius,
+            : Alignment(
+                -1 + 2 * widget.selectedIndex / (widget.options.length - 1),
+                0,
+              );
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragUpdate: (details) => _selectFromDx(
+            details.localPosition.dx,
+            constraints.maxWidth,
+          ),
+          child: GlassSurface(
+            mode: widget.mode,
+            quality: widget.quality,
+            borderRadius: GlassTokens.capsuleRadius,
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: Stack(
+                children: [
+                  AnimatedAlign(
+                    alignment: alignment,
+                    duration: duration,
+                    curve: Curves.easeOutCubic,
+                    child: SizedBox(
+                      width: slotWidth - 4,
+                      height: double.infinity,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: widget.selectedFill,
+                          borderRadius: BorderRadius.circular(
+                            GlassTokens.capsuleRadius,
+                          ),
+                        ),
                       ),
-                      padding: EdgeInsets.zero,
-                      selected: true,
-                      solidColor: selectedFill,
-                      tintColor: selectedFill.withValues(alpha: 0.9),
-                      foregroundColor: selectedForeground,
-                      showBorder: false,
-                      style: GlassButtonStyle.filled,
-                      semanticLabel: '',
-                      onPressed: null,
-                      child: const SizedBox.expand(),
                     ),
                   ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (var index = 0; index < options.length; index++)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppDimens.segmentedGap / 2,
-                        ),
-                        child: AppPressScale(
+                  Row(
+                    children: [
+                      for (var index = 0; index < widget.options.length; index++)
+                        Expanded(
                           child: Semantics(
                             button: true,
-                            selected: index == selectedIndex,
-                            label: options[index],
+                            selected: index == widget.selectedIndex,
+                            label: widget.options[index],
                             child: InkWell(
-                              key: ValueKey('segment-$index-${options[index]}'),
-                              onTap: () => onSelected(index),
-                              borderRadius: BorderRadius.circular(
-                                AppDimens.segmentedRadius,
+                              key: ValueKey(
+                                'segment-$index-${widget.options[index]}',
                               ),
-                              child: SizedBox(
-                                height: AppDimens.segmentedHeight,
-                                child: Center(
-                                  child: selectedValue == null
-                                      ? Text(
-                                          options[index],
-                                          maxLines: 1,
-                                          softWrap: false,
-                                          overflow: TextOverflow.ellipsis,
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            color: index == selectedIndex
-                                                ? selectedForeground
-                                                : LiquidGlassTheme.mutedForeground(
-                                                    theme.brightness,
-                                                  ),
-                                            fontSize:
-                                                AppDimens.segmentedFontSize,
-                                            fontWeight: index == selectedIndex
-                                                ? FontWeight.w700
-                                                : AppDimens.controlFontWeight,
-                                          ),
-                                        )
-                                      : Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              statusIcons[options[index]
-                                                      .toLowerCase()] ??
-                                                  Icons.remove_rounded,
-                                              size: AppDimens.answerIconSize,
-                                              color: index == selectedIndex
-                                                  ? selectedForeground
-                                                  : Colors.transparent,
-                                            ),
-                                            const SizedBox(width: 3),
-                                            Flexible(
-                                              child: Text(
-                                                options[index],
-                                                maxLines: 1,
-                                                softWrap: false,
-                                                overflow: TextOverflow.ellipsis,
-                                                textAlign: TextAlign.center,
-                                                style: TextStyle(
-                                                  color: index == selectedIndex
-                                                      ? selectedForeground
-                                                      : LiquidGlassTheme.mutedForeground(
-                                                          theme.brightness,
-                                                        ),
-                                                  fontSize: AppDimens
-                                                      .segmentedFontSize,
-                                                  fontWeight:
-                                                      index == selectedIndex
-                                                      ? FontWeight.w700
-                                                      : AppDimens
-                                                            .controlFontWeight,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                              borderRadius: BorderRadius.circular(
+                                GlassTokens.capsuleRadius,
+                              ),
+                              onTap: () => widget.onSelected(index),
+                              child: Center(
+                                child: Text(
+                                  widget.options[index],
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: index == widget.selectedIndex
+                                        ? widget.selectedForeground
+                                        : widget.unselectedForeground,
+                                    fontSize: AppDimens.segmentedFontSize,
+                                    fontWeight: index == widget.selectedIndex
+                                        ? FontWeight.w700
+                                        : AppDimens.controlFontWeight,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
+                    ],
+                  ),
                 ],
               ),
-            ],
+            ),
           ),
         );
       },
@@ -444,6 +413,10 @@ class AppSegmentedControl extends StatelessWidget {
   }
 }
 
+/// Floating bottom navigation.
+///
+/// `full` / `simplified` use the package's [GlassTabBar] exactly like the
+/// reference design: one capsule, a soft tinted indicator and no extra glow.
 class AppBottomNavigationBar extends StatelessWidget {
   const AppBottomNavigationBar({
     required this.selectedIndex,
@@ -467,153 +440,183 @@ class AppBottomNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final slotWidth = constraints.maxWidth / _destinations.length;
-          final animationDuration = MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 300);
-          final indicatorAlignment = Alignment(
-            -1 + 2 * selectedIndex / (_destinations.length - 1),
-            0,
-          );
-          return SizedBox(
-            height: AppDimens.bottomNavItemHeight,
-            child: Stack(
-              children: [
-                AnimatedAlign(
-                  alignment: indicatorAlignment,
-                  duration: animationDuration,
-                  curve: Curves.easeOutCubic,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: IgnorePointer(
-                      child: ExcludeSemantics(
-                        child: AppSurfaceButton(
-                          mode: mode,
-                          quality: quality,
-                          width: slotWidth - 4,
-                          height: AppDimens.bottomNavItemHeight,
-                          borderRadius: BorderRadius.circular(
-                            AppDimens.bottomNavItemRadius,
-                          ),
-                          padding: EdgeInsets.zero,
-                          selected: true,
-                          // The active tab pill is one of the few "active
-                          // elements" that keeps a real glass surface.
-                          glass: true,
-                          solidColor: scheme.primary,
-                          tintColor: scheme.primary.withValues(alpha: 0.82),
-                          foregroundColor: scheme.onPrimary,
-                          style: GlassButtonStyle.prominent,
-                          showBorder: false,
-                          onPressed: null,
-                          semanticLabel: '',
-                          child: const SizedBox.expand(),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Row(
-                  children: [
-                    for (var index = 0; index < _destinations.length; index++)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: AppPressScale(
-                            child: Semantics(
-                              button: true,
-                              selected: index == selectedIndex,
-                              label: _destinations[index].$3,
-                              child: InkWell(
-                                key: ValueKey(
-                                  'bottom-nav-${_destinations[index].$3}',
-                                ),
-                                onTap: () => onSelected(index),
-                                borderRadius: BorderRadius.circular(
-                                  AppDimens.bottomNavItemRadius,
-                                ),
-                                child: SizedBox(
-                                  height: AppDimens.bottomNavItemHeight,
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        index == selectedIndex
-                                            ? _destinations[index].$2
-                                            : _destinations[index].$1,
-                                        size: AppDimens.bottomNavIconSize,
-                                        color: index == selectedIndex
-                                            ? scheme.onPrimary
-                                            : scheme.onSurfaceVariant,
-                                      ),
-                                      const SizedBox(
-                                        height: AppDimens.bottomNavIconLabelGap,
-                                      ),
-                                      Text(
-                                        _destinations[index].$3,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: index == selectedIndex
-                                              ? scheme.onPrimary
-                                              : scheme.onSurfaceVariant,
-                                          fontSize:
-                                              AppDimens.bottomNavLabelFontSize,
-                                          fontWeight:
-                                              AppDimens.controlFontWeight,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
+    if (mode.usesShader) {
+      return GlassTabBar.bottom(
+        tabs: const [
+          GlassTab(
+            icon: Icon(Icons.assignment_outlined),
+            activeIcon: Icon(Icons.assignment),
+            label: 'Приёмка',
+          ),
+          GlassTab(icon: Icon(Icons.history), label: 'Журнал'),
+          GlassTab(icon: Icon(Icons.bar_chart), label: 'Статистика'),
+          GlassTab(icon: Icon(Icons.info_outline), label: 'О тестере'),
+        ],
+        selectedIndex: selectedIndex,
+        onTabSelected: onSelected,
+        quality: quality,
+        labelFontSize: AppDimens.bottomNavLabelFontSize,
+      );
+    }
 
-    final bar = mode == LiquidGlassMode.off
-        ? Material(
-            color: scheme.surfaceContainerLow,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppDimens.bottomBarRadius),
-              side: BorderSide(color: scheme.outlineVariant),
-            ),
-            child: content,
-          )
-        : GlassContainer(
-            padding: EdgeInsets.zero,
-            shape: const LiquidRoundedSuperellipse(
-              borderRadius: AppDimens.bottomBarRadius,
-            ),
-            useOwnLayer: true,
-            quality: quality,
-            clipBehavior: Clip.antiAlias,
-            allowElevation: true,
-            child: content,
-          );
+    // `off` keeps the reference capsule shape and metrics: only the surface
+    // treatment changes, so switching modes never reflows the layout.
+    return _PlainTabBar(
+      selectedIndex: selectedIndex,
+      onSelected: onSelected,
+      mode: mode,
+      quality: quality,
+    );
+  }
+}
+
+/// Frosted / opaque bottom bar: the reference layout without the shader.
+class _PlainTabBar extends StatelessWidget {
+  const _PlainTabBar({
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.mode,
+    required this.quality,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final LiquidGlassMode mode;
+  final GlassQuality quality;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppDimens.bottomBarHorizontalInset,
-          vertical: AppDimens.bottomBarVerticalInset,
+          horizontal: GlassTokens.barHorizontalPadding,
+          vertical: GlassTokens.barVerticalPadding,
         ),
-        child: SizedBox(height: AppDimens.bottomBarSurfaceHeight, child: bar),
+        child: SizedBox(
+          height: GlassTokens.barHeight,
+          child: GlassSurface(
+            mode: mode,
+            quality: quality,
+            borderRadius: GlassTokens.barRadius,
+            shadow: true,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final slotWidth =
+                    constraints.maxWidth / AppBottomNavigationBar._destinations.length;
+                final alignment = Alignment(
+                  -1 +
+                      2 *
+                          selectedIndex /
+                          (AppBottomNavigationBar._destinations.length - 1),
+                  0,
+                );
+                return Stack(
+                  children: [
+                    AnimatedAlign(
+                      alignment: alignment,
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 300),
+                      curve: Curves.easeOutCubic,
+                      child: SizedBox(
+                        width: slotWidth,
+                        height: double.infinity,
+                        child: Center(
+                          child: Container(
+                            width: slotWidth - 12,
+                            height: GlassTokens.barHeight - 12,
+                            decoration: BoxDecoration(
+                              color: scheme.primary.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        for (var index = 0;
+                            index < AppBottomNavigationBar._destinations.length;
+                            index++)
+                          Expanded(
+                            child: Semantics(
+                              button: true,
+                              selected: index == selectedIndex,
+                              label:
+                                  AppBottomNavigationBar._destinations[index].$3,
+                              child: InkWell(
+                                key: ValueKey(
+                                  'bottom-nav-${AppBottomNavigationBar._destinations[index].$3}',
+                                ),
+                                borderRadius: BorderRadius.circular(20),
+                                onTap: () => onSelected(index),
+                                child: _PlainTabItem(
+                                  icon: index == selectedIndex
+                                      ? AppBottomNavigationBar
+                                            ._destinations[index]
+                                            .$2
+                                      : AppBottomNavigationBar
+                                            ._destinations[index]
+                                            .$1,
+                                  label:
+                                      AppBottomNavigationBar
+                                          ._destinations[index]
+                                          .$3,
+                                  selected: index == selectedIndex,
+                                  color: index == selectedIndex
+                                      ? scheme.primary
+                                      : scheme.onSurface,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }
+}
+
+class _PlainTabItem extends StatelessWidget {
+  const _PlainTabItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Icon(icon, size: AppDimens.bottomNavIconSize, color: color),
+      const SizedBox(height: AppDimens.bottomNavIconLabelGap),
+      Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: color,
+          fontSize: AppDimens.bottomNavLabelFontSize,
+          fontWeight: selected
+              ? FontWeight.w700
+              : AppDimens.controlFontWeight,
+        ),
+      ),
+    ],
+  );
 }

@@ -1,22 +1,42 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
-enum LiquidGlassMode { full, simplified, off }
+enum LiquidGlassMode { full, simplified, frosted, off }
 
 extension LiquidGlassModeLabel on LiquidGlassMode {
   String get label => switch (this) {
     LiquidGlassMode.full => 'Полное',
     LiquidGlassMode.simplified => 'Упрощённое',
+    LiquidGlassMode.frosted => 'Матовое',
     LiquidGlassMode.off => 'Выключено',
   };
 
   String get description => switch (this) {
     LiquidGlassMode.full =>
-      'Максимальное качество с автоматическим снижением при нагрузке.',
+      'Жидкое стекло: преломление, блик, кромка и отклик на касание.',
     LiquidGlassMode.simplified =>
-      'Лёгкое стекло для плавной работы на любом устройстве.',
-    LiquidGlassMode.off => 'Обычный интерфейс без стеклянных эффектов.',
+      'Стекло без преломления: блеск и кромка, заметно дешевле полного.',
+    LiquidGlassMode.frosted =>
+      'Матовое: полупрозрачная заливка и размытие фона без шейдера. '
+          'Работает на всех платформах.',
+    LiquidGlassMode.off =>
+      'Без размытия и стеклянных слоёв: плотная заливка с обводкой.',
   };
+
+  /// Relative rendering cost, based on the profile measurements in `perf/`.
+  String get load => switch (this) {
+    LiquidGlassMode.full => 'высокая',
+    LiquidGlassMode.simplified => 'средняя',
+    LiquidGlassMode.frosted => 'низкая',
+    LiquidGlassMode.off => 'минимальная',
+  };
+
+  /// Whether the mode draws the package's shader-based glass.
+  bool get usesShader =>
+      this == LiquidGlassMode.full || this == LiquidGlassMode.simplified;
+
+  /// Whether the mode blurs the backdrop at all.
+  bool get usesBlur => this != LiquidGlassMode.off;
 }
 
 class LiquidGlassTheme {
@@ -130,11 +150,15 @@ class LiquidGlassTheme {
     fontWeight: FontWeight.w600,
   );
 
+  /// Quality tier the package widgets use for [mode].
+  ///
+  /// Frosted and disabled modes never ask the package for a shader surface;
+  /// they render their own fill (see `GlassSurface`).
   static GlassQuality maxQuality(
     LiquidGlassMode mode,
     TargetPlatform platform,
   ) => switch (mode) {
-    LiquidGlassMode.off => GlassQuality.minimal,
+    LiquidGlassMode.off || LiquidGlassMode.frosted => GlassQuality.minimal,
     LiquidGlassMode.simplified => GlassQuality.standard,
     LiquidGlassMode.full => switch (platform) {
       TargetPlatform.android ||
@@ -144,10 +168,34 @@ class LiquidGlassTheme {
     },
   };
 
-  static LiquidGlassMode fromName(String? name) {
+  /// Whether the full shader glass is expected to work well on [platform].
+  ///
+  /// Windows and Linux fall back to frosted glass: the package renders a
+  /// simplified matte surface there, and the refraction shader is not reliable.
+  static bool supportsFullGlass(TargetPlatform platform) => switch (platform) {
+    TargetPlatform.android ||
+    TargetPlatform.iOS ||
+    TargetPlatform.macOS => true,
+    _ => false,
+  };
+
+  /// Mode used on first launch, before the user picks one.
+  static LiquidGlassMode defaultMode(TargetPlatform platform) =>
+      supportsFullGlass(platform)
+      ? LiquidGlassMode.full
+      : LiquidGlassMode.frosted;
+
+  /// Reads a stored mode name.
+  ///
+  /// Older builds stored three values; unknown or missing values fall back to
+  /// the platform default so an upgrade never resets a valid choice.
+  static LiquidGlassMode fromName(
+    String? name, {
+    TargetPlatform platform = TargetPlatform.macOS,
+  }) {
     for (final mode in LiquidGlassMode.values) {
       if (mode.name == name) return mode;
     }
-    return LiquidGlassMode.full;
+    return defaultMode(platform);
   }
 }
