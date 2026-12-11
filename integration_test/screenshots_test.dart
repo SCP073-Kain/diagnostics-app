@@ -8,6 +8,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/widgets/app_controls.dart';
 import 'package:phone_intake_flutter/widgets/app_motion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -51,8 +52,10 @@ void main() {
       required Size size,
       required bool dark,
       required String id,
+      String mode = 'full',
     }) async {
       await preferences.setBool('diag_theme_v6', dark);
+      await preferences.setString('diag_liquid_glass_mode_v1', mode);
       await tester.pumpWidget(
         LiquidGlassWidgets.wrap(
           brightnessResolver: Theme.maybeBrightnessOf,
@@ -79,7 +82,16 @@ void main() {
     Future<void> goTab(String label) async {
       final sidebar = find.byKey(ValueKey('navigation-$label'));
       final bottom = find.byKey(ValueKey('bottom-nav-$label'));
-      final target = sidebar.evaluate().isNotEmpty ? sidebar : bottom;
+      // The package GlassTabBar has no keys, so fall back to its label.
+      final inBar = find.descendant(
+        of: find.byType(AppBottomNavigationBar),
+        matching: find.text(label),
+      );
+      final target = sidebar.evaluate().isNotEmpty
+          ? sidebar
+          : bottom.evaluate().isNotEmpty
+          ? bottom
+          : inBar.first;
       await tester.ensureVisible(target);
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(target);
@@ -126,6 +138,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 900));
     }
     await shoot('09-act-example-wide');
+
+    // Every glass mode on the intake screen, for the regression comparison.
+    for (final mode in ['full', 'simplified', 'frosted', 'off']) {
+      await preferences.setString('diag_liquid_glass_mode_v1', mode);
+      await show(size: narrow, dark: false, mode: mode, id: 'mode-$mode');
+      await shoot('mode-$mode-light-narrow');
+    }
 
     // Glass settings sheet with the effective quality line.
     final glassButton = find.byIcon(Icons.blur_on);
