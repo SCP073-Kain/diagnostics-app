@@ -22,6 +22,66 @@
 Специальные GPU-флаги для платформ не нужны: пакет сам выбирает полный эффект
 для macOS и облегчённое матовое стекло для Windows и Linux.
 
+## Производительность
+
+Замеры снимаются в режиме `profile` (не в `debug`): debug-сборка всегда заметно
+медленнее. Стенд лежит в `integration_test/performance_test.dart` и меряет
+`FrameTiming` (время build, raster и сумму) по сценариям: журнал, статистика,
+переключение вкладок, ответы на проверки, смена темы и стекла.
+
+### macOS
+
+```sh
+flutter drive --profile -d macos \
+  --driver=test_driver/perf_driver.dart \
+  --target=integration_test/performance_test.dart
+# отчёт: build/integration_response_data.json
+```
+
+### Android
+
+На части прошивок (например, Honor/MTK) Dart VM service скрыт от `adb logcat`,
+поэтому `flutter run --profile`, `flutter drive` и DevTools к устройству не
+подключаются. Для таких устройств в приложении есть встроенный пробник кадров:
+он собирает те же `FrameTiming` и сохраняет их в `SharedPreferences`.
+
+```sh
+flutter build apk --profile --dart-define=PERF_PROBE=true
+# установить APK, открыть приложение, выполнить сценарии,
+# затем забрать отчёт:
+adb shell run-as com.example.phone_intake_flutter \
+  cat shared_prefs/FlutterSharedPreferences.xml | grep diag_perf_frames_v1
+```
+
+Флаг `PERF_PROBE` по умолчанию `false`, поэтому в обычных сборках пробник
+полностью вырезается. Готовые замеры «до/после» лежат в `perf/`.
+
+### Что сделано для скорости
+
+* Стекло (BackdropFilter) осталось только на панелях, шапке, шторках и активной
+  вкладке. Чипы, сегменты и кнопки используют обычную заливку с той же
+  геометрией — раньше blur перерисовывался под каждым элементом списка.
+* Журнал и статистика строятся лениво (`ListView.builder`), расчёт попаданий по
+  сценариям кешируется до изменения журнала.
+* Текст акта собирается один раз на правку, а не дважды за перерисовку.
+* Скомпилированные условия правил кешируются в движке оценки.
+* `GlassAdaptiveScope` сам понижает качество стекла, если кадры не
+  укладываются в бюджет: сначала отключается самый дорогой эффект (frost),
+  затем качество шагает к `standard`/`minimal`. Фактический уровень виден в
+  диалоге «Жидкое стекло».
+* Системная настройка «уменьшить анимацию» (`MediaQuery.disableAnimations`)
+  учитывается всеми анимациями.
+
+### Скриншоты
+
+```sh
+flutter drive -d macos --driver=test_driver/perf_driver.dart \
+  --target=integration_test/screenshots_test.dart
+```
+
+Тест рендерит приложение в заданных размерах окна и складывает PNG в
+`screenshots/` (на macOS — во временный каталог песочницы приложения).
+
 ## Запуск
 
 Нужны Flutter 3.47 или новее и Xcode. Создайте нативные папки платформ из
