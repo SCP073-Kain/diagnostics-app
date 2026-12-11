@@ -1,3 +1,39 @@
+# Diagnostics App
+
+Phone intake and diagnostics tool for a repair service center.
+Cross-platform: Android, macOS, Windows and Linux.
+
+**Stack:** Flutter 3.50 / Dart (not Tauri/React).
+
+Features: guided intake, rule-based diagnostics with confidence scores,
+journal, statistics, printable intake act, JSON/CSV export, liquid-glass UI
+with four quality modes, and in-app auto-update.
+
+## Build and test
+
+```sh
+flutter pub get
+flutter analyze
+flutter test
+```
+
+Android APK (signed release, macOS host):
+
+```sh
+scripts/build-android.sh release
+```
+
+Update manifest:
+
+```sh
+scripts/generate-latest-json.sh dist/android 1.0.1 dist/latest.json
+```
+
+See [docs/BUILD-ANDROID-MAC.md](docs/BUILD-ANDROID-MAC.md) and
+[docs/RELEASING.md](docs/RELEASING.md). Russian documentation follows below.
+
+---
+
 # Диагностика приёмки
 
 Кроссплатформенное Flutter-приложение для первичной приёмки телефонов.
@@ -99,6 +135,30 @@ flutter drive -d macos --driver=test_driver/perf_driver.dart \
 
 Тест рендерит приложение в заданных размерах окна и складывает PNG в
 `screenshots/` (на macOS — во временный каталог песочницы приложения).
+
+## Автообновление
+
+Приложение проверяет обновления при запуске и далее каждые 6 часов, не
+блокируя интерфейс. Источник — `latest.json` из GitHub Releases.
+
+- диалог «Доступна версия X.Y.Z»: обновить сейчас, позже, пропустить версию;
+- загрузка в фоне с прогрессом, отменой и докачкой;
+- обязательная проверка SHA-256 и подписи перед установкой;
+- настройки: автопроверка, канал stable/beta, «Проверить сейчас», текущая версия;
+- логи: `<Application Support>/diagnostics-app/logs/updater.log`.
+
+На Android бесшумная установка невозможна: система требует подтверждения.
+Приложение сверяет подпись APK с установленной версией и открывает системный
+установщик; один раз нужно разрешить установку из этого источника.
+
+URL манифеста задаётся при сборке:
+
+```sh
+flutter build apk --release \
+  --dart-define=UPDATE_MANIFEST_URL=https://github.com/<owner>/<repo>/releases/latest/download/latest.json
+```
+
+Подробности — [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Запуск
 

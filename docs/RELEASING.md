@@ -1,0 +1,125 @@
+# Выпуск релизов
+
+Релиз собирается GitHub Actions по тегу `vX.Y.Z`. Версия берётся из тега,
+`versionCode` — из `pubspec.yaml` (`version: X.Y.Z+BUILD`).
+
+## 1. Подготовка версии
+
+```sh
+# единый источник версии
+# pubspec.yaml: version: 1.0.1+2   (versionCode строго растёт)
+flutter analyze && flutter test
+git commit -am "chore(release): 1.0.1"
+git tag v1.0.1
+git push origin main --tags
+```
+
+`release.yml` соберёт:
+
+| Платформа | Артефакт |
+|---|---|
+| Windows | `diagnostics-<v>-windows-x86_64.zip` |
+| Linux | `diagnostics-<v>-linux-x86_64.tar.gz` |
+| macOS | `diagnostics-<v>-macos.dmg` + `diagnostics-<v>-macos.app.tar.gz` |
+| Android | `diagnostics-<v>-android-arm64.apk` (подписанный) |
+| Все | `latest.json`, `SHA256SUMS.txt` |
+
+## 2. Секреты GitHub
+
+`Settings → Secrets and variables → Actions`:
+
+| Секрет | Что это | Как получить |
+|---|---|---|
+| `ANDROID_KEYSTORE_BASE64` | keystore в base64 | `base64 -i ~/.android-keys/diagnostics-release.jks \| pbcopy` |
+| `ANDROID_KEYSTORE_PASSWORD` | пароль хранилища | из `keystore.properties` |
+| `ANDROID_KEY_ALIAS` | алиас ключа | обычно `diagnostics` |
+| `ANDROID_KEY_PASSWORD` | пароль ключа | из `keystore.properties` |
+| `APPLE_CERTIFICATE_BASE64` | Developer ID Application (.p12) | экспорт из Keychain |
+| `APPLE_CERTIFICATE_PASSWORD` | пароль .p12 | при экспорте |
+| `APPLE_ID` / `APPLE_APP_PASSWORD` / `APPLE_TEAM_ID` | нотаризация | Apple ID + app-specific password |
+| `TAURI_SIGNING_PRIVATE_KEY` | ключ подписи обновлений | `tauri signer generate` (только если включите подпись архивов) |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | пароль ключа | при генерации |
+
+> Keystore и ключи **никогда** не коммитятся. `android/keystore.properties`,
+> `*.jks`, `*.keystore` уже в `.gitignore`.
+
+## 3. macOS: подпись и нотаризация
+
+Если сертификатов Developer ID нет, CI соберёт **неподписанный** DMG. Тогда
+при первом запуске Gatekeeper покажет предупреждение, и пользователю нужно:
+
+1. открыть DMG и перетащить приложение в `Applications`;
+2. кликнуть по приложению правой кнопкой → «Открыть» → «Открыть»;
+3. либо `Системные настройки → Конфиденциальность и безопасность →
+   «Всё равно открыть»`.
+
+Самообновление на macOS использует `diagnostics-<v>-macos.app.tar.gz`:
+приложение распаковывает архив, заменяет `.app` и перезапускается. Для этого
+приложение должно лежать в `/Applications` (или другом каталоге с правом
+записи).
+
+## 4. Windows
+
+Сейчас публикуется переносимый архив. Для установщика NSIS/MSI добавьте шаг
+сборки (`msix`/`inno`/`nsis`) в `release.yml` — структура job уже готова.
+Откат: приложение хранит предыдущий `.app`/архив, `UpdateService.rollback()`
+возвращает его.
+
+## 5. Linux
+
+Публикуется `.tar.gz`. Для AppImage/`.deb` добавьте соответствующий шаг;
+`DesktopUpdateInstaller` уже умеет заменять AppImage на месте и открывать
+`.deb` через системный менеджер пакетов.
+
+## 6. Android
+
+Обновление **не может быть бесшумным**: Android требует подтверждения
+пользователя. Приложение:
+
+1. скачивает APK в фоне с прогрессом и докачкой;
+2. проверяет SHA-256 из `latest.json`;
+3. сверяет подпись APK с подписью установленного приложения
+   (`MainActivity.installApk`);
+4. открывает системный установщик через FileProvider.
+
+Пользователю нужно один раз разрешить установку из этого источника:
+`Настройки → Приложения → Диагностика → Установка неизвестных приложений`.
+Приложение показывает это разрешение в диалоге обновления.
+
+## 7. Манифест обновлений
+
+`latest.json` генерируется автоматически:
+
+```json
+{
+  "version": "1.0.1",
+  "pub_date": "2026-12-12T00:00:00Z",
+  "notes": "…",
+  "platforms": {
+    "android-arm64": {"url": "…apk", "sha256": "…", "size": 63372213},
+    "macos-aarch64": {"url": "…app.tar.gz", "sha256": "…"},
+    "windows-x86_64": {"url": "…zip", "sha256": "…"},
+    "linux-x86_64": {"url": "…tar.gz", "sha256": "…"}
+  }
+}
+```
+
+Локально:
+
+```sh
+scripts/generate-latest-json.sh dist/android 1.0.1 dist/latest.json
+```
+
+## 8. Приватный репозиторий
+
+Если репозиторий приватный, `latest.json` и артефакты недоступны без токена.
+Варианты:
+
+1. публичный репозиторий-зеркало только для релизов;
+2. GitHub-токен с правами `contents: read` в настройках приложения
+   (не в коде!);
+3. сделать репозиторий публичным.
+
+Текущая сборка использует URL вида
+`https://github.com/<owner>/<repo>/releases/latest/download/latest.json`,
+который задаётся через `--dart-define=UPDATE_MANIFEST_URL=…`.
