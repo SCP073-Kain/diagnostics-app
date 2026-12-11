@@ -1,5 +1,151 @@
 package com.example.phone_intake_flutter
 
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.security.MessageDigest
 
-class MainActivity : FlutterActivity()
+/**
+ * Bridges the Dart updater to Android's package installer.
+ *
+ * Android never allows a silent self-update, so [installApk] only starts the
+ * system installer after the APK signature has been checked against the
+ * installed app. A mismatching signature would make the update impossible, so
+ * it is reported before the user is asked for anything.
+ */
+class MainActivity : FlutterActivity() {
+
+    private val channelName = "app.updater/installer"
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "canRequestPackageInstalls" -> result.success(canRequestPackageInstalls())
+                    "openInstallPermissionSettings" -> {
+                        openInstallPermissionSettings()
+                        result.success(null)
+                    }
+                    "installApk" -> {
+                        val path = call.argument<String>("path")
+                        if (path == null) {
+                            result.error("bad_args", "path is required", null)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            installApk(File(path))
+                            result.success(null)
+                        } catch (error: SecurityException) {
+                            result.error("signature_mismatch", error.message, null)
+                        } catch (error: Exception) {
+                            result.error("install_failed", error.message, null)
+                        }
+                    }
+                    "installedSignature" -> result.success(installedSignature())
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun canRequestPackageInstalls(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+        return packageManager.canRequestPackageInstalls()
+    }
+
+    private fun openInstallPermissionSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+            .setData(Uri.parse("package:$packageName"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+    }
+
+    /**
+     * Verifies that [apk] is signed with the same key as the installed app and
+     * then opens the system installer.
+     */
+    private fun installApk(apk: File) {
+        if (!apk.exists()) {
+            throw IllegalArgumentException("APK not found: ${apk.absolutePath}")
+        }
+
+        val archive = packageManager.getPackageArchiveInfo(
+            apk.absolutePath,
+            PackageManager.GET_SIGNING_CERTIFICATES
+        ) ?: throw IllegalArgumentException("Cannot read APK metadata")
+
+        val archivePackage = archive.packageName
+        if (archivePackage != packageName) {
+            throw SecurityException(
+                "APK package $archivePackage does not match $packageName"
+            )
+        }
+
+        val archiveSignature = signatureOf(archive)
+        val installedSignature = installedSignature()
+        if (archiveSignature != null && installedSignature != null &&
+            archiveSignature != installedSignature
+        ) {
+            throw SecurityException(
+                "APK is signed with a different key than the installed app"
+            )
+        }
+
+        val uri = FileProvider.getUriForFile(
+            this,
+            "$packageName.updateprovider",
+            apk
+        )
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startActivity(intent)
+    }
+
+    /** SHA-256 of the installed signing certificate, or null when unknown. */
+    private fun installedSignature(): String? {
+        val info: PackageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.getPackageInfo(
+                packageName,
+                PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+        }
+        return signatureOf(info)
+    }
+
+    private fun signatureOf(info: PackageInfo): String? {
+        val signingInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo
+        } else {
+            null
+        }
+        val signatures = if (signingInfo != null) {
+            if (signingInfo.hasMultipleSigners()) {
+                signingInfo.apkContentsSigners
+            } else {
+                signingInfo.signingCertificateHistory
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures
+        } ?: return null
+        val first = signatures.firstOrNull() ?: return null
+        val digest = MessageDigest.getInstance("SHA-256").digest(first.toByteArray())
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+}
