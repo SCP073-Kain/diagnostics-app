@@ -6,3 +6,16 @@
 .flutter-plugins-dependencies
 .packages
 build/
+
+# Project infrastructure
+logs/
+*.log
+# Local release secrets — never commit
+keystore.properties
+*.jks
+*.keystore
+.env
+.env.*
+# Generated release artifacts
+dist/
+release/

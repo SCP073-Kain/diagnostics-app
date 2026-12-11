@@ -1,0 +1,359 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+
+import '../../core/app_logger.dart';
+import '../../core/hashing.dart';
+import '../../core/semver.dart';
+import 'update_manifest.dart';
+import 'update_service.dart';
+
+/// Persistent bits the updater needs between runs (ETag, skipped version).
+abstract class UpdateCacheStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> remove(String key);
+}
+
+/// In-memory store used by tests and as a fallback.
+class MemoryUpdateCacheStore implements UpdateCacheStore {
+  final Map<String, String> _values = {};
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async => _values[key] = value;
+
+  @override
+  Future<void> remove(String key) async => _values.remove(key);
+}
+
+/// `latest.json` based updater used by every platform.
+///
+/// The manifest is published with each GitHub release:
+///
+/// ```json
+/// {
+///   "version": "0.1.1",
+///   "notes": "…",
+///   "platforms": {
+///     "android-arm64": {"url": "…", "sha256": "…", "size": 123},
+///     "macos-aarch64": {"url": "…", "sha256": "…"}
+///   }
+/// }
+/// ```
+class GithubUpdateService implements UpdateService {
+  GithubUpdateService({
+    required this.manifestUrl,
+    required this.currentVersion,
+    required this.platformKey,
+    required this.installer,
+    required this.cache,
+    required this.logger,
+    required this.downloadDirectory,
+    this.channel = UpdateChannel.stable,
+    HttpClient? client,
+  }) : _client = client ?? HttpClient();
+
+
+  /// Absolute URL of `latest.json`.
+  final String manifestUrl;
+
+  @override
+  final AppVersion currentVersion;
+
+  /// Key inside `platforms`, e.g. `android-arm64` or `macos-aarch64`.
+  final String platformKey;
+
+  final UpdateChannel channel;
+  final UpdateInstaller installer;
+  final UpdateCacheStore cache;
+  final AppLogger logger;
+
+  /// Directory where installers are downloaded.
+  final Directory downloadDirectory;
+  final HttpClient _client;
+
+  static const _etagKey = 'updater.etag';
+  static const _skippedKey = 'updater.skipped';
+
+  /// Maximum size accepted for a manifest, to reject a broken endpoint early.
+  static const int _maxManifestBytes = 512 * 1024;
+
+  @override
+  Future<UpdateInfo?> check({bool force = false}) async {
+    final etag = force ? null : await cache.read(_etagKey);
+    try {
+      final response = await _get(manifestUrl, etag: etag);
+      if (response.statusCode == HttpStatus.notModified) {
+        await logger.info('Манифест не изменился (304), обновлений нет.');
+        return null;
+      }
+      if (response.statusCode == HttpStatus.forbidden ||
+          response.statusCode == HttpStatus.tooManyRequests) {
+        throw UpdateException(
+          UpdateErrorKind.rateLimited,
+          'GitHub API вернул ${response.statusCode}',
+        );
+      }
+      if (response.statusCode != HttpStatus.ok) {
+        throw UpdateException(
+          UpdateErrorKind.network,
+          'HTTP ${response.statusCode} при запросе манифеста',
+        );
+      }
+
+      final body = await _readLimited(response, _maxManifestBytes);
+      final newEtag = response.headers.value(HttpHeaders.etagHeader);
+      if (newEtag != null) await cache.write(_etagKey, newEtag);
+
+      final manifest = UpdateManifest.parse(body);
+      if (!manifest.version.isNewerThan(currentVersion)) {
+        await logger.info(
+          'Текущая версия $currentVersion не старше ${manifest.version}.',
+        );
+        return null;
+      }
+
+      final skipped = await cache.read(_skippedKey);
+      if (!force && skipped == manifest.version.toString()) {
+        await logger.info('Версия ${manifest.version} пропущена пользователем.');
+        return null;
+      }
+
+      if (channel == UpdateChannel.stable && manifest.version.isPreRelease) {
+        await logger.info('Бета-версия ${manifest.version} не для stable-канала.');
+        return null;
+      }
+
+      final artifact = manifest.artifactFor(platformKey);
+      if (artifact == null) {
+        throw UpdateException(
+          UpdateErrorKind.noArtifact,
+          'Нет артефакта для $platformKey',
+        );
+      }
+      await logger.info('Доступно обновление ${manifest.version}.');
+      return UpdateInfo(
+        manifest: manifest,
+        artifact: artifact,
+        platformKey: platformKey,
+      );
+    } on UpdateException {
+      rethrow;
+    } on SocketException catch (error) {
+      await logger.error('Нет сети при проверке обновления', error);
+      throw UpdateException(UpdateErrorKind.network, 'Нет сети', error);
+    } on FormatException catch (error) {
+      await logger.error('Некорректный манифест обновления', error);
+      throw UpdateException(UpdateErrorKind.manifest, 'Некорректный манифест', error);
+    } on Object catch (error) {
+      await logger.error('Ошибка проверки обновления', error);
+      throw UpdateException(UpdateErrorKind.unknown, 'Ошибка проверки', error);
+    }
+  }
+
+  /// Remembers that the user does not want this version.
+  Future<void> skipVersion(AppVersion version) =>
+      cache.write(_skippedKey, version.toString());
+
+  @override
+  Future<File> download(
+    UpdateInfo info, {
+    void Function(DownloadProgress progress)? onProgress,
+  }) async {
+    final artifact = info.artifact;
+    final target = File(
+      p.join(downloadDirectory.path, _fileNameFor(info)),
+    );
+    final part = File('${target.path}.part');
+    await downloadDirectory.create(recursive: true);
+
+    final existing = await part.exists() ? await part.length() : 0;
+    final expectedSize = artifact.size;
+    if (expectedSize != null && existing == expectedSize) {
+      return part.rename(target.path);
+    }
+    if (expectedSize != null && existing > expectedSize) {
+      await part.delete();
+    }
+    await _ensureSpace(expectedSize, existing);
+
+    final start = await part.exists() ? await part.length() : 0;
+    final response = await _get(
+      artifact.url,
+      headers: start > 0 ? {'Range': 'bytes=$start-'} : const {},
+    );
+
+    if (start > 0 && response.statusCode != HttpStatus.partialContent) {
+      // Server ignored the range request; restart from scratch.
+      await part.delete();
+      return download(info, onProgress: onProgress);
+    }
+    if (response.statusCode != HttpStatus.ok &&
+        response.statusCode != HttpStatus.partialContent) {
+      throw UpdateException(
+        UpdateErrorKind.network,
+        'HTTP ${response.statusCode} при загрузке файла',
+      );
+    }
+
+    final total = artifact.size ??
+        (response.contentLength >= 0 ? response.contentLength + start : null);
+    var received = start;
+    var windowStart = DateTime.now();
+    var windowBytes = 0;
+    final sink = part.openWrite(mode: FileMode.append);
+    try {
+      await for (final chunk in response) {
+        sink.add(chunk);
+        received += chunk.length;
+        windowBytes += chunk.length;
+        final elapsed = DateTime.now().difference(windowStart);
+        var speed = 0.0;
+        if (elapsed.inMilliseconds >= 250) {
+          speed = windowBytes / (elapsed.inMilliseconds / 1000);
+          windowStart = DateTime.now();
+          windowBytes = 0;
+        }
+        onProgress?.call(
+          DownloadProgress(received: received, total: total, bytesPerSecond: speed),
+        );
+      }
+    } finally {
+      await sink.close();
+    }
+
+    if (total != null && received < total) {
+      await logger.warn('Загрузка прервана: $received из $total байт.');
+      throw UpdateException(
+        UpdateErrorKind.network,
+        'Загрузка прервана ($received из $total)',
+      );
+    }
+    return part.rename(target.path);
+  }
+
+  @override
+  Future<bool> verify(File file, UpdateInfo info) async {
+    final expected = info.artifact.sha256;
+    if (expected.isEmpty) {
+      await logger.error('В манифесте нет SHA-256, проверка невозможна.');
+      throw UpdateException(
+        UpdateErrorKind.manifest,
+        'В манифесте отсутствует sha256',
+      );
+    }
+    final actual = await Hashing.sha256File(file);
+    if (!Hashing.matches(expected, actual)) {
+      await logger.error('SHA-256 не совпал: ожидался $expected, получен $actual.');
+      throw UpdateException(
+        UpdateErrorKind.hashMismatch,
+        'Ожидался $expected, получен $actual',
+      );
+    }
+    final size = info.artifact.size;
+    if (size != null && await file.length() != size) {
+      throw UpdateException(
+        UpdateErrorKind.hashMismatch,
+        'Размер файла не совпал с манифестом',
+      );
+    }
+    await logger.info('SHA-256 подтверждён для ${file.path}.');
+    return true;
+  }
+
+  @override
+  Future<void> install(File file, UpdateInfo info) async {
+    try {
+      await installer.install(file, info);
+      await logger.info('Установка ${info.version} передана платформе.');
+    } on UpdateException {
+      rethrow;
+    } on Object catch (error) {
+      await logger.error('Ошибка установки', error);
+      throw UpdateException(UpdateErrorKind.install, 'Ошибка установки', error);
+    }
+  }
+
+  @override
+  Future<bool> rollback() => installer.rollback();
+
+  Future<HttpClientResponse> _get(
+    String url, {
+    String? etag,
+    Map<String, String> headers = const {},
+  }) async {
+    final uri = Uri.parse(url);
+    final request = await _client.getUrl(uri);
+    request.followRedirects = true;
+    request.headers.set(HttpHeaders.userAgentHeader, 'diagnostics-app-updater');
+    if (etag != null) {
+      request.headers.set(HttpHeaders.ifNoneMatchHeader, etag);
+    }
+    headers.forEach(request.headers.set);
+    return request.close();
+  }
+
+  Future<String> _readLimited(HttpClientResponse response, int limit) async {
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in response) {
+      builder.add(chunk);
+      if (builder.length > limit) {
+        throw UpdateException(
+          UpdateErrorKind.manifest,
+          'Манифест больше $limit байт',
+        );
+      }
+    }
+    return utf8.decode(builder.takeBytes());
+  }
+
+  Future<void> _ensureSpace(int? expectedSize, int existing) async {
+    if (expectedSize == null) return;
+    final remaining = expectedSize - existing;
+    if (remaining <= 0) return;
+    // Keep a 64 MB reserve so the system does not fill up.
+    final needed = remaining + 64 * 1024 * 1024;
+    final free = await _freeSpace();
+    if (free != null && free < needed) {
+      throw UpdateException(
+        UpdateErrorKind.noSpace,
+        'Свободно $free байт, нужно $needed',
+      );
+    }
+  }
+
+  /// Free bytes on the download volume, or `null` when unknown.
+  Future<int?> _freeSpace() async {
+    try {
+      if (Platform.isMacOS || Platform.isLinux) {
+        final result = await Process.run('df', ['-k', downloadDirectory.path]);
+        if (result.exitCode != 0) return null;
+        final lines = const LineSplitter().convert(result.stdout.toString());
+        if (lines.length < 2) return null;
+        final parts = lines[1].split(RegExp(r'\s+'));
+        if (parts.length < 4) return null;
+        final availableKb = int.tryParse(parts[3]);
+        return availableKb == null ? null : availableKb * 1024;
+      }
+    } on Object {
+      // Disk probing is best-effort.
+    }
+    return null;
+  }
+
+  String _fileNameFor(UpdateInfo info) {
+    final uri = Uri.tryParse(info.artifact.url);
+    final name = uri == null ? '' : p.basename(uri.path);
+    if (name.isEmpty) return 'update-${info.version}.bin';
+    return name;
+  }
+}
+
+/// Release channel the user follows.
+enum UpdateChannel { stable, beta }
