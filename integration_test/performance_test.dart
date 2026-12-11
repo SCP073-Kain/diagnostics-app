@@ -33,7 +33,13 @@ void main() {
         'lastExport': null,
       }),
     );
-    await preferences.setString(_glassModeKey, 'full');
+    // GLASS_MODE lets one run measure a single mode, so the report can be
+    // compared mode by mode: --dart-define=GLASS_MODE=frosted
+    const glassMode = String.fromEnvironment(
+      'GLASS_MODE',
+      defaultValue: 'full',
+    );
+    await preferences.setString(_glassModeKey, glassMode);
     await preferences.remove(_themeKey);
 
     final timings = <FrameTiming>[];
@@ -114,7 +120,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 120));
         final yes = find.descendant(of: control, matching: find.text('да'));
         if (yes.evaluate().isEmpty) continue;
-        await tester.tap(yes);
+        // The glass segmented control can paint the label twice while it
+        // animates, so tap the first match.
+        await tester.tap(yes.first);
         await tester.pump(const Duration(milliseconds: 240));
         tapped++;
         if (tapped == 8) break;
@@ -156,6 +164,7 @@ void main() {
       },
       'devicePixelRatio': tester.view.devicePixelRatio,
       'seedCases': seeded.length,
+      'glassMode': glassMode,
       'phases': phases,
     };
     binding.reportData = payload;
