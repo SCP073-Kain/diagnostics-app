@@ -141,9 +141,10 @@ void main() {
 
     // Every glass mode on the intake screen, for the regression comparison.
     for (final mode in ['full', 'simplified', 'frosted', 'off']) {
-      await preferences.setString('diag_liquid_glass_mode_v1', mode);
-      await show(size: narrow, dark: false, mode: mode, id: 'mode-$mode');
+      await show(size: narrow, dark: false, mode: mode, id: 'mode-$mode-l');
       await shoot('mode-$mode-light-narrow');
+      await show(size: narrow, dark: true, mode: mode, id: 'mode-$mode-d');
+      await shoot('mode-$mode-dark-narrow');
     }
 
     // Glass settings sheet with the effective quality line.
