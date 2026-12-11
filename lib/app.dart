@@ -17,10 +17,13 @@ import 'engine/scoring_engine.dart';
 import 'models/diagnostics.dart';
 import 'models/intake_case.dart';
 import 'theme/app_dimens.dart';
+import 'services/updater/update_bootstrap.dart';
+import 'services/updater/update_controller.dart';
 import 'theme/liquid_glass_theme.dart';
 import 'widgets/app_controls.dart';
 import 'widgets/app_motion.dart';
 import 'widgets/glass_surface.dart';
+import 'widgets/update_ui.dart';
 import 'widgets/glass_sidebar.dart';
 
 double? _parseFiniteNumber(String value) {
@@ -80,6 +83,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   /// settings sheet can explain automatic degradation.
   GlassQuality? _effectiveGlassQuality;
 
+  /// Background update checker; null until preferences are loaded.
+  UpdateController? _updater;
+  bool _updateDialogOpen = false;
+
   GlassQuality get _glassQuality =>
       LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform);
 
@@ -102,6 +109,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
 
   @override
   void dispose() {
+    _updater?.dispose();
     _actController.dispose();
     _actFocus.dispose();
     _journalSearchController.dispose();
@@ -152,6 +160,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         );
         _ready = true;
       });
+      await _startUpdater(preferences);
     } on PlatformException {
       if (!mounted) return;
       setState(() => _ready = true);
@@ -161,6 +170,82 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       setState(() => _ready = true);
       _showMessage('Локальное хранилище недоступно на этой платформе.');
     }
+  }
+
+  /// Creates the updater and schedules the first background check.
+  ///
+  /// Runs after the first frame so the window is painted before any network
+  /// request starts; failures are only logged and never block the app.
+  Future<void> _startUpdater(SharedPreferences preferences) async {
+    try {
+      final controller = await UpdateBootstrap.create(
+        preferences: preferences,
+      );
+      if (!mounted) {
+        controller.dispose();
+        return;
+      }
+      controller.addListener(_onUpdaterChanged);
+      setState(() => _updater = controller);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) controller.start();
+      });
+    } on Object {
+      // An unavailable updater must not prevent the app from starting.
+    }
+  }
+
+  void _onUpdaterChanged() {
+    final controller = _updater;
+    if (controller == null || !mounted) return;
+    if (controller.phase != UpdatePhase.available) {
+      _updateDialogOpen = false;
+      return;
+    }
+    if (_updateDialogOpen) return;
+    _updateDialogOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _showUpdateDialog(controller);
+    });
+  }
+
+  Future<void> _showUpdateDialog(UpdateController controller) async {
+    final context = _navigatorKey.currentContext;
+    if (context == null) {
+      _updateDialogOpen = false;
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => UpdateDialog(controller: controller),
+    );
+    _updateDialogOpen = false;
+  }
+
+  Future<void> _showUpdateSettings() async {
+    final controller = _updater;
+    final context = _navigatorKey.currentContext;
+    if (controller == null || context == null) {
+      _showMessage('Настройки обновлений ещё загружаются.');
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Обновления'),
+        content: SingleChildScrollView(
+          child: UpdateSettingsTile(controller: controller),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Закрыть'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _persist() {
@@ -953,7 +1038,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       ),
     );
     final actions = <Widget>[
-      if (!wide)
+      // The counter is informative only; with three header actions it no
+      // longer fits a phone width, so it is shown on wide layouts.
+      if (wide)
         Padding(
           padding: const EdgeInsets.only(right: 4),
           child: Center(child: Text('${_cases.length} в журнале')),
@@ -967,6 +1054,11 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         icon: Icons.blur_on,
         label: 'Настройки жидкого стекла',
         onPressed: _showGlassSettings,
+      ),
+      _barAction(
+        icon: Icons.system_update,
+        label: 'Обновления',
+        onPressed: _showUpdateSettings,
       ),
     ];
     if (_glassMode == LiquidGlassMode.off) {
