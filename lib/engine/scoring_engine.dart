@@ -53,9 +53,17 @@ class Evaluation {
 }
 
 class ScoringEngine {
-  const ScoringEngine(this.dataset);
+  ScoringEngine(this.dataset);
 
   final DiagnosticDataset dataset;
+
+  /// Compiled rule conditions and extracted condition keys.
+  ///
+  /// The engine runs on every rebuild, and compiling a condition means several
+  /// regular expressions per rule. The condition text is immutable, so the
+  /// compiled closures are cached once per engine instance.
+  final Map<String, bool Function(Map<String, dynamic>)> _conditionCache = {};
+  final Map<String, Set<String>> _keysCache = {};
 
   Calibration calibFor(
     String complaint,
@@ -210,7 +218,10 @@ class ScoringEngine {
       !(value is double && value.isNaN) &&
       !dataset.emptyValues.contains(value);
 
-  bool Function(Map<String, dynamic>) compileCond(String condition) {
+  bool Function(Map<String, dynamic>) compileCond(String condition) =>
+      _conditionCache[condition] ??= _compileCond(condition);
+
+  bool Function(Map<String, dynamic>) _compileCond(String condition) {
     final alternatives = condition.split(' И ').map((andGroup) {
       return andGroup.split(' ИЛИ ').map(_compileTerm).toList(growable: false);
     }).toList(growable: false);
@@ -247,7 +258,10 @@ class ScoringEngine {
     };
   }
 
-  Set<String> _extractKeys(String condition) => condition
+  Set<String> _extractKeys(String condition) =>
+      _keysCache[condition] ??= _parseKeys(condition);
+
+  Set<String> _parseKeys(String condition) => condition
       .split(' И ')
       .expand((group) => group.split(' ИЛИ '))
       .map((term) {

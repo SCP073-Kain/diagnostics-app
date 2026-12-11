@@ -24,6 +24,7 @@ class AppSurfaceButton extends StatelessWidget {
     this.useOwnLayer = false,
     this.alignment = Alignment.center,
     this.semanticLabel,
+    this.glass = false,
     super.key,
   });
 
@@ -44,6 +45,15 @@ class AppSurfaceButton extends StatelessWidget {
   final bool useOwnLayer;
   final AlignmentGeometry alignment;
   final String? semanticLabel;
+
+  /// Opts this control into a real glass surface.
+  ///
+  /// Glass is reserved for panels, the header, sheets and the few active
+  /// elements that must stand out. Ordinary controls (chips, segmented
+  /// indicators, list rows) use a plain fill with the same geometry: a
+  /// backdrop blur behind every one of them is what makes scrolling and
+  /// answering questions expensive on mid-range phones.
+  final bool glass;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +91,7 @@ class AppSurfaceButton extends StatelessWidget {
       ),
     );
 
-    if (mode != LiquidGlassMode.off) {
+    if (glass && mode != LiquidGlassMode.off) {
       return AppPressScale(
         enabled: onPressed != null,
         child: DecoratedBox(
@@ -492,6 +502,9 @@ class AppBottomNavigationBar extends StatelessWidget {
                           ),
                           padding: EdgeInsets.zero,
                           selected: true,
+                          // The active tab pill is one of the few "active
+                          // elements" that keeps a real glass surface.
+                          glass: true,
                           solidColor: scheme.primary,
                           tintColor: scheme.primary.withValues(alpha: 0.82),
                           foregroundColor: scheme.onPrimary,

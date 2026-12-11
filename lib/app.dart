@@ -64,6 +64,17 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   final _journalSearchController = TextEditingController();
   final Map<String, GlobalKey> _questionKeys = {};
 
+  /// Cached act text for the current draft.
+  ///
+  /// Building the act means walking every scenario question and formatting the
+  /// answer list. It used to run twice per rebuild; now it runs once per draft
+  /// edit.
+  String? _actTextCache;
+
+  /// Last effective glass quality reported by [GlassAdaptiveScope], so the
+  /// settings sheet can explain automatic degradation.
+  GlassQuality? _effectiveGlassQuality;
+
   GlassQuality? get _glassQuality =>
       _glassMode == LiquidGlassMode.simplified ? GlassQuality.standard : null;
 
@@ -195,7 +206,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
 
   void _edit(VoidCallback change, {bool invalidateActText = true}) {
     setState(() {
-      if (invalidateActText) _draft.actText = '';
+      if (invalidateActText) {
+        _draft.actText = '';
+        _actTextCache = null;
+      }
       change();
     });
     unawaited(_persist());
@@ -236,21 +250,32 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     }
     Widget choices(BuildContext context) => Column(
       mainAxisSize: MainAxisSize.min,
-      children: LiquidGlassMode.values
-          .map(
-            (mode) => ListTile(
-              selected: mode == _glassMode,
-              leading: Icon(
-                mode == _glassMode
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-              ),
-              title: Text(mode.label),
-              subtitle: Text(mode.description),
-              onTap: () => Navigator.pop(context, mode),
+      children: [
+        ...LiquidGlassMode.values.map(
+          (mode) => ListTile(
+            selected: mode == _glassMode,
+            leading: Icon(
+              mode == _glassMode
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
             ),
-          )
-          .toList(),
+            title: Text(mode.label),
+            subtitle: Text(mode.description),
+            onTap: () => Navigator.pop(context, mode),
+          ),
+        ),
+        if (_glassMode != LiquidGlassMode.off)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(
+              'Фактическое качество отрисовки: '
+              '${_glassQualityLabel(_effectiveGlassQuality)}. '
+              'Понижается автоматически, если кадры перестают укладываться '
+              'в бюджет; настройка сохраняется на устройстве.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+      ],
     );
     final mode = _glassMode == LiquidGlassMode.off
         ? await showDialog<LiquidGlassMode>(
@@ -596,7 +621,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
 
   String _actText(Evaluation? evaluation) {
     if (_draft.actText.isNotEmpty) return _draft.actText;
-    return generateIntakeAct(
+    return _actTextCache ??= generateIntakeAct(
       intakeCase: _draft,
       dataset: widget.dataset,
       evaluation: evaluation,
@@ -1062,6 +1087,16 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     warmupPremiumThresholdMs: 16,
     warmupStandardThresholdMs: 24,
     maxQuality: LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform),
+    // Frost is the most expensive part of premium glass. Dropping it first
+    // keeps the lens, rim and highlight while restoring the frame budget on
+    // weak devices, before stepping all the way down to standard.
+    frostStep: true,
+    onQualityChanged: (from, to) {
+      _effectiveGlassQuality = to;
+      if (to != from) {
+        debugPrint('Жидкое стекло: качество $from → $to (автоматически).');
+      }
+    },
     child: MaterialApp(
       title: 'Диагностика приёмки',
       scaffoldMessengerKey: _messengerKey,
@@ -1698,10 +1733,11 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       _draft.answers,
       calibration,
     );
-    if (!_actFocus.hasFocus) {
+    final actText = _actText(evaluation);
+    if (!_actFocus.hasFocus && _actController.text != actText) {
       _actController.value = TextEditingValue(
-        text: _actText(evaluation),
-        selection: TextSelection.collapsed(offset: _actText(evaluation).length),
+        text: actText,
+        selection: TextSelection.collapsed(offset: actText.length),
       );
     }
     final ranked = evaluation.ranked;
@@ -1793,7 +1829,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                 alternative != null &&
                 top.score - alternative.score < 3 &&
                 alternative.score >= 4,
-            glass: true,
+            hero: true,
           ),
           if (alternative != null &&
               top.score - alternative.score < 3 &&
@@ -2525,6 +2561,14 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     ],
   );
 
+  /// Human-readable name for the glass quality tier that is actually in use.
+  String _glassQualityLabel(GlassQuality? quality) => switch (quality) {
+    null => 'определяется…',
+    GlassQuality.premium => 'полное',
+    GlassQuality.standard => 'упрощённое',
+    GlassQuality.minimal => 'минимальное',
+  };
+
   static String _format(num value) {
     final rounded = ((value * 10) + 0.5).floor() / 10;
     return rounded % 1 == 0
@@ -2542,39 +2586,44 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     required String title,
     required Widget child,
     bool warning = false,
-    bool glass = false,
+    bool hero = false,
   }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final accent = warning
+        ? LiquidGlassTheme.warning(theme.brightness)
+        : scheme.primary;
     final cardContent = Container(
       decoration: BoxDecoration(
-        border: Border(
-          left: BorderSide(
-            color: warning
-                ? LiquidGlassTheme.warning(Theme.of(context).brightness)
-                : Theme.of(context).colorScheme.outlineVariant,
-            width: 5,
-          ),
-        ),
+        border: Border(left: BorderSide(color: accent, width: 5)),
       ),
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          Text(title, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           child,
         ],
       ),
     );
-    final card = glass && _glassMode != LiquidGlassMode.off
-        ? GlassContainer.card(
-            shape: const LiquidRoundedSuperellipse(
-              borderRadius: LiquidGlassTheme.mediumRadius,
-            ),
-            padding: EdgeInsets.zero,
-            quality: LiquidGlassTheme.scrollingContentQuality,
-            child: cardContent,
-          )
-        : Card(child: cardContent);
+    // The result column scrolls, so a backdrop blur here would be re-rastered
+    // on every scroll frame. A tinted fill keeps the same visual weight for a
+    // fraction of the cost.
+    final card = Card(
+      color: hero
+          ? Color.alphaBlend(accent.withValues(alpha: 0.10), scheme.surfaceContainerLow)
+          : null,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: hero
+              ? accent.withValues(alpha: 0.55)
+              : scheme.outlineVariant,
+        ),
+      ),
+      child: cardContent,
+    );
     return _entrance('result-$title', 0, card);
   }
 
@@ -2584,12 +2633,12 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     required RankedHypothesis hypothesis,
     required String next,
     bool warning = false,
-    bool glass = false,
+    bool hero = false,
   }) => _resultCard(
     context,
     title: title,
     warning: warning,
-    glass: glass,
+    hero: hero,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
