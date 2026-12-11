@@ -31,7 +31,8 @@ class UpdateException implements Exception {
     UpdateErrorKind.rateLimited =>
       'Сервер обновлений временно ограничил запросы. Попробуйте позже.',
     UpdateErrorKind.manifest =>
-      'Файл описания обновления повреждён или недоступен.',
+      'Не удалось получить описание обновления. Проверьте адрес манифеста '
+          'и доступность репозитория релизов.',
     UpdateErrorKind.noArtifact =>
       'Для этой платформы обновление не опубликовано.',
     UpdateErrorKind.hashMismatch =>

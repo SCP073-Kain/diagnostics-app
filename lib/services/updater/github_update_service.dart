@@ -86,6 +86,15 @@ class GithubUpdateService implements UpdateService {
 
   @override
   Future<UpdateInfo?> check({bool force = false}) async {
+    // A placeholder URL means the build was produced without a release
+    // repository; report that instead of a generic network error.
+    if (manifestUrl.contains('OWNER/') || manifestUrl.isEmpty) {
+      await logger.warn('Адрес манифеста не настроен: $manifestUrl');
+      throw UpdateException(
+        UpdateErrorKind.manifest,
+        'Адрес обновлений не настроен в этой сборке',
+      );
+    }
     final etag = force ? null : await cache.read(_etagKey);
     try {
       final response = await _get(manifestUrl, etag: etag);
@@ -98,6 +107,12 @@ class GithubUpdateService implements UpdateService {
         throw UpdateException(
           UpdateErrorKind.rateLimited,
           'GitHub API вернул ${response.statusCode}',
+        );
+      }
+      if (response.statusCode == HttpStatus.notFound) {
+        throw UpdateException(
+          UpdateErrorKind.manifest,
+          'Манифест не найден (HTTP 404)',
         );
       }
       if (response.statusCode != HttpStatus.ok) {

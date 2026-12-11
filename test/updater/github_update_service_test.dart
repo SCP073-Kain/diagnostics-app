@@ -294,4 +294,43 @@ void main() {
     expect(await log.exists(), isTrue);
     expect(await log.readAsString(), contains('Доступно обновление'));
   });
+
+  test('reports an unconfigured manifest URL instead of a network error', () async {
+    final updater = GithubUpdateService(
+      manifestUrl: 'https://github.com/OWNER/repo/releases/latest/download/latest.json',
+      currentVersion: AppVersion.parse('0.1.0'),
+      platformKey: 'android-arm64',
+      installer: installer,
+      cache: cache,
+      logger: logger,
+      downloadDirectory: Directory('${temp.path}/downloads'),
+    );
+    await expectLater(
+      updater.check(),
+      throwsA(
+        isA<UpdateException>().having(
+          (error) => error.kind,
+          'kind',
+          UpdateErrorKind.manifest,
+        ),
+      ),
+    );
+  });
+
+  test('reports HTTP 404 as a manifest error', () async {
+    server.listen((request) async {
+      request.response.statusCode = HttpStatus.notFound;
+      await request.response.close();
+    });
+    await expectLater(
+      service().check(),
+      throwsA(
+        isA<UpdateException>().having(
+          (error) => error.kind,
+          'kind',
+          UpdateErrorKind.manifest,
+        ),
+      ),
+    );
+  });
 }
