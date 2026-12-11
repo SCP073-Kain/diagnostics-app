@@ -35,7 +35,9 @@ String generateIntakeAct({
   };
   for (final entry in extraLabels.entries) {
     final value = intakeCase.extra[entry.key]?.trim() ?? '';
-    if (value.isNotEmpty) lines.add('${entry.value}: $value.');
+    if (value.isNotEmpty) {
+      lines.add('${entry.value}: ${_withPeriod(value)}');
+    }
   }
   if ((intakeCase.extra['lock'] ?? '').isEmpty) {
     if (intakeCase.platform == 'iOS') {
@@ -73,19 +75,32 @@ String generateIntakeAct({
   }
 
   final questions = dataset.scenarios[intakeCase.complaint]!.questions;
-  final details = <String>[];
+  // Points already described in section 2 are not repeated in section 3.
+  final reportedInspection = sharedYes.toSet();
+  final findings = <String>[];
+  final measurements = <String>[];
+  var negativeCount = 0;
   for (final question in questions) {
     final value = intakeCase.answers[question.label];
     if (!_isKnown(value, dataset)) continue;
-    final formattedValue = _formatAnswer(value, question);
-    details.add('${question.label}: $formattedValue');
+    if (value == 'да') {
+      if (reportedInspection.contains(question.label)) continue;
+      findings.add(_lowerFirst(question.label));
+    } else if (value == 'нет') {
+      negativeCount++;
+    } else {
+      measurements.add(_measurement(question, value));
+    }
   }
-  if (intakeCase.confirmed.isNotEmpty) {
-    details.add('Подтверждённая причина: ${intakeCase.confirmed}');
-  }
-  if (intakeCase.basis.isNotEmpty) {
-    details.add('Основание подтверждения: ${intakeCase.basis}');
-  }
+  final details = <String>[
+    if (findings.isNotEmpty) 'Выявлено: ${findings.join('; ')}.',
+    if (measurements.isNotEmpty) 'Измерения: ${measurements.join('; ')}.',
+    if (negativeCount > 0) _negativeSentence(negativeCount),
+    if (intakeCase.confirmed.isNotEmpty)
+      'Подтверждённая причина: ${intakeCase.confirmed}.',
+    if (intakeCase.basis.isNotEmpty)
+      'Основание подтверждения: ${intakeCase.basis}.',
+  ];
   if (details.isNotEmpty) {
     lines
       ..add('')
@@ -178,18 +193,54 @@ String _inspectionFinding(String label) => switch (label) {
   _ => 'Отмечено: $label.',
 };
 
-String _formatAnswer(Object value, DiagnosticQuestion question) {
-  if (value == 'да') return 'положительный результат';
-  if (value == 'нет') return 'отрицательный результат';
-  if (value is num) {
-    final unit = switch (question.kind) {
-      'v' => ' В',
-      'a' => ' А',
-      _ => '',
-    };
-    return '${_formatNumber(value)}$unit';
+/// Formats one measurement or choice as a readable `label — value` phrase.
+String _measurement(DiagnosticQuestion question, Object value) {
+  var label = question.label;
+  var unit = switch (question.kind) {
+    'v' => ' В',
+    'a' => ' А',
+    _ => '',
+  };
+  // Some labels already carry the unit ("Напряжение на USB-тестере, В").
+  final unitMatch = RegExp(r',\s*(В|А|%|мА|мВ)$').firstMatch(label);
+  if (unitMatch != null) {
+    unit = ' ${unitMatch.group(1)}';
+    label = label.substring(0, unitMatch.start);
   }
-  return value.toString();
+  final text = _lowerFirst(label);
+  if (value is num) return '$text — ${_formatNumber(value)}$unit';
+  return '$text — $value';
+}
+
+/// Builds the "no deviations" sentence with the right Russian plural form.
+String _negativeSentence(int count) {
+  final lastTwo = count % 100;
+  final last = count % 10;
+  if (count == 1) return 'Ещё одна проверка — без отклонений.';
+  final word = lastTwo >= 11 && lastTwo <= 14
+      ? 'проверок'
+      : switch (last) {
+          1 => 'проверка',
+          2 || 3 || 4 => 'проверки',
+          _ => 'проверок',
+        };
+  return 'Ещё $count $word — без отклонений.';
+}
+
+/// Adds a closing period unless the value already ends with punctuation.
+String _withPeriod(String value) {
+  const endings = ['.', '!', '?', '…'];
+  return endings.any(value.endsWith) ? value : '$value.';
+}
+
+/// Lower-cases the first letter so a question label reads as a statement
+/// ("Зависит от положения кабеля" → "зависит от положения кабеля").
+String _lowerFirst(String value) {
+  if (value.isEmpty) return value;
+  final first = value[0];
+  final lower = first.toLowerCase();
+  if (first == lower) return value;
+  return '$lower${value.substring(1)}';
 }
 
 String _formatNumber(num value) =>

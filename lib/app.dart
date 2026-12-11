@@ -274,7 +274,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
             child: Text(
               'Фактическое качество отрисовки: '
-              '${_glassQualityLabel(_effectiveGlassQuality)}. '
+              '${_glassQualityLabel(_effectiveGlassQuality ?? LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform))}. '
               'Понижается автоматически, если кадры перестают укладываться '
               'в бюджет; настройка сохраняется на устройстве.',
               style: Theme.of(context).textTheme.bodySmall,
@@ -2092,25 +2092,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                   ('Подтверждено', '$confirmed'),
                   ('Уникальных моделей', '$models'),
                 ];
-                return GridView.count(
-                  crossAxisCount: columns,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio: columns == 2 ? 1.35 : 1.65,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  children: metrics
-                      .asMap()
-                      .entries
-                      .map(
-                        (entry) => _metricCard(
-                          context,
-                          label: entry.value.$1,
-                          value: entry.value.$2,
-                          entranceIndex: entry.key,
-                        ),
-                      )
-                      .toList(),
+                return _metricGrid(
+                  context,
+                  columns: columns,
+                  metrics: metrics,
                 );
               },
             );
@@ -2351,42 +2336,24 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final columns = constraints.maxWidth < 680 ? 2 : 4;
-                  return GridView.count(
-                    crossAxisCount: columns,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: columns == 2 ? 1.35 : 1.65,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    children: [
-                      _metricCard(
-                        context,
-                        label: 'Оценено случаев',
-                        value: '$evaluatedTotal',
-                        entranceIndex: 0,
-                      ),
-                      _metricCard(
-                        context,
-                        label: 'Точность Топ-1',
-                        value: evaluatedTotal == 0
+                  return _metricGrid(
+                    context,
+                    columns: columns,
+                    metrics: [
+                      ('Оценено случаев', '$evaluatedTotal'),
+                      (
+                        'Точность Топ-1',
+                        evaluatedTotal == 0
                             ? '—'
                             : '${(topOneTotal / evaluatedTotal * 100).round()}%',
-                        entranceIndex: 1,
                       ),
-                      _metricCard(
-                        context,
-                        label: 'Точность Топ-2',
-                        value: evaluatedTotal == 0
+                      (
+                        'Точность Топ-2',
+                        evaluatedTotal == 0
                             ? '—'
                             : '${(topTwoTotal / evaluatedTotal * 100).round()}%',
-                        entranceIndex: 2,
                       ),
-                      _metricCard(
-                        context,
-                        label: 'Сценариев',
-                        value: '${widget.dataset.scenarios.length}',
-                        entranceIndex: 3,
-                      ),
+                      ('Сценариев', '${widget.dataset.scenarios.length}'),
                     ],
                   );
                 },
@@ -2714,6 +2681,42 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         Text('Что делать дальше: $next'),
       ],
     ),
+  );
+
+  /// Lays out the summary tiles.
+  ///
+  /// A `Wrap` with explicit widths keeps the tiles compact on a phone: a
+  /// `GridView` reserves a full empty row for the leftover cell, which used to
+  /// leave a large blank gap under the journal metrics.
+  Widget _metricGrid(
+    BuildContext context, {
+    required int columns,
+    required List<(String, String)> metrics,
+  }) => LayoutBuilder(
+    builder: (context, constraints) {
+      const spacing = 10.0;
+      final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+      return Wrap(
+        spacing: spacing,
+        runSpacing: spacing,
+        children: metrics
+            .asMap()
+            .entries
+            .map(
+              (entry) => SizedBox(
+                width: width,
+                height: 104,
+                child: _metricCard(
+                  context,
+                  label: entry.value.$1,
+                  value: entry.value.$2,
+                  entranceIndex: entry.key,
+                ),
+              ),
+            )
+            .toList(),
+      );
+    },
   );
 
   Widget _metricCard(

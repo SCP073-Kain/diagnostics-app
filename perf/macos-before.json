@@ -1,0 +1,192 @@
+{
+  "platform": "macOS",
+  "operatingSystem": "macOS",
+  "logicalSize": {
+    "width": 1920,
+    "height": 1018
+  },
+  "devicePixelRatio": 2.0,
+  "seedCases": 24,
+  "phases": [
+    {
+      "name": "journal",
+      "frames": 47,
+      "build": {
+        "average": 7.8,
+        "p50": 0.42,
+        "p90": 7.7,
+        "p99": 151.94,
+        "max": 151.94
+      },
+      "raster": {
+        "average": 23.33,
+        "p50": 16.66,
+        "p90": 22.76,
+        "p99": 201.75,
+        "max": 201.75
+      },
+      "build_plus_raster": {
+        "average": 31.12,
+        "p50": 17.14,
+        "p90": 26.36,
+        "p99": 298.65,
+        "max": 298.65
+      },
+      "total_span": {
+        "average": 133.98,
+        "p50": 17.35,
+        "p90": 26.47,
+        "p99": 2580.52,
+        "max": 2580.52
+      },
+      "jank_build_over_16ms": 4,
+      "jank_raster_over_16ms": 22,
+      "jank_total_over_16ms": 24,
+      "jank_total_over_32ms": 5
+    },
+    {
+      "name": "statistics",
+      "frames": 37,
+      "build": {
+        "average": 4.69,
+        "p50": 0.43,
+        "p90": 3.59,
+        "p99": 83.3,
+        "max": 83.3
+      },
+      "raster": {
+        "average": 15.99,
+        "p50": 13.51,
+        "p90": 18.86,
+        "p99": 93.63,
+        "max": 93.63
+      },
+      "build_plus_raster": {
+        "average": 20.69,
+        "p50": 14.99,
+        "p90": 24.56,
+        "p99": 102.16,
+        "max": 102.16
+      },
+      "total_span": {
+        "average": 20.84,
+        "p50": 15.11,
+        "p90": 24.66,
+        "p99": 102.57,
+        "max": 102.57
+      },
+      "jank_build_over_16ms": 3,
+      "jank_raster_over_16ms": 10,
+      "jank_total_over_16ms": 12,
+      "jank_total_over_32ms": 4
+    },
+    {
+      "name": "intake_answers",
+      "frames": 59,
+      "build": {
+        "average": 8.86,
+        "p50": 2.44,
+        "p90": 19.89,
+        "p99": 34.57,
+        "max": 39.58
+      },
+      "raster": {
+        "average": 32.6,
+        "p50": 31.34,
+        "p90": 38.52,
+        "p99": 74.62,
+        "max": 99.25
+      },
+      "build_plus_raster": {
+        "average": 41.46,
+        "p50": 36.14,
+        "p90": 56.18,
+        "p99": 82.53,
+        "max": 99.88
+      },
+      "total_span": {
+        "average": 44.68,
+        "p50": 36.3,
+        "p90": 81.49,
+        "p99": 97.91,
+        "max": 100.14
+      },
+      "jank_build_over_16ms": 13,
+      "jank_raster_over_16ms": 55,
+      "jank_total_over_16ms": 58,
+      "jank_total_over_32ms": 44
+    },
+    {
+      "name": "theme_and_glass",
+      "frames": 36,
+      "build": {
+        "average": 7.21,
+        "p50": 1.05,
+        "p90": 25.28,
+        "p99": 47.65,
+        "max": 47.65
+      },
+      "raster": {
+        "average": 34.08,
+        "p50": 30.19,
+        "p90": 37.6,
+        "p99": 146.78,
+        "max": 146.78
+      },
+      "build_plus_raster": {
+        "average": 41.29,
+        "p50": 32.41,
+        "p90": 56.01,
+        "p99": 172.06,
+        "max": 172.06
+      },
+      "total_span": {
+        "average": 41.91,
+        "p50": 32.55,
+        "p90": 56.15,
+        "p99": 172.21,
+        "max": 172.21
+      },
+      "jank_build_over_16ms": 7,
+      "jank_raster_over_16ms": 36,
+      "jank_total_over_16ms": 36,
+      "jank_total_over_32ms": 19
+    },
+    {
+      "name": "tab_switches",
+      "frames": 80,
+      "build": {
+        "average": 15.89,
+        "p50": 1.76,
+        "p90": 47.46,
+        "p99": 106.21,
+        "max": 214.61
+      },
+      "raster": {
+        "average": 27.89,
+        "p50": 16.95,
+        "p90": 53.06,
+        "p99": 101.67,
+        "max": 213.72
+      },
+      "build_plus_raster": {
+        "average": 43.78,
+        "p50": 30.46,
+        "p90": 74.41,
+        "p99": 225.33,
+        "max": 265.81
+      },
+      "total_span": {
+        "average": 48.35,
+        "p50": 30.6,
+        "p90": 74.51,
+        "p99": 282.9,
+        "max": 345.47
+      },
+      "jank_build_over_16ms": 24,
+      "jank_raster_over_16ms": 42,
+      "jank_total_over_16ms": 56,
+      "jank_total_over_32ms": 38
+    }
+  ]
+}

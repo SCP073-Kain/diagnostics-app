@@ -59,7 +59,7 @@ void main() {
       ),
     );
     expect(act, contains('3. Результаты диагностики'));
-    expect(act, contains('Характер тока на тестере: скачет'));
+    expect(act, contains('характер тока на тестере — скачет'));
     expect(
       act,
       contains(
@@ -161,13 +161,9 @@ void main() {
       evaluation: evaluation,
     );
 
-    expect(act, contains('Напряжение на USB-тестере, В: 3,6 В'));
-    expect(
-      act,
-      contains(
-        'Нагрев корпуса в одной зоне при зарядке: положительный результат',
-      ),
-    );
+    expect(act, contains('напряжение на USB-тестере — 3,6 В'));
+    expect(act, contains('Выявлено:'));
+    expect(act, contains('нагрев корпуса в одной зоне при зарядке'));
     expect(act, contains('Наиболее вероятная причина:'));
     expect(act, isNot(contains(': да')));
     expect(act, isNot(contains(': нет')));

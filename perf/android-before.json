@@ -1,0 +1,288 @@
+{
+  "label": "before",
+  "platform": "Android",
+  "phases": [
+    {
+      "name": "tab_switches",
+      "build": {
+        "frames": 82,
+        "average": 18.29,
+        "p50": 8.94,
+        "p90": 41.59,
+        "p99": 47.5,
+        "max": 55.35,
+        "over16ms": 31,
+        "over32ms": 20
+      },
+      "raster": {
+        "frames": 82,
+        "average": 45.83,
+        "p50": 60.12,
+        "p90": 62.29,
+        "p99": 62.96,
+        "max": 75.86,
+        "over16ms": 64,
+        "over32ms": 58
+      },
+      "buildPlusRaster": {
+        "frames": 82,
+        "average": 64.12,
+        "p50": 67.53,
+        "p90": 91.98,
+        "p99": 107.37,
+        "max": 109.14,
+        "over16ms": 81,
+        "over32ms": 74
+      },
+      "jankyPercent": 98.8
+    },
+    {
+      "name": "journal_scroll",
+      "build": {
+        "frames": 198,
+        "average": 2.99,
+        "p50": 2.17,
+        "p90": 6.19,
+        "p99": 7.38,
+        "max": 8.16,
+        "over16ms": 0,
+        "over32ms": 0
+      },
+      "raster": {
+        "frames": 198,
+        "average": 38.84,
+        "p50": 40.45,
+        "p90": 45.96,
+        "p99": 53.91,
+        "max": 56.61,
+        "over16ms": 192,
+        "over32ms": 171
+      },
+      "buildPlusRaster": {
+        "frames": 198,
+        "average": 41.83,
+        "p50": 41.94,
+        "p90": 50.13,
+        "p99": 56.84,
+        "max": 61.4,
+        "over16ms": 193,
+        "over32ms": 183
+      },
+      "jankyPercent": 97.5
+    },
+    {
+      "name": "journal_expand",
+      "build": {
+        "frames": 61,
+        "average": 7.17,
+        "p50": 4.5,
+        "p90": 30.39,
+        "p99": 37.59,
+        "max": 37.65,
+        "over16ms": 7,
+        "over32ms": 3
+      },
+      "raster": {
+        "frames": 61,
+        "average": 42.17,
+        "p50": 47.73,
+        "p90": 54.01,
+        "p99": 56.21,
+        "max": 62.75,
+        "over16ms": 56,
+        "over32ms": 51
+      },
+      "buildPlusRaster": {
+        "frames": 61,
+        "average": 49.34,
+        "p50": 52.28,
+        "p90": 59.26,
+        "p99": 83.87,
+        "max": 94.98,
+        "over16ms": 60,
+        "over32ms": 59
+      },
+      "jankyPercent": 98.4
+    },
+    {
+      "name": "statistics_scroll",
+      "build": {
+        "frames": 77,
+        "average": 3.56,
+        "p50": 4.44,
+        "p90": 5.05,
+        "p99": 5.53,
+        "max": 6.26,
+        "over16ms": 0,
+        "over32ms": 0
+      },
+      "raster": {
+        "frames": 77,
+        "average": 38.17,
+        "p50": 39.32,
+        "p90": 50.03,
+        "p99": 53.68,
+        "max": 54.31,
+        "over16ms": 73,
+        "over32ms": 67
+      },
+      "buildPlusRaster": {
+        "frames": 77,
+        "average": 41.74,
+        "p50": 41.67,
+        "p90": 52.83,
+        "p99": 58.85,
+        "max": 59.6,
+        "over16ms": 75,
+        "over32ms": 73
+      },
+      "jankyPercent": 97.4
+    },
+    {
+      "name": "statistics_expand",
+      "build": {
+        "frames": 72,
+        "average": 0.65,
+        "p50": 0.7,
+        "p90": 0.77,
+        "p99": 0.87,
+        "max": 0.87,
+        "over16ms": 0,
+        "over32ms": 0
+      },
+      "raster": {
+        "frames": 72,
+        "average": 36.16,
+        "p50": 38.96,
+        "p90": 46.64,
+        "p99": 53.59,
+        "max": 55.41,
+        "over16ms": 65,
+        "over32ms": 57
+      },
+      "buildPlusRaster": {
+        "frames": 72,
+        "average": 36.82,
+        "p50": 39.56,
+        "p90": 47.35,
+        "p99": 54.43,
+        "max": 56.16,
+        "over16ms": 65,
+        "over32ms": 60
+      },
+      "jankyPercent": 90.3
+    },
+    {
+      "name": "intake_scenarios",
+      "build": {
+        "frames": 50,
+        "average": 26.9,
+        "p50": 29.36,
+        "p90": 47.64,
+        "p99": 79.75,
+        "max": 79.75,
+        "over16ms": 31,
+        "over32ms": 21
+      },
+      "raster": {
+        "frames": 50,
+        "average": 32.21,
+        "p50": 35.39,
+        "p90": 59.21,
+        "p99": 65.71,
+        "max": 65.71,
+        "over16ms": 29,
+        "over32ms": 26
+      },
+      "buildPlusRaster": {
+        "frames": 50,
+        "average": 59.11,
+        "p50": 57.11,
+        "p90": 79.29,
+        "p99": 92.06,
+        "max": 92.06,
+        "over16ms": 49,
+        "over32ms": 49
+      },
+      "jankyPercent": 98.0
+    },
+    {
+      "name": "intake_answers",
+      "build": {
+        "frames": 166,
+        "average": 11.91,
+        "p50": 5.03,
+        "p90": 40.94,
+        "p99": 55.96,
+        "max": 64.82,
+        "over16ms": 31,
+        "over32ms": 30
+      },
+      "raster": {
+        "frames": 166,
+        "average": 31.85,
+        "p50": 35.09,
+        "p90": 47.87,
+        "p99": 54.4,
+        "max": 56.84,
+        "over16ms": 130,
+        "over32ms": 112
+      },
+      "buildPlusRaster": {
+        "frames": 166,
+        "average": 43.76,
+        "p50": 43.62,
+        "p90": 56.42,
+        "p99": 71.22,
+        "max": 75.72,
+        "over16ms": 163,
+        "over32ms": 155
+      },
+      "jankyPercent": 98.2
+    },
+    {
+      "name": "glass_dialog",
+      "build": {
+        "frames": 13,
+        "average": 25.64,
+        "p50": 31.96,
+        "p90": 36.27,
+        "p99": 45.98,
+        "max": 45.98,
+        "over16ms": 10,
+        "over32ms": 6
+      },
+      "raster": {
+        "frames": 13,
+        "average": 37.5,
+        "p50": 42.91,
+        "p90": 58.96,
+        "p99": 64.18,
+        "max": 64.18,
+        "over16ms": 9,
+        "over32ms": 8
+      },
+      "buildPlusRaster": {
+        "frames": 13,
+        "average": 63.14,
+        "p50": 60.07,
+        "p90": 90.19,
+        "p99": 91.85,
+        "max": 91.85,
+        "over16ms": 13,
+        "over32ms": 13
+      },
+      "jankyPercent": 100.0
+    }
+  ],
+  "overall": {
+    "frames": 751,
+    "average": 46.73,
+    "p50": 43.71,
+    "p90": 66.76,
+    "p99": 102.47,
+    "max": 255.75,
+    "over16ms": 716,
+    "over32ms": 682
+  }
+}
