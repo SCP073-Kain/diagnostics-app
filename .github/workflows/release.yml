@@ -92,13 +92,18 @@ jobs:
         run: |
           APP="build/macos/Build/Products/Release/phone_intake_flutter.app"
           tar -czf "dist/diagnostics-${{ needs.prepare.outputs.version }}-macos.app.tar.gz" -C "$(dirname "$APP")" "$(basename "$APP")"
-      - name: Sign updater archive (Tauri-style detached signature)
-        if: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+      # A detached signature can be added here later; `secrets` is not
+      # allowed in an `if:` expression, so the step is guarded by a shell test.
+      - name: Sign updater archive (optional)
         env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          echo "Signature step requires the tauri CLI; see docs/RELEASING.md" >&2
+          if [ -z "${SIGNING_KEY:-}" ]; then
+            echo "No signing key configured; skipping detached signature."
+            exit 0
+          fi
+          echo "Signing is not wired yet; see docs/RELEASING.md" >&2
       - uses: actions/upload-artifact@v4
         with:
           name: macos
