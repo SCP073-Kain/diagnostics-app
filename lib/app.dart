@@ -959,7 +959,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       backdropTint: _dark
           ? LiquidGlassTheme.darkSurfaceTint
           : LiquidGlassTheme.lightSurfaceTint,
-      backdropBlurSigma: 16,
+      // The header blurs the whole width of the window on every scroll
+      // frame; a smaller sigma keeps the look and costs much less.
+      backdropBlurSigma: 12,
       bottomBorder: BorderSide(
         color: _dark ? LiquidGlassTheme.darkRim : LiquidGlassTheme.lightRim,
         width: 0.5,

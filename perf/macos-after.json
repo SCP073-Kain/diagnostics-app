@@ -12,181 +12,181 @@
       "name": "journal",
       "frames": 46,
       "build": {
-        "average": 3.65,
-        "p50": 0.55,
-        "p90": 7.38,
-        "p99": 80.45,
-        "max": 80.45
+        "average": 3.78,
+        "p50": 0.62,
+        "p90": 9.11,
+        "p99": 71.48,
+        "max": 71.48
       },
       "raster": {
-        "average": 14.98,
-        "p50": 12.47,
-        "p90": 18.97,
-        "p99": 56.08,
-        "max": 56.08
+        "average": 14.83,
+        "p50": 10.88,
+        "p90": 19.96,
+        "p99": 64.1,
+        "max": 64.1
       },
       "build_plus_raster": {
-        "average": 18.63,
-        "p50": 15.34,
-        "p90": 21.62,
-        "p99": 136.33,
-        "max": 136.33
+        "average": 18.61,
+        "p50": 15.82,
+        "p90": 26.35,
+        "p99": 110.29,
+        "max": 110.29
       },
       "total_span": {
-        "average": 19.17,
-        "p50": 15.52,
-        "p90": 21.82,
-        "p99": 137.49,
-        "max": 137.49
+        "average": 18.84,
+        "p50": 15.97,
+        "p90": 26.46,
+        "p99": 113.02,
+        "max": 113.02
       },
-      "jank_build_over_16ms": 2,
-      "jank_raster_over_16ms": 12,
-      "jank_total_over_16ms": 19,
-      "jank_total_over_32ms": 4
+      "jank_build_over_16ms": 4,
+      "jank_raster_over_16ms": 16,
+      "jank_total_over_16ms": 22,
+      "jank_total_over_32ms": 3
     },
     {
       "name": "statistics",
       "frames": 37,
       "build": {
-        "average": 2.48,
-        "p50": 0.24,
-        "p90": 4.09,
-        "p99": 37.3,
-        "max": 37.3
+        "average": 2.96,
+        "p50": 0.52,
+        "p90": 4.9,
+        "p99": 33.69,
+        "max": 33.69
       },
       "raster": {
-        "average": 14.71,
-        "p50": 11.48,
-        "p90": 19.31,
-        "p99": 63.83,
-        "max": 63.83
+        "average": 13.02,
+        "p50": 11.52,
+        "p90": 18.18,
+        "p99": 27.78,
+        "max": 27.78
       },
       "build_plus_raster": {
-        "average": 17.19,
-        "p50": 12.78,
-        "p90": 21.48,
-        "p99": 67.02,
-        "max": 67.02
+        "average": 15.98,
+        "p50": 13.67,
+        "p90": 27.69,
+        "p99": 46.85,
+        "max": 46.85
       },
       "total_span": {
-        "average": 18.46,
-        "p50": 14.73,
-        "p90": 21.73,
-        "p99": 78.39,
-        "max": 78.39
+        "average": 16.17,
+        "p50": 13.89,
+        "p90": 27.9,
+        "p99": 47.34,
+        "max": 47.34
       },
-      "jank_build_over_16ms": 2,
-      "jank_raster_over_16ms": 9,
+      "jank_build_over_16ms": 3,
+      "jank_raster_over_16ms": 7,
       "jank_total_over_16ms": 11,
-      "jank_total_over_32ms": 3
+      "jank_total_over_32ms": 2
     },
     {
       "name": "intake_answers",
       "frames": 59,
       "build": {
-        "average": 8.08,
-        "p50": 2.22,
-        "p90": 16.27,
-        "p99": 36.56,
-        "max": 89.08
+        "average": 7.45,
+        "p50": 2.34,
+        "p90": 18.87,
+        "p99": 29.67,
+        "max": 29.72
       },
       "raster": {
-        "average": 10.86,
-        "p50": 9.7,
-        "p90": 15.49,
-        "p99": 20.5,
-        "max": 65.94
+        "average": 11.22,
+        "p50": 9.74,
+        "p90": 16.4,
+        "p99": 27.23,
+        "max": 57.51
       },
       "build_plus_raster": {
-        "average": 18.94,
-        "p50": 15.89,
-        "p90": 27.83,
-        "p99": 66.52,
-        "max": 94.14
+        "average": 18.67,
+        "p50": 17.22,
+        "p90": 30.67,
+        "p99": 56.96,
+        "max": 57.84
       },
       "total_span": {
-        "average": 20.78,
-        "p50": 16.13,
-        "p90": 35.59,
-        "p99": 71.68,
-        "max": 120.39
+        "average": 20.41,
+        "p50": 17.32,
+        "p90": 37.78,
+        "p99": 57.98,
+        "max": 69.7
       },
-      "jank_build_over_16ms": 5,
-      "jank_raster_over_16ms": 3,
-      "jank_total_over_16ms": 25,
+      "jank_build_over_16ms": 9,
+      "jank_raster_over_16ms": 6,
+      "jank_total_over_16ms": 31,
       "jank_total_over_32ms": 5
     },
     {
       "name": "theme_and_glass",
       "frames": 36,
       "build": {
-        "average": 5.41,
-        "p50": 0.53,
-        "p90": 21.05,
-        "p99": 24.03,
-        "max": 24.03
+        "average": 6.01,
+        "p50": 0.59,
+        "p90": 18.49,
+        "p99": 28.25,
+        "max": 28.25
       },
       "raster": {
-        "average": 11.53,
-        "p50": 9.53,
-        "p90": 17.73,
-        "p99": 59.42,
-        "max": 59.42
+        "average": 12.57,
+        "p50": 10.83,
+        "p90": 18.21,
+        "p99": 70.78,
+        "max": 70.78
       },
       "build_plus_raster": {
-        "average": 16.94,
-        "p50": 13.33,
-        "p90": 27.9,
-        "p99": 83.45,
-        "max": 83.45
+        "average": 18.58,
+        "p50": 13.77,
+        "p90": 31.72,
+        "p99": 99.03,
+        "max": 99.03
       },
       "total_span": {
-        "average": 17.1,
-        "p50": 13.43,
-        "p90": 28.05,
-        "p99": 83.59,
-        "max": 83.59
+        "average": 18.75,
+        "p50": 13.94,
+        "p90": 31.86,
+        "p99": 99.17,
+        "max": 99.17
       },
-      "jank_build_over_16ms": 4,
+      "jank_build_over_16ms": 7,
       "jank_raster_over_16ms": 4,
-      "jank_total_over_16ms": 13,
+      "jank_total_over_16ms": 14,
       "jank_total_over_32ms": 3
     },
     {
       "name": "tab_switches",
       "frames": 80,
       "build": {
-        "average": 11.26,
-        "p50": 1.26,
-        "p90": 35.5,
-        "p99": 62.19,
-        "max": 66.54
+        "average": 13.63,
+        "p50": 6.03,
+        "p90": 34.3,
+        "p99": 48.61,
+        "max": 72.11
       },
       "raster": {
-        "average": 10.52,
-        "p50": 9.22,
-        "p90": 14.65,
-        "p99": 18.68,
-        "max": 46.06
+        "average": 11.24,
+        "p50": 10.18,
+        "p90": 17.04,
+        "p99": 22.11,
+        "max": 27.04
       },
       "build_plus_raster": {
-        "average": 21.77,
-        "p50": 15.17,
-        "p90": 46.73,
-        "p99": 67.17,
-        "max": 73.5
+        "average": 24.88,
+        "p50": 17.67,
+        "p90": 49.86,
+        "p99": 68.36,
+        "max": 82.5
       },
       "total_span": {
-        "average": 21.98,
-        "p50": 15.36,
-        "p90": 46.9,
-        "p99": 67.6,
-        "max": 73.93
+        "average": 25.09,
+        "p50": 17.89,
+        "p90": 50.3,
+        "p99": 68.53,
+        "max": 82.96
       },
-      "jank_build_over_16ms": 22,
-      "jank_raster_over_16ms": 3,
-      "jank_total_over_16ms": 35,
-      "jank_total_over_32ms": 21
+      "jank_build_over_16ms": 27,
+      "jank_raster_over_16ms": 11,
+      "jank_total_over_16ms": 42,
+      "jank_total_over_32ms": 27
     }
   ]
 }
