@@ -72,7 +72,14 @@ class UpdateDialog extends StatelessWidget {
                 else ...[
                   if (info != null && info.notes.isNotEmpty)
                     Text(info.notes),
-                  const SizedBox(height: 12),
+                  if (info != null) ...[
+                    const SizedBox(height: AppTokens.space2),
+                    Text(
+                      _metaLine(info),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                  const SizedBox(height: AppTokens.space3),
                   Text(
                     'Текущая версия: ${controller.currentVersion}',
                     style: Theme.of(context).textTheme.bodySmall,
@@ -134,6 +141,23 @@ class UpdateDialog extends StatelessWidget {
     ];
   }
 
+  /// Version, date and size of the offered build.
+  String _metaLine(UpdateInfo info) {
+    final parts = <String>['Версия ${info.version}'];
+    final date = info.manifest.pubDate;
+    if (date != null) {
+      parts.add(
+        '${date.day.toString().padLeft(2, '0')}.'
+        '${date.month.toString().padLeft(2, '0')}.${date.year}',
+      );
+    }
+    final size = info.artifact.size;
+    if (size != null) {
+      parts.add('${(size / (1024 * 1024)).toStringAsFixed(1)} МБ');
+    }
+    return parts.join(' · ');
+  }
+
   String _progressLabel(DownloadProgress? progress) {
     if (progress == null) return 'Подготовка загрузки…';
     final received = (progress.received / (1024 * 1024)).toStringAsFixed(1);
@@ -187,11 +211,27 @@ class UpdateSettingsTile extends StatelessWidget {
                 icon: Icons.science_outlined,
               ),
             ],
-            onChanged: (value) {
+            onChanged: (value) async {
               if (value == null) return;
-              controller.channel = value == UpdateChannel.beta.name
+              final next = value == UpdateChannel.beta.name
                   ? UpdateChannel.beta
                   : UpdateChannel.stable;
+              if (next == controller.channel) return;
+              if (next == UpdateChannel.beta) {
+                final confirmed = await showAppConfirm(
+                  context: context,
+                  title: 'Перейти на бету?',
+                  message:
+                      'Бета-версии выходят раньше и могут работать '
+                      'нестабильно: возможны ошибки и потеря данных. '
+                      'Вернуться на стабильный канал можно в любой момент.',
+                  confirmLabel: 'Включить бету',
+                  icon: Icons.science_outlined,
+                );
+                if (!confirmed) return;
+              }
+              controller.channel = next;
+              controller.onChannelChanged?.call(next);
               controller.restartSchedule();
             },
           ),

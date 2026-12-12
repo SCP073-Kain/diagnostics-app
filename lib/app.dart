@@ -193,6 +193,11 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         return;
       }
       controller.addListener(_onUpdaterChanged);
+      controller.onChannelChanged = (channel) {
+        unawaited(
+          preferences.setString('updater.channel', channel.name),
+        );
+      };
       setState(() => _updater = controller);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) controller.start();

@@ -42,6 +42,9 @@ class UpdateController extends ChangeNotifier {
   bool autoInstall = false;
   UpdateChannel channel = UpdateChannel.stable;
 
+  /// Notified when the channel changes, so the caller can persist it.
+  void Function(UpdateChannel channel)? onChannelChanged;
+
   UpdatePhase phase = UpdatePhase.idle;
   UpdateInfo? info;
   DownloadProgress? progress;

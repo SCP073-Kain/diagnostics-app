@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import '../../core/app_logger.dart';
 import '../../core/hashing.dart';
 import '../../core/semver.dart';
+import 'github_releases_client.dart';
 import 'update_manifest.dart';
 import 'update_service.dart';
 
@@ -56,6 +57,7 @@ class GithubUpdateService implements UpdateService {
     required this.logger,
     required this.downloadDirectory,
     this.channel = UpdateChannel.stable,
+    this.releases,
     HttpClient? client,
   }) : _client = client ?? HttpClient();
 
@@ -70,6 +72,10 @@ class GithubUpdateService implements UpdateService {
   final String platformKey;
 
   final UpdateChannel channel;
+
+  /// When set, releases come from the GitHub REST API (channels: release and
+  /// beta) instead of a single `latest.json` file.
+  final GithubReleasesClient? releases;
   final UpdateInstaller installer;
   final UpdateCacheStore cache;
   final AppLogger logger;
@@ -92,6 +98,10 @@ class GithubUpdateService implements UpdateService {
     required bool force,
     required bool useEtag,
   }) async {
+    final api = releases;
+    if (api != null) {
+      return _checkViaApi(api, force: force, useEtag: useEtag);
+    }
     // A placeholder URL means the build was produced without a release
     // repository; report that instead of a generic network error.
     if (manifestUrl.contains('OWNER/') || manifestUrl.isEmpty) {
@@ -178,6 +188,87 @@ class GithubUpdateService implements UpdateService {
     } on Object catch (error) {
       await logger.error('Ошибка проверки обновления', error);
       throw UpdateException(UpdateErrorKind.unknown, 'Ошибка проверки', error);
+    }
+  }
+
+  /// Channel-aware check through the GitHub REST API.
+  ///
+  /// `release` reads `releases/latest` (GitHub already excludes drafts and
+  /// pre-releases there); `beta` lists releases and picks the highest SemVer
+  /// across pre-releases and stable, so a beta user is never stuck on an old
+  /// beta when a newer stable exists.
+  Future<UpdateInfo?> _checkViaApi(
+    GithubReleasesClient api, {
+    required bool force,
+    required bool useEtag,
+  }) async {
+    final etag = useEtag ? await cache.read(_etagKey) : null;
+    try {
+      final picked = await api.pick(
+        channel: channel == UpdateChannel.beta
+            ? ReleaseChannel.beta
+            : ReleaseChannel.release,
+        etag: etag,
+      );
+      if (picked == null) {
+        await logger.info('Нет релизов для канала ${channel.name}.');
+        return null;
+      }
+      if (!picked.version.isNewerThan(currentVersion)) {
+        await logger.info(
+          'Текущая версия $currentVersion не старше ${picked.version}.',
+        );
+        return null;
+      }
+      final skipped = await cache.read(_skippedKey);
+      if (!force && skipped == picked.version.toString()) {
+        await logger.info('Версия ${picked.version} пропущена пользователем.');
+        return null;
+      }
+      final asset = picked.assetFor(platformKey);
+      if (asset == null) {
+        throw UpdateException(
+          UpdateErrorKind.noArtifact,
+          'В релизе ${picked.version} нет файла для $platformKey',
+        );
+      }
+      await logger.info(
+        'Доступно обновление ${picked.version} (канал ${channel.name}).',
+      );
+      return UpdateInfo(
+        manifest: UpdateManifest(
+          version: picked.version,
+          artifacts: {
+            platformKey: UpdateArtifact(
+              url: asset.downloadUrl,
+              sha256: asset.sha256 ?? '',
+              size: asset.size,
+            ),
+          },
+          notes: picked.body,
+          pubDate: picked.publishedAt,
+          releaseUrl:
+              'https://github.com/${api.owner}/${api.repo}/releases/tag/${picked.tagName}',
+        ),
+        artifact: UpdateArtifact(
+          url: asset.downloadUrl,
+          sha256: asset.sha256 ?? '',
+          size: asset.size,
+        ),
+        platformKey: platformKey,
+      );
+    } on UpdateException {
+      rethrow;
+    } on SocketException catch (error) {
+      await logger.error('Нет сети при проверке обновления', error);
+      throw UpdateException(UpdateErrorKind.network, 'Нет сети', error);
+    } on FormatException catch (error) {
+      await logger.error('Некорректный ответ GitHub', error);
+      throw UpdateException(
+        UpdateErrorKind.manifest,
+        'Некорректный ответ GitHub',
+        error,
+      );
     }
   }
 

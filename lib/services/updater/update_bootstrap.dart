@@ -8,6 +8,7 @@ import '../../core/app_logger.dart';
 import '../../core/semver.dart';
 import 'android_update_installer.dart';
 import 'desktop_update_installer.dart';
+import 'github_releases_client.dart';
 import 'github_update_service.dart';
 import 'update_controller.dart';
 
@@ -42,13 +43,16 @@ class PreferencesUpdateCacheStore implements UpdateCacheStore {
 class UpdateBootstrap {
   const UpdateBootstrap._();
 
-  /// `latest.json` published with the GitHub release.
-  static const String manifestUrl = String.fromEnvironment(
-    'UPDATE_MANIFEST_URL',
-    // Public mirror that hosts release artifacts only, so the app can read
-    // the manifest without a token while the source stays private.
-    defaultValue:
-        'https://github.com/SCP073-Kain/diagnostics-app-releases/releases/latest/download/latest.json',
+  /// Public repository that hosts the releases (the source repo stays
+  /// private). The updater reads it through the GitHub REST API.
+  static const String releasesOwner = String.fromEnvironment(
+    'UPDATE_RELEASES_OWNER',
+    defaultValue: 'SCP073-Kain',
+  );
+
+  static const String releasesRepo = String.fromEnvironment(
+    'UPDATE_RELEASES_REPO',
+    defaultValue: 'diagnostics-app-releases',
   );
 
   /// Version baked into the build by the release pipeline.
@@ -105,7 +109,7 @@ class UpdateBootstrap {
     final logger = await resolveLogger();
 
     final service = GithubUpdateService(
-      manifestUrl: manifestUrlOverride ?? manifestUrl,
+      manifestUrl: manifestUrlOverride ?? '',
       currentVersion:
           AppVersion.tryParse(versionOverride ?? versionString) ??
           AppVersion.parse('0.0.0'),
@@ -114,11 +118,18 @@ class UpdateBootstrap {
       cache: PreferencesUpdateCacheStore(preferences),
       logger: logger,
       downloadDirectory: downloadDirectory,
+      releases: GithubReleasesClient(
+        owner: releasesOwner,
+        repo: releasesRepo,
+        logger: logger,
+      ),
     );
 
     return UpdateController(
       service: service,
       logger: logger,
+      // Check on launch, then at most every 12 hours.
+      checkInterval: const Duration(hours: 12),
       autoCheck: preferences.getBool('updater.autoCheck') ?? true,
     )..channel = _channelFrom(preferences.getString('updater.channel'));
   }
