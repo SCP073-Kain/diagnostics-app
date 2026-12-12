@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_dimens.dart';
+import '../theme/design_tokens.dart';
 
 class AppPressScale extends StatefulWidget {
   const AppPressScale({required this.child, this.enabled = true, super.key});
@@ -58,8 +59,7 @@ class AppEntrance extends StatefulWidget {
 
 class _AppEntranceState extends State<AppEntrance>
     with SingleTickerProviderStateMixin {
-  static const _duration = Duration(milliseconds: 380);
-  static const _maxDelay = Duration(milliseconds: 240);
+  static const _duration = AppTokens.motionSlow;
   late final AnimationController _controller;
   late final Animation<double> _opacity;
   Timer? _delay;
@@ -71,7 +71,10 @@ class _AppEntranceState extends State<AppEntrance>
     _opacity = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _controller.isCompleted) return;
-      final delayMs = math.min(widget.index * 55, _maxDelay.inMilliseconds);
+      final delayMs = math.min(
+        widget.index * AppDimens.entranceStagger.inMilliseconds,
+        AppDimens.entranceMaxDelay.inMilliseconds,
+      );
       if (delayMs == 0) {
         _controller.forward();
       } else {
@@ -152,10 +155,11 @@ class _AppAnimatedCollapseState extends State<AppAnimatedCollapse> {
           excluding: !widget.expanded,
           child: AnimatedOpacity(
             opacity: widget.expanded ? 1 : 0,
-            duration: reduceMotion
-                ? Duration.zero
-                : const Duration(milliseconds: 260),
-            curve: Curves.easeInOutCubic,
+            duration: AppTokens.duration(
+              context,
+              AppDimens.collapseFadeDuration,
+            ),
+            curve: AppTokens.easeMove,
             child: Transform.scale(
               alignment: Alignment.topCenter,
               scaleY: widget.expanded ? 1 : 0.985,
@@ -172,7 +176,7 @@ class _AppAnimatedCollapseState extends State<AppAnimatedCollapse> {
           : AnimatedSize(
               alignment: Alignment.topCenter,
               duration: duration,
-              curve: Curves.easeInOutCubicEmphasized,
+              curve: AppTokens.easeEmphasised,
               child: animatedChild,
             ),
     );
@@ -247,9 +251,10 @@ class _AppExpandablePanelState extends State<AppExpandablePanel> {
                   const SizedBox(width: 8),
                   AnimatedRotation(
                     turns: _expanded ? 0.5 : 0,
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 250),
+                    duration: AppTokens.duration(
+                      context,
+                      AppDimens.rotationDuration,
+                    ),
                     child: const Icon(Icons.expand_more),
                   ),
                 ],

@@ -38,9 +38,34 @@ class DisplayModeController extends ChangeNotifier {
 
   static const _powerChannel = MethodChannel('app.system/power');
 
-  /// Reads the system power-save flag (Android only; false elsewhere).
+  /// Rate to request for a panel that can do [maxHz].
+  ///
+  /// Power saving and the explicit 60 Hz policy both drop to 60 Hz; a panel
+  /// that cannot reach 60 Hz keeps its own maximum.
+  static double chooseRate({
+    required double maxHz,
+    required RefreshPolicy policy,
+    required bool powerSave,
+  }) {
+    if (policy == RefreshPolicy.sixty || powerSave) {
+      return maxHz < 60 ? maxHz : 60;
+    }
+    return maxHz;
+  }
+
+  /// The rate from [rates] closest to [target] without exceeding it.
+  static double closestRate(Iterable<double> rates, double target) {
+    final sorted = rates.toList()..sort((a, b) => b.compareTo(a));
+    if (sorted.isEmpty) return target;
+    for (final rate in sorted) {
+      if (rate <= target) return rate;
+    }
+    return sorted.last;
+  }
+
+  /// Reads the system power-save flag (Android and iOS; false elsewhere).
   static Future<bool> readPowerSave() async {
-    if (!Platform.isAndroid) return false;
+    if (!Platform.isAndroid && !Platform.isIOS) return false;
     try {
       return await _powerChannel.invokeMethod<bool>('isPowerSaveMode') ?? false;
     } on PlatformException {
@@ -48,6 +73,17 @@ class DisplayModeController extends ChangeNotifier {
     } on MissingPluginException {
       return false;
     }
+  }
+
+  /// Calls [onChanged] when the system toggles power saving while the app runs.
+  ///
+  /// Android delivers this through the lifecycle resume; iOS posts
+  /// `NSProcessInfoPowerStateDidChange`, forwarded by the runner.
+  static void observePowerStateChanges(VoidCallback onChanged) {
+    _powerChannel.setMethodCallHandler((call) async {
+      if (call.method == 'powerStateChanged') onChanged();
+      return null;
+    });
   }
 
   /// Reads the display state and applies the policy.
@@ -70,10 +106,12 @@ class DisplayModeController extends ChangeNotifier {
             .map((mode) => mode.refreshRate)
             .reduce((a, b) => a > b ? a : b);
       }
-      final target = policy == RefreshPolicy.sixty || powerSave
-          ? 60.0
-          : maxHz;
-      if (target != null) {
+      if (maxHz != null) {
+        final target = chooseRate(
+          maxHz: maxHz!,
+          policy: policy,
+          powerSave: powerSave,
+        );
         await FlutterDisplayMode.setPreferredMode(
           _closestMode(modes, target),
         );
@@ -91,11 +129,10 @@ class DisplayModeController extends ChangeNotifier {
   DisplayMode _closestMode(List<DisplayMode> modes, double target) {
     final matching = modes.where((mode) => mode.refreshRate == target);
     if (matching.isNotEmpty) return matching.first;
-    final sorted = [...modes]
-      ..sort((a, b) => b.refreshRate.compareTo(a.refreshRate));
-    for (final mode in sorted) {
-      if (mode.refreshRate <= target) return mode;
-    }
-    return sorted.last;
+    final rate = closestRate(modes.map((mode) => mode.refreshRate), target);
+    return modes.firstWhere(
+      (mode) => mode.refreshRate == rate,
+      orElse: () => modes.first,
+    );
   }
 }

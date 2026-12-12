@@ -4,6 +4,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_dimens.dart';
+import '../l10n/app_localizations.dart';
 import '../theme/design_tokens.dart';
 import '../theme/glass_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
@@ -324,10 +325,7 @@ class _PlainSegmentedState extends State<_PlainSegmented> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final duration = reduceMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 300);
+    final duration = AppTokens.duration(context, AppTokens.motionNormal);
     return LayoutBuilder(
       builder: (context, constraints) {
         final slotWidth = constraints.maxWidth / widget.options.length;
@@ -354,7 +352,7 @@ class _PlainSegmentedState extends State<_PlainSegmented> {
                   AnimatedAlign(
                     alignment: alignment,
                     duration: duration,
-                    curve: Curves.easeOutCubic,
+                    curve: AppTokens.easeEnter,
                     child: SizedBox(
                       width: slotWidth - 4,
                       height: double.infinity,
@@ -431,12 +429,20 @@ class AppBottomNavigationBar extends StatefulWidget {
     super.key,
   });
 
+  /// Icons and stable keys; labels come from the localizations.
   static const _destinations = <(IconData, IconData, String)>[
-    (Icons.assignment_outlined, Icons.assignment, 'Приёмка'),
-    (Icons.history, Icons.history, 'Журнал'),
-    (Icons.bar_chart, Icons.bar_chart, 'Статистика'),
-    (Icons.info_outline, Icons.info, 'О тестере'),
+    (Icons.assignment_outlined, Icons.assignment, 'intake'),
+    (Icons.history, Icons.history, 'journal'),
+    (Icons.bar_chart, Icons.bar_chart, 'statistics'),
+    (Icons.info_outline, Icons.info, 'about'),
   ];
+
+  static String labelFor(AppLocalizations l10n, int index) => switch (index) {
+    0 => l10n.tabIntake,
+    1 => l10n.tabJournal,
+    2 => l10n.tabStatistics,
+    _ => l10n.tabAbout,
+  };
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
@@ -512,6 +518,7 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
+    final l10n = AppLocalizations.of(context);
     return SafeArea(
       top: false,
       child: Padding(
@@ -593,8 +600,10 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
                               child: Semantics(
                                 button: true,
                                 selected: index == widget.selectedIndex,
-                                label:
-                                    AppBottomNavigationBar._destinations[index].$3,
+                                label: AppBottomNavigationBar.labelFor(
+                                  l10n,
+                                  index,
+                                ),
                                 child: InkWell(
                                   key: ValueKey(
                                     'bottom-nav-${AppBottomNavigationBar._destinations[index].$3}',
@@ -619,9 +628,10 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
                                         : AppBottomNavigationBar
                                               ._destinations[index]
                                               .$1,
-                                    label: AppBottomNavigationBar
-                                        ._destinations[index]
-                                        .$3,
+                                    label: AppBottomNavigationBar.labelFor(
+                                      l10n,
+                                      index,
+                                    ),
                                     selected: index == widget.selectedIndex,
                                     selectedColor: scheme.primary,
                                     unselectedColor: brightness ==

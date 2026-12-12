@@ -108,6 +108,9 @@ class UpdateBootstrap {
     final downloadDirectory = await resolveDownloadDirectory();
     final logger = await resolveLogger();
 
+    // One store for the ETag, the skipped version and the cached release
+    // payload, so a `304 Not Modified` can be resolved without a second request.
+    final cache = PreferencesUpdateCacheStore(preferences);
     final service = GithubUpdateService(
       manifestUrl: manifestUrlOverride ?? '',
       currentVersion:
@@ -115,13 +118,14 @@ class UpdateBootstrap {
           AppVersion.parse('0.0.0'),
       platformKey: platformKey(),
       installer: installer,
-      cache: PreferencesUpdateCacheStore(preferences),
+      cache: cache,
       logger: logger,
       downloadDirectory: downloadDirectory,
       releases: GithubReleasesClient(
         owner: releasesOwner,
         repo: releasesRepo,
         logger: logger,
+        cache: cache,
       ),
     );
 

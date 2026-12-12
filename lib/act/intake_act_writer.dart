@@ -1,49 +1,76 @@
 import 'dart:math' as math;
 
+import 'package:intl/intl.dart' as intl;
+import 'package:material_ui/material_ui.dart';
+
 import '../engine/scoring_engine.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/dataset_text.dart';
 import '../models/diagnostics.dart';
 import '../models/intake_case.dart';
 
+/// Builds the intake act text.
+///
+/// The document follows the interface language by default: [localizations] and
+/// [datasetText] are passed in by the app, while the defaults keep the Russian
+/// output for callers that have no localization context (tests, exports of old
+/// records). Only the *text* is localized; the stored record keeps canonical
+/// dataset keys.
 String generateIntakeAct({
   required IntakeCase intakeCase,
   required DiagnosticDataset dataset,
   Evaluation? evaluation,
+  AppLocalizations? localizations,
+  DatasetText datasetText = DatasetText.russian,
+  String localeName = 'ru',
 }) {
   if (intakeCase.complaint.isEmpty) return '';
 
+  final l10n = localizations ?? lookupAppLocalizations(const Locale('ru'));
+  final isRussian = localeName.startsWith('ru');
+  String text(String canonical) => datasetText(canonical);
+  String number(num value) => _formatNumber(value, localeName);
+  String points(num value) => l10n.pointsShort(number(value));
+
   final lines = <String>[
-    'АКТ ПРИЁМКИ',
+    l10n.actTitle,
     '',
-    '1. Данные',
-    'Аппарат: ${intakeCase.model.isEmpty ? 'не указан' : intakeCase.model}.',
-    'Платформа: ${intakeCase.platform.isEmpty ? 'не указана' : intakeCase.platform}.',
-    'Дата приёма: ${intakeCase.date}.',
-    'Обращение: ${intakeCase.complaint}.',
+    l10n.actSectionData,
+    l10n.actDevice(
+      intakeCase.model.isEmpty ? l10n.actNotSpecifiedM : intakeCase.model,
+    ),
+    l10n.actPlatform(
+      intakeCase.platform.isEmpty
+          ? l10n.actNotSpecifiedF
+          : text(intakeCase.platform),
+    ),
+    l10n.actDateLine(intakeCase.date),
+    l10n.actComplaint(text(intakeCase.complaint)),
     if (intakeCase.description.isNotEmpty)
-      'Со слов клиента: «${intakeCase.description}».',
+      l10n.actClientWords(intakeCase.description),
   ];
 
-  const extraLabels = {
-    'client': 'Клиент',
-    'phone': 'Телефон',
-    'imei': 'IMEI / серийный номер',
-    'lock': 'Сведения о блокировке',
-    'kit': 'Комплектация',
-    'look': 'Внешний вид',
-    'prepay': 'Предоплата',
-    'consent': 'Согласие на вскрытие',
+  final extraLabels = <String, String>{
+    'client': l10n.fieldClient,
+    'phone': l10n.fieldPhone,
+    'imei': l10n.fieldImei,
+    'lock': l10n.actExtraLock,
+    'kit': l10n.fieldKit,
+    'look': l10n.fieldLook,
+    'prepay': l10n.fieldPrepay,
+    'consent': l10n.fieldConsent,
   };
   for (final entry in extraLabels.entries) {
     final value = intakeCase.extra[entry.key]?.trim() ?? '';
     if (value.isNotEmpty) {
-      lines.add('${entry.value}: ${_withPeriod(value)}');
+      lines.add('${entry.value}: ${_withPeriod(_localizedExtra(entry.key, value, l10n))}');
     }
   }
   if ((intakeCase.extra['lock'] ?? '').isEmpty) {
     if (intakeCase.platform == 'iOS') {
-      lines.add('Данные Find My / Apple ID не уточнены.');
+      lines.add(l10n.actFindMyUnknown);
     } else if (intakeCase.platform == 'Android') {
-      lines.add('Данные Google-аккаунта / FRP не уточнены.');
+      lines.add(l10n.actFrfUnknown);
     }
   }
 
@@ -59,19 +86,19 @@ String generateIntakeAct({
 
   lines
     ..add('')
-    ..add('2. Осмотр при клиенте');
+    ..add(l10n.actSectionInspection);
   if (sharedYes.isNotEmpty) {
-    lines.addAll(sharedYes.map(_inspectionFinding));
+    lines.addAll(sharedYes.map((label) => _inspectionFinding(label, l10n, text)));
   } else if (sharedUnchecked.isEmpty &&
       sharedNo.length == dataset.shared.length) {
-    lines.add(
-      'Видимых признаков вмешательства, влаги и повреждений не обнаружено.',
-    );
+    lines.add(l10n.actNoVisibleDamage);
   } else if (sharedNo.isNotEmpty) {
-    lines.add('По проверенным пунктам отклонений не выявлено.');
+    lines.add(l10n.actNoDeviations);
   }
   if (sharedUnchecked.isNotEmpty) {
-    lines.add('Не проверялись: ${sharedUnchecked.join('; ')}.');
+    lines.add(
+      l10n.actUnchecked(sharedUnchecked.map(text).join('; ')),
+    );
   }
 
   final questions = dataset.scenarios[intakeCase.complaint]!.questions;
@@ -85,48 +112,49 @@ String generateIntakeAct({
     if (!_isKnown(value, dataset)) continue;
     if (value == 'да') {
       if (reportedInspection.contains(question.label)) continue;
-      findings.add(_lowerFirst(question.label));
+      findings.add(
+        isRussian
+            ? _lowerFirst(text(question.label))
+            : text(question.label),
+      );
     } else if (value == 'нет') {
       negativeCount++;
     } else {
-      measurements.add(_measurement(question, value));
+      measurements.add(_measurement(question, value, text, number, isRussian, l10n));
     }
   }
   final details = <String>[
-    if (findings.isNotEmpty) 'Выявлено: ${findings.join('; ')}.',
-    if (measurements.isNotEmpty) 'Измерения: ${measurements.join('; ')}.',
-    if (negativeCount > 0) _negativeSentence(negativeCount),
+    if (findings.isNotEmpty) l10n.actFindings(findings.join('; ')),
+    if (measurements.isNotEmpty)
+      l10n.actMeasurements(measurements.join('; ')),
+    if (negativeCount > 0) _negativeSentence(negativeCount, l10n),
     if (intakeCase.confirmed.isNotEmpty)
-      'Подтверждённая причина: ${intakeCase.confirmed}.',
-    if (intakeCase.basis.isNotEmpty)
-      'Основание подтверждения: ${intakeCase.basis}.',
+      l10n.actConfirmed(
+        intakeCase.confirmed == 'Другое'
+            ? l10n.other
+            : text(intakeCase.confirmed),
+      ),
+    if (intakeCase.basis.isNotEmpty) l10n.actBasis(intakeCase.basis),
   ];
   if (details.isNotEmpty) {
     lines
       ..add('')
-      ..add('3. Результаты диагностики')
+      ..add(l10n.actSectionResults)
       ..addAll(details.map((detail) => '• $detail'));
   }
 
   final warnings = <String>[];
   if (intakeCase.answers['Корпус вздут или дисплей приподнят'] == 'да') {
-    warnings.add(
-      'Обнаружено вздутие аккумулятора: не оставлять аппарат на зарядке; '
-      'разборка связана с дополнительным риском.',
-    );
+    warnings.add(l10n.actWarningBattery);
   }
   if (intakeCase.answers['Следы влаги'] == 'да' ||
       intakeCase.answers['Индикатор влаги сработал'] == 'да') {
-    warnings.add(
-      'Зафиксированы признаки влаги: возможны скрытые повреждения; '
-      'необходимость чистки и риск для сохранности данных следует обсудить '
-      'с клиентом до вскрытия.',
-    );
+    warnings.add(l10n.actWarningMoisture);
   }
   if (evaluation != null) {
     lines
       ..add('')
-      ..add('4. Предварительное заключение и риски');
+      ..add(l10n.actSectionConclusion);
     if (evaluation.answered >= evaluation.minimum &&
         evaluation.ranked.first.score >= 4) {
       final totalWeight = evaluation.ranked.fold<double>(
@@ -137,38 +165,40 @@ String generateIntakeAct({
       final relativeShare = (math.exp(first.score / 2) / totalWeight * 100)
           .round();
       lines.add(
-        'Наиболее вероятная причина: ${first.name}; '
-        'относительная оценка около $relativeShare% '
-        '(${_formatNumber(first.score)} ${_scoreWord(first.score)}).',
+        l10n.actLikelyCause(
+          text(first.name),
+          relativeShare,
+          points(first.score),
+        ),
       );
       if (evaluation.ranked.length > 1) {
         final alternative = evaluation.ranked[1];
         if (alternative.score >= 4 && first.score - alternative.score < 3) {
           lines.add(
-            'Также рассматривается причина: ${alternative.name} '
-            '(${_formatNumber(alternative.score)} '
-            '${_scoreWord(alternative.score)}).',
+            l10n.actAlsoConsidered(
+              text(alternative.name),
+              points(alternative.score),
+            ),
           );
         }
       }
     } else {
       lines.add(
-        'Для предварительного заключения недостаточно данных: отмечено '
-        '${evaluation.answered} из ${evaluation.minimum} необходимых проверок.',
+        l10n.actNotEnoughData(evaluation.answered, evaluation.minimum),
       );
     }
     if (warnings.isNotEmpty) {
       lines.addAll(warnings);
     } else {
-      lines.add('Дополнительные риски по отмеченным пунктам не выявлены.');
+      lines.add(l10n.actNoExtraRisks);
     }
   }
 
   lines
     ..add('')
-    ..add('5. Подписи')
-    ..add('Клиент: ____________________    Приёмщик: ____________________')
-    ..add('Дата: ${intakeCase.date}.');
+    ..add(l10n.actSectionSignatures)
+    ..add(l10n.actSignatures)
+    ..add(l10n.actSignatureDate(intakeCase.date));
   return lines.join('\n');
 }
 
@@ -178,54 +208,63 @@ bool _isKnown(Object? value, DiagnosticDataset dataset) =>
     !(value is double && value.isNaN) &&
     !dataset.emptyValues.contains(value);
 
-String _inspectionFinding(String label) => switch (label) {
-  'Следы влаги' => 'Обнаружены следы влаги.',
-  'Падение или удар' => 'Зафиксированы признаки падения или удара.',
-  'Ремонт ранее' => 'Имеются сведения о предыдущем ремонте.',
-  'После обновления или сброса' =>
-    'Неисправность появилась после обновления или сброса.',
-  'Индикатор влаги сработал' => 'Сработал индикатор влаги.',
-  'Корпус вздут или дисплей приподнят' =>
-    'Обнаружено вздутие аккумулятора или приподнятие дисплея.',
-  'Рама или корпус деформированы' => 'Обнаружена деформация рамы или корпуса.',
-  'Следы вскрытия или неродные детали' =>
-    'Обнаружены следы вскрытия или неоригинальные детали.',
-  _ => 'Отмечено: $label.',
+/// Localized value of an extra field (the consent field stores a canonical
+/// Russian phrase).
+String _localizedExtra(String key, String value, AppLocalizations l10n) {
+  if (key != 'consent') return value;
+  return switch (value) {
+    'Согласие на вскрытие получено' => l10n.consentGranted,
+    'Клиент отказался от вскрытия' => l10n.consentRefused,
+    _ => value,
+  };
+}
+
+String _inspectionFinding(
+  String label,
+  AppLocalizations l10n,
+  String Function(String) text,
+) => switch (label) {
+  'Следы влаги' => l10n.actFindingMoisture,
+  'Падение или удар' => l10n.actFindingDrop,
+  'Ремонт ранее' => l10n.actFindingPreviousRepair,
+  'После обновления или сброса' => l10n.actFindingAfterUpdate,
+  'Индикатор влаги сработал' => l10n.actFindingMoistureIndicator,
+  'Корпус вздут или дисплей приподнят' => l10n.actFindingSwollen,
+  'Рама или корпус деформированы' => l10n.actFindingDeformed,
+  'Следы вскрытия или неродные детали' => l10n.actFindingOpened,
+  _ => l10n.actFindingGeneric(text(label)),
 };
 
 /// Formats one measurement or choice as a readable `label — value` phrase.
-String _measurement(DiagnosticQuestion question, Object value) {
-  var label = question.label;
+String _measurement(
+  DiagnosticQuestion question,
+  Object value,
+  String Function(String) text,
+  String Function(num) number,
+  bool isRussian,
+  AppLocalizations l10n,
+) {
+  var label = text(question.label);
   var unit = switch (question.kind) {
-    'v' => ' В',
-    'a' => ' А',
+    'v' => ' ${l10n.unitVolt}',
+    'a' => ' ${l10n.unitAmp}',
     _ => '',
   };
   // Some labels already carry the unit ("Напряжение на USB-тестере, В").
-  final unitMatch = RegExp(r',\s*(В|А|%|мА|мВ)$').firstMatch(label);
+  final unitMatch = RegExp(r',\s*(В|V|А|A|%|мА|mA|мВ|mV)$').firstMatch(label);
   if (unitMatch != null) {
     unit = ' ${unitMatch.group(1)}';
     label = label.substring(0, unitMatch.start);
   }
-  final text = _lowerFirst(label);
-  if (value is num) return '$text — ${_formatNumber(value)}$unit';
-  return '$text — $value';
+  final phrase = isRussian ? _lowerFirst(label) : label;
+  if (value is num) return '$phrase — ${number(value)}$unit';
+  return '$phrase — ${text(value.toString())}';
 }
 
-/// Builds the "no deviations" sentence with the right Russian plural form.
-String _negativeSentence(int count) {
-  final lastTwo = count % 100;
-  final last = count % 10;
-  if (count == 1) return 'Ещё одна проверка — без отклонений.';
-  final word = lastTwo >= 11 && lastTwo <= 14
-      ? 'проверок'
-      : switch (last) {
-          1 => 'проверка',
-          2 || 3 || 4 => 'проверки',
-          _ => 'проверок',
-        };
-  return 'Ещё $count $word — без отклонений.';
-}
+/// Builds the "no deviations" sentence with the right plural form.
+String _negativeSentence(int count, AppLocalizations l10n) => count == 1
+    ? l10n.actNegativeOne
+    : l10n.actNegativeMany(count);
 
 /// Adds a closing period unless the value already ends with punctuation.
 String _withPeriod(String value) {
@@ -233,8 +272,10 @@ String _withPeriod(String value) {
   return endings.any(value.endsWith) ? value : '$value.';
 }
 
-/// Lower-cases the first letter so a question label reads as a statement
-/// ("Зависит от положения кабеля" → "зависит от положения кабеля").
+/// Lower-cases the first letter so a Russian question label reads as a
+/// statement ("Зависит от положения кабеля" → "зависит от положения кабеля").
+///
+/// English labels are used as they are: lower-casing would break proper nouns.
 String _lowerFirst(String value) {
   if (value.isEmpty) return value;
   final first = value[0];
@@ -243,17 +284,9 @@ String _lowerFirst(String value) {
   return '$lower${value.substring(1)}';
 }
 
-String _formatNumber(num value) =>
-    value.toString().replaceFirst(RegExp(r'\.0$'), '').replaceAll('.', ',');
-
-String _scoreWord(num score) {
-  if (score % 1 != 0) return 'балла';
-  final whole = score.toInt().abs();
-  final lastTwo = whole % 100;
-  if (lastTwo >= 11 && lastTwo <= 14) return 'баллов';
-  return switch (whole % 10) {
-    1 => 'балл',
-    2 || 3 || 4 => 'балла',
-    _ => 'баллов',
-  };
+/// Locale-aware number formatting (decimal comma in Russian).
+String _formatNumber(num value, String localeName) {
+  final format = intl.NumberFormat.decimalPattern(localeName);
+  format.maximumFractionDigits = value is int || value % 1 == 0 ? 0 : 1;
+  return format.format(value);
 }

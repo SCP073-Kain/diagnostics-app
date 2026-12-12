@@ -1,35 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../l10n/app_localizations.dart';
+
 enum LiquidGlassMode { full, simplified, frosted, off }
 
 extension LiquidGlassModeLabel on LiquidGlassMode {
-  String get label => switch (this) {
-    LiquidGlassMode.full => 'Полное',
-    LiquidGlassMode.simplified => 'Упрощённое',
-    LiquidGlassMode.frosted => 'Матовое',
-    LiquidGlassMode.off => 'Выключено',
-  };
-
-  String get description => switch (this) {
-    LiquidGlassMode.full =>
-      'Жидкое стекло: преломление, блик, кромка и отклик на касание.',
-    LiquidGlassMode.simplified =>
-      'Стекло без преломления: блеск и кромка, заметно дешевле полного.',
-    LiquidGlassMode.frosted =>
-      'Матовое: полупрозрачная заливка и размытие фона без шейдера. '
-          'Работает на всех платформах.',
-    LiquidGlassMode.off =>
-      'Без размытия и стеклянных слоёв: плотная заливка с обводкой.',
-  };
-
-  /// Relative rendering cost, based on the profile measurements in `perf/`.
-  String get load => switch (this) {
-    LiquidGlassMode.full => 'высокая',
-    LiquidGlassMode.simplified => 'средняя',
-    LiquidGlassMode.frosted => 'низкая',
-    LiquidGlassMode.off => 'минимальная',
-  };
+  /// Stable key used by the localization layer, not the display text.
+  String get key => name;
 
   /// Whether the mode draws the package's shader-based glass.
   bool get usesShader =>
@@ -90,6 +68,42 @@ class LiquidGlassTheme {
   static const Color darkSuccess = Color(0xff86efac);
   static const GlassQuality scrollingContentQuality = GlassQuality.standard;
   static const Duration screenTransitionDuration = Duration(milliseconds: 280);
+
+  /// Display name of a glass mode in the current interface language.
+  static String modeLabel(LiquidGlassMode mode, AppLocalizations l10n) =>
+      switch (mode) {
+        LiquidGlassMode.full => l10n.glassModeFull,
+        LiquidGlassMode.simplified => l10n.glassModeSimplified,
+        LiquidGlassMode.frosted => l10n.glassModeFrosted,
+        LiquidGlassMode.off => l10n.glassModeOff,
+      };
+
+  /// One-line explanation shown under the mode in the settings sheet.
+  static String modeDescription(LiquidGlassMode mode, AppLocalizations l10n) =>
+      switch (mode) {
+        LiquidGlassMode.full => l10n.glassModeFullDesc,
+        LiquidGlassMode.simplified => l10n.glassModeSimplifiedDesc,
+        LiquidGlassMode.frosted => l10n.glassModeFrostedDesc,
+        LiquidGlassMode.off => l10n.glassModeOffDesc,
+      };
+
+  /// Relative rendering cost, based on the profile measurements in `perf/`.
+  static String modeLoad(LiquidGlassMode mode, AppLocalizations l10n) =>
+      switch (mode) {
+        LiquidGlassMode.full => l10n.glassLoadHigh,
+        LiquidGlassMode.simplified => l10n.glassLoadMedium,
+        LiquidGlassMode.frosted => l10n.glassLoadLow,
+        LiquidGlassMode.off => l10n.glassLoadMinimal,
+      };
+
+  /// Human-readable name for the quality tier actually in use.
+  static String qualityLabel(GlassQuality? quality, AppLocalizations l10n) =>
+      switch (quality) {
+        null => l10n.glassQualityPending,
+        GlassQuality.premium => l10n.glassQualityFull,
+        GlassQuality.standard => l10n.glassQualityStandard,
+        GlassQuality.minimal => l10n.glassQualityMinimal,
+      };
 
   static Color foreground(Brightness brightness) =>
       brightness == Brightness.dark ? darkForeground : lightForeground;

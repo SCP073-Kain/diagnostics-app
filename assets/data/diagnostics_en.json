@@ -1,0 +1,2336 @@
+{
+ "version": 7,
+ "alpha": 20,
+ "k": 1.5,
+ "modelWeight": 3,
+ "emptyValues": [
+  "not checked",
+  "not measured",
+  "no measurement taken"
+ ],
+ "models": [
+  "iPhone 8",
+  "iPhone X",
+  "iPhone XR",
+  "iPhone 11",
+  "iPhone 12",
+  "iPhone 13",
+  "iPhone 14",
+  "iPhone 15",
+  "iPhone 16",
+  "iPhone 17",
+  "Galaxy A15",
+  "Galaxy A25",
+  "Galaxy A35",
+  "Galaxy A55",
+  "Galaxy S23",
+  "Galaxy S24",
+  "Galaxy S25",
+  "Redmi 12",
+  "Redmi 13C",
+  "Redmi Note 12",
+  "Redmi Note 13",
+  "Redmi Note 14",
+  "Poco X6 Pro",
+  "Poco F6",
+  "Xiaomi 14T",
+  "Honor 90",
+  "Honor X8a",
+  "Honor X9a",
+  "Realme C55",
+  "Tecno Spark 20",
+  "Infinix Hot 30",
+  "Pixel 7",
+  "Pixel 8"
+ ],
+ "shared": [
+  "Signs of moisture",
+  "Drop or impact",
+  "Previous repair",
+  "After update or reset",
+  "Moisture indicator triggered",
+  "Swollen housing or lifted display",
+  "Frame or housing deformed",
+  "Signs of opening or non-original parts"
+ ],
+ "scenarios": {
+  "Не заряжается": {
+   "name": "Not charging",
+   "icon": "🔌",
+   "H": [
+    [
+     "Port",
+     0.42,
+     "With the client present: inspect the port under a loupe and light, check for play; then test it with a known-good cable in both orientations. Clean with a non-metallic probe."
+    ],
+    [
+     "Cable or charger",
+     0.18,
+     "Test with a known-good cable and charger pair; use a USB tester to read voltage and current under load."
+    ],
+    [
+     "Software",
+     0.1,
+     "Test charging while powered off and in recovery; reboot, update or reset - only after a backup."
+    ],
+    [
+     "Battery",
+     0.08,
+     "Look for swelling and a gap at the display; check wear from system data. If swollen - safety first."
+    ],
+    [
+     "Lower board",
+     0.09,
+     "After opening: continuity-test VBUS/CC/D+- from the port to the board; verify with a known-good lower board."
+    ],
+    [
+     "Charging circuit",
+     0.05,
+     "After opening: heat, current from the bench power supply, VBUS short circuit. Reference values only for the board revision."
+    ],
+    [
+     "Moisture",
+     0.08,
+     "Compare the moisture indicator and corrosion in the port; after opening, clean and dry, then recheck for short circuit."
+    ]
+   ],
+   "F": [
+    [
+     "Debris or corrosion in the port",
+     "t"
+    ],
+    [
+     "Port visibly damaged or loose",
+     "t"
+    ],
+    [
+     "Plug does not seat fully",
+     "t"
+    ],
+    [
+     "Depends on cable position",
+     "t"
+    ],
+    [
+     "Works in only one plug orientation",
+     "t"
+    ],
+    [
+     "Same with another cable and charger",
+     "t"
+    ],
+    [
+     "Wireless charging works",
+     "t"
+    ],
+    [
+     "Charging icon appears",
+     "t"
+    ],
+    [
+     "Percentage rises within 15 minutes",
+     "t"
+    ],
+    [
+     "Recognised by a PC",
+     "t"
+    ],
+    [
+     "Charges while powered off",
+     "t"
+    ],
+    [
+     "Bottom microphone also not working",
+     "t"
+    ],
+    [
+     "Lower part heats up while charging",
+     "t"
+    ],
+    [
+     "Battery wear above 20% per system data",
+     "t"
+    ],
+    [
+     "Shuts down under load",
+     "t"
+    ],
+    [
+     "Voltage on USB tester, V",
+     "v"
+    ],
+    [
+     "Current on USB tester, A",
+     "a"
+    ],
+    [
+     "Current behaviour on tester",
+     [
+      "not checked",
+      "no current",
+      "stable",
+      "fluctuating"
+     ]
+    ]
+   ],
+   "R": [
+    [
+     "Разъём:3,Нижняя плата:1",
+     "Depends on cable position",
+     "Зависит от положения кабеля=да"
+    ],
+    [
+     "Разъём:3",
+     "Works in one orientation only",
+     "Работает в одной ориентации штекера=да"
+    ],
+    [
+     "Разъём:3,Влага:1",
+     "Debris or corrosion in the port",
+     "Мусор или окисление в разъёме=да"
+    ],
+    [
+     "Разъём:4,Нижняя плата:1",
+     "Port damaged or loose",
+     "Разъём визуально повреждён или шатается=да"
+    ],
+    [
+     "Разъём:3",
+     "Plug does not seat fully: typically a port packed with lint",
+     "Штекер не садится до конца=да"
+    ],
+    [
+     "Кабель или БП:6,Разъём:-2,Нижняя плата:-2,Цепь зарядки:-2",
+     "Symptom gone with another cable and charger",
+     "С другим кабелем и БП то же=нет"
+    ],
+    [
+     "Разъём:1,Нижняя плата:1,Цепь зарядки:1,Аккумулятор:1",
+     "Symptom does not depend on the cable",
+     "С другим кабелем и БП то же=да"
+    ],
+    [
+     "Разъём:1,Нижняя плата:1,Аккумулятор:-2,Цепь зарядки:-1",
+     "Wireless charging works",
+     "Беспроводная зарядка работает=да"
+    ],
+    [
+     "Цепь зарядки:2,Аккумулятор:2,Разъём:-1",
+     "Wireless charging also fails",
+     "Беспроводная зарядка работает=нет"
+    ],
+    [
+     "Разъём:2,Нижняя плата:2,Кабель или БП:1",
+     "PC does not see the device",
+     "Определяется на ПК=нет"
+    ],
+    [
+     "Разъём:-1,Нижняя плата:-1,Цепь зарядки:1",
+     "PC sees the device",
+     "Определяется на ПК=да"
+    ],
+    [
+     "Нижняя плата:2,Разъём:1,Кабель или БП:1",
+     "No charging icon",
+     "Значок зарядки появляется=нет"
+    ],
+    [
+     "Цепь зарядки:3,Аккумулятор:2,ПО:1",
+     "Icon present, percentage does not rise",
+     "Значок зарядки появляется=да И Процент растёт за 15 минут=нет"
+    ],
+    [
+     "Цепь зарядки:3,Нижняя плата:1",
+     "\"False charging\": icon present, tester current near zero",
+     "Значок зарядки появляется=да И Процент растёт за 15 минут=нет И Ток на USB-тестере, А<=0.01"
+    ],
+    [
+     "ПО:4",
+     "Charges when off but not when on",
+     "Заряжается выключенным=да И Значок зарядки появляется=нет"
+    ],
+    [
+     "Нижняя плата:3,Разъём:1",
+     "Bottom microphone also fails: shared lower board",
+     "Нижний микрофон тоже не работает=да"
+    ],
+    [
+     "Цепь зарядки:3,Влага:1,Нижняя плата:1",
+     "Lower part heats up without normal charging",
+     "Нагрев нижней части при зарядке=да"
+    ],
+    [
+     "Аккумулятор:2",
+     "High battery wear",
+     "Износ АКБ по данным системы выше 20%=да"
+    ],
+    [
+     "Аккумулятор:3",
+     "Shuts down under load",
+     "Отключается при нагрузке=да"
+    ],
+    [
+     "Влага:3,Разъём:1,Нижняя плата:1,Цепь зарядки:1",
+     "Signs of moisture or indicator tripped",
+     "Следы влаги=да ИЛИ Индикатор влаги сработал=да"
+    ],
+    [
+     "Разъём:1,Нижняя плата:1,Аккумулятор:1",
+     "Drop, impact or housing deformation",
+     "Падение или удар=да ИЛИ Рама или корпус деформированы=да"
+    ],
+    [
+     "Нижняя плата:1,Разъём:1",
+     "Previous repair or signs of opening",
+     "Ремонт ранее=да ИЛИ Следы вскрытия или неродные детали=да"
+    ],
+    [
+     "ПО:3",
+     "Started after an update or reset",
+     "После обновления или сброса=да"
+    ],
+    [
+     "Аккумулятор:6",
+     "Housing swollen or display lifted",
+     "Корпус вздут или дисплей приподнят=да"
+    ],
+    [
+     "Кабель или БП:3,Разъём:1",
+     "Voltage sagged below 4.5 V",
+     "Напряжение на USB-тестере, В<4.5"
+    ],
+    [
+     "Разъём:1,Нижняя плата:1,Цепь зарядки:1",
+     "Current near zero at normal voltage",
+     "Ток на USB-тестере, А<0.05 И Напряжение на USB-тестере, В>=4.8"
+    ],
+    [
+     "Аккумулятор:2,Цепь зарядки:2",
+     "Current flows but percentage does not rise",
+     "Ток на USB-тестере, А>=0.5 И Процент растёт за 15 минут=нет"
+    ],
+    [
+     "Разъём:2,Кабель или БП:1,Нижняя плата:1",
+     "Current fluctuates",
+     "Характер тока на тестере=скачет"
+    ]
+   ]
+  },
+  "Не включается": {
+   "name": "Won't turn on",
+   "icon": "⏻",
+   "H": [
+    [
+     "Battery discharged",
+     0.17,
+     "Leave on a known-good charger for 30-60 minutes and watch the USB tester; check whether the housing is swollen."
+    ],
+    [
+     "Battery or contact",
+     0.16,
+     "After opening: power the battery contacts from the bench power supply, compare with the original battery; check the battery connector and flex cable."
+    ],
+    [
+     "Boot failure",
+     0.17,
+     "Bootloader or recovery mode via the button combination, reflash after a backup; if it recurs - check the storage."
+    ],
+    [
+     "Display",
+     0.1,
+     "Shine a light at an angle, watch for vibration and sounds on power-on; then test with a known-good display."
+    ],
+    [
+     "Board power",
+     0.12,
+     "After opening: component-level diagnostics, power-rail sequence, inspect solder joints."
+    ],
+    [
+     "Short circuit or leakage",
+     0.1,
+     "Supply drops or goes into protection, heat in one area: after opening, thermal camera and bench power supply on the rail."
+    ],
+    [
+     "Moisture",
+     0.08,
+     "Compare the moisture indicator; after opening, inspect, clean and dry."
+    ],
+    [
+     "Power button",
+     0.05,
+     "Check the button travel and click; after opening - the button flex cable."
+    ]
+   ],
+   "F": [
+    [
+     "Left on a known-good charger for 30 minutes or more",
+     "t"
+    ],
+    [
+     "Power button presses normally",
+     "t"
+    ],
+    [
+     "Indication on charger connection (icon, vibration, LED)",
+     "t"
+    ],
+    [
+     "Vibration or sound on power-on",
+     "t"
+    ],
+    [
+     "Logo appears",
+     "t"
+    ],
+    [
+     "Boot loop",
+     "t"
+    ],
+    [
+     "Faint image under a torch",
+     "t"
+    ],
+    [
+     "Appears on a PC or bootloader mode works",
+     "t"
+    ],
+    [
+     "Housing heats in one spot while charging",
+     "t"
+    ],
+    [
+     "Voltage on USB tester, V",
+     "v"
+    ],
+    [
+     "Current on USB tester right after connection, A",
+     "a"
+    ],
+    [
+     "Current on USB tester after 1 minute, A",
+     "a"
+    ],
+    [
+     "Current behaviour on tester",
+     [
+      "not measured",
+      "zero and steady",
+      "straight to charge limit",
+      "step up then stop",
+      "rises and falls cyclically",
+      "rose and holds"
+     ]
+    ]
+   ],
+   "R": [
+    [
+     "КЗ или утечка:5,Влага:1",
+     "Supply goes into protection or current jumps to the limit",
+     "Характер тока на тестере=сразу в лимит зарядки"
+    ],
+    [
+     "КЗ или утечка:3",
+     "Voltage sagged below 4.0 V on connection",
+     "Напряжение на USB-тестере, В<4.0"
+    ],
+    [
+     "КЗ или утечка:4,Влага:1",
+     "Housing heats in one spot",
+     "Нагрев корпуса в одной зоне при зарядке=да"
+    ],
+    [
+     "Разряд АКБ:2,Питание платы:2,Кнопка питания:1",
+     "Current zero and steady (deep discharge also reads zero for the first minutes)",
+     "Характер тока на тестере=ноль и не меняется"
+    ],
+    [
+     "Сбой загрузки:2,Питание платы:1",
+     "Current stepped up and stopped",
+     "Характер тока на тестере=ступенчатый рост и остановка"
+    ],
+    [
+     "Сбой загрузки:4,Питание платы:1",
+     "Cyclic current draw",
+     "Характер тока на тестере=циклично растёт и падает"
+    ],
+    [
+     "Дисплей:4",
+     "Current holds, vibration present, no image",
+     "Характер тока на тестере=вырос и держится И Вибрация или звук при включении=да И Логотип появляется=нет"
+    ],
+    [
+     "Дисплей:3",
+     "Faint image under a torch",
+     "Слабое изображение при свете фонаря=да"
+    ],
+    [
+     "Дисплей:2,Сбой загрузки:1",
+     "Current after one minute 0.5 A or more, no logo",
+     "Ток на USB-тестере через 1 минуту, А>=0.5 И Логотип появляется=нет"
+    ],
+    [
+     "Сбой загрузки:1",
+     "Logo appears",
+     "Логотип появляется=да"
+    ],
+    [
+     "КЗ или утечка:-3,Питание платы:-2,Кнопка питания:-2",
+     "Logo appears: power rails start",
+     "Логотип появляется=да"
+    ],
+    [
+     "Сбой загрузки:4",
+     "Boot loop",
+     "Циклическая перезагрузка=да"
+    ],
+    [
+     "Кнопка питания:4,Питание платы:1",
+     "Button does not press correctly",
+     "Кнопка питания нажимается нормально=нет"
+    ],
+    [
+     "Кнопка питания:-1",
+     "Button presses normally",
+     "Кнопка питания нажимается нормально=да"
+    ],
+    [
+     "Питание платы:2,АКБ или контакт:1",
+     "No indication on charger connection",
+     "При подключении зарядки есть индикация (значок, вибрация, светодиод)=нет"
+    ],
+    [
+     "Сбой загрузки:1,Дисплей:1,Кнопка питания:2",
+     "Indication present while charging",
+     "При подключении зарядки есть индикация (значок, вибрация, светодиод)=да"
+    ],
+    [
+     "Сбой загрузки:3,Питание платы:-3,КЗ или утечка:-2",
+     "Appears on a PC or bootloader mode works",
+     "Появляется на ПК или работает режим загрузки=да"
+    ],
+    [
+     "Питание платы:2",
+     "Not seen by a PC and no bootloader mode",
+     "Появляется на ПК или работает режим загрузки=нет"
+    ],
+    [
+     "Разряд АКБ:4",
+     "Not left on a charger for 30 minutes or more",
+     "Оставлен на исправной зарядке 30 минут и больше=нет"
+    ],
+    [
+     "Разряд АКБ:-2",
+     "Already on a charger for 30 minutes or more",
+     "Оставлен на исправной зарядке 30 минут и больше=да"
+    ],
+    [
+     "Влага:3,КЗ или утечка:1",
+     "Signs of moisture or indicator tripped",
+     "Следы влаги=да ИЛИ Индикатор влаги сработал=да"
+    ],
+    [
+     "Дисплей:1,АКБ или контакт:1,Питание платы:1",
+     "Drop, impact or housing deformation",
+     "Падение или удар=да ИЛИ Рама или корпус деформированы=да"
+    ],
+    [
+     "АКБ или контакт:1,Дисплей:1,Кнопка питания:1",
+     "Previous repair or signs of opening",
+     "Ремонт ранее=да ИЛИ Следы вскрытия или неродные детали=да"
+    ],
+    [
+     "Сбой загрузки:3",
+     "Started after an update or reset",
+     "После обновления или сброса=да"
+    ],
+    [
+     "АКБ или контакт:5,Разряд АКБ:1",
+     "Housing swollen or display lifted",
+     "Корпус вздут или дисплей приподнят=да"
+    ]
+   ]
+  },
+  "Звук и микрофон": {
+   "name": "Sound and microphone",
+   "icon": "🔊",
+   "H": [
+    [
+     "Grille or case",
+     0.24,
+     "Remove the case and screen protector, clean the grilles with a soft brush or tape (not a needle), repeat the test."
+    ],
+    [
+     "Software",
+     0.18,
+     "Safe mode, permissions, Bluetooth route, other apps; update or reset - after a backup."
+    ],
+    [
+     "Bottom speaker",
+     0.16,
+     "Compare sound with a known-good unit; after opening - measure resistance against the model reference."
+    ],
+    [
+     "Microphone",
+     0.1,
+     "Record voice in different apps, check the opening; after opening - the microphone on the lower board."
+    ],
+    [
+     "Earpiece speaker",
+     0.09,
+     "Check the grille and sound during a call; after opening - the earpiece contacts and flex cable."
+    ],
+    [
+     "Lower board",
+     0.08,
+     "After opening: speaker and microphone lines from the lower board to the main board."
+    ],
+    [
+     "Moisture",
+     0.08,
+     "Compare the moisture indicator; after opening, inspect the contacts, clean and dry."
+    ],
+    [
+     "Board audio path",
+     0.04,
+     "Component-level diagnostics of the amplifier and codec; rule out peripherals first."
+    ]
+   ],
+   "F": [
+    [
+     "Grille or opening clogged",
+     "t"
+    ],
+    [
+     "Sound normal without case and protector",
+     "t"
+    ],
+    [
+     "Charging problems at the same time",
+     "t"
+    ],
+    [
+     "Earpiece audible during a call",
+     "t"
+    ],
+    [
+     "Bottom speaker plays media",
+     "t"
+    ],
+    [
+     "Rattle or distortion at high volume",
+     "t"
+    ],
+    [
+     "Rattle only at high volume",
+     "t"
+    ],
+    [
+     "Sound quiet or muffled",
+     "t"
+    ],
+    [
+     "Bottom microphone records",
+     "t"
+    ],
+    [
+     "Second microphone records",
+     "t"
+    ],
+    [
+     "Sound normal in wired headphones",
+     "t"
+    ],
+    [
+     "Sound normal over Bluetooth",
+     "t"
+    ],
+    [
+     "Problem in all apps",
+     "t"
+    ]
+   ],
+   "R": [
+    [
+     "Нижний динамик:3,Нижняя плата:2,Аудиотракт платы:1",
+     "Bottom speaker does not play",
+     "Нижний динамик играет медиа=нет"
+    ],
+    [
+     "Аудиотракт платы:6,ПО:1",
+     "No sound on speakers or headphones",
+     "В проводных наушниках звук нормальный=нет И Нижний динамик играет медиа=нет И Слуховой динамик в звонке слышен=нет"
+    ],
+    [
+     "Аудиотракт платы:-3",
+     "Headphones work: audio path alive",
+     "В проводных наушниках звук нормальный=да И Нижний динамик играет медиа=нет"
+    ],
+    [
+     "ПО:3",
+     "No sound over Bluetooth either",
+     "По Bluetooth звук нормальный=нет"
+    ],
+    [
+     "ПО:5",
+     "Problem only in some apps",
+     "Проблема во всех приложениях=нет"
+    ],
+    [
+     "Нижний динамик:4,Сетка или чехол:2",
+     "Rattle or distortion",
+     "Хрип или дребезг на громкой=да"
+    ],
+    [
+     "Сетка или чехол:2",
+     "Rattle only at high volume: usually dirt, not the diaphragm",
+     "Хрип только на высокой громкости=да"
+    ],
+    [
+     "Сетка или чехол:3,Нижний динамик:2",
+     "Sound quiet or muffled",
+     "Звук тихий или глухой=да"
+    ],
+    [
+     "Сетка или чехол:5",
+     "Grille clogged",
+     "Сетка или отверстие забиты=да"
+    ],
+    [
+     "Сетка или чехол:4",
+     "Sound normal without case and protector",
+     "Без чехла и плёнки звук нормализуется=да"
+    ],
+    [
+     "Нижняя плата:3",
+     "Speaker or microphone plus charging problems: shared lower board",
+     "Одновременно проблемы с зарядкой=да И Нижний микрофон пишет=нет"
+    ],
+    [
+     "Микрофон:5,Нижняя плата:2,Сетка или чехол:1",
+     "Bottom microphone silent, second one works",
+     "Нижний микрофон пишет=нет И Второй микрофон пишет=да"
+    ],
+    [
+     "Аудиотракт платы:3,ПО:2",
+     "Neither microphone records",
+     "Нижний микрофон пишет=нет И Второй микрофон пишет=нет"
+    ],
+    [
+     "Слуховой динамик:5",
+     "Earpiece silent, bottom speaker plays",
+     "Слуховой динамик в звонке слышен=нет И Нижний динамик играет медиа=да"
+    ],
+    [
+     "Влага:3,Микрофон:1,Нижний динамик:1,Нижняя плата:1",
+     "Signs of moisture or indicator tripped",
+     "Следы влаги=да ИЛИ Индикатор влаги сработал=да"
+    ],
+    [
+     "Нижний динамик:1,Слуховой динамик:1,Нижняя плата:1",
+     "Drop, impact or housing deformation",
+     "Падение или удар=да ИЛИ Рама или корпус деформированы=да"
+    ],
+    [
+     "Нижняя плата:2,Слуховой динамик:1,Микрофон:1",
+     "Previous repair or signs of opening",
+     "Ремонт ранее=да ИЛИ Следы вскрытия или неродные детали=да"
+    ],
+    [
+     "ПО:3",
+     "Started after an update or reset",
+     "После обновления или сброса=да"
+    ]
+   ]
+  },
+  "Дисплей и изображение": {
+   "name": "Display and image",
+   "icon": "📱",
+   "H": [
+    [
+     "Panel",
+     0.35,
+     "Inspect for impact marks and ink spread; then compare with a known-good module."
+    ],
+    [
+     "Display flex cable",
+     0.2,
+     "Light pressure on the frame and flexing; after opening - reseat and inspect the connector."
+    ],
+    [
+     "Backlight",
+     0.1,
+     "Inspect under a torch; replace the module or repair the circuit on the board."
+    ],
+    [
+     "Software",
+     0.1,
+     "Safe mode, recovery and bootloader, reset or reflash after a backup."
+    ],
+    [
+     "Moisture",
+     0.08,
+     "Compare the moisture indicator; after opening, inspect, clean and dry."
+    ],
+    [
+     "Display power",
+     0.1,
+     "After opening: display supply voltages at the connector against the revision reference."
+    ],
+    [
+     "Board video section",
+     0.07,
+     "Component-level diagnostics: solder joints on the graphics section, temperature dependence."
+    ]
+   ],
+   "F": [
+    [
+     "Cracks or impact marks on the display",
+     "t"
+    ],
+    [
+     "Black spot or spreading ink",
+     "t"
+    ],
+    [
+     "Vertical or horizontal lines",
+     "t"
+    ],
+    [
+     "Lines change when pressing the frame or flexing",
+     "t"
+    ],
+    [
+     "Ripple and artefacts across the screen",
+     "t"
+    ],
+    [
+     "Screen black but phone alive",
+     "t"
+    ],
+    [
+     "Image visible under a torch",
+     "t"
+    ],
+    [
+     "Flicker at low brightness",
+     "t"
+    ],
+    [
+     "Defect visible in bootloader or recovery",
+     "t"
+    ],
+    [
+     "Defect appears when heated",
+     "t"
+    ]
+   ],
+   "R": [
+    [
+     "Матрица:5,Шлейф дисплея:1",
+     "Cracks or impact marks",
+     "Трещины или следы удара на дисплее=да"
+    ],
+    [
+     "Матрица:6",
+     "Black spot or spreading ink: panel",
+     "Чёрное пятно или растёкшиеся чернила=да"
+    ],
+    [
+     "Шлейф дисплея:5",
+     "Lines change when pressing the frame or flexing",
+     "Вертикальные или горизонтальные полосы=да И Полосы меняются при нажатии на раму или изгибе=да"
+    ],
+    [
+     "Матрица:3",
+     "Lines after impact with no reaction to pressure: usually the panel",
+     "Вертикальные или горизонтальные полосы=да И Полосы меняются при нажатии на раму или изгибе=нет"
+    ],
+    [
+     "Видеочасть платы:3,Шлейф дисплея:2",
+     "Ripple and artefacts across the screen: controller or flex cable",
+     "Рябь и артефакты по всему экрану=да"
+    ],
+    [
+     "Подсветка:6,Питание дисплея:1",
+     "Screen black, phone alive, image visible under a torch: backlight",
+     "Экран чёрный но телефон живой=да И Изображение видно при свете фонаря=да"
+    ],
+    [
+     "Шлейф дисплея:2,Матрица:2,Питание дисплея:2",
+     "Screen black, phone alive, nothing under a torch",
+     "Экран чёрный но телефон живой=да И Изображение видно при свете фонаря=нет"
+    ],
+    [
+     "Подсветка:2,Шлейф дисплея:2,Питание дисплея:1",
+     "Flicker at low brightness",
+     "Мерцание на низкой яркости=да"
+    ],
+    [
+     "ПО:5",
+     "Defect only in the OS, screen clean in bootloader or recovery",
+     "Дефект виден в загрузчике или recovery=нет"
+    ],
+    [
+     "ПО:-3,Матрица:1,Шлейф дисплея:1",
+     "Defect also visible in bootloader or recovery",
+     "Дефект виден в загрузчике или recovery=да"
+    ],
+    [
+     "Шлейф дисплея:2,Видеочасть платы:2",
+     "Defect appears when heated",
+     "Дефект появляется при нагреве=да"
+    ],
+    [
+     "Влага:3,Шлейф дисплея:1,Матрица:1",
+     "Signs of moisture or indicator tripped",
+     "Следы влаги=да ИЛИ Индикатор влаги сработал=да"
+    ],
+    [
+     "Матрица:2,Шлейф дисплея:2",
+     "Drop, impact or housing deformation",
+     "Падение или удар=да ИЛИ Рама или корпус деформированы=да"
+    ],
+    [
+     "Шлейф дисплея:2",
+     "Previous repair or signs of opening",
+     "Ремонт ранее=да ИЛИ Следы вскрытия или неродные детали=да"
+    ],
+    [
+     "ПО:3",
+     "Started after an update or reset",
+     "После обновления или сброса=да"
+    ],
+    [
+     "Матрица:2",
+     "Housing swollen or display lifted",
+     "Корпус вздут или дисплей приподнят=да"
+    ]
+   ]
+  },
+  "Сенсор": {
+   "name": "Touch",
+   "icon": "👆",
+   "H": [
+    [
+     "Display module",
+     0.35,
+     "Run a touch test across the whole area; then compare with a known-good module."
+    ],
+    [
+     "Touch flex cable",
+     0.15,
+     "Dependence on pressure on the frame; after opening, reseat the flex cable and connector."
+    ],
+    [
+     "Screen protector or film",
+     0.12,
+     "Remove the screen protector and film, wipe the display, repeat the test."
+    ],
+    [
+     "Software",
+     0.12,
+     "Safe mode, recovery, reset or reflash after a backup."
+    ],
+    [
+     "Charger interference",
+     0.1,
+     "Test with another charger and cable; check charger quality."
+    ],
+    [
+     "Moisture",
+     0.08,
+     "Check the moisture indicator; on opening, inspect, clean and dry."
+    ],
+    [
+     "Touch board",
+     0.08,
+     "Component-level diagnostics: power rails and touch controller on the board."
+    ]
+   ],
+   "F": [
+    [
+     "Cracks or impact on the display",
+     "t"
+    ],
+    [
+     "Touch unresponsive in part of the screen",
+     "t"
+    ],
+    [
+     "Ghost touches on their own",
+     "t"
+    ],
+    [
+     "Issue only while charging",
+     "t"
+    ],
+    [
+     "Better without screen protector or film",
+     "t"
+    ],
+    [
+     "Better after wiping the display",
+     "t"
+    ],
+    [
+     "Touch works in safe mode",
+     "t"
+    ],
+    [
+     "Touch works in recovery or bootloader",
+     "t"
+    ],
+    [
+     "Touch drops out on heating or housing flex",
+     "t"
+    ]
+   ],
+   "R": [
+    [
+     "Дисплейный модуль:5",
+     "Cracks or impact on the display",
+     "Трещины или удар по дисплею=да"
+    ],
+    [
+     "Дисплейный модуль:3,Шлейф тача:1",
+     "Touch unresponsive in part of the screen",
+     "Тач не реагирует в части экрана=да"
+    ],
+    [
+     "Помеха от зарядки:6",
+     "Ghost touches only while charging",
+     "Ложные нажатия сами по себе=да И Проблема только при зарядке=да"
+    ],
+    [
+     "Дисплейный модуль:3,Влага:2,Стекло или плёнка:1",
+     "Ghost touches without charging",
+     "Ложные нажатия сами по себе=да И Проблема только при зарядке=нет"
+    ],
+    [
+     "Стекло или плёнка:6",
+     "Better without screen protector or film",
+     "Без защитного стекла или плёнки лучше=да"
+    ],
+    [
+     "Стекло или плёнка:4",
+     "Better after wiping the display",
+     "После протирки экрана лучше=да"
+    ],
+    [
+     "ПО:4",
+     "Touch works in safe mode: an app is at fault",
+     "Тач работает в безопасном режиме=да"
+    ],
+    [
+     "ПО:3,Дисплейный модуль:-3,Шлейф тача:-2",
+     "Touch works in recovery: hardware is alive",
+     "Тач работает в recovery или загрузчике=да"
+    ],
+    [
+     "Дисплейный модуль:2,Шлейф тача:2,Плата тача:2,ПО:-3",
+     "Touch dead in recovery too",
+     "Тач работает в recovery или загрузчике=нет"
+    ],
+    [
+     "Шлейф тача:3",
+     "Touch drops out on heating or housing flex",
+     "Тач пропадает при нагреве или изгибе корпуса=да"
+    ],
+    [
+     "Влага:3,Дисплейный модуль:1",
+     "Traces of moisture or indicator tripped",
+     "Следы влаги=да ИЛИ Индикатор влаги сработал=да"
+    ],
+    [
+     "Дисплейный модуль:2,Шлейф тача:1",
+     "Drop, impact or housing deformation",
+     "Падение или удар=да ИЛИ Рама или корпус деформированы=да"
+    ],
+    [
+     "Шлейф тача:2",
+     "Previous repair or signs of opening",
+     "Ремонт ранее=да ИЛИ Следы вскрытия или неродные детали=да"
+    ],
+    [
+     "ПО:3",
+     "Started after an update or reset",
+     "После обновления или сброса=да"
+    ],
+    [
+     "Дисплейный модуль:2",
+     "Housing swollen or display lifted",
+     "Корпус вздут или дисплей приподнят=да"
+    ]
+   ]
+  },
+  "Сеть и SIM": {
+   "name": "Network and SIM",
+   "icon": "📶",
+   "H": [
+    [
+     "SIM or tray",
+     0.3,
+     "Inspect the SIM and tray, test the SIM in another phone, check that it seats flat."
+    ],
+    [
+     "Software or settings",
+     0.22,
+     "Airplane mode, manual carrier selection, APN, network settings reset, update."
+    ],
+    [
+     "SIM reader",
+     0.1,
+     "Check whether the device sees another known-good SIM; after opening, inspect the reader contacts."
+    ],
+    [
+     "Antenna",
+     0.1,
+     "After opening: antenna flex cables and contacts, inspect for drop damage."
+    ],
+    [
+     "Modem",
+     0.12,
+     "Check the IMEI and behaviour under heat; then component-level board diagnostics."
+    ],
+    [
+     "Moisture",
+     0.08,
+     "Check the moisture indicator; on opening, inspect and clean the reader, antenna contacts and board."
+    ],
+    [
+     "IMEI",
+     0.08,
+     "Blank IMEI: check the firmware and modem data; a hardware fault is possible."
+    ],
+    [
+     "Carrier or coverage area",
+     0.08,
+     "Test with another carrier's SIM and in another location."
+    ]
+   ],
+   "F": [
+    [
+     "SIM works in another phone",
+     "t"
+    ],
+    [
+     "Another known-good SIM is detected in the device",
+     "t"
+    ],
+    [
+     "Tray bent or SIM does not seat flat",
+     "t"
+    ],
+    [
+     "SIM detected but network not found",
+     "t"
+    ],
+    [
+     "Signal drops on heating or impact",
+     "t"
+    ],
+    [
+     "Wi-Fi and Bluetooth work",
+     "t"
+    ],
+    [
+     "IMEI is shown",
+     "t"
+    ],
+    [
+     "Network settings reset helps",
+     "t"
+    ],
+    [
+     "Other subscribers on the same carrier have coverage",
+     "t"
+    ],
+    [
+     "Airplane mode is off",
+     "t"
+    ]
+   ],
+   "R": [
+    [
+     "SIM или лоток:5",
+     "SIM does not work in another phone either",
+     "SIM работает в другом телефоне=нет"
+    ],
+    [
+     "SIM или лоток:-3,Ридер SIM:1",
+     "SIM works normally in another phone",
+     "SIM работает в другом телефоне=да"
+    ],
+    [
+     "SIM или лоток:4,Ридер SIM:-3,Модем:-2",
+     "Another known-good SIM is detected",
+     "Другая рабочая SIM определяется в аппарате=да"
+    ],
+    [
+     "Ридер SIM:3,Модем:2,ПО или настройки:1",
+     "Known-good SIM is not detected",
+     "Другая рабочая SIM определяется в аппарате=нет"
+    ],
+    [
+     "SIM или лоток:3,Ридер SIM:2",
+     "Tray bent or SIM does not seat flat",
+     "Лоток погнут или SIM не садится ровно=да"
+    ],
+    [
+     "Модем:3,Антенна:3,ПО или настройки:1",
+     "SIM detected but network not found",
+     "SIM определяется но сеть не ищется=да"
+    ],
+    [
+     "Модем:3,Антенна:2",
+     "Signal drops on heating or impact",
+     "Сигнал пропадает при нагреве или ударе=да"
+    ],
+    [
+     "Модем:2,Влага:1",
+     "Wi-Fi and Bluetooth do not work either",
+     "Wi-Fi и Bluetooth работают=нет"
+    ],
+    [
+     "IMEI:6,Модем:2",
+     "IMEI is blank",
+     "IMEI показывается=нет"
+    ],
+    [
+     "ПО или настройки:5",
+     "Network settings reset helped",
+     "Сброс сетевых настроек помогает=да"
+    ],
+    [
+     "Оператор или зона:6",
+     "Other subscribers on the same carrier have no coverage either",
+     "У других абонентов оператора сеть есть=нет"
+    ],
+    [
+     "ПО или настройки:6",
+     "Airplane mode is on",
+     "Авиарежим выключен=нет"
+    ],
+    [
+     "Влага:3,Ридер SIM:2,SIM или лоток:1",
+     "Traces of moisture or indicator tripped",
+     "Следы влаги=да ИЛИ Индикатор влаги сработал=да"
+    ],
+    [
+     "Антенна:2,Модем:2,Ридер SIM:1",
+     "Drop, impact or housing deformation",
+     "Падение или удар=да ИЛИ Рама или корпус деформированы=да"
+    ],
+    [
+     "Антенна:1,Ридер SIM:1",
+     "Previous repair or signs of opening",
+     "Ремонт ранее=да ИЛИ Следы вскрытия или неродные детали=да"
+    ],
+    [
+     "ПО или настройки:3,IMEI:1",
+     "Started after an update or reset",
+     "После обновления или сброса=да"
+    ]
+   ]
+  },
+  "Wi-Fi и Bluetooth": {
+   "name": "Wi-Fi and Bluetooth",
+   "icon": "📡",
+   "H": [
+    [
+     "Software",
+     0.3,
+     "Network settings reset, safe mode, update; reset only after a backup."
+    ],
+    [
+     "Antenna contact",
+     0.15,
+     "After opening: antenna contacts and flex cables, contact pressure."
+    ],
+    [
+     "Wi-Fi module",
+     0.2,
+     "Component-level diagnostics of Wi-Fi and Bluetooth on the board: power, solder joints, heating."
+    ],
+    [
+     "Moisture",
+     0.1,
+     "Check the moisture indicator; on opening, inspect, clean and dry."
+    ],
+    [
+     "Router or accessory",
+     0.15,
+     "Test on another network and with another Bluetooth device."
+    ]
+   ],
+   "F": [
+    [
+     "Fails on several different Wi-Fi networks",
+     "t"
+    ],
+    [
+     "Other devices on the same network work",
+     "t"
+    ],
+    [
+     "Bluetooth does not work either",
+     "t"
+    ],
+    [
+     "Wi-Fi toggle greyed out or turns itself off",
+     "t"
+    ],
+    [
+     "Wi-Fi MAC address not shown",
+     "t"
+    ],
+    [
+     "Weak signal next to the router",
+     "t"
+    ],
+    [
+     "Network settings reset helps",
+     "t"
+    ]
+   ],
+   "R": [
+    [
+     "Роутер или аксессуар:6",
+     "Issue with one Wi-Fi network only",
+     "Не работает в нескольких разных сетях Wi-Fi=нет"
+    ],
+    [
+     "Антенный контакт:2,Wi-Fi модуль:2,ПО:1",
+     "Fails on many networks, other devices on the network work",
+     "Не работает в нескольких разных сетях Wi-Fi=да И Другие устройства в той же сети работают=да"
+    ],
+    [
+     "Wi-Fi модуль:4,Влага:1",
+     "Bluetooth does not work either: shared chip",
+     "Bluetooth тоже не работает=да"
+    ],
+    [
+     "Wi-Fi модуль:5,ПО:1",
+     "Wi-Fi toggle greyed out or turns itself off",
+     "Переключатель Wi-Fi серый или сам выключается=да"
+    ],
+    [
+     "Wi-Fi модуль:5",
+     "MAC address not shown",
+     "MAC-адрес Wi-Fi не показывается=да"
+    ],
+    [
+     "Антенный контакт:5",
+     "Weak signal next to the router",
+     "Слабый сигнал рядом с роутером=да"
+    ],
+    [
+     "ПО:5",
+     "Network settings reset helped",
+     "Сброс сетевых настроек помогает=да"
+    ],
+    [
+     "Влага:3,Wi-Fi модуль:1",
+     "Traces of moisture or indicator tripped",
+     "Следы влаги=да ИЛИ Индикатор влаги сработал=да"
+    ],
+    [
+     "Антенный контакт:2,Wi-Fi модуль:2",
+     "Drop, impact or housing deformation",
+     "Падение или удар=да ИЛИ Рама или корпус деформированы=да"
+    ],
+    [
+     "Антенный контакт:2",
+     "Previous repair or signs of opening",
+     "Ремонт ранее=да ИЛИ Следы вскрытия или неродные детали=да"
+    ],
+    [
+     "ПО:3",
+     "Started after an update or reset",
+     "После обновления или сброса=да"
+    ]
+   ]
+  },
+  "Разряд и отключения": {
+   "name": "Battery drain and shutdowns",
+   "icon": "🔋",
+   "H": [
+    [
+     "Battery wear",
+     0.35,
+     "Capacity and cycle count from system data; after opening, voltage under load and replacement with a known-good battery."
+    ],
+    [
+     "Damaged battery",
+     0.08,
+     "Inspect for swelling, replace the battery; if swollen, safety first."
+    ],
+    [
+     "Software or apps",
+     0.2,
+     "Safe mode, usage statistics, update or reset after a backup."
+    ],
+    [
+     "Cold",
+     0.08,
+     "Check whether the fault recurs when warm; warm up to room temperature without rapid heating."
+    ],
+    [
+     "Board leakage",
+     0.08,
+     "After opening: standby current draw from the bench power supply, trace the leakage branch."
+    ],
+    [
+     "Moisture",
+     0.07,
+     "Check the moisture indicator; on opening, inspect, clean and dry."
+    ],
+    [
+     "Power circuit",
+     0.07,
+     "Component-level diagnostics: power controller and battery sensors."
+    ]
+   ],
+   "F": [
+    [
+     "Shuts down with 20 percent charge or more remaining",
+     "t"
+    ],
+    [
+     "Shuts down only in the cold",
+     "t"
+    ],
+    [
+     "Charge percentage jumps",
+     "t"
+    ],
+    [
+     "Fast drain even on standby",
+     "t"
+    ],
+    [
+     "Warmth in standby",
+     "t"
+    ],
+    [
+     "Issue started after installing an app",
+     "t"
+    ],
+    [
+     "Issue disappears in safe mode",
+     "t"
+    ],
+    [
+     "Runs only from the charger",
+     "t"
+    ],
+    [
+     "Battery health from system data, %",
+     "n"
+    ],
+    [
+     "Charge cycles",
+     "n"
+    ],
+    [
+     "Overnight standby drain, %",
+     "n"
+    ]
+   ],
+   "R": [
+    [
+     "Износ АКБ:5",
+     "Battery health below 80 percent",
+     "Здоровье АКБ по данным системы, %<80"
+    ],
+    [
+     "Износ АКБ:3,Повреждённая АКБ:1",
+     "Shuts down with 20 percent charge or more remaining",
+     "Выключается с остатком заряда 20 процентов и больше=да"
+    ],
+    [
+     "Холод:5,Износ АКБ:2",
+     "Shuts down only in the cold (regularly at a slight drop in temperature - wear)",
+     "Выключается только на холоде=да"
+    ],
+    [
+     "Износ АКБ:2,Повреждённая АКБ:2,Цепь питания:1",
+     "Charge percentage jumps",
+     "Процент заряда скачет=да"
+    ],
+    [
+     "Утечка на плате:4,ПО или приложения:2",
+     "Fast drain and warmth in standby",
+     "Быстрый разряд даже в ожидании=да И Нагрев в режиме ожидания=да"
+    ],
+    [
+     "ПО или приложения:2,Износ АКБ:2",
+     "Fast drain in standby without warmth",
+     "Быстрый разряд даже в ожидании=да И Нагрев в режиме ожидания=нет"
+    ],
+    [
+     "Утечка на плате:2,ПО или приложения:2",
+     "Overnight drain of 10 percent or more",
+     "Расход за ночь в ожидании, %>=10"
+    ],
+    [
+     "Утечка на плате:-1,Износ АКБ:1",
+     "Overnight drain up to 3 percent",
+     "Расход за ночь в ожидании, %<=3"
+    ],
+    [
+     "ПО или приложения:3",
+     "Issue started after installing an app",
+     "Проблема началась после установки приложения=да"
+    ],
+    [
+     "ПО или приложения:6",
+     "Issue disappears in safe mode",
+     "Проблема пропадает в безопасном режиме=да"
+    ],
+    [
+     "Износ АКБ:3",
+     "More than 500 charge cycles",
+     "Циклов зарядки>500"
+    ],
+    [
+     "Повреждённая АКБ:4,Износ АКБ:2",
+     "Runs only from the charger",
+     "Работает только от зарядки=да"
+    ],
+    [
+     "Влага:3,Утечка на плате:1",
+     "Traces of moisture or indicator tripped",
+     "Следы влаги=да ИЛИ Индикатор влаги сработал=да"
+    ],
+    [
+     "Повреждённая АКБ:1,Цепь питания:1",
+     "Drop, impact or housing deformation",
+     "Падение или удар=да ИЛИ Рама или корпус деформированы=да"
+    ],
+    [
+     "Цепь питания:1",
+     "Previous repair or signs of opening",
+     "Ремонт ранее=да ИЛИ Следы вскрытия или неродные детали=да"
+    ],
+    [
+     "ПО или приложения:3",
+     "Started after an update or reset",
+     "После обновления или сброса=да"
+    ],
+    [
+     "Повреждённая АКБ:6",
+     "Housing swollen or display lifted",
+     "Корпус вздут или дисплей приподнят=да"
+    ]
+   ]
+  },
+  "Перегрев": {
+   "name": "Overheating",
+   "icon": "🌡️",
+   "H": [
+    [
+     "Software or apps",
+     0.3,
+     "Safe mode, app list by load, update; reset — after backup."
+    ],
+    [
+     "Battery",
+     0.2,
+     "Inspect for swelling, check capacity and temperature while charging."
+    ],
+    [
+     "Charging",
+     0.15,
+     "Test with another cable and charger, check port temperature while charging."
+    ],
+    [
+     "Short circuit on board",
+     0.12,
+     "After opening: thermal camera at idle, current draw from bench power supply, trace the leakage branch."
+    ],
+    [
+     "Environment or case",
+     0.08,
+     "Check conditions: sun, case, car, wireless charging; repeat the test under normal conditions."
+    ],
+    [
+     "Moisture",
+     0.05,
+     "Check the moisture indicator; after opening inspect, clean, dry."
+    ],
+    [
+     "Board power",
+     0.1,
+     "Component-level diagnostics: power controller, CPU buses."
+    ]
+   ],
+   "F": [
+    [
+     "Heats up while charging",
+     "t"
+    ],
+    [
+     "Heats up at idle without load",
+     "t"
+    ],
+    [
+     "Heats up only under load",
+     "t"
+    ],
+    [
+     "Heats up only when charging from one charger",
+     "t"
+    ],
+    [
+     "Heats up noticeably in one area",
+     "t"
+    ],
+    [
+     "Heats up in safe mode too",
+     "t"
+    ],
+    [
+     "Phone in the sun or in a thick case",
+     "t"
+    ]
+   ],
+   "R": [
+    [
+     "Зарядка:5",
+     "Heats up only when charging from one charger",
+     "Греется только при зарядке от одного блока=да"
+    ],
+    [
+     "Зарядка:2,АКБ:2,КЗ на плате:1",
+     "Heats up while charging",
+     "Греется при зарядке=да"
+    ],
+    [
+     "КЗ на плате:3,ПО или приложения:3,АКБ:1",
+     "Heats up at idle without load",
+     "Греется в ожидании без нагрузки=да"
+    ],
+    [
+     "Среда или чехол:3,ПО или приложения:1",
+     "Heats up only under load",
+     "Греется только под нагрузкой=да"
+    ],
+    [
+     "КЗ на плате:4,АКБ:1",
+     "Heating in one area",
+     "Греется заметно в одной зоне=да"
+    ],
+    [
+     "ПО или приложения:-3,КЗ на плате:2,АКБ:2",
+     "Heats up in safe mode too",
+     "Греется и в безопасном режиме=да"
+    ],
+    [
+     "ПО или приложения:4",
+     "Does not heat up in safe mode",
+     "Греется и в безопасном режиме=нет"
+    ],
+    [
+     "Среда или чехол:4",
+     "Sun or thick case",
+     "Телефон на солнце или в плотном чехле=да"
+    ],
+    [
+     "Влага:3,КЗ на плате:1",
+     "Signs of moisture or indicator triggered",
+     "Следы влаги=да ИЛИ Индикатор влаги сработал=да"
+    ],
+    [
+     "АКБ:1,КЗ на плате:1",
+     "Drop, impact or housing deformation",
+     "Падение или удар=да ИЛИ Рама или корпус деформированы=да"
+    ],
+    [
+     "КЗ на плате:1",
+     "Previous repair or signs of opening",
+     "Ремонт ранее=да ИЛИ Следы вскрытия или неродные детали=да"
+    ],
+    [
+     "ПО или приложения:3",
+     "Started after update or reset",
+     "После обновления или сброса=да"
+    ],
+    [
+     "АКБ:6",
+     "Housing swollen or display lifted",
+     "Корпус вздут или дисплей приподнят=да"
+    ]
+   ]
+  },
+  "Камеры": {
+   "name": "Cameras",
+   "icon": "📷",
+   "H": [
+    [
+     "Camera module",
+     0.4,
+     "Inspect glass and lens; compare with a known-good module."
+    ],
+    [
+     "Camera flex cable",
+     0.1,
+     "After opening: reseat, inspect the port and flex cable for creases and corrosion."
+    ],
+    [
+     "Camera glass",
+     0.12,
+     "Inspect camera glass for cracks and fogging, replace the glass."
+    ],
+    [
+     "Software",
+     0.2,
+     "Clear camera app data, safe mode, update or reset after backup."
+    ],
+    [
+     "Camera power",
+     0.08,
+     "After opening: camera supply voltages at the port against the revision reference."
+    ],
+    [
+     "Moisture",
+     0.05,
+     "Check the moisture indicator; after opening inspect, clean, dry."
+    ],
+    [
+     "Stabilization",
+     0.05,
+     "Check for rattle or buzzing at startup; a module with a stabilizer is usually replaced as a whole."
+    ]
+   ],
+   "F": [
+    [
+     "Black screen or camera error",
+     "t"
+    ],
+    [
+     "Only one of the cameras does not work",
+     "t"
+    ],
+    [
+     "Works in some apps and not in others",
+     "t"
+    ],
+    [
+     "Blurry image or spots with clean glass",
+     "t"
+    ],
+    [
+     "Crack or fogging under the camera glass",
+     "t"
+    ],
+    [
+     "Rattles or buzzes when the camera starts",
+     "t"
+    ],
+    [
+     "Only the front camera does not work",
+     "t"
+    ]
+   ],
+   "R": [
+    [
+     "Модуль камеры:4",
+     "Black screen or error, one of the cameras does not work",
+     "Чёрный экран или ошибка в камере=да И Не работает только одна из камер=да"
+    ],
+    [
+     "Питание камеры:3,ПО:2,Шлейф камеры:1",
+     "Error on both cameras",
+     "Чёрный экран или ошибка в камере=да И Не работает только одна из камер=нет"
+    ],
+    [
+     "ПО:6",
+     "Works in some apps and not in others",
+     "Работает в одних приложениях и не работает в других=да"
+    ],
+    [
+     "Стекло камеры:6,Влага:1",
+     "Crack or fogging under the glass",
+     "Трещина или запотевание под стеклом камеры=да"
+    ],
+    [
+     "Модуль камеры:3,Стабилизация:2",
+     "Blurriness with clean glass",
+     "Размытое изображение или пятна при чистом стекле=да"
+    ],
+    [
+     "Стабилизация:5,Модуль камеры:2",
+     "Rattle or buzz when the camera starts",
+     "Дребезжит или жужжит при запуске камеры=да"
+    ],
+    [
+     "Модуль камеры:3,Шлейф камеры:2",
+     "Only the front camera does not work",
+     "Не работает только фронтальная камера=да"
+    ],
+    [
+     "Влага:3,Модуль камеры:1",
+     "Signs of moisture or indicator triggered",
+     "Следы влаги=да ИЛИ Индикатор влаги сработал=да"
+    ],
+    [
+     "Модуль камеры:2,Стабилизация:2,Стекло камеры:1",
+     "Drop, impact or housing deformation",
+     "Падение или удар=да ИЛИ Рама или корпус деформированы=да"
+    ],
+    [
+     "Шлейф камеры:2",
+     "Previous repair or signs of opening",
+     "Ремонт ранее=да ИЛИ Следы вскрытия или неродные детали=да"
+    ],
+    [
+     "ПО:3",
+     "Started after update or reset",
+     "После обновления или сброса=да"
+    ]
+   ]
+  },
+  "Зависает или перезагружается": {
+   "name": "Freezes or restarts",
+   "icon": "🔄",
+   "H": [
+    [
+     "Software",
+     0.3,
+     "Safe mode, recovery, reset or reflash after backup."
+    ],
+    [
+     "Battery",
+     0.15,
+     "Capacity and sag under load; after opening — a known-good battery or power from bench power supply."
+    ],
+    [
+     "Overheating",
+     0.1,
+     "Temperature under load, cooling and cleanliness."
+    ],
+    [
+     "Storage",
+     0.1,
+     "Free space, storage health; on failures — component-level storage diagnostics."
+    ],
+    [
+     "Board power",
+     0.12,
+     "After opening: power rails, power controller, cycle current from bench power supply."
+    ],
+    [
+     "Moisture",
+     0.06,
+     "Check the moisture indicator; after opening inspect, clean, dry."
+    ],
+    [
+     "Board soldering",
+     0.1,
+     "Solder microcracks under flex and heat; reflow or resolder based on diagnostics."
+    ],
+    [
+     "Peripheral module",
+     0.07,
+     "After opening: disconnect camera, display, flex cables one by one and see whether the cycle stops."
+    ]
+   ],
+   "F": [
+    [
+     "Restarts without load",
+     "t"
+    ],
+    [
+     "Restarts under load or when heated",
+     "t"
+    ],
+    [
+     "Restarts when tapped or flexed",
+     "t"
+    ],
+    [
+     "Stuck on the logo",
+     "t"
+    ],
+    [
+     "Safe mode resolves it",
+     "t"
+    ],
+    [
+     "Storage almost full",
+     "t"
+    ],
+    [
+     "Restarts while charging",
+     "t"
+    ],
+    [
+     "Restarts when the camera or a specific function is turned on",
+     "t"
+    ],
+    [
+     "Turns off with charge remaining",
+     "t"
+    ]
+   ],
+   "R": [
+    [
+     "ПО:6",
+     "Safe mode resolves it",
+     "Безопасный режим решает=да"
+    ],
+    [
+     "Пайка платы:5,Периферийный модуль:1",
+     "Restarts when tapped or flexed",
+     "Перезагружается при постукивании или изгибе=да"
+    ],
+    [
+     "Перегрев:3,АКБ:2,Пайка платы:1",
+     "Restarts under load or when heated",
+     "Перезагружается под нагрузкой или при нагреве=да"
+    ],
+    [
+     "Питание платы:2,ПО:2,АКБ:1",
+     "Restarts without load",
+     "Перезагружается без нагрузки=да"
+    ],
+    [
+     "ПО:3,Память:3,Питание платы:1",
+     "Stuck on the logo",
+     "Застревает на логотипе=да"
+    ],
+    [
+     "Память:2,ПО:2",
+     "Storage almost full",
+     "Память почти заполнена=да"
+    ],
+    [
+     "Периферийный модуль:5,ПО:1",
+     "Restarts when the camera or a specific function is turned on",
+     "Перезагружается при включении камеры или отдельной функции=да"
+    ],
+    [
+     "АКБ:3",
+     "Turns off with charge remaining",
+     "Отключается с остатком заряда=да"
+    ],
+    [
+     "АКБ:2,Питание платы:1",
+     "Restarts while charging",
+     "Перезагружается при зарядке=да"
+    ],
+    [
+     "Влага:3",
+     "Signs of moisture or indicator triggered",
+     "Следы влаги=да ИЛИ Индикатор влаги сработал=да"
+    ],
+    [
+     "Пайка платы:2,АКБ:1",
+     "Drop, impact or housing deformation",
+     "Падение или удар=да ИЛИ Рама или корпус деформированы=да"
+    ],
+    [
+     "Периферийный модуль:2",
+     "Previous repair or signs of opening",
+     "Ремонт ранее=да ИЛИ Следы вскрытия или неродные детали=да"
+    ],
+    [
+     "ПО:4",
+     "Started after update or reset",
+     "После обновления или сброса=да"
+    ],
+    [
+     "АКБ:5",
+     "Housing swollen or display lifted",
+     "Корпус вздут или дисплей приподнят=да"
+    ]
+   ]
+  },
+  "Кнопки и датчики": {
+   "name": "Buttons and sensors",
+   "icon": "🎛️",
+   "H": [
+    [
+     "Button or flex cable",
+     0.3,
+     "Inspect button travel, check continuity; after opening — flex cable or button."
+    ],
+    [
+     "Proximity sensor",
+     0.15,
+     "Check the sensor in the service menu, remove the screen protector, inspect the sensor window."
+    ],
+    [
+     "Biometrics",
+     0.15,
+     "Check the scanner or Face ID, pairing to the board and integrity after display replacement."
+    ],
+    [
+     "Vibration motor",
+     0.15,
+     "Check vibration in the service menu; after opening — contacts and the motor itself."
+    ],
+    [
+     "Software",
+     0.15,
+     "Service menu, safe mode, reset or update after backup."
+    ],
+    [
+     "Moisture",
+     0.1,
+     "Check the moisture indicator; after opening inspect, clean and dry the contacts."
+    ]
+   ],
+   "F": [
+    [
+     "Button sticks or crunches",
+     "t"
+    ],
+    [
+     "Button works in the bootloader or recovery",
+     "t"
+    ],
+    [
+     "Screen does not turn off during a call",
+     "t"
+    ],
+    [
+     "Sensor works in the service menu",
+     "t"
+    ],
+    [
+     "Fingerprint or Face ID does not work",
+     "t"
+    ],
+    [
+     "No vibration",
+     "t"
+    ],
+    [
+     "Vibration is weak or rattles",
+     "t"
+    ]
+   ],
+   "R": [
+    [
+     "Кнопка или шлейф:4",
+     "Button sticks or crunches",
+     "Кнопка залипает или хрустит=да"
+    ],
+    [
+     "ПО:5,Кнопка или шлейф:-3",
+     "Button works in the bootloader: hardware is alive",
+     "Кнопка работает в загрузчике или recovery=да"
+    ],
+    [
+     "Кнопка или шлейф:4",
+     "Button does not work in the bootloader either",
+     "Кнопка работает в загрузчике или recovery=нет"
+    ],
+    [
+     "Датчик приближения:4,ПО:1",
+     "Screen does not turn off during a call",
+     "Экран не гаснет при разговоре=да"
+    ],
+    [
+     "ПО:4,Датчик приближения:-3",
+     "Sensor works in the service menu",
+     "Датчик работает в сервисном меню=да"
+    ],
+    [
+     "Датчик приближения:4",
+     "Sensor does not respond in the service menu",
+     "Датчик работает в сервисном меню=нет"
+    ],
+    [
+     "Биометрия:4",
+     "Fingerprint or Face ID does not work",
+     "Не работает отпечаток или Face ID=да"
+    ],
+    [
+     "Вибромотор:4,ПО:1",
+     "No vibration",
+     "Нет вибрации=да"
+    ],
+    [
+     "Вибромотор:5",
+     "Vibration is weak or rattles",
+     "Вибрация слабая или дребезжит=да"
+    ],
+    [
+     "Влага:3",
+     "Signs of moisture or indicator triggered",
+     "Следы влаги=да ИЛИ Индикатор влаги сработал=да"
+    ],
+    [
+     "Кнопка или шлейф:2,Вибромотор:2",
+     "Drop, impact or housing deformation",
+     "Падение или удар=да ИЛИ Рама или корпус деформированы=да"
+    ],
+    [
+     "Биометрия:2,Датчик приближения:1",
+     "Previous repair or signs of opening",
+     "Ремонт ранее=да ИЛИ Следы вскрытия или неродные детали=да"
+    ],
+    [
+     "ПО:3",
+     "Started after update or reset",
+     "После обновления или сброса=да"
+    ]
+   ]
+  },
+  "Залитие": {
+   "name": "Liquid damage",
+   "icon": "💧",
+   "H": [
+    [
+     "Board corrosion",
+     0.3,
+     "Open immediately, disconnect the battery, inspect the board under a microscope, clean in an ultrasonic bath and dry; then check for short circuits on the rails."
+    ],
+    [
+     "Residual moisture",
+     0.2,
+     "Do not power on or charge; open, dry out, repeat the test after full drying."
+    ],
+    [
+     "Short circuit on a rail",
+     0.15,
+     "After opening: bench power supply on the rails, thermal camera or alcohol on the board to locate the heating component."
+    ],
+    [
+     "Display",
+     0.12,
+     "Test with a known-good display; moisture under the module often causes spots and lines."
+    ],
+    [
+     "Battery",
+     0.1,
+     "Check for swelling and oxidized contacts; replace if swollen — safety first."
+    ],
+    [
+     "Connectors and flex cables",
+     0.13,
+     "Inspect and clean the flex connectors, the lower board and contacts; replace corroded ones."
+    ]
+   ],
+   "F": [
+    [
+     "Fresh water exposure",
+     "t"
+    ],
+    [
+     "Salt or sugary liquid exposure",
+     "t"
+    ],
+    [
+     "More than 24 hours before service",
+     "t"
+    ],
+    [
+     "Powered on or charged after liquid damage",
+     "t"
+    ],
+    [
+     "Moisture indicator triggered",
+     "t"
+    ],
+    [
+     "Device powers on",
+     "t"
+    ],
+    [
+     "Display with spots or lines",
+     "t"
+    ],
+    [
+     "Charging works",
+     "t"
+    ],
+    [
+     "Heating without load",
+     "t"
+    ],
+    [
+     "No sound or microphone",
+     "t"
+    ]
+   ],
+   "R": [
+    [
+     "Коррозия платы:4,Разъёмы и шлейфы:1",
+     "Salt or sugary liquid",
+     "Была солёная или сладкая жидкость=да"
+    ],
+    [
+     "Коррозия платы:3",
+     "More than 24 hours before service",
+     "Прошло более 24 часов до обращения=да"
+    ],
+    [
+     "КЗ по шине:4,Коррозия платы:2",
+     "Powered on or charged after liquid damage",
+     "Включали или заряжали после залития=да"
+    ],
+    [
+     "Остаточная влага:4",
+     "Fresh water and fast turnaround",
+     "Была пресная вода=да И Прошло более 24 часов до обращения=нет"
+    ],
+    [
+     "Коррозия платы:2,Остаточная влага:1",
+     "Moisture indicator triggered",
+     "Индикатор влаги сработал=да"
+    ],
+    [
+     "КЗ по шине:4,АКБ:1",
+     "Heating without load",
+     "Нагрев без нагрузки=да"
+    ],
+    [
+     "КЗ по шине:2,АКБ:1",
+     "Device does not power on",
+     "Аппарат включается=нет"
+    ],
+    [
+     "КЗ по шине:-1,Остаточная влага:2",
+     "Device powers on",
+     "Аппарат включается=да"
+    ],
+    [
+     "Дисплей:4",
+     "Spots or lines on the display",
+     "Дисплей с пятнами или полосами=да"
+    ],
+    [
+     "Разъёмы и шлейфы:3,Коррозия платы:1",
+     "Charging does not work",
+     "Зарядка работает=нет"
+    ],
+    [
+     "Разъёмы и шлейфы:2,Коррозия платы:2",
+     "No sound or microphone",
+     "Звук или микрофон не работают=да"
+    ]
+   ]
+  },
+  "Нет данных по USB": {
+   "name": "No data over USB",
+   "icon": "🔗",
+   "H": [
+    [
+     "Cable",
+     0.3,
+     "Test with a data cable, not just a charging cable; another PC port."
+    ],
+    [
+     "USB mode",
+     0.25,
+     "Choose File transfer in the notification shade, confirm PC trust, enable debugging."
+    ],
+    [
+     "Driver or PC",
+     0.15,
+     "Another PC or cable, driver installation, Device Manager."
+    ],
+    [
+     "Port",
+     0.2,
+     "Inspect and clean the port, check for play; after opening — D+/D− contacts or replacement."
+    ],
+    [
+     "Lower board",
+     0.1,
+     "After opening: continuity test of the data lines, verify with a known-good lower board."
+    ]
+   ],
+   "F": [
+    [
+     "Another data cable did not help",
+     "t"
+    ],
+    [
+     "Same result on another PC",
+     "t"
+    ],
+    [
+     "Phone charges with this cable",
+     "t"
+    ],
+    [
+     "File transfer mode selected",
+     "t"
+    ],
+    [
+     "Debugging on / PC trust confirmed",
+     "t"
+    ],
+    [
+     "Detected in bootloader or recovery",
+     "t"
+    ],
+    [
+     "Depends on cable position",
+     "t"
+    ],
+    [
+     "Debris in the port",
+     "t"
+    ]
+   ],
+   "R": [
+    [
+     "Кабель:5",
+     "Works with another data cable",
+     "Другой кабель с данными не помог=нет"
+    ],
+    [
+     "Кабель:2,Режим USB:1",
+     "Charges but PC does not see it",
+     "Телефон заряжается от этого кабеля=да"
+    ],
+    [
+     "Драйвер или ПК:5",
+     "Works on another PC",
+     "На другом ПК то же=нет"
+    ],
+    [
+     "Драйвер или ПК:-2,Разъём:1,Нижняя плата:1",
+     "Same result on another PC",
+     "На другом ПК то же=да"
+    ],
+    [
+     "Режим USB:5",
+     "File transfer mode not selected",
+     "Выбран режим передачи файлов=нет"
+    ],
+    [
+     "Режим USB:3",
+     "Debugging or PC trust not confirmed",
+     "Включена отладка / доверие ПК подтверждено=нет"
+    ],
+    [
+     "Режим USB:3,Драйвер или ПК:1,Разъём:-3,Нижняя плата:-2",
+     "Detected in bootloader or recovery: hardware is alive",
+     "Определяется в загрузчике или recovery=да"
+    ],
+    [
+     "Разъём:3,Нижняя плата:2",
+     "Not detected even in bootloader",
+     "Определяется в загрузчике или recovery=нет"
+    ],
+    [
+     "Разъём:4",
+     "Depends on cable position",
+     "Зависит от положения кабеля=да"
+    ],
+    [
+     "Разъём:3",
+     "Debris in the port",
+     "Мусор в разъёме=да"
+    ]
+   ]
+  }
+ }
+}

@@ -59,7 +59,14 @@ build() {
     echo "ERROR: APK not found at $src" >&2
     exit 1
   fi
-  local dst="$OUT_DIR/diagnostics-$VERSION_NAME-$mode.apk"
+  # The updater matches assets by file name: `assetFor('android-arm64')`
+  # requires the name to contain both tokens and to end in `.apk`. Keep the
+  # platform in the name or the client will not find the build.
+  if [ "$mode" = "release" ]; then
+    local dst="$OUT_DIR/diagnostics-$VERSION_NAME-android-arm64.apk"
+  else
+    local dst="$OUT_DIR/diagnostics-$VERSION_NAME-android-arm64-debug.apk"
+  fi
   cp "$src" "$dst"
   echo "  -> $dst"
 }
@@ -94,8 +101,13 @@ case "$TARGET" in
 esac
 
 echo "== Verifying artifacts =="
+: > "$OUT_DIR/SHA256SUMS"
 for apk in "$OUT_DIR"/diagnostics-"$VERSION_NAME"-*.apk; do
-  [ -f "$apk" ] && verify "$apk"
+  [ -f "$apk" ] || continue
+  verify "$apk"
+  ( cd "$OUT_DIR" && shasum -a 256 "$(basename "$apk")" >> SHA256SUMS )
 done
+echo "  checksums: $OUT_DIR/SHA256SUMS"
+cat "$OUT_DIR/SHA256SUMS"
 
 echo "== Done. Artifacts in $OUT_DIR =="

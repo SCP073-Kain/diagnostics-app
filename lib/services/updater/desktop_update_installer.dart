@@ -29,7 +29,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     if (Platform.isLinux) return _installLinux(file);
     throw UpdateException(
       UpdateErrorKind.install,
-      'Установка не поддерживается на этой платформе',
+      'Installation is not supported on this platform',
     );
   }
 
@@ -38,7 +38,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     if (appBundle == null) {
       throw UpdateException(
         UpdateErrorKind.install,
-        'Не удалось определить путь к .app',
+        'Could not determine the .app path',
       );
     }
 
@@ -53,7 +53,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
       if (result.exitCode != 0) {
         throw UpdateException(
           UpdateErrorKind.install,
-          'Распаковка архива не удалась: ${result.stderr}',
+          'Archive extraction failed: ${result.stderr}',
         );
       }
 
@@ -61,7 +61,23 @@ class DesktopUpdateInstaller implements UpdateInstaller {
       if (extracted == null) {
         throw UpdateException(
           UpdateErrorKind.install,
-          'В архиве нет .app',
+          'The archive contains no .app',
+        );
+      }
+
+      // Refuse before touching the installed bundle when its folder is not
+      // writable (for example a sandboxed app in /Applications): otherwise the
+      // old bundle is moved away and the user is left without the app.
+      final parent = Directory(p.dirname(appBundle));
+      final probe = File(p.join(parent.path, '.diagnostics-update-probe'));
+      try {
+        await probe.writeAsString('ok');
+        await probe.delete();
+      } on Object {
+        throw UpdateException(
+          UpdateErrorKind.permission,
+          'The application folder is not writable; install the update from '
+          'the DMG instead',
         );
       }
 
@@ -72,15 +88,28 @@ class DesktopUpdateInstaller implements UpdateInstaller {
       if (await current.exists()) {
         await current.rename(backup.path);
       }
-      try {
-        await Process.run('ditto', [extracted.path, appBundle]);
-      } on Object catch (error) {
-        if (await backup.exists()) {
+      Future<void> restore() async {
+        if (await backup.exists() && !await Directory(appBundle).exists()) {
           await backup.rename(appBundle);
         }
+      }
+
+      try {
+        final copy = await Process.run('ditto', [extracted.path, appBundle]);
+        if (copy.exitCode != 0 || !await Directory(appBundle).exists()) {
+          await restore();
+          throw UpdateException(
+            UpdateErrorKind.install,
+            'Could not replace the application: ${copy.stderr}',
+          );
+        }
+      } on UpdateException {
+        rethrow;
+      } on Object catch (error) {
+        await restore();
         throw UpdateException(
           UpdateErrorKind.install,
-          'Не удалось заменить приложение',
+          'Could not replace the application',
           error,
         );
       }
@@ -98,7 +127,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     if (result.exitCode != 0) {
       throw UpdateException(
         UpdateErrorKind.install,
-        'Установщик завершился с кодом ${result.exitCode}',
+        'The installer exited with code ${result.exitCode}',
       );
     }
   }
@@ -110,7 +139,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
       if (result.exitCode != 0) {
         throw UpdateException(
           UpdateErrorKind.install,
-          'Не удалось открыть пакет .deb',
+          'Could not open the .deb package',
         );
       }
       return;
@@ -118,7 +147,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     // AppImage: replace the running file, keeping a backup.
     final target = File(currentExecutablePath);
     if (!await target.exists()) {
-      throw UpdateException(UpdateErrorKind.install, 'Текущий AppImage не найден');
+      throw UpdateException(UpdateErrorKind.install, 'The current AppImage was not found');
     }
     final backup = File('${target.path}.old');
     await target.copy(backup.path);

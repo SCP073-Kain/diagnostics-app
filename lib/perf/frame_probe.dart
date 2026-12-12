@@ -85,7 +85,7 @@ class FrameProbe {
       final preferences = await SharedPreferences.getInstance();
       await preferences.setString(storageKey, jsonEncode(_samples));
     } on Object catch (error) {
-      debugPrint('FrameProbe: не удалось сохранить отчёт ($error)');
+      debugPrint('FrameProbe: could not save the report ($error)');
     }
   }
 
