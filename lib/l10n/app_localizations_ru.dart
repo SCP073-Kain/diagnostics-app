@@ -1,0 +1,1140 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Russian (`ru`).
+class AppLocalizationsRu extends AppLocalizations {
+  AppLocalizationsRu([String locale = 'ru']) : super(locale);
+
+  @override
+  String get appTitle => '🔧 Диагностика приёмки  v7';
+
+  @override
+  String get tabIntake => 'Приёмка';
+
+  @override
+  String get tabJournal => 'Журнал';
+
+  @override
+  String get tabStatistics => 'Статистика';
+
+  @override
+  String get tabAbout => 'О тестере';
+
+  @override
+  String get themeLight => 'Светлая тема';
+
+  @override
+  String get themeDark => 'Тёмная тема';
+
+  @override
+  String get glassSettings => 'Настройки жидкого стекла';
+
+  @override
+  String get updates => 'Обновления';
+
+  @override
+  String journalCount(int count) {
+    return '$count в журнале';
+  }
+
+  @override
+  String get sectionDevice => '1. Аппарат и обращение';
+
+  @override
+  String get sectionClient => 'Клиент и аппарат';
+
+  @override
+  String sectionChecks(String complaint) {
+    return '3. Проверки: $complaint';
+  }
+
+  @override
+  String get fieldModel => 'Модель';
+
+  @override
+  String get fieldModelHint => 'выберите или введите вручную';
+
+  @override
+  String get fieldComplaint => 'Жалоба клиента своими словами';
+
+  @override
+  String get fieldComplaintHint =>
+      'например: заряжает, только если пошевелить кабель';
+
+  @override
+  String get complaintsTitle => 'Обращение клиента';
+
+  @override
+  String get fieldPlatform => 'Платформа';
+
+  @override
+  String get fieldClient => 'Клиент';
+
+  @override
+  String get fieldPhone => 'Телефон';
+
+  @override
+  String get fieldImei => 'IMEI / серийный номер';
+
+  @override
+  String get fieldLock => 'Блокировка (Find My / FRP / код)';
+
+  @override
+  String get fieldKit => 'Комплектация';
+
+  @override
+  String get fieldLook => 'Внешний вид';
+
+  @override
+  String get fieldPrepay => 'Предоплата';
+
+  @override
+  String get fieldConsent => 'Согласие на вскрытие';
+
+  @override
+  String get consentGranted => 'Согласие на вскрытие получено';
+
+  @override
+  String get consentRefused => 'Клиент отказался от вскрытия';
+
+  @override
+  String get platformNone => '—';
+
+  @override
+  String get platformOther => 'Другое';
+
+  @override
+  String get actionSaveToJournal => 'Сохранить в журнал';
+
+  @override
+  String get actionExample => 'Пример';
+
+  @override
+  String get actionClear => 'Очистить';
+
+  @override
+  String get actionCopyAct => 'Копировать текст акта';
+
+  @override
+  String get actionPrint => 'Печать';
+
+  @override
+  String get actionCopyActShort => 'Копировать акт';
+
+  @override
+  String get actionPrintAct => 'Печать акта';
+
+  @override
+  String get actionOpen => 'Открыть';
+
+  @override
+  String get actionConfirm => 'Подтвердить';
+
+  @override
+  String get actionDelete => 'Удалить';
+
+  @override
+  String get actionCancel => 'Отмена';
+
+  @override
+  String get actionClose => 'Закрыть';
+
+  @override
+  String get actionLater => 'Позже';
+
+  @override
+  String get actionUndo => 'Отменить';
+
+  @override
+  String get actionRetry => 'Повторить';
+
+  @override
+  String get actionSelect => 'Выбрать';
+
+  @override
+  String get actionInstall => 'Установить';
+
+  @override
+  String get actionUpdateNow => 'Обновить сейчас';
+
+  @override
+  String get actionSkipVersion => 'Пропустить эту версию';
+
+  @override
+  String get actionCheckNow => 'Проверить сейчас';
+
+  @override
+  String get actionCheckUpdates => 'Проверить обновления';
+
+  @override
+  String get actionGoToIntake => 'Перейти к приёмке';
+
+  @override
+  String get actionMore => 'Действия с журналом';
+
+  @override
+  String get journalTitle => 'Журнал';
+
+  @override
+  String get journalExportJson => 'Экспорт JSON';
+
+  @override
+  String get journalExportCsv => 'Экспорт CSV';
+
+  @override
+  String get journalImportJson => 'Импорт JSON';
+
+  @override
+  String get journalSearchHint => 'Поиск по модели, обращению, жалобе...';
+
+  @override
+  String get journalFilterStatus => 'Статус';
+
+  @override
+  String get journalFilterComplaint => 'Обращение';
+
+  @override
+  String get journalStatusAll => 'Все';
+
+  @override
+  String get journalStatusOpen => 'Открытые';
+
+  @override
+  String get journalStatusConfirmed => 'Подтверждённые';
+
+  @override
+  String get journalAllComplaints => 'Все обращения';
+
+  @override
+  String get journalSelectRecords => 'Выбрать записи';
+
+  @override
+  String get journalClear => 'Очистить журнал';
+
+  @override
+  String journalSelectedCount(int count) {
+    return 'Выбрано: $count';
+  }
+
+  @override
+  String get journalEmptyTitle => 'Журнал пока пуст';
+
+  @override
+  String get journalEmptyBody =>
+      'Заполните приёмку и нажмите «Сохранить в журнал» — записи появятся здесь, а статистика начнёт собираться.';
+
+  @override
+  String get journalFilteredEmptyTitle => 'По фильтрам ничего не найдено';
+
+  @override
+  String get journalFilteredEmptyBody =>
+      'Измените поиск или сбросьте фильтры, чтобы увидеть записи.';
+
+  @override
+  String get journalBackupNever =>
+      'Напоминание: резервная копия журнала ещё не создавалась.';
+
+  @override
+  String journalBackupDays(int days) {
+    return 'Напоминание: сделайте резервную копию — последний экспорт был $days дн. назад.';
+  }
+
+  @override
+  String get journalStatusOpenBadge => 'открыт';
+
+  @override
+  String journalForecast(String complaint, String forecast) {
+    return '$complaint · прогноз: $forecast';
+  }
+
+  @override
+  String journalRowSubtitle(String date, String model) {
+    return '$date · $model';
+  }
+
+  @override
+  String get deleteCaseTitle => 'Удалить обращение?';
+
+  @override
+  String deleteCaseMessage(String date, String model) {
+    return '$date · $model. Запись будет удалена из журнала и статистики.';
+  }
+
+  @override
+  String get deleteCaseConfirm => 'Удалить';
+
+  @override
+  String get clearJournalTitle => 'Очистить журнал?';
+
+  @override
+  String clearJournalMessage(int count) {
+    return 'Будет удалено записей: $count. Это действие необратимо: журнал, статистика и связанные данные будут стёрты.';
+  }
+
+  @override
+  String get clearJournalConfirm => 'Очистить';
+
+  @override
+  String get journalAlreadyEmpty => 'Журнал уже пуст.';
+
+  @override
+  String get recordDeleted => 'Запись удалена';
+
+  @override
+  String recordsDeleted(int count) {
+    return 'Удалено записей: $count';
+  }
+
+  @override
+  String recordsDeletedAnnouncement(int count) {
+    return 'Записей удалено: $count';
+  }
+
+  @override
+  String get deleteUndone => 'Удаление отменено';
+
+  @override
+  String selectRecordSemantics(String date) {
+    return 'Выбрать запись $date';
+  }
+
+  @override
+  String get statsTitle => 'Статистика';
+
+  @override
+  String get statsEvaluated => 'Оценено случаев';
+
+  @override
+  String get statsTop1 => 'Точность Топ-1';
+
+  @override
+  String get statsTop2 => 'Точность Топ-2';
+
+  @override
+  String get statsScenarios => 'Сценариев';
+
+  @override
+  String get statsTotalCases => 'Всего случаев';
+
+  @override
+  String get statsConfirmed => 'Подтверждено';
+
+  @override
+  String get statsUniqueModels => 'Уникальных моделей';
+
+  @override
+  String statsConfirmedCount(int count) {
+    return 'Подтверждено: $count';
+  }
+
+  @override
+  String get statsNoData =>
+      'Нет подтверждённых случаев с достаточным числом проверок.';
+
+  @override
+  String statsMisses(int count) {
+    return 'Промахи ($count)';
+  }
+
+  @override
+  String statsHitRate(int top1, int top2, int total, int p1, int p2) {
+    return 'Попадание тестера: топ-1 — $top1 из $total ($p1%), топ-2 — $top2 из $total ($p2%).';
+  }
+
+  @override
+  String statsStart(int percent, int observed, int current) {
+    return 'Старт $percent% · подтверждено $observed · сейчас $current%';
+  }
+
+  @override
+  String get aboutTitle => 'О тестере';
+
+  @override
+  String get aboutHowItWorks => 'Как это работает';
+
+  @override
+  String get aboutDisplayTitle => 'Экран и плавность';
+
+  @override
+  String get displayCurrentRate => 'Текущая частота';
+
+  @override
+  String get displayMaxRate => 'Максимум экрана';
+
+  @override
+  String get displayPowerSave => 'Энергосбережение';
+
+  @override
+  String get displayBySystem => 'по системе';
+
+  @override
+  String get displayUnknown => 'неизвестно';
+
+  @override
+  String get displayOn => 'включено';
+
+  @override
+  String get displayOff => 'выключено';
+
+  @override
+  String get displayPlatformManaged =>
+      'На этой платформе частота задаётся системой.';
+
+  @override
+  String get displayLimit60 => 'Ограничить 60 Гц';
+
+  @override
+  String get displayLimit60Subtitle =>
+      'По умолчанию используется максимальная частота экрана. Ограничение экономит заряд.';
+
+  @override
+  String hzValue(int hz) {
+    return '$hz Гц';
+  }
+
+  @override
+  String get languageTitle => 'Язык';
+
+  @override
+  String get languageSystem => 'Системный';
+
+  @override
+  String get languageRussian => 'Русский';
+
+  @override
+  String get languageEnglish => 'English';
+
+  @override
+  String get glassModeTitle => 'Жидкое стекло';
+
+  @override
+  String get glassModeFull => 'Полное';
+
+  @override
+  String get glassModeSimplified => 'Упрощённое';
+
+  @override
+  String get glassModeFrosted => 'Матовое';
+
+  @override
+  String get glassModeOff => 'Выключено';
+
+  @override
+  String get glassModeFullDesc =>
+      'Жидкое стекло: преломление, блик, кромка и отклик на касание.';
+
+  @override
+  String get glassModeSimplifiedDesc =>
+      'Стекло без преломления: блеск и кромка, заметно дешевле полного.';
+
+  @override
+  String get glassModeFrostedDesc =>
+      'Матовое: полупрозрачная заливка и размытие фона без шейдера. Работает на всех платформах.';
+
+  @override
+  String get glassModeOffDesc =>
+      'Без размытия и стеклянных слоёв: плотная заливка с обводкой.';
+
+  @override
+  String get glassLoadHigh => 'высокая';
+
+  @override
+  String get glassLoadMedium => 'средняя';
+
+  @override
+  String get glassLoadLow => 'низкая';
+
+  @override
+  String get glassLoadMinimal => 'минимальная';
+
+  @override
+  String glassLoadLabel(String load) {
+    return 'нагрузка: $load';
+  }
+
+  @override
+  String get glassPlatformNote =>
+      'На этой платформе полное стекло недоступно — выбрано «Матовое». Полное можно включить вручную, но шейдер преломления здесь может работать нестабильно.';
+
+  @override
+  String glassEffectiveQuality(String quality) {
+    return 'Фактическое качество отрисовки: $quality. Понижается автоматически, если кадры перестают укладываться в бюджет; настройка сохраняется на устройстве.';
+  }
+
+  @override
+  String get glassQualityFull => 'полное';
+
+  @override
+  String get glassQualityStandard => 'упрощённое';
+
+  @override
+  String get glassQualityMinimal => 'минимальное';
+
+  @override
+  String get glassQualityPending => 'определяется…';
+
+  @override
+  String get updatesTitle => 'Обновления';
+
+  @override
+  String get updatesAutoCheck => 'Проверять обновления автоматически';
+
+  @override
+  String get updatesAutoCheckSubtitle => 'При запуске и далее каждые 12 часов';
+
+  @override
+  String get updatesChannel => 'Канал обновлений';
+
+  @override
+  String get updatesChannelStable => 'Стабильный — только проверенные версии';
+
+  @override
+  String get updatesChannelBeta =>
+      'Бета — новые функции раньше, возможны ошибки';
+
+  @override
+  String get updatesCurrentVersion => 'Текущая версия';
+
+  @override
+  String get updatesChecking => 'Проверяем…';
+
+  @override
+  String get updatesUpToDate => 'Установлена последняя версия';
+
+  @override
+  String updatesAvailable(String version) {
+    return 'Доступна версия $version';
+  }
+
+  @override
+  String updatesMeta(String version, String date, String size) {
+    return 'Версия $version · $date · $size МБ';
+  }
+
+  @override
+  String updatesCurrentVersionLine(String version) {
+    return 'Текущая версия: $version';
+  }
+
+  @override
+  String get updatesPreparing => 'Подготовка загрузки…';
+
+  @override
+  String updatesProgress(String received, String total) {
+    return '$received из $total МБ';
+  }
+
+  @override
+  String updatesProgressSpeed(String received, String total, String speed) {
+    return '$received из $total МБ · $speed МБ/с';
+  }
+
+  @override
+  String get updatesVerifying => 'Проверяем контрольную сумму…';
+
+  @override
+  String get updatesInstalling => 'Передаём обновление установщику…';
+
+  @override
+  String get updatesBetaWarningTitle => 'Перейти на бету?';
+
+  @override
+  String get updatesBetaWarningBody =>
+      'Бета-версии выходят раньше и могут работать нестабильно: возможны ошибки и потеря данных. Вернуться на стабильный канал можно в любой момент.';
+
+  @override
+  String get updatesBetaConfirm => 'Включить бету';
+
+  @override
+  String get updatesDowngradeTitle => 'Откатиться на стабильную версию?';
+
+  @override
+  String updatesDowngradeBody(String installed, String stable) {
+    return 'Установленная бета-версия $installed новее последней стабильной $stable. Установка будет понижением версии: Android может потребовать удалить приложение, и данные журнала будут потеряны.';
+  }
+
+  @override
+  String get updatesDowngradeStay => 'Остаться на бете';
+
+  @override
+  String get updatesDowngradeConfirm => 'Всё равно откатиться';
+
+  @override
+  String get updatesLoadError => 'Не удалось загрузить обновление.';
+
+  @override
+  String get updatesSettingsLoading => 'Настройки обновлений ещё загружаются.';
+
+  @override
+  String get screenLoading => 'Экран ещё загружается. Попробуйте снова.';
+
+  @override
+  String get errorNetwork =>
+      'Нет связи с сервером обновлений. Проверьте интернет и повторите.';
+
+  @override
+  String get errorRateLimited =>
+      'Сервер обновлений временно ограничил запросы. Попробуйте позже.';
+
+  @override
+  String get errorManifest =>
+      'Не удалось получить описание обновления. Проверьте адрес манифеста и доступность репозитория релизов.';
+
+  @override
+  String get errorNoArtifact =>
+      'Для этой платформы обновление не опубликовано.';
+
+  @override
+  String get errorHash =>
+      'Контрольная сумма файла не совпала. Загрузка отменена.';
+
+  @override
+  String get errorSignature =>
+      'Подпись файла недействительна. Установка отменена.';
+
+  @override
+  String get errorNoSpace =>
+      'Недостаточно свободного места для загрузки обновления.';
+
+  @override
+  String get errorPermission =>
+      'Разрешите установку из этого приложения: Настройки → Приложения → Диагностика приёмки → Установка неизвестных приложений.';
+
+  @override
+  String get errorInstall => 'Не удалось установить обновление.';
+
+  @override
+  String get errorCancelled => 'Загрузка отменена.';
+
+  @override
+  String get errorUnknown => 'Неизвестная ошибка обновления.';
+
+  @override
+  String get calendarPrevMonth => 'Предыдущий месяц';
+
+  @override
+  String get calendarNextMonth => 'Следующий месяц';
+
+  @override
+  String get calendarPick => 'Выбрать';
+
+  @override
+  String get calendarTitle => 'Выбор даты';
+
+  @override
+  String get dateIntake => 'Дата приёма';
+
+  @override
+  String get month1 => 'января';
+
+  @override
+  String get month2 => 'февраля';
+
+  @override
+  String get month3 => 'марта';
+
+  @override
+  String get month4 => 'апреля';
+
+  @override
+  String get month5 => 'мая';
+
+  @override
+  String get month6 => 'июня';
+
+  @override
+  String get month7 => 'июля';
+
+  @override
+  String get month8 => 'августа';
+
+  @override
+  String get month9 => 'сентября';
+
+  @override
+  String get month10 => 'октября';
+
+  @override
+  String get month11 => 'ноября';
+
+  @override
+  String get month12 => 'декабря';
+
+  @override
+  String get weekdayShortMon => 'Пн';
+
+  @override
+  String get weekdayShortTue => 'Вт';
+
+  @override
+  String get weekdayShortWed => 'Ср';
+
+  @override
+  String get weekdayShortThu => 'Чт';
+
+  @override
+  String get weekdayShortFri => 'Пт';
+
+  @override
+  String get weekdayShortSat => 'Сб';
+
+  @override
+  String get weekdayShortSun => 'Вс';
+
+  @override
+  String get resultsTitle => 'Результат';
+
+  @override
+  String get resultsEmpty =>
+      'Выберите обращение клиента: появятся нужные проверки и наиболее вероятные причины.';
+
+  @override
+  String get resultTopCause => 'Наиболее вероятная причина';
+
+  @override
+  String get resultTwoClose => 'Две версии идут вровень';
+
+  @override
+  String get resultAlternative => 'Альтернатива';
+
+  @override
+  String get resultNextChecks => 'Что проверить следующим для уточнения:';
+
+  @override
+  String get resultAllVersions => 'Все версии';
+
+  @override
+  String get resultWhyScore => 'Почему такой балл';
+
+  @override
+  String get resultScoreNote =>
+      'Баллы ранжируют версии; «~%» — относительная доля, не вероятность.';
+
+  @override
+  String get actBlockTitle => 'Запись для акта приёмки';
+
+  @override
+  String get actSignatureClient =>
+      'Клиент: ____________________    Приёмщик: ____________________';
+
+  @override
+  String actDate(String date) {
+    return 'Дата: $date.';
+  }
+
+  @override
+  String get storageUnavailable =>
+      'Локальное хранилище недоступно на этой платформе.';
+
+  @override
+  String get draftUnknownComplaint =>
+      'В черновике найдено неизвестное обращение.';
+
+  @override
+  String get restoreReadFailed => 'Не удалось прочитать сохранённые данные.';
+
+  @override
+  String get restoreCorrupted => 'Формат сохранённых данных повреждён.';
+
+  @override
+  String get storageOpenFailed => 'Не удалось открыть локальное хранилище.';
+
+  @override
+  String get dataSaveFailed => 'Не удалось сохранить данные на устройстве.';
+
+  @override
+  String get dataSaveError => 'Ошибка при записи данных на устройство.';
+
+  @override
+  String get themeSaveFailed => 'Не удалось сохранить настройку темы.';
+
+  @override
+  String get themeSaveError => 'Ошибка при сохранении настройки темы.';
+
+  @override
+  String get glassSaveFailed => 'Не удалось сохранить настройку стекла.';
+
+  @override
+  String get glassSaveError => 'Ошибка при сохранении настройки стекла.';
+
+  @override
+  String get languageSaveFailed => 'Не удалось сохранить настройку языка.';
+
+  @override
+  String get languageSaveError => 'Ошибка при сохранении настройки языка.';
+
+  @override
+  String get clearFormTitle => 'Очистить форму?';
+
+  @override
+  String get clearFormBody =>
+      'Все несохранённые отметки по текущему аппарату будут сброшены.';
+
+  @override
+  String get chooseComplaintFirst => 'Сначала выберите обращение клиента.';
+
+  @override
+  String get observationSection => '2. Осмотр при клиенте';
+
+  @override
+  String get observationHint =>
+      'Только то, что видно и проверяется без вскрытия.';
+
+  @override
+  String get observationAllNo => 'Всё из осмотра: «нет»';
+
+  @override
+  String get filterAll => 'Все';
+
+  @override
+  String get filterUnchecked => 'Не проверено';
+
+  @override
+  String get filterChecked => 'Отмеченные';
+
+  @override
+  String get noChecksForFilter => 'Нет проверок по выбранному фильтру.';
+
+  @override
+  String get unitVolt => 'В';
+
+  @override
+  String get unitAmp => 'А';
+
+  @override
+  String get answerYes => 'да';
+
+  @override
+  String get answerNo => 'нет';
+
+  @override
+  String get answerUnknown => 'не проверено';
+
+  @override
+  String get saveCaseTitle => 'Сохранить и подтвердить причину';
+
+  @override
+  String get noModel => 'без модели';
+
+  @override
+  String get confirmedCause => 'Подтверждённая причина';
+
+  @override
+  String get notConfirmedYet => '— ещё не подтверждена —';
+
+  @override
+  String get other => 'Другое';
+
+  @override
+  String get basisLabel => 'Чем подтверждено';
+
+  @override
+  String get basisHint => 'Например: замена разъёма, тест заряда 1,8 А';
+
+  @override
+  String get costLabel => 'Стоимость, ₽';
+
+  @override
+  String get hoursLabel => 'Часов работы';
+
+  @override
+  String get actionSave => 'Сохранить';
+
+  @override
+  String get caseSaved => 'Случай сохранён в журнал.';
+
+  @override
+  String get caseUpdated => 'Случай обновлён.';
+
+  @override
+  String get actCopied => 'Текст акта скопирован.';
+
+  @override
+  String get actCopyFailed => 'Не удалось скопировать текст акта.';
+
+  @override
+  String get copyUnavailable => 'Копирование недоступно на этой платформе.';
+
+  @override
+  String get printFailed => 'Не удалось открыть окно печати.';
+
+  @override
+  String get printUnavailable => 'Печать недоступна на этой платформе.';
+
+  @override
+  String get exportBackupTitle => 'Сохранить резервную копию журнала';
+
+  @override
+  String get jsonExported => 'JSON экспортирован.';
+
+  @override
+  String get jsonSaveFailed => 'Не удалось сохранить файл JSON.';
+
+  @override
+  String get fileSaveUnavailable =>
+      'Сохранение файлов недоступно на этой платформе.';
+
+  @override
+  String get csvExportTitle => 'Экспортировать журнал в CSV';
+
+  @override
+  String get csvExported => 'CSV экспортирован.';
+
+  @override
+  String get csvSaveFailed => 'Не удалось сохранить CSV-файл.';
+
+  @override
+  String get importBackupTitle => 'Выберите резервную копию журнала';
+
+  @override
+  String get importExpectedList => 'В JSON ожидался список случаев.';
+
+  @override
+  String importedCount(int count) {
+    return 'Импортировано случаев: $count.';
+  }
+
+  @override
+  String get importReadFailed => 'Не удалось прочитать JSON-файл.';
+
+  @override
+  String get importUnsupportedRecord =>
+      'В JSON найдена запись с неподдерживаемым форматом.';
+
+  @override
+  String get importOpenFailed => 'Не удалось открыть выбранный JSON-файл.';
+
+  @override
+  String get importUnavailable => 'Импорт файлов недоступен на этой платформе.';
+
+  @override
+  String get csvColumnDate => 'дата';
+
+  @override
+  String get csvColumnModel => 'модель';
+
+  @override
+  String get csvColumnPlatform => 'платформа';
+
+  @override
+  String get csvColumnComplaint => 'обращение';
+
+  @override
+  String get csvColumnDescription => 'жалоба';
+
+  @override
+  String get csvColumnConfirmed => 'подтверждено';
+
+  @override
+  String get csvColumnBasis => 'основание';
+
+  @override
+  String get csvColumnCost => 'стоимость';
+
+  @override
+  String get csvColumnHours => 'часы';
+
+  @override
+  String get csvColumnAct => 'акт';
+
+  @override
+  String answeredOfTotal(int answered, int total, int minimum) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minimum,
+      locale: localeName,
+      other: '# отметки',
+      many: '# отметок',
+      few: '# отметки',
+      one: '# отметка',
+    );
+    return 'Заполнено $answered из $total. Для вывода нужно минимум $_temp0.';
+  }
+
+  @override
+  String get cannotDistinguish => 'Пока не различить';
+
+  @override
+  String bestVersionHint(String name, String score) {
+    return 'Лучшая версия: $name ($score б., порог — 4 б.). Отметьте ещё несколько проверок.';
+  }
+
+  @override
+  String pointsShort(String value) {
+    return '$value б.';
+  }
+
+  @override
+  String get competitorVersion => 'Конкурирующая версия';
+
+  @override
+  String calibrationLine(int count) {
+    return 'Калибровка: $count подтверждённых по обращению';
+  }
+
+  @override
+  String calibrationModel(int count) {
+    return ', по модели — $count';
+  }
+
+  @override
+  String get alertBatterySwollen =>
+      '⚠️ Вздутие АКБ: не оставлять на зарядке; предупредить клиента о риске при разборке.';
+
+  @override
+  String get alertMoisture =>
+      '💧 Следы влаги: согласовать чистку после вскрытия и риск скрытых дефектов; предупредить о сохранности данных.';
+
+  @override
+  String nextCheckJump(String name) {
+    return 'Перейти к проверке $name';
+  }
+
+  @override
+  String get deleteRecordTooltip => 'Удалить запись';
+
+  @override
+  String get journalStatusOpenFilter => 'Открытые';
+
+  @override
+  String get journalStatusConfirmedFilter => 'Подтверждённые';
+
+  @override
+  String statsStartLine(int percent, int observed, int current) {
+    return 'Старт $percent% · подтверждено $observed · сейчас $current%';
+  }
+
+  @override
+  String statsMissLine(
+    String date,
+    String model,
+    String tester,
+    String confirmed,
+  ) {
+    return '$date $model: тестер — $tester, подтверждено — $confirmed';
+  }
+
+  @override
+  String get aboutIntro =>
+      'Это первичный осмотр при клиенте: только то, что видно и проверяется без вскрытия — внешний вид, функции, USB-тестер на зарядке клиента, сервисное меню, SIM в другом аппарате. Замеры ЛБП вне телефона и замена деталей на исправные вносятся при подтверждении причины в журнале.';
+
+  @override
+  String aboutFormula(String k, String alpha, String weight) {
+    return 'Поправка за частоту в практике: $k · ln(доля × число версий); доля = ($alpha · старт + подтверждённые) / ($alpha + всего подтверждённых). Случаи по той же модели весят $weight×. Версия выводится от 4 баллов, нужно минимум 4 отмеченные проверки.';
+  }
+
+  @override
+  String get aboutStorage =>
+      'Замеры и журнал хранятся локально на этом устройстве. Регулярно сохраняйте резервную копию JSON.';
+
+  @override
+  String scenarioSummary(int hypotheses, int questions, int rules) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hypotheses,
+      locale: localeName,
+      other: '# версии',
+      many: '# версий',
+      few: '# версии',
+      one: '# версия',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      questions,
+      locale: localeName,
+      other: '# проверки',
+      many: '# проверок',
+      few: '# проверки',
+      one: '# проверка',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      rules,
+      locale: localeName,
+      other: '# правила',
+      many: '# правил',
+      few: '# правила',
+      one: '# правило',
+    );
+    return '$_temp0 · $_temp1 · $_temp2';
+  }
+
+  @override
+  String hypothesisStart(int percent, String next) {
+    return 'Старт: $percent% · Что делать дальше: $next';
+  }
+
+  @override
+  String ruleCondition(String text, String condition) {
+    return '$text\nУсловие: $condition';
+  }
+
+  @override
+  String aboutScenarioSummary(String name, int count) {
+    return '$name: $count подтверждённых';
+  }
+
+  @override
+  String get calcTitle => 'Калькулятор тока и мощности';
+
+  @override
+  String get calcVoltage => 'Напряжение, В';
+
+  @override
+  String get calcCurrentA => 'Ток, А';
+
+  @override
+  String get calcCurrentMa => 'Ток, мА';
+
+  @override
+  String get calcPower => 'Мощность';
+
+  @override
+  String calcWatts(String value) {
+    return '$value Вт';
+  }
+
+  @override
+  String get calcPut => 'Подставить В и А в проверки';
+
+  @override
+  String get calcHint => 'Вводите ток в А или мА.';
+
+  @override
+  String get calcNoFields => 'В этом обращении нет полей для В и А.';
+
+  @override
+  String get calcEnterValue => 'Введите напряжение или ток в калькулятор.';
+
+  @override
+  String get calcApplied => 'Значения подставлены в проверки.';
+
+  @override
+  String get selfCheckTitle => 'Самопроверка правил';
+
+  @override
+  String get selfCheckRun => 'Запустить';
+
+  @override
+  String selfCheckLine(
+    String status,
+    String scenario,
+    String expected,
+    String actual,
+  ) {
+    return '$status $scenario: ожидалось «$expected», получено «$actual»';
+  }
+
+  @override
+  String scenariosLoaded(int count) {
+    return 'Загружено сценариев: $count';
+  }
+
+  @override
+  String resultNext(String next) {
+    return 'Что делать дальше: $next';
+  }
+
+  @override
+  String get exampleDescription => 'заряжает, если пошевелить кабель';
+}

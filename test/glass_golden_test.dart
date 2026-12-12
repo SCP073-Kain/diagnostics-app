@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:phone_intake_flutter/core/locale_controller.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
 import 'package:phone_intake_flutter/theme/app_dimens.dart';
 import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
@@ -29,6 +31,8 @@ void main() {
     theme: const GlassThemeData.ios26(),
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: LocaleController.supportedLocales,
       theme: ThemeData(
         brightness: dark ? Brightness.dark : Brightness.light,
         useMaterial3: true,

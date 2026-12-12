@@ -1,0 +1,545 @@
+{
+  "@@locale": "en",
+  "appTitle": "🔧 Intake diagnostics  v7",
+  "tabIntake": "Intake",
+  "tabJournal": "Journal",
+  "tabStatistics": "Statistics",
+  "tabAbout": "About",
+  "themeLight": "Light theme",
+  "themeDark": "Dark theme",
+  "glassSettings": "Liquid glass settings",
+  "updates": "Updates",
+  "journalCount": "{count} in journal",
+  "@journalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionDevice": "1. Device and complaint",
+  "sectionClient": "Client and device",
+  "sectionChecks": "3. Checks: {complaint}",
+  "@sectionChecks": {
+    "placeholders": {
+      "complaint": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldModel": "Model",
+  "fieldModelHint": "pick one or type manually",
+  "fieldComplaint": "Client complaint in own words",
+  "fieldComplaintHint": "e.g. charges only if the cable is wiggled",
+  "complaintsTitle": "Client complaint",
+  "fieldPlatform": "Platform",
+  "fieldClient": "Client",
+  "fieldPhone": "Phone",
+  "fieldImei": "IMEI / serial number",
+  "fieldLock": "Lock (Find My / FRP / passcode)",
+  "fieldKit": "Accessories",
+  "fieldLook": "Appearance",
+  "fieldPrepay": "Prepayment",
+  "fieldConsent": "Disassembly consent",
+  "consentGranted": "Disassembly consent received",
+  "consentRefused": "Client refused disassembly",
+  "platformNone": "—",
+  "platformOther": "Other",
+  "actionSaveToJournal": "Save to journal",
+  "actionExample": "Example",
+  "actionClear": "Clear",
+  "actionCopyAct": "Copy act text",
+  "actionPrint": "Print",
+  "actionCopyActShort": "Copy act",
+  "actionPrintAct": "Print act",
+  "actionOpen": "Open",
+  "actionConfirm": "Confirm",
+  "actionDelete": "Delete",
+  "actionCancel": "Cancel",
+  "actionClose": "Close",
+  "actionLater": "Later",
+  "actionUndo": "Undo",
+  "actionRetry": "Retry",
+  "actionSelect": "Select",
+  "actionInstall": "Install",
+  "actionUpdateNow": "Update now",
+  "actionSkipVersion": "Skip this version",
+  "actionCheckNow": "Check now",
+  "actionCheckUpdates": "Check for updates",
+  "actionGoToIntake": "Go to intake",
+  "actionMore": "Journal actions",
+  "journalTitle": "Journal",
+  "journalExportJson": "Export JSON",
+  "journalExportCsv": "Export CSV",
+  "journalImportJson": "Import JSON",
+  "journalSearchHint": "Search by model, complaint, note...",
+  "journalFilterStatus": "Status",
+  "journalFilterComplaint": "Complaint",
+  "journalStatusAll": "All",
+  "journalStatusOpen": "Open",
+  "journalStatusConfirmed": "Confirmed",
+  "journalAllComplaints": "All complaints",
+  "journalSelectRecords": "Select records",
+  "journalClear": "Clear journal",
+  "journalSelectedCount": "Selected: {count}",
+  "@journalSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalEmptyTitle": "The journal is empty",
+  "journalEmptyBody": "Fill in the intake and tap \"Save to journal\" — records will appear here and statistics will start building.",
+  "journalFilteredEmptyTitle": "Nothing matches the filters",
+  "journalFilteredEmptyBody": "Change the search or reset the filters to see records.",
+  "journalBackupNever": "Reminder: the journal has not been backed up yet.",
+  "journalBackupDays": "Reminder: make a backup — the last export was {days} days ago.",
+  "@journalBackupDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "journalStatusOpenBadge": "open",
+  "journalForecast": "{complaint} · forecast: {forecast}",
+  "@journalForecast": {
+    "placeholders": {
+      "complaint": {
+        "type": "String"
+      },
+      "forecast": {
+        "type": "String"
+      }
+    }
+  },
+  "journalRowSubtitle": "{date} · {model}",
+  "@journalRowSubtitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteCaseTitle": "Delete this case?",
+  "deleteCaseMessage": "{date} · {model}. The record will be removed from the journal and statistics.",
+  "@deleteCaseMessage": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteCaseConfirm": "Delete",
+  "clearJournalTitle": "Clear the journal?",
+  "clearJournalMessage": "Records to delete: {count}. This cannot be undone: the journal, statistics and related data will be erased.",
+  "@clearJournalMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clearJournalConfirm": "Clear",
+  "journalAlreadyEmpty": "The journal is already empty.",
+  "recordDeleted": "Record deleted",
+  "recordsDeleted": "Records deleted: {count}",
+  "@recordsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordsDeletedAnnouncement": "Records deleted: {count}",
+  "@recordsDeletedAnnouncement": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteUndone": "Deletion undone",
+  "selectRecordSemantics": "Select record {date}",
+  "@selectRecordSemantics": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "statsTitle": "Statistics",
+  "statsEvaluated": "Cases evaluated",
+  "statsTop1": "Top-1 accuracy",
+  "statsTop2": "Top-2 accuracy",
+  "statsScenarios": "Scenarios",
+  "statsTotalCases": "Total cases",
+  "statsConfirmed": "Confirmed",
+  "statsUniqueModels": "Unique models",
+  "statsConfirmedCount": "Confirmed: {count}",
+  "@statsConfirmedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsNoData": "No confirmed cases with enough checks.",
+  "statsMisses": "Misses ({count})",
+  "@statsMisses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsHitRate": "Tester hit rate: top-1 — {top1} of {total} ({p1}%), top-2 — {top2} of {total} ({p2}%).",
+  "@statsHitRate": {
+    "placeholders": {
+      "top1": {
+        "type": "int"
+      },
+      "top2": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "p1": {
+        "type": "int"
+      },
+      "p2": {
+        "type": "int"
+      }
+    }
+  },
+  "statsStart": "Start {percent}% · confirmed {observed} · now {current}%",
+  "@statsStart": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "observed": {
+        "type": "int"
+      },
+      "current": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutTitle": "About",
+  "aboutHowItWorks": "How it works",
+  "aboutDisplayTitle": "Display and smoothness",
+  "displayCurrentRate": "Current refresh rate",
+  "displayMaxRate": "Display maximum",
+  "displayPowerSave": "Battery saver",
+  "displayBySystem": "system default",
+  "displayUnknown": "unknown",
+  "displayOn": "on",
+  "displayOff": "off",
+  "displayPlatformManaged": "On this platform the refresh rate is managed by the system.",
+  "displayLimit60": "Limit to 60 Hz",
+  "displayLimit60Subtitle": "The highest display rate is used by default. Limiting it saves battery.",
+  "hzValue": "{hz} Hz",
+  "@hzValue": {
+    "placeholders": {
+      "hz": {
+        "type": "int"
+      }
+    }
+  },
+  "languageTitle": "Language",
+  "languageSystem": "System",
+  "languageRussian": "Русский",
+  "languageEnglish": "English",
+  "glassModeTitle": "Liquid glass",
+  "glassModeFull": "Full",
+  "glassModeSimplified": "Simplified",
+  "glassModeFrosted": "Frosted",
+  "glassModeOff": "Off",
+  "glassModeFullDesc": "Liquid glass: refraction, specular highlight, rim and touch response.",
+  "glassModeSimplifiedDesc": "Glass without refraction: highlight and rim, much cheaper than full.",
+  "glassModeFrostedDesc": "Frosted: translucent fill and backdrop blur without a shader. Works on every platform.",
+  "glassModeOffDesc": "No blur and no glass layers: a solid fill with a border.",
+  "glassLoadHigh": "high",
+  "glassLoadMedium": "medium",
+  "glassLoadLow": "low",
+  "glassLoadMinimal": "minimal",
+  "glassLoadLabel": "load: {load}",
+  "@glassLoadLabel": {
+    "placeholders": {
+      "load": {
+        "type": "String"
+      }
+    }
+  },
+  "glassPlatformNote": "Full glass is unavailable on this platform, so Frosterd is selected. You can enable Full manually, but the refraction shader may be unstable here.",
+  "glassEffectiveQuality": "Effective render quality: {quality}. It degrades automatically when frames stop fitting the budget; the setting is stored on this device.",
+  "@glassEffectiveQuality": {
+    "placeholders": {
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
+  "glassQualityFull": "full",
+  "glassQualityStandard": "simplified",
+  "glassQualityMinimal": "minimal",
+  "glassQualityPending": "detecting…",
+  "updatesTitle": "Updates",
+  "updatesAutoCheck": "Check for updates automatically",
+  "updatesAutoCheckSubtitle": "On launch and every 12 hours",
+  "updatesChannel": "Update channel",
+  "updatesChannelStable": "Stable — verified releases only",
+  "updatesChannelBeta": "Beta — new features earlier, may be unstable",
+  "updatesCurrentVersion": "Current version",
+  "updatesChecking": "Checking…",
+  "updatesUpToDate": "You have the latest version",
+  "updatesAvailable": "Version {version} is available",
+  "@updatesAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesMeta": "Version {version} · {date} · {size} MB",
+  "@updatesMeta": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesCurrentVersionLine": "Current version: {version}",
+  "@updatesCurrentVersionLine": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesPreparing": "Preparing the download…",
+  "updatesProgress": "{received} of {total} MB",
+  "@updatesProgress": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesProgressSpeed": "{received} of {total} MB · {speed} MB/s",
+  "@updatesProgressSpeed": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesVerifying": "Verifying the checksum…",
+  "updatesInstalling": "Handing the update to the installer…",
+  "updatesBetaWarningTitle": "Switch to beta?",
+  "updatesBetaWarningBody": "Beta builds ship earlier and may be unstable: expect bugs and possible data loss. You can return to the stable channel at any time.",
+  "updatesBetaConfirm": "Enable beta",
+  "updatesDowngradeTitle": "Roll back to a stable version?",
+  "updatesDowngradeBody": "The installed beta {installed} is newer than the latest stable {stable}. This install is a downgrade: Android may require removing the app, and journal data will be lost.",
+  "@updatesDowngradeBody": {
+    "placeholders": {
+      "installed": {
+        "type": "String"
+      },
+      "stable": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesDowngradeStay": "Stay on beta",
+  "updatesDowngradeConfirm": "Downgrade anyway",
+  "updatesLoadError": "Failed to download the update.",
+  "updatesSettingsLoading": "Update settings are still loading.",
+  "screenLoading": "The screen is still loading. Please try again.",
+  "errorNetwork": "Cannot reach the update server. Check your connection and try again.",
+  "errorRateLimited": "The update server is rate limiting requests. Try again later.",
+  "errorManifest": "Could not read the update description. Check the manifest address and the release repository.",
+  "errorNoArtifact": "No update is published for this platform.",
+  "errorHash": "The file checksum does not match. The download was cancelled.",
+  "errorSignature": "The file signature is invalid. Installation cancelled.",
+  "errorNoSpace": "Not enough free space to download the update.",
+  "errorPermission": "Allow installs from this app: Settings → Apps → Intake diagnostics → Install unknown apps.",
+  "errorInstall": "Could not install the update.",
+  "errorCancelled": "Download cancelled.",
+  "errorUnknown": "Unknown update error.",
+  "calendarPrevMonth": "Previous month",
+  "calendarNextMonth": "Next month",
+  "calendarPick": "Pick",
+  "calendarTitle": "Pick a date",
+  "dateIntake": "Intake date",
+  "month1": "January",
+  "month2": "February",
+  "month3": "March",
+  "month4": "April",
+  "month5": "May",
+  "month6": "June",
+  "month7": "July",
+  "month8": "August",
+  "month9": "September",
+  "month10": "October",
+  "month11": "November",
+  "month12": "December",
+  "weekdayShortMon": "Mon",
+  "weekdayShortTue": "Tue",
+  "weekdayShortWed": "Wed",
+  "weekdayShortThu": "Thu",
+  "weekdayShortFri": "Fri",
+  "weekdayShortSat": "Sat",
+  "weekdayShortSun": "Sun",
+  "resultsTitle": "Result",
+  "resultsEmpty": "Choose a client complaint: the required checks and the most likely causes will appear.",
+  "resultTopCause": "Most likely cause",
+  "resultTwoClose": "Two versions are close",
+  "resultAlternative": "Alternative",
+  "resultNextChecks": "What to check next:",
+  "resultAllVersions": "All versions",
+  "resultWhyScore": "Why this score",
+  "resultScoreNote": "Scores rank versions; \"~%\" is a relative share, not a probability.",
+  "actBlockTitle": "Intake act text",
+  "actSignatureClient": "Client: ____________________    Technician: ____________________",
+  "actDate": "Date: {date}.",
+  "@actDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "storageUnavailable": "Local storage is unavailable on this platform.",
+  "draftUnknownComplaint": "The draft contains an unknown complaint.",
+  "restoreReadFailed": "Could not read the saved data.",
+  "restoreCorrupted": "The saved data format is corrupted.",
+  "storageOpenFailed": "Could not open local storage.",
+  "dataSaveFailed": "Could not save the data on this device.",
+  "dataSaveError": "Error while writing data to the device.",
+  "themeSaveFailed": "Could not save the theme setting.",
+  "themeSaveError": "Error while saving the theme setting.",
+  "glassSaveFailed": "Could not save the glass setting.",
+  "glassSaveError": "Error while saving the glass setting.",
+  "languageSaveFailed": "Could not save the language setting.",
+  "languageSaveError": "Error while saving the language setting.",
+  "clearFormTitle": "Clear the form?",
+  "clearFormBody": "All unsaved marks for the current device will be reset.",
+  "chooseComplaintFirst": "Choose a client complaint first.",
+  "observationSection": "2. Inspection in front of the client",
+  "observationHint": "Only what can be seen and checked without opening the device.",
+  "observationAllNo": "All inspection checks: no",
+  "filterAll": "All",
+  "filterUnchecked": "Not checked",
+  "filterChecked": "Checked",
+  "noChecksForFilter": "No checks match the selected filter.",
+  "unitVolt": "V",
+  "unitAmp": "A",
+  "answerYes": "Yes",
+  "answerNo": "No",
+  "answerUnknown": "Not checked",
+  "saveCaseTitle": "Save and confirm the cause",
+  "noModel": "no model",
+  "confirmedCause": "Confirmed cause",
+  "notConfirmedYet": "— not confirmed yet —",
+  "other": "Other",
+  "basisLabel": "What confirms it",
+  "basisHint": "e.g. port replacement, 1.8 A charge test",
+  "costLabel": "Cost, ₽",
+  "hoursLabel": "Hours of work",
+  "actionSave": "Save",
+  "caseSaved": "Case saved to the journal.",
+  "caseUpdated": "Case updated.",
+  "actCopied": "Act text copied.",
+  "actCopyFailed": "Could not copy the act text.",
+  "copyUnavailable": "Copying is unavailable on this platform.",
+  "printFailed": "Could not open the print dialog.",
+  "printUnavailable": "Printing is unavailable on this platform.",
+  "exportBackupTitle": "Save a journal backup",
+  "jsonExported": "JSON exported.",
+  "jsonSaveFailed": "Could not save the JSON file.",
+  "fileSaveUnavailable": "Saving files is unavailable on this platform.",
+  "csvExportTitle": "Export the journal to CSV",
+  "csvExported": "CSV exported.",
+  "csvSaveFailed": "Could not save the CSV file.",
+  "importBackupTitle": "Choose a journal backup",
+  "importExpectedList": "The JSON should contain a list of cases.",
+  "importedCount": "Cases imported: {count}.",
+  "importReadFailed": "Could not read the JSON file.",
+  "importUnsupportedRecord": "The JSON contains a record in an unsupported format.",
+  "importOpenFailed": "Could not open the selected JSON file.",
+  "importUnavailable": "Importing files is unavailable on this platform.",
+  "csvColumnDate": "date",
+  "csvColumnModel": "model",
+  "csvColumnPlatform": "platform",
+  "csvColumnComplaint": "complaint",
+  "csvColumnDescription": "complaint note",
+  "csvColumnConfirmed": "confirmed",
+  "csvColumnBasis": "basis",
+  "csvColumnCost": "cost",
+  "csvColumnHours": "hours",
+  "csvColumnAct": "act",
+  "answeredOfTotal": "Filled in {answered} of {total}. At least {minimum, plural, one{# mark} other{# marks}} needed for a conclusion.",
+  "cannotDistinguish": "Not distinguishable yet",
+  "bestVersionHint": "Best match: {name} ({score} pts, threshold — 4 pts). Mark a few more checks.",
+  "pointsShort": "{value} pts",
+  "competitorVersion": "Competing version",
+  "calibrationLine": "Calibration: {count} confirmed for this complaint",
+  "calibrationModel": ", {count} for this model",
+  "alertBatterySwollen": "⚠️ Swollen battery: do not leave it charging; warn the client about the risk of disassembly.",
+  "alertMoisture": "💧 Moisture detected: agree on cleaning after opening and the risk of hidden defects; warn the client about data safety.",
+  "nextCheckJump": "Go to the check {name}",
+  "deleteRecordTooltip": "Delete record",
+  "journalStatusOpenFilter": "Open",
+  "journalStatusConfirmedFilter": "Confirmed",
+  "statsStartLine": "Start {percent}% · confirmed {observed} · now {current}%",
+  "statsMissLine": "{date} {model}: tester — {tester}, confirmed — {confirmed}",
+  "aboutIntro": "This is a primary inspection in front of the client: only what can be seen and checked without opening the device — appearance, functions, a USB tester on the client's charger, the service menu, the SIM in another phone. Bench power supply measurements outside the phone and part swaps are recorded when the cause is confirmed in the journal.",
+  "aboutFormula": "Practice-frequency correction: {k} · ln(share × number of hypotheses); share = ({alpha} · prior + confirmed) / ({alpha} + all confirmed). Cases for the same model weigh {weight}×. A hypothesis is produced from 4 points; at least 4 marked checks are required.",
+  "aboutStorage": "Measurements and the journal are stored locally on this device. Save a JSON backup regularly.",
+  "scenarioSummary": "{hypotheses, plural, one{# hypothesis} other{# hypotheses}} · {questions, plural, one{# check} other{# checks}} · {rules, plural, one{# rule} other{# rules}}",
+  "hypothesisStart": "Prior: {percent}% · What to do next: {next}",
+  "ruleCondition": "{text}\nCondition: {condition}",
+  "aboutScenarioSummary": "{name}: {count} confirmed",
+  "calcTitle": "Current and power calculator",
+  "calcVoltage": "Voltage, V",
+  "calcCurrentA": "Current, A",
+  "calcCurrentMa": "Current, mA",
+  "calcPower": "Power",
+  "calcWatts": "{value} W",
+  "calcPut": "Put V and A into the checks",
+  "calcHint": "Enter the current in A or mA.",
+  "calcNoFields": "This complaint has no V or A fields.",
+  "calcEnterValue": "Enter a voltage or a current in the calculator.",
+  "calcApplied": "The values were put into the checks.",
+  "selfCheckTitle": "Rules self-check",
+  "selfCheckRun": "Run",
+  "selfCheckLine": "{status} {scenario}: expected \"{expected}\", got \"{actual}\"",
+  "scenariosLoaded": "Scenarios loaded: {count}",
+  "resultNext": "What to do next: {next}",
+  "exampleDescription": "charges only if the cable is wiggled"
+}
