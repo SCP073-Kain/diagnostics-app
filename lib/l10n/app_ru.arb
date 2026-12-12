@@ -510,7 +510,7 @@
   "csvColumnCost": "стоимость",
   "csvColumnHours": "часы",
   "csvColumnAct": "акт",
-  "answeredOfTotal": "Заполнено {answered} из {total}. Для вывода нужно минимум {minimum, plural, one{# отметка} few{# отметки} many{# отметок} other{# отметки}}.",
+  "answeredOfTotal": "Заполнено {answered} из {total}. Для вывода нужно минимум {minimum, plural, one{{minimum} отметка} few{{minimum} отметки} many{{minimum} отметок} other{{minimum} отметки}}.",
   "@answeredOfTotal": {
     "placeholders": {
       "answered": {
@@ -621,7 +621,7 @@
     }
   },
   "aboutStorage": "Замеры и журнал хранятся локально на этом устройстве. Регулярно сохраняйте резервную копию JSON.",
-  "scenarioSummary": "{hypotheses, plural, one{# версия} few{# версии} many{# версий} other{# версии}} · {questions, plural, one{# проверка} few{# проверки} many{# проверок} other{# проверки}} · {rules, plural, one{# правило} few{# правила} many{# правил} other{# правила}}",
+  "scenarioSummary": "{hypotheses, plural, one{{hypotheses} версия} few{{hypotheses} версии} many{{hypotheses} версий} other{{hypotheses} версии}} · {questions, plural, one{{hypotheses} проверка} few{{hypotheses} проверки} many{{hypotheses} проверок} other{{hypotheses} проверки}} · {rules, plural, one{{hypotheses} правило} few{{hypotheses} правила} many{{hypotheses} правил} other{{hypotheses} правила}}",
   "@scenarioSummary": {
     "placeholders": {
       "hypotheses": {
@@ -721,5 +721,190 @@
       }
     }
   },
-  "exampleDescription": "заряжает, если пошевелить кабель"
+  "exampleDescription": "заряжает, если пошевелить кабель",
+  "actTitle": "АКТ ПРИЁМКИ",
+  "actSectionData": "1. Данные",
+  "actDevice": "Аппарат: {value}.",
+  "@actDevice": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "actPlatform": "Платформа: {value}.",
+  "@actPlatform": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "actDateLine": "Дата приёма: {date}.",
+  "@actDateLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "actComplaint": "Обращение: {value}.",
+  "@actComplaint": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "actClientWords": "Со слов клиента: «{text}».",
+  "@actClientWords": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "actNotSpecifiedM": "не указан",
+  "actNotSpecifiedF": "не указана",
+  "actExtraLock": "Сведения о блокировке",
+  "actFindMyUnknown": "Данные Find My / Apple ID не уточнены.",
+  "actFrfUnknown": "Данные Google-аккаунта / FRP не уточнены.",
+  "actSectionInspection": "2. Осмотр при клиенте",
+  "actNoVisibleDamage": "Видимых признаков вмешательства, влаги и повреждений не обнаружено.",
+  "actNoDeviations": "По проверенным пунктам отклонений не выявлено.",
+  "actUnchecked": "Не проверялись: {items}.",
+  "@actUnchecked": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "actSectionResults": "3. Результаты диагностики",
+  "actFindings": "Выявлено: {items}.",
+  "@actFindings": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "actMeasurements": "Измерения: {items}.",
+  "@actMeasurements": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "actNegativeOne": "Ещё одна проверка — без отклонений.",
+  "actNegativeMany": "Ещё {count, plural, one{{count} проверка} few{{count} проверки} many{{count} проверок} other{{count} проверки}} — без отклонений.",
+  "@actNegativeMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actConfirmed": "Подтверждённая причина: {value}.",
+  "@actConfirmed": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "actBasis": "Основание подтверждения: {value}.",
+  "@actBasis": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "actSectionConclusion": "4. Предварительное заключение и риски",
+  "actLikelyCause": "Наиболее вероятная причина: {name}; относительная оценка около {share}% ({score}).",
+  "@actLikelyCause": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "share": {
+        "type": "int"
+      },
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "actAlsoConsidered": "Также рассматривается причина: {name} ({score}).",
+  "@actAlsoConsidered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "actNotEnoughData": "Для предварительного заключения недостаточно данных: отмечено {answered} из {minimum} необходимых проверок.",
+  "@actNotEnoughData": {
+    "placeholders": {
+      "answered": {
+        "type": "int"
+      },
+      "minimum": {
+        "type": "int"
+      }
+    }
+  },
+  "actNoExtraRisks": "Дополнительные риски по отмеченным пунктам не выявлены.",
+  "actSectionSignatures": "5. Подписи",
+  "actSignatures": "Клиент: ____________________    Приёмщик: ____________________",
+  "actSignatureDate": "Дата: {date}.",
+  "@actSignatureDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "actWarningBattery": "Обнаружено вздутие аккумулятора: не оставлять аппарат на зарядке; разборка связана с дополнительным риском.",
+  "actWarningMoisture": "Зафиксированы признаки влаги: возможны скрытые повреждения; необходимость чистки и риск для сохранности данных следует обсудить с клиентом до вскрытия.",
+  "actFindingMoisture": "Обнаружены следы влаги.",
+  "actFindingDrop": "Зафиксированы признаки падения или удара.",
+  "actFindingPreviousRepair": "Имеются сведения о предыдущем ремонте.",
+  "actFindingAfterUpdate": "Неисправность появилась после обновления или сброса.",
+  "actFindingMoistureIndicator": "Сработал индикатор влаги.",
+  "actFindingSwollen": "Обнаружено вздутие аккумулятора или приподнятие дисплея.",
+  "actFindingDeformed": "Обнаружена деформация рамы или корпуса.",
+  "actFindingOpened": "Обнаружены следы вскрытия или неоригинальные детали.",
+  "actFindingGeneric": "Отмечено: {label}.",
+  "@actFindingGeneric": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationReason": "частота в практике: старт {start}% → с журналом {current}%",
+  "@calibrationReason": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "current": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationReasonStart": "частота в практике: стартовая оценка {start}%",
+  "@calibrationReasonStart": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -29,7 +29,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     if (Platform.isLinux) return _installLinux(file);
     throw UpdateException(
       UpdateErrorKind.install,
-      'Установка не поддерживается на этой платформе',
+      'Installation is not supported on this platform',
     );
   }
 
@@ -38,7 +38,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     if (appBundle == null) {
       throw UpdateException(
         UpdateErrorKind.install,
-        'Не удалось определить путь к .app',
+        'Could not determine the .app path',
       );
     }
 
@@ -53,7 +53,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
       if (result.exitCode != 0) {
         throw UpdateException(
           UpdateErrorKind.install,
-          'Распаковка архива не удалась: ${result.stderr}',
+          'Archive extraction failed: ${result.stderr}',
         );
       }
 
@@ -61,7 +61,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
       if (extracted == null) {
         throw UpdateException(
           UpdateErrorKind.install,
-          'В архиве нет .app',
+          'The archive contains no .app',
         );
       }
 
@@ -80,7 +80,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
         }
         throw UpdateException(
           UpdateErrorKind.install,
-          'Не удалось заменить приложение',
+          'Could not replace the application',
           error,
         );
       }
@@ -98,7 +98,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     if (result.exitCode != 0) {
       throw UpdateException(
         UpdateErrorKind.install,
-        'Установщик завершился с кодом ${result.exitCode}',
+        'The installer exited with code ${result.exitCode}',
       );
     }
   }
@@ -110,7 +110,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
       if (result.exitCode != 0) {
         throw UpdateException(
           UpdateErrorKind.install,
-          'Не удалось открыть пакет .deb',
+          'Could not open the .deb package',
         );
       }
       return;
@@ -118,7 +118,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     // AppImage: replace the running file, keeping a backup.
     final target = File(currentExecutablePath);
     if (!await target.exists()) {
-      throw UpdateException(UpdateErrorKind.install, 'Текущий AppImage не найден');
+      throw UpdateException(UpdateErrorKind.install, 'The current AppImage was not found');
     }
     final backup = File('${target.path}.old');
     await target.copy(backup.path);

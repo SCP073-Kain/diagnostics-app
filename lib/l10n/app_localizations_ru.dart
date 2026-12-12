@@ -946,10 +946,10 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       minimum,
       locale: localeName,
-      other: '# отметки',
-      many: '# отметок',
-      few: '# отметки',
-      one: '# отметка',
+      other: '$minimum отметки',
+      many: '$minimum отметок',
+      few: '$minimum отметки',
+      one: '$minimum отметка',
     );
     return 'Заполнено $answered из $total. Для вывода нужно минимум $_temp0.';
   }
@@ -1035,26 +1035,26 @@ class AppLocalizationsRu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       hypotheses,
       locale: localeName,
-      other: '# версии',
-      many: '# версий',
-      few: '# версии',
-      one: '# версия',
+      other: '$hypotheses версии',
+      many: '$hypotheses версий',
+      few: '$hypotheses версии',
+      one: '$hypotheses версия',
     );
     String _temp1 = intl.Intl.pluralLogic(
       questions,
       locale: localeName,
-      other: '# проверки',
-      many: '# проверок',
-      few: '# проверки',
-      one: '# проверка',
+      other: '$hypotheses проверки',
+      many: '$hypotheses проверок',
+      few: '$hypotheses проверки',
+      one: '$hypotheses проверка',
     );
     String _temp2 = intl.Intl.pluralLogic(
       rules,
       locale: localeName,
-      other: '# правила',
-      many: '# правил',
-      few: '# правила',
-      one: '# правило',
+      other: '$hypotheses правила',
+      many: '$hypotheses правил',
+      few: '$hypotheses правила',
+      one: '$hypotheses правило',
     );
     return '$_temp0 · $_temp1 · $_temp2';
   }
@@ -1137,4 +1137,190 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get exampleDescription => 'заряжает, если пошевелить кабель';
+
+  @override
+  String get actTitle => 'АКТ ПРИЁМКИ';
+
+  @override
+  String get actSectionData => '1. Данные';
+
+  @override
+  String actDevice(String value) {
+    return 'Аппарат: $value.';
+  }
+
+  @override
+  String actPlatform(String value) {
+    return 'Платформа: $value.';
+  }
+
+  @override
+  String actDateLine(String date) {
+    return 'Дата приёма: $date.';
+  }
+
+  @override
+  String actComplaint(String value) {
+    return 'Обращение: $value.';
+  }
+
+  @override
+  String actClientWords(String text) {
+    return 'Со слов клиента: «$text».';
+  }
+
+  @override
+  String get actNotSpecifiedM => 'не указан';
+
+  @override
+  String get actNotSpecifiedF => 'не указана';
+
+  @override
+  String get actExtraLock => 'Сведения о блокировке';
+
+  @override
+  String get actFindMyUnknown => 'Данные Find My / Apple ID не уточнены.';
+
+  @override
+  String get actFrfUnknown => 'Данные Google-аккаунта / FRP не уточнены.';
+
+  @override
+  String get actSectionInspection => '2. Осмотр при клиенте';
+
+  @override
+  String get actNoVisibleDamage =>
+      'Видимых признаков вмешательства, влаги и повреждений не обнаружено.';
+
+  @override
+  String get actNoDeviations =>
+      'По проверенным пунктам отклонений не выявлено.';
+
+  @override
+  String actUnchecked(String items) {
+    return 'Не проверялись: $items.';
+  }
+
+  @override
+  String get actSectionResults => '3. Результаты диагностики';
+
+  @override
+  String actFindings(String items) {
+    return 'Выявлено: $items.';
+  }
+
+  @override
+  String actMeasurements(String items) {
+    return 'Измерения: $items.';
+  }
+
+  @override
+  String get actNegativeOne => 'Ещё одна проверка — без отклонений.';
+
+  @override
+  String actNegativeMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count проверки',
+      many: '$count проверок',
+      few: '$count проверки',
+      one: '$count проверка',
+    );
+    return 'Ещё $_temp0 — без отклонений.';
+  }
+
+  @override
+  String actConfirmed(String value) {
+    return 'Подтверждённая причина: $value.';
+  }
+
+  @override
+  String actBasis(String value) {
+    return 'Основание подтверждения: $value.';
+  }
+
+  @override
+  String get actSectionConclusion => '4. Предварительное заключение и риски';
+
+  @override
+  String actLikelyCause(String name, int share, String score) {
+    return 'Наиболее вероятная причина: $name; относительная оценка около $share% ($score).';
+  }
+
+  @override
+  String actAlsoConsidered(String name, String score) {
+    return 'Также рассматривается причина: $name ($score).';
+  }
+
+  @override
+  String actNotEnoughData(int answered, int minimum) {
+    return 'Для предварительного заключения недостаточно данных: отмечено $answered из $minimum необходимых проверок.';
+  }
+
+  @override
+  String get actNoExtraRisks =>
+      'Дополнительные риски по отмеченным пунктам не выявлены.';
+
+  @override
+  String get actSectionSignatures => '5. Подписи';
+
+  @override
+  String get actSignatures =>
+      'Клиент: ____________________    Приёмщик: ____________________';
+
+  @override
+  String actSignatureDate(String date) {
+    return 'Дата: $date.';
+  }
+
+  @override
+  String get actWarningBattery =>
+      'Обнаружено вздутие аккумулятора: не оставлять аппарат на зарядке; разборка связана с дополнительным риском.';
+
+  @override
+  String get actWarningMoisture =>
+      'Зафиксированы признаки влаги: возможны скрытые повреждения; необходимость чистки и риск для сохранности данных следует обсудить с клиентом до вскрытия.';
+
+  @override
+  String get actFindingMoisture => 'Обнаружены следы влаги.';
+
+  @override
+  String get actFindingDrop => 'Зафиксированы признаки падения или удара.';
+
+  @override
+  String get actFindingPreviousRepair =>
+      'Имеются сведения о предыдущем ремонте.';
+
+  @override
+  String get actFindingAfterUpdate =>
+      'Неисправность появилась после обновления или сброса.';
+
+  @override
+  String get actFindingMoistureIndicator => 'Сработал индикатор влаги.';
+
+  @override
+  String get actFindingSwollen =>
+      'Обнаружено вздутие аккумулятора или приподнятие дисплея.';
+
+  @override
+  String get actFindingDeformed => 'Обнаружена деформация рамы или корпуса.';
+
+  @override
+  String get actFindingOpened =>
+      'Обнаружены следы вскрытия или неоригинальные детали.';
+
+  @override
+  String actFindingGeneric(String label) {
+    return 'Отмечено: $label.';
+  }
+
+  @override
+  String calibrationReason(int start, int current) {
+    return 'частота в практике: старт $start% → с журналом $current%';
+  }
+
+  @override
+  String calibrationReasonStart(int start) {
+    return 'частота в практике: стартовая оценка $start%';
+  }
 }

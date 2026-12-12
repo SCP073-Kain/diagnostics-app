@@ -943,8 +943,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       minimum,
       locale: localeName,
-      other: '# marks',
-      one: '# mark',
+      other: '$minimum marks',
+      one: '$minimum mark',
     );
     return 'Filled in $answered of $total. At least $_temp0 needed for a conclusion.';
   }
@@ -1030,20 +1030,20 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       hypotheses,
       locale: localeName,
-      other: '# hypotheses',
-      one: '# hypothesis',
+      other: '$hypotheses hypotheses',
+      one: '$hypotheses hypothesis',
     );
     String _temp1 = intl.Intl.pluralLogic(
       questions,
       locale: localeName,
-      other: '# checks',
-      one: '# check',
+      other: '$hypotheses checks',
+      one: '$hypotheses check',
     );
     String _temp2 = intl.Intl.pluralLogic(
       rules,
       locale: localeName,
-      other: '# rules',
-      one: '# rule',
+      other: '$hypotheses rules',
+      one: '$hypotheses rule',
     );
     return '$_temp0 · $_temp1 · $_temp2';
   }
@@ -1127,4 +1127,192 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exampleDescription => 'charges only if the cable is wiggled';
+
+  @override
+  String get actTitle => 'INTAKE ACT';
+
+  @override
+  String get actSectionData => '1. Details';
+
+  @override
+  String actDevice(String value) {
+    return 'Device: $value.';
+  }
+
+  @override
+  String actPlatform(String value) {
+    return 'Platform: $value.';
+  }
+
+  @override
+  String actDateLine(String date) {
+    return 'Intake date: $date.';
+  }
+
+  @override
+  String actComplaint(String value) {
+    return 'Complaint: $value.';
+  }
+
+  @override
+  String actClientWords(String text) {
+    return 'In the client\'s words: \"$text\".';
+  }
+
+  @override
+  String get actNotSpecifiedM => 'not specified';
+
+  @override
+  String get actNotSpecifiedF => 'not specified';
+
+  @override
+  String get actExtraLock => 'Lock details';
+
+  @override
+  String get actFindMyUnknown =>
+      'Find My / Apple ID details were not clarified.';
+
+  @override
+  String get actFrfUnknown =>
+      'Google account / FRP details were not clarified.';
+
+  @override
+  String get actSectionInspection => '2. Inspection in front of the client';
+
+  @override
+  String get actNoVisibleDamage =>
+      'No visible signs of tampering, moisture or damage were found.';
+
+  @override
+  String get actNoDeviations =>
+      'No deviations were found in the checked items.';
+
+  @override
+  String actUnchecked(String items) {
+    return 'Not checked: $items.';
+  }
+
+  @override
+  String get actSectionResults => '3. Diagnostic results';
+
+  @override
+  String actFindings(String items) {
+    return 'Findings: $items.';
+  }
+
+  @override
+  String actMeasurements(String items) {
+    return 'Measurements: $items.';
+  }
+
+  @override
+  String get actNegativeOne => 'One more check — no deviations.';
+
+  @override
+  String actNegativeMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count checks',
+      one: '$count check',
+    );
+    return 'Another $_temp0 — no deviations.';
+  }
+
+  @override
+  String actConfirmed(String value) {
+    return 'Confirmed cause: $value.';
+  }
+
+  @override
+  String actBasis(String value) {
+    return 'Basis for confirmation: $value.';
+  }
+
+  @override
+  String get actSectionConclusion => '4. Preliminary conclusion and risks';
+
+  @override
+  String actLikelyCause(String name, int share, String score) {
+    return 'Most likely cause: $name; relative estimate about $share% ($score).';
+  }
+
+  @override
+  String actAlsoConsidered(String name, String score) {
+    return 'Also considered: $name ($score).';
+  }
+
+  @override
+  String actNotEnoughData(int answered, int minimum) {
+    return 'Not enough data for a preliminary conclusion: $answered of $minimum required checks are marked.';
+  }
+
+  @override
+  String get actNoExtraRisks =>
+      'No additional risks were found in the marked items.';
+
+  @override
+  String get actSectionSignatures => '5. Signatures';
+
+  @override
+  String get actSignatures =>
+      'Client: ____________________    Technician: ____________________';
+
+  @override
+  String actSignatureDate(String date) {
+    return 'Date: $date.';
+  }
+
+  @override
+  String get actWarningBattery =>
+      'A swollen battery was detected: do not leave the device charging; disassembly carries additional risk.';
+
+  @override
+  String get actWarningMoisture =>
+      'Signs of moisture were found: hidden damage is possible; discuss cleaning and the risk to data safety with the client before opening.';
+
+  @override
+  String get actFindingMoisture => 'Signs of moisture were found.';
+
+  @override
+  String get actFindingDrop => 'Signs of a drop or impact were found.';
+
+  @override
+  String get actFindingPreviousRepair =>
+      'There is evidence of a previous repair.';
+
+  @override
+  String get actFindingAfterUpdate =>
+      'The fault appeared after an update or reset.';
+
+  @override
+  String get actFindingMoistureIndicator =>
+      'The moisture indicator has triggered.';
+
+  @override
+  String get actFindingSwollen =>
+      'A swollen battery or a lifted display was found.';
+
+  @override
+  String get actFindingDeformed =>
+      'Deformation of the frame or housing was found.';
+
+  @override
+  String get actFindingOpened =>
+      'Signs of opening or non-original parts were found.';
+
+  @override
+  String actFindingGeneric(String label) {
+    return 'Marked: $label.';
+  }
+
+  @override
+  String calibrationReason(int start, int current) {
+    return 'practice frequency: prior $start% → with the journal $current%';
+  }
+
+  @override
+  String calibrationReasonStart(int start) {
+    return 'practice frequency: prior estimate $start%';
+  }
 }

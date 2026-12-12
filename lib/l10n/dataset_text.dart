@@ -82,7 +82,19 @@ class DatasetText {
     }
 
     if (source is Map && english is Map) {
-      pair(source['scenarios'], english['scenarios']);
+      final sourceScenarios = source['scenarios'];
+      final englishScenarios = english['scenarios'];
+      if (sourceScenarios is Map && englishScenarios is Map) {
+        for (final name in sourceScenarios.keys) {
+          final translated = englishScenarios[name];
+          // The scenario key is the canonical identifier, so the display name
+          // is carried in the mirrored dataset instead of the key.
+          if (translated is Map && translated['name'] is String) {
+            table[name as String] = translated['name'] as String;
+          }
+          pair(sourceScenarios[name], translated);
+        }
+      }
       pair(source['shared'], english['shared']);
       pair(source['emptyValues'], english['emptyValues']);
     }

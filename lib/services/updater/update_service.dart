@@ -25,29 +25,32 @@ class UpdateException implements Exception {
   final String message;
   final Object? cause;
 
-  /// Short, user-facing Russian explanation.
+  /// Short, user-facing explanation.
+  ///
+  /// Kept in English for logs and crash reports; the UI shows a localized text
+  /// derived from [kind] (see `updateErrorLabel`).
   String get userMessage => switch (kind) {
     UpdateErrorKind.network =>
-      'Нет связи с сервером обновлений. Проверьте интернет и повторите.',
+      'Cannot reach the update server. Check the connection and retry.',
     UpdateErrorKind.rateLimited =>
-      'Сервер обновлений временно ограничил запросы. Попробуйте позже.',
+      'The update server is rate limiting requests. Try again later.',
     UpdateErrorKind.manifest =>
-      'Не удалось получить описание обновления. Проверьте адрес манифеста '
-          'и доступность репозитория релизов.',
+      'Could not read the update description. Check the manifest URL and the '
+          'release repository.',
     UpdateErrorKind.noArtifact =>
-      'Для этой платформы обновление не опубликовано.',
+      'No update is published for this platform.',
     UpdateErrorKind.hashMismatch =>
-      'Контрольная сумма файла не совпала. Загрузка отменена.',
+      'The file checksum does not match. The download was cancelled.',
     UpdateErrorKind.signature =>
-      'Подпись файла недействительна. Установка отменена.',
+      'The file signature is invalid. Installation cancelled.',
     UpdateErrorKind.noSpace =>
-      'Недостаточно свободного места для загрузки обновления.',
+      'Not enough free space to download the update.',
     UpdateErrorKind.permission =>
-      'Разрешите установку из этого приложения: Настройки → Приложения → '
-          'Диагностика приёмки → Установка неизвестных приложений.',
-    UpdateErrorKind.install => 'Не удалось установить обновление.',
-    UpdateErrorKind.cancelled => 'Загрузка отменена.',
-    UpdateErrorKind.unknown => 'Неизвестная ошибка обновления.',
+      'Allow installs from this app: Settings -> Apps -> Intake diagnostics -> '
+          'Install unknown apps.',
+    UpdateErrorKind.install => 'Could not install the update.',
+    UpdateErrorKind.cancelled => 'Download cancelled.',
+    UpdateErrorKind.unknown => 'Unknown update error.',
   };
 
   @override

@@ -43,7 +43,7 @@ class AndroidUpdateInstaller implements UpdateInstaller {
     if (!await canRequestPackageInstalls()) {
       throw UpdateException(
         UpdateErrorKind.permission,
-        'Нет разрешения на установку из этого источника',
+        'No permission to install from this source',
       );
     }
     // The updater already downloads into <files>/updates/, which is exactly
@@ -54,13 +54,13 @@ class AndroidUpdateInstaller implements UpdateInstaller {
       if (error.code == 'signature_mismatch') {
         throw UpdateException(
           UpdateErrorKind.signature,
-          'APK подписан другим ключом, чем установленное приложение',
+          'The APK is signed with a different key than the installed app',
           error,
         );
       }
       throw UpdateException(
         UpdateErrorKind.install,
-        error.message ?? 'Не удалось запустить установщик',
+        error.message ?? 'Could not start the installer',
         error,
       );
     }

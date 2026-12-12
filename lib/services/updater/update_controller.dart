@@ -95,7 +95,7 @@ class UpdateController extends ChangeNotifier {
       _setPhase(UpdatePhase.available);
     } on UpdateException catch (exception) {
       error = exception;
-      await logger.warn('Проверка обновления: ${exception.userMessage}');
+      await logger.warn('Update check: ${exception.userMessage}');
       _setPhase(UpdatePhase.failed);
     }
   }
@@ -125,7 +125,7 @@ class UpdateController extends ChangeNotifier {
       _setPhase(UpdatePhase.readyToInstall);
     } on UpdateException catch (exception) {
       error = exception;
-      await logger.error('Загрузка обновления', exception);
+      await logger.error('Update download', exception);
       _setPhase(UpdatePhase.failed);
     } finally {
       _downloading = false;

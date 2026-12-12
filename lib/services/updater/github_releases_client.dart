@@ -222,13 +222,13 @@ class GithubReleasesClient {
     if (code == HttpStatus.forbidden || code == HttpStatus.tooManyRequests) {
       throw UpdateException(
         UpdateErrorKind.rateLimited,
-        'GitHub API вернул $code',
+        'GitHub API returned $code',
       );
     }
     if (code != HttpStatus.ok) {
       throw UpdateException(
         UpdateErrorKind.network,
-        'GitHub API вернул $code',
+        'GitHub API returned $code',
       );
     }
   }
@@ -252,7 +252,7 @@ class GithubReleasesClient {
       if (builder.length > _maxBytes) {
         throw UpdateException(
           UpdateErrorKind.manifest,
-          'Ответ GitHub больше $_maxBytes байт',
+          'GitHub response is larger than $_maxBytes bytes',
         );
       }
     }

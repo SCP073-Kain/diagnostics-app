@@ -95,8 +95,6 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// Interface language; [AppLanguage.system] follows the device.
   final LocaleController _locale = LocaleController();
 
-  /// English dataset content, loaded once at startup.
-  DatasetText _englishDataset = DatasetText.russian;
 
   /// Canonical answer values of a boolean check, in display order.
   static const List<String> _booleanChoices = ['не проверено', 'да', 'нет'];
@@ -159,8 +157,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// waits for an asset read.
   Future<void> _loadDatasetTranslations() async {
     final english = await DatasetText.loadEnglish();
-    if (!mounted) return;
-    setState(() => _englishDataset = english);
+    if (!mounted || identical(english, DatasetText.russian)) return;
+    // The table is cached statically; this rebuild is what makes the English
+    // labels appear on the first frame after the asset read.
+    setState(() {});
   }
 
   @override
@@ -424,7 +424,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// widget reads its text from [AppLocalizations] during that rebuild.
   Future<void> _setLanguage(AppLanguage language) async {
     if (_locale.language == language) return;
-    setState(() => _locale.setLanguage(language));
+    setState(() {
+      _locale.setLanguage(language);
+      // The act text follows the interface language, so drop the cached copy.
+      _draft.actText = '';
+      _actTextCache = null;
+    });
     try {
       await LocaleController.write(_preferences, language);
     } on PlatformException {
@@ -936,6 +941,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       intakeCase: _draft,
       dataset: widget.dataset,
       evaluation: evaluation,
+      localizations: _l10n,
+      datasetText: _text,
+      localeName: _l10n.localeName,
     );
   }
 
@@ -956,6 +964,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       intakeCase: item,
       dataset: widget.dataset,
       evaluation: evaluation,
+      localizations: _l10n,
+      datasetText: _text,
+      localeName: _l10n.localeName,
     );
   }
 
@@ -1435,7 +1446,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       builder: (context, child) {
         final english = Localizations.localeOf(context).languageCode == 'en';
         return DatasetTextScope(
-          text: english ? _englishDataset : DatasetText.russian,
+          text: english
+              ? DatasetText.cachedEnglish ?? DatasetText.russian
+              : DatasetText.russian,
           child: _ambientBackground(child),
         );
       },
@@ -2056,6 +2069,27 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
   }
 
+  /// Display text of a score reason.
+  ///
+  /// Rule texts come from the dataset and are translated through
+  /// [DatasetText]; the practice-frequency reason is generated from numbers so
+  /// it can be pluralized and formatted per locale.
+  String _reasonText(
+    AppLocalizations l10n,
+    DatasetText text,
+    ScoreReason reason,
+  ) {
+    final calibration = reason.calibration;
+    if (calibration == null) return text(reason.text);
+    final current = calibration.currentPercent;
+    return current == null
+        ? l10n.calibrationReasonStart(calibration.startPercent)
+        : l10n.calibrationReason(
+            calibration.startPercent,
+            current,
+          );
+  }
+
   /// Display label for a stored answer value.
   ///
   /// The stored values stay canonical (`да` / `нет` / `не проверено`), because
@@ -2337,7 +2371,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                                         bottom: AppTokens.space1,
                                       ),
                                       child: Text(
-                                        '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${text(reason.text)}',
+                                        '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${_reasonText(l10n, text, reason)}',
                                         style: Theme.of(
                                           context,
                                         ).textTheme.bodyMedium,
@@ -3385,7 +3419,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           (reason) => Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${text(reason.text)}',
+              '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${_reasonText(l10n, text, reason)}',
               style: TextStyle(
                 color: reason.points >= 0
                     ? Theme.of(context).colorScheme.primary

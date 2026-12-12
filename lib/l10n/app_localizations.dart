@@ -1796,7 +1796,7 @@ abstract class AppLocalizations {
   /// No description provided for @answeredOfTotal.
   ///
   /// In ru, this message translates to:
-  /// **'Заполнено {answered} из {total}. Для вывода нужно минимум {minimum, plural, one{# отметка} few{# отметки} many{# отметок} other{# отметки}}.'**
+  /// **'Заполнено {answered} из {total}. Для вывода нужно минимум {minimum, plural, one{{minimum} отметка} few{{minimum} отметки} many{{minimum} отметок} other{{minimum} отметки}}.'**
   String answeredOfTotal(int answered, int total, int minimum);
 
   /// No description provided for @cannotDistinguish.
@@ -1909,7 +1909,7 @@ abstract class AppLocalizations {
   /// No description provided for @scenarioSummary.
   ///
   /// In ru, this message translates to:
-  /// **'{hypotheses, plural, one{# версия} few{# версии} many{# версий} other{# версии}} · {questions, plural, one{# проверка} few{# проверки} many{# проверок} other{# проверки}} · {rules, plural, one{# правило} few{# правила} many{# правил} other{# правила}}'**
+  /// **'{hypotheses, plural, one{{hypotheses} версия} few{{hypotheses} версии} many{{hypotheses} версий} other{{hypotheses} версии}} · {questions, plural, one{{hypotheses} проверка} few{{hypotheses} проверки} many{{hypotheses} проверок} other{{hypotheses} проверки}} · {rules, plural, one{{hypotheses} правило} few{{hypotheses} правила} many{{hypotheses} правил} other{{hypotheses} правила}}'**
   String scenarioSummary(int hypotheses, int questions, int rules);
 
   /// No description provided for @hypothesisStart.
@@ -2036,6 +2036,270 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'заряжает, если пошевелить кабель'**
   String get exampleDescription;
+
+  /// No description provided for @actTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'АКТ ПРИЁМКИ'**
+  String get actTitle;
+
+  /// No description provided for @actSectionData.
+  ///
+  /// In ru, this message translates to:
+  /// **'1. Данные'**
+  String get actSectionData;
+
+  /// No description provided for @actDevice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Аппарат: {value}.'**
+  String actDevice(String value);
+
+  /// No description provided for @actPlatform.
+  ///
+  /// In ru, this message translates to:
+  /// **'Платформа: {value}.'**
+  String actPlatform(String value);
+
+  /// No description provided for @actDateLine.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дата приёма: {date}.'**
+  String actDateLine(String date);
+
+  /// No description provided for @actComplaint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обращение: {value}.'**
+  String actComplaint(String value);
+
+  /// No description provided for @actClientWords.
+  ///
+  /// In ru, this message translates to:
+  /// **'Со слов клиента: «{text}».'**
+  String actClientWords(String text);
+
+  /// No description provided for @actNotSpecifiedM.
+  ///
+  /// In ru, this message translates to:
+  /// **'не указан'**
+  String get actNotSpecifiedM;
+
+  /// No description provided for @actNotSpecifiedF.
+  ///
+  /// In ru, this message translates to:
+  /// **'не указана'**
+  String get actNotSpecifiedF;
+
+  /// No description provided for @actExtraLock.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сведения о блокировке'**
+  String get actExtraLock;
+
+  /// No description provided for @actFindMyUnknown.
+  ///
+  /// In ru, this message translates to:
+  /// **'Данные Find My / Apple ID не уточнены.'**
+  String get actFindMyUnknown;
+
+  /// No description provided for @actFrfUnknown.
+  ///
+  /// In ru, this message translates to:
+  /// **'Данные Google-аккаунта / FRP не уточнены.'**
+  String get actFrfUnknown;
+
+  /// No description provided for @actSectionInspection.
+  ///
+  /// In ru, this message translates to:
+  /// **'2. Осмотр при клиенте'**
+  String get actSectionInspection;
+
+  /// No description provided for @actNoVisibleDamage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Видимых признаков вмешательства, влаги и повреждений не обнаружено.'**
+  String get actNoVisibleDamage;
+
+  /// No description provided for @actNoDeviations.
+  ///
+  /// In ru, this message translates to:
+  /// **'По проверенным пунктам отклонений не выявлено.'**
+  String get actNoDeviations;
+
+  /// No description provided for @actUnchecked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не проверялись: {items}.'**
+  String actUnchecked(String items);
+
+  /// No description provided for @actSectionResults.
+  ///
+  /// In ru, this message translates to:
+  /// **'3. Результаты диагностики'**
+  String get actSectionResults;
+
+  /// No description provided for @actFindings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выявлено: {items}.'**
+  String actFindings(String items);
+
+  /// No description provided for @actMeasurements.
+  ///
+  /// In ru, this message translates to:
+  /// **'Измерения: {items}.'**
+  String actMeasurements(String items);
+
+  /// No description provided for @actNegativeOne.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ещё одна проверка — без отклонений.'**
+  String get actNegativeOne;
+
+  /// No description provided for @actNegativeMany.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ещё {count, plural, one{{count} проверка} few{{count} проверки} many{{count} проверок} other{{count} проверки}} — без отклонений.'**
+  String actNegativeMany(int count);
+
+  /// No description provided for @actConfirmed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждённая причина: {value}.'**
+  String actConfirmed(String value);
+
+  /// No description provided for @actBasis.
+  ///
+  /// In ru, this message translates to:
+  /// **'Основание подтверждения: {value}.'**
+  String actBasis(String value);
+
+  /// No description provided for @actSectionConclusion.
+  ///
+  /// In ru, this message translates to:
+  /// **'4. Предварительное заключение и риски'**
+  String get actSectionConclusion;
+
+  /// No description provided for @actLikelyCause.
+  ///
+  /// In ru, this message translates to:
+  /// **'Наиболее вероятная причина: {name}; относительная оценка около {share}% ({score}).'**
+  String actLikelyCause(String name, int share, String score);
+
+  /// No description provided for @actAlsoConsidered.
+  ///
+  /// In ru, this message translates to:
+  /// **'Также рассматривается причина: {name} ({score}).'**
+  String actAlsoConsidered(String name, String score);
+
+  /// No description provided for @actNotEnoughData.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для предварительного заключения недостаточно данных: отмечено {answered} из {minimum} необходимых проверок.'**
+  String actNotEnoughData(int answered, int minimum);
+
+  /// No description provided for @actNoExtraRisks.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дополнительные риски по отмеченным пунктам не выявлены.'**
+  String get actNoExtraRisks;
+
+  /// No description provided for @actSectionSignatures.
+  ///
+  /// In ru, this message translates to:
+  /// **'5. Подписи'**
+  String get actSectionSignatures;
+
+  /// No description provided for @actSignatures.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиент: ____________________    Приёмщик: ____________________'**
+  String get actSignatures;
+
+  /// No description provided for @actSignatureDate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дата: {date}.'**
+  String actSignatureDate(String date);
+
+  /// No description provided for @actWarningBattery.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обнаружено вздутие аккумулятора: не оставлять аппарат на зарядке; разборка связана с дополнительным риском.'**
+  String get actWarningBattery;
+
+  /// No description provided for @actWarningMoisture.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зафиксированы признаки влаги: возможны скрытые повреждения; необходимость чистки и риск для сохранности данных следует обсудить с клиентом до вскрытия.'**
+  String get actWarningMoisture;
+
+  /// No description provided for @actFindingMoisture.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обнаружены следы влаги.'**
+  String get actFindingMoisture;
+
+  /// No description provided for @actFindingDrop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зафиксированы признаки падения или удара.'**
+  String get actFindingDrop;
+
+  /// No description provided for @actFindingPreviousRepair.
+  ///
+  /// In ru, this message translates to:
+  /// **'Имеются сведения о предыдущем ремонте.'**
+  String get actFindingPreviousRepair;
+
+  /// No description provided for @actFindingAfterUpdate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неисправность появилась после обновления или сброса.'**
+  String get actFindingAfterUpdate;
+
+  /// No description provided for @actFindingMoistureIndicator.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сработал индикатор влаги.'**
+  String get actFindingMoistureIndicator;
+
+  /// No description provided for @actFindingSwollen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обнаружено вздутие аккумулятора или приподнятие дисплея.'**
+  String get actFindingSwollen;
+
+  /// No description provided for @actFindingDeformed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обнаружена деформация рамы или корпуса.'**
+  String get actFindingDeformed;
+
+  /// No description provided for @actFindingOpened.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обнаружены следы вскрытия или неоригинальные детали.'**
+  String get actFindingOpened;
+
+  /// No description provided for @actFindingGeneric.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмечено: {label}.'**
+  String actFindingGeneric(String label);
+
+  /// No description provided for @calibrationReason.
+  ///
+  /// In ru, this message translates to:
+  /// **'частота в практике: старт {start}% → с журналом {current}%'**
+  String calibrationReason(int start, int current);
+
+  /// No description provided for @calibrationReasonStart.
+  ///
+  /// In ru, this message translates to:
+  /// **'частота в практике: стартовая оценка {start}%'**
+  String calibrationReasonStart(int start);
 }
 
 class _AppLocalizationsDelegate

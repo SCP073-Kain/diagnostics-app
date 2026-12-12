@@ -30,10 +30,28 @@ class RankedHypothesis {
 }
 
 class ScoreReason {
-  const ScoreReason(this.points, this.text);
+  const ScoreReason(this.points, this.text, {this.calibration});
 
   final double points;
+
+  /// Rule text from the dataset, or an English fallback for logs.
+  ///
+  /// When [calibration] is set the text is generated, so the UI renders it
+  /// from the numbers instead of translating this string.
   final String text;
+
+  /// Numbers behind the practice-frequency correction, if this reason is one.
+  final CalibrationReason? calibration;
+}
+
+/// The "practice frequency" correction shown as the first reason.
+class CalibrationReason {
+  const CalibrationReason({required this.startPercent, this.currentPercent});
+
+  final int startPercent;
+
+  /// Posterior after the journal, or `null` when there are no cases yet.
+  final int? currentPercent;
 }
 
 class Evaluation {
@@ -141,13 +159,23 @@ class ScoringEngine {
       final adjustment = (rawAdjustment + 0.5).floor() / 10;
       scores[hypothesis.name] = scores[hypothesis.name]! + adjustment;
       final startPercent = (prior * 100).round();
-      final calibrationText = weightedCases > 0
-          ? 'частота в практике: старт $startPercent% → с журналом '
-              '${(posterior * 100).round()}%'
-          : 'частота в практике: стартовая оценка $startPercent%';
+      final currentPercent = weightedCases > 0
+          ? (posterior * 100).round()
+          : null;
+      final calibrationText = currentPercent != null
+          ? 'practice frequency: prior $startPercent% -> with the journal '
+              '$currentPercent%'
+          : 'practice frequency: prior estimate $startPercent%';
       reasons[hypothesis.name]!.insert(
         0,
-        ScoreReason(adjustment, calibrationText),
+        ScoreReason(
+          adjustment,
+          calibrationText,
+          calibration: CalibrationReason(
+            startPercent: startPercent,
+            currentPercent: currentPercent,
+          ),
+        ),
       );
     }
 

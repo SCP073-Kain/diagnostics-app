@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
+import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../theme/design_tokens.dart';
 
 /// Shared container for every overlay in the app.
@@ -184,7 +186,7 @@ Future<bool> showAppConfirm({
   required String title,
   required String message,
   String confirmLabel = 'OK',
-  String cancelLabel = 'Отмена',
+  String? cancelLabel,
   bool destructive = false,
   IconData? icon,
 }) async {
@@ -215,7 +217,7 @@ class _ConfirmDialog extends StatelessWidget {
   final String title;
   final String message;
   final String confirmLabel;
-  final String cancelLabel;
+  final String? cancelLabel;
   final bool destructive;
   final IconData? icon;
 
@@ -248,7 +250,9 @@ class _ConfirmDialog extends StatelessWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(false),
-                  child: Text(cancelLabel),
+                  child: Text(
+                    cancelLabel ?? AppLocalizations.of(context).actionCancel,
+                  ),
                 ),
                 FilledButton(
                   style: destructive
@@ -420,7 +424,9 @@ class _SelectSheet extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(cancelLabel ?? 'Отмена'),
+            child: Text(
+              cancelLabel ?? AppLocalizations.of(context).actionCancel,
+            ),
           ),
         ),
       ],
@@ -774,7 +780,7 @@ Future<DateTime?> showAppDatePicker({
   required DateTime initialDate,
   DateTime? firstDate,
   DateTime? lastDate,
-  String title = 'Выбор даты',
+  String? title,
 }) {
   return showAppModal<DateTime>(
     context: context,
@@ -806,28 +812,30 @@ class _Calendar extends StatefulWidget {
   final DateTime initialDate;
   final DateTime? firstDate;
   final DateTime? lastDate;
-  final String title;
+  final String? title;
 
   @override
   State<_Calendar> createState() => _CalendarState();
 }
 
 class _CalendarState extends State<_Calendar> {
-  static const _months = [
-    'января',
-    'февраля',
-    'марта',
-    'апреля',
-    'мая',
-    'июня',
-    'июля',
-    'августа',
-    'сентября',
-    'октября',
-    'ноября',
-    'декабря',
-  ];
-  static const _weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+  /// `января 2026` / `January 2026`, with the month in the right case.
+  String _monthLabel(BuildContext context) {
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final month = intl.DateFormat.MMMM(locale).format(_visibleMonth);
+    return '$month ${_visibleMonth.year}';
+  }
+
+  /// Short weekday headers, Monday first, in the current locale.
+  List<String> _weekdayLabels(BuildContext context) {
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final format = intl.DateFormat.E(locale);
+    // 2024-01-01 is a Monday, so the first seven days are Mon..Sun.
+    return [
+      for (var day = 0; day < 7; day++)
+        format.format(DateTime(2024, 1, 1 + day)),
+    ];
+  }
 
   late DateTime _visibleMonth = DateTime(
     widget.initialDate.year,
@@ -891,7 +899,8 @@ class _CalendarState extends State<_Calendar> {
         Semantics(
           button: true,
           selected: isSelected,
-          label: '$day ${_months[_visibleMonth.month - 1]}',
+          label:
+              '${intl.DateFormat.MMMM(Localizations.localeOf(context).toLanguageTag()).format(_visibleMonth)} $day',
           child: InkWell(
             borderRadius: BorderRadius.circular(AppTokens.radiusCapsule),
             onTap: enabled ? () => setState(() => _selected = date) : null,
@@ -924,24 +933,26 @@ class _CalendarState extends State<_Calendar> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OverlayHeader(title: widget.title),
+        OverlayHeader(
+          title: widget.title ?? AppLocalizations.of(context).calendarTitle,
+        ),
         const SizedBox(height: AppTokens.space3),
         Row(
           children: [
             IconButton(
-              tooltip: 'Предыдущий месяц',
+              tooltip: AppLocalizations.of(context).calendarPrevMonth,
               onPressed: () => _shiftMonth(-1),
               icon: const Icon(Icons.chevron_left),
             ),
             Expanded(
               child: Text(
-                '${_months[_visibleMonth.month - 1]} ${_visibleMonth.year}',
+                _monthLabel(context),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium,
               ),
             ),
             IconButton(
-              tooltip: 'Следующий месяц',
+              tooltip: AppLocalizations.of(context).calendarNextMonth,
               onPressed: () => _shiftMonth(1),
               icon: const Icon(Icons.chevron_right),
             ),
@@ -950,7 +961,7 @@ class _CalendarState extends State<_Calendar> {
         const SizedBox(height: AppTokens.space2),
         Row(
           children: [
-            for (final label in _weekdays)
+            for (final label in _weekdayLabels(context))
               Expanded(
                 child: Center(
                   child: Text(
@@ -974,11 +985,11 @@ class _CalendarState extends State<_Calendar> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Отмена'),
+              child: Text(AppLocalizations.of(context).actionCancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(_selected),
-              child: const Text('Выбрать'),
+              child: Text(AppLocalizations.of(context).calendarPick),
             ),
           ],
         ),

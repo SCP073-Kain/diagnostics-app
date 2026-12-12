@@ -105,10 +105,10 @@ class GithubUpdateService implements UpdateService {
     // A placeholder URL means the build was produced without a release
     // repository; report that instead of a generic network error.
     if (manifestUrl.contains('OWNER/') || manifestUrl.isEmpty) {
-      await logger.warn('Адрес манифеста не настроен: $manifestUrl');
+      await logger.warn('Manifest URL is not configured: $manifestUrl');
       throw UpdateException(
         UpdateErrorKind.manifest,
-        'Адрес обновлений не настроен в этой сборке',
+        'Update URL is not configured in this build',
       );
     }
     final etag = useEtag ? await cache.read(_etagKey) : null;
@@ -118,26 +118,26 @@ class GithubUpdateService implements UpdateService {
         // "Not modified" only means the manifest is unchanged, not that the
         // app is current: the previous answer may have been an available
         // update. Re-request without the ETag to read the body.
-        await logger.info('Манифест не изменился (304), читаем тело заново.');
+        await logger.info('Manifest not modified (304), reading the body again.');
         return await _check(force: force, useEtag: false);
       }
       if (response.statusCode == HttpStatus.forbidden ||
           response.statusCode == HttpStatus.tooManyRequests) {
         throw UpdateException(
           UpdateErrorKind.rateLimited,
-          'GitHub API вернул ${response.statusCode}',
+          'GitHub API returned ${response.statusCode}',
         );
       }
       if (response.statusCode == HttpStatus.notFound) {
         throw UpdateException(
           UpdateErrorKind.manifest,
-          'Манифест не найден (HTTP 404)',
+          'Manifest not found (HTTP 404)',
         );
       }
       if (response.statusCode != HttpStatus.ok) {
         throw UpdateException(
           UpdateErrorKind.network,
-          'HTTP ${response.statusCode} при запросе манифеста',
+          'HTTP ${response.statusCode} while requesting the manifest',
         );
       }
 
@@ -148,19 +148,19 @@ class GithubUpdateService implements UpdateService {
       final manifest = UpdateManifest.parse(body);
       if (!manifest.version.isNewerThan(currentVersion)) {
         await logger.info(
-          'Текущая версия $currentVersion не старше ${manifest.version}.',
+          'Current version $currentVersion is not older than ${manifest.version}.',
         );
         return null;
       }
 
       final skipped = await cache.read(_skippedKey);
       if (!force && skipped == manifest.version.toString()) {
-        await logger.info('Версия ${manifest.version} пропущена пользователем.');
+        await logger.info('Version ${manifest.version} was skipped by the user.');
         return null;
       }
 
       if (channel == UpdateChannel.stable && manifest.version.isPreRelease) {
-        await logger.info('Бета-версия ${manifest.version} не для stable-канала.');
+        await logger.info('Pre-release ${manifest.version} is not for the stable channel.');
         return null;
       }
 
@@ -168,10 +168,10 @@ class GithubUpdateService implements UpdateService {
       if (artifact == null) {
         throw UpdateException(
           UpdateErrorKind.noArtifact,
-          'Нет артефакта для $platformKey',
+          'No artifact for $platformKey',
         );
       }
-      await logger.info('Доступно обновление ${manifest.version}.');
+      await logger.info('Update ${manifest.version} is available.');
       return UpdateInfo(
         manifest: manifest,
         artifact: artifact,
@@ -180,14 +180,14 @@ class GithubUpdateService implements UpdateService {
     } on UpdateException {
       rethrow;
     } on SocketException catch (error) {
-      await logger.error('Нет сети при проверке обновления', error);
-      throw UpdateException(UpdateErrorKind.network, 'Нет сети', error);
+      await logger.error('No network while checking for an update', error);
+      throw UpdateException(UpdateErrorKind.network, 'No network', error);
     } on FormatException catch (error) {
-      await logger.error('Некорректный манифест обновления', error);
-      throw UpdateException(UpdateErrorKind.manifest, 'Некорректный манифест', error);
+      await logger.error('Malformed update manifest', error);
+      throw UpdateException(UpdateErrorKind.manifest, 'Malformed manifest', error);
     } on Object catch (error) {
-      await logger.error('Ошибка проверки обновления', error);
-      throw UpdateException(UpdateErrorKind.unknown, 'Ошибка проверки', error);
+      await logger.error('Update check failed', error);
+      throw UpdateException(UpdateErrorKind.unknown, 'Check failed', error);
     }
   }
 
@@ -211,29 +211,29 @@ class GithubUpdateService implements UpdateService {
         etag: etag,
       );
       if (picked == null) {
-        await logger.info('Нет релизов для канала ${channel.name}.');
+        await logger.info('No releases for the ${channel.name} channel.');
         return null;
       }
       if (!picked.version.isNewerThan(currentVersion)) {
         await logger.info(
-          'Текущая версия $currentVersion не старше ${picked.version}.',
+          'Current version $currentVersion is not older than ${picked.version}.',
         );
         return null;
       }
       final skipped = await cache.read(_skippedKey);
       if (!force && skipped == picked.version.toString()) {
-        await logger.info('Версия ${picked.version} пропущена пользователем.');
+        await logger.info('Version ${picked.version} was skipped by the user.');
         return null;
       }
       final asset = picked.assetFor(platformKey);
       if (asset == null) {
         throw UpdateException(
           UpdateErrorKind.noArtifact,
-          'В релизе ${picked.version} нет файла для $platformKey',
+          'Release ${picked.version} has no file for $platformKey',
         );
       }
       await logger.info(
-        'Доступно обновление ${picked.version} (канал ${channel.name}).',
+        'Update ${picked.version} is available (channel ${channel.name}).',
       );
       return UpdateInfo(
         manifest: UpdateManifest(
@@ -260,13 +260,13 @@ class GithubUpdateService implements UpdateService {
     } on UpdateException {
       rethrow;
     } on SocketException catch (error) {
-      await logger.error('Нет сети при проверке обновления', error);
-      throw UpdateException(UpdateErrorKind.network, 'Нет сети', error);
+      await logger.error('No network while checking for an update', error);
+      throw UpdateException(UpdateErrorKind.network, 'No network', error);
     } on FormatException catch (error) {
-      await logger.error('Некорректный ответ GitHub', error);
+      await logger.error('Malformed GitHub response', error);
       throw UpdateException(
         UpdateErrorKind.manifest,
-        'Некорректный ответ GitHub',
+        'Malformed GitHub response',
         error,
       );
     }
@@ -313,7 +313,7 @@ class GithubUpdateService implements UpdateService {
         response.statusCode != HttpStatus.partialContent) {
       throw UpdateException(
         UpdateErrorKind.network,
-        'HTTP ${response.statusCode} при загрузке файла',
+        'HTTP ${response.statusCode} while downloading the file',
       );
     }
 
@@ -344,10 +344,10 @@ class GithubUpdateService implements UpdateService {
     }
 
     if (total != null && received < total) {
-      await logger.warn('Загрузка прервана: $received из $total байт.');
+      await logger.warn('Download interrupted: $received of $total bytes.');
       throw UpdateException(
         UpdateErrorKind.network,
-        'Загрузка прервана ($received из $total)',
+        'Download interrupted ($received of $total)',
       );
     }
     return part.rename(target.path);
@@ -357,28 +357,28 @@ class GithubUpdateService implements UpdateService {
   Future<bool> verify(File file, UpdateInfo info) async {
     final expected = info.artifact.sha256;
     if (expected.isEmpty) {
-      await logger.error('В манифесте нет SHA-256, проверка невозможна.');
+      await logger.error('The manifest has no SHA-256, verification is impossible.');
       throw UpdateException(
         UpdateErrorKind.manifest,
-        'В манифесте отсутствует sha256',
+        'The manifest is missing sha256',
       );
     }
     final actual = await Hashing.sha256File(file);
     if (!Hashing.matches(expected, actual)) {
-      await logger.error('SHA-256 не совпал: ожидался $expected, получен $actual.');
+      await logger.error('SHA-256 mismatch: expected $expected, got $actual.');
       throw UpdateException(
         UpdateErrorKind.hashMismatch,
-        'Ожидался $expected, получен $actual',
+        'Expected $expected, got $actual',
       );
     }
     final size = info.artifact.size;
     if (size != null && await file.length() != size) {
       throw UpdateException(
         UpdateErrorKind.hashMismatch,
-        'Размер файла не совпал с манифестом',
+        'File size does not match the manifest',
       );
     }
-    await logger.info('SHA-256 подтверждён для ${file.path}.');
+    await logger.info('SHA-256 verified for ${file.path}.');
     return true;
   }
 
@@ -386,12 +386,12 @@ class GithubUpdateService implements UpdateService {
   Future<void> install(File file, UpdateInfo info) async {
     try {
       await installer.install(file, info);
-      await logger.info('Установка ${info.version} передана платформе.');
+      await logger.info('Installation of ${info.version} was handed to the platform.');
     } on UpdateException {
       rethrow;
     } on Object catch (error) {
-      await logger.error('Ошибка установки', error);
-      throw UpdateException(UpdateErrorKind.install, 'Ошибка установки', error);
+      await logger.error('Installation failed', error);
+      throw UpdateException(UpdateErrorKind.install, 'Installation failed', error);
     }
   }
 
@@ -421,7 +421,7 @@ class GithubUpdateService implements UpdateService {
       if (builder.length > limit) {
         throw UpdateException(
           UpdateErrorKind.manifest,
-          'Манифест больше $limit байт',
+          'Manifest is larger than $limit bytes',
         );
       }
     }
@@ -438,7 +438,7 @@ class GithubUpdateService implements UpdateService {
     if (free != null && free < needed) {
       throw UpdateException(
         UpdateErrorKind.noSpace,
-        'Свободно $free байт, нужно $needed',
+        'Free $free bytes, need $needed',
       );
     }
   }

@@ -55,6 +55,7 @@
  ],
  "scenarios": {
   "Не заряжается": {
+   "name": "Not charging",
    "icon": "🔌",
    "H": [
     [
@@ -316,6 +317,7 @@
    ]
   },
   "Не включается": {
+   "name": "Won't turn on",
    "icon": "⏻",
    "H": [
     [
@@ -549,6 +551,7 @@
    ]
   },
   "Звук и микрофон": {
+   "name": "Sound and microphone",
    "icon": "🔊",
    "H": [
     [
@@ -740,6 +743,7 @@
    ]
   },
   "Дисплей и изображение": {
+   "name": "Display and image",
    "icon": "📱",
    "H": [
     [
@@ -904,6 +908,7 @@
    ]
   },
   "Сенсор": {
+   "name": "Touch",
    "icon": "👆",
    "H": [
     [
@@ -1059,6 +1064,7 @@
    ]
   },
   "Сеть и SIM": {
+   "name": "Network and SIM",
    "icon": "📶",
    "H": [
     [
@@ -1228,6 +1234,7 @@
    ]
   },
   "Wi-Fi и Bluetooth": {
+   "name": "Wi-Fi and Bluetooth",
    "icon": "📡",
    "H": [
     [
@@ -1345,6 +1352,7 @@
    ]
   },
   "Разряд и отключения": {
+   "name": "Battery drain and shutdowns",
    "icon": "🔋",
    "H": [
     [
@@ -1518,6 +1526,7 @@
    ]
   },
   "Перегрев": {
+   "name": "Overheating",
    "icon": "🌡️",
    "H": [
     [
@@ -1655,6 +1664,7 @@
    ]
   },
   "Камеры": {
+   "name": "Cameras",
    "icon": "📷",
    "H": [
     [
@@ -1782,6 +1792,7 @@
    ]
   },
   "Зависает или перезагружается": {
+   "name": "Freezes or restarts",
    "icon": "🔄",
    "H": [
     [
@@ -1937,6 +1948,7 @@
    ]
   },
   "Кнопки и датчики": {
+   "name": "Buttons and sensors",
    "icon": "🎛️",
    "H": [
     [
@@ -2069,6 +2081,7 @@
    ]
   },
   "Залитие": {
+   "name": "Liquid damage",
    "icon": "💧",
    "H": [
     [
@@ -2203,6 +2216,7 @@
    ]
   },
   "Нет данных по USB": {
+   "name": "No data over USB",
    "icon": "🔗",
    "H": [
     [
