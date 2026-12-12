@@ -1245,7 +1245,6 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   }
 
   Widget _wideNavigationBody(BuildContext context) {
-    final glassEnabled = _glassMode != LiquidGlassMode.off;
     final quality = LiquidGlassTheme.maxQuality(
       _glassMode,
       defaultTargetPlatform,
@@ -1290,7 +1289,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           bottom: 12,
           child: GlassSidebar(
             vertical: true,
-            enabled: glassEnabled,
+            mode: _glassMode,
             quality: quality,
             child: navigationRail,
           ),

@@ -211,7 +211,7 @@ void main() {
 
       if (size.width >= 820) {
         final sidebar = tester.widget<GlassSidebar>(find.byType(GlassSidebar));
-        expect(sidebar.enabled, isTrue);
+        expect(sidebar.mode, isNot(LiquidGlassMode.off));
         expect(sidebar.vertical, isTrue);
         final sidebarRect = tester.getRect(find.byType(GlassSidebar));
         final contentRect = tester.getRect(find.text('1. Аппарат и обращение'));
@@ -527,7 +527,7 @@ void main() {
                     top: 16,
                     child: GlassSidebar(
                       key: sidebarKey,
-                      enabled: mode != LiquidGlassMode.off,
+                      mode: mode,
                       quality: quality,
                       vertical: true,
                       child: SizedBox(
