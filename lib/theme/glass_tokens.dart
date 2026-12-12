@@ -1,4 +1,44 @@
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'liquid_glass_theme.dart';
+
+/// One row of the per-mode table: everything that makes a mode look different.
+class GlassStyle {
+  const GlassStyle({
+    this.shader = false,
+    this.blurSigma = 0,
+    this.fillOpacity = 1,
+    this.thickness = 0,
+    this.refraction = 1,
+    this.chromatic = 0,
+    this.light = 0,
+    this.rimOpacity = 1,
+    this.sheen = false,
+  });
+
+  /// Whether the package's refractive shader glass is drawn.
+  final bool shader;
+
+  /// Backdrop blur radius; 0 leaves the backdrop unsampled.
+  final double blurSigma;
+
+  /// Alpha of the theme fill painted over the backdrop.
+  final double fillOpacity;
+
+  /// Shader lens depth, refractive index, chromatic aberration and specular
+  /// intensity. Ignored unless [shader] is true.
+  final double thickness;
+  final double refraction;
+  final double chromatic;
+  final double light;
+
+  /// Alpha multiplier of the hairline rim.
+  final double rimOpacity;
+
+  /// Whether the top-left highlight is painted.
+  final bool sheen;
+}
 
 /// Shared geometry and material parameters for every glass surface.
 ///
@@ -45,25 +85,70 @@ class GlassTokens {
   /// Rim drawn around the selected answer segment / active element.
   static const double selectedRimWidth = 1.75;
 
-  // ── Frosted mode ─────────────────────────────────────────────────────────
-  /// Blur radius of the frosted surface.
-  ///
-  /// Impeller charges very small sigmas almost as much as moderate ones, so
-  /// 10 is both cheaper than a wide blur and noticeably softer than 4.
-  static const double frostedSigma = 10;
+  /// Hairline rim on glass surfaces.
+  static const double rimWidth = 1;
 
-  /// Hairline rim on frosted surfaces.
-  static const double frostedRimWidth = 1;
+  // ── Per-mode table ───────────────────────────────────────────────────────
+  /// The single source of truth for how a mode looks.
+  ///
+  /// Every glass surface resolves its parameters here, so the bar, pills,
+  /// sidebar and dialogs can never drift apart. Geometry is deliberately not
+  /// part of the table: switching modes never reflows the layout.
+  static const GlassStyle fullStyle = GlassStyle(
+    shader: true,
+    blurSigma: 10,
+    fillOpacity: 0.18,
+    thickness: 34,
+    refraction: 1.35,
+    chromatic: 0.06,
+    light: 0.9,
+    sheen: true,
+  );
+
+  /// Light blur and highlight without the refractive shader.
+  static const GlassStyle simplifiedStyle = GlassStyle(
+    blurSigma: 6,
+    fillOpacity: 0.45,
+    rimOpacity: 0.9,
+    sheen: true,
+  );
+
+  /// Strong blur under a dense translucent fill, no highlight.
+  static const GlassStyle frostedStyle = GlassStyle(
+    blurSigma: 16,
+    fillOpacity: 0.82,
+    rimOpacity: 0.8,
+  );
+
+  /// Plain theme panel: no blur, no glass.
+  static const GlassStyle offStyle = GlassStyle();
+
+  static GlassStyle styleOf(LiquidGlassMode mode) => switch (mode) {
+    LiquidGlassMode.full => fullStyle,
+    LiquidGlassMode.simplified => simplifiedStyle,
+    LiquidGlassMode.frosted => frostedStyle,
+    LiquidGlassMode.off => offStyle,
+  };
+
+  /// Shader parameters of [style], shared by the container and button glass.
+  static LiquidGlassSettings shaderSettings(GlassStyle style) =>
+      LiquidGlassSettings(
+        thickness: style.thickness,
+        blur: style.blurSigma,
+        refractiveIndex: style.refraction,
+        chromaticAberration: style.chromatic,
+        lightIntensity: style.light,
+      );
 
   // ── Per-mode colour helpers ──────────────────────────────────────────────
-  /// Fill of a frosted surface: the theme surface, slightly translucent.
-  static Color frostedFill(ColorScheme scheme, Brightness brightness) =>
+  /// Translucent fill painted over the blurred backdrop.
+  static Color fill(ColorScheme scheme, Brightness brightness, GlassStyle style) =>
       (brightness == Brightness.dark
               ? scheme.surfaceContainerHigh
               : scheme.surfaceContainerLowest)
-          .withValues(alpha: brightness == Brightness.dark ? 0.62 : 0.72);
+          .withValues(alpha: style.fillOpacity);
 
-  /// Top-to-bottom sheen that keeps frosted surfaces from looking flat.
+  /// Top-to-bottom sheen that keeps glass surfaces from looking flat.
   static LinearGradient frostedSheen(Brightness brightness) => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -72,11 +157,13 @@ class GlassTokens {
         : const [Color(0x8CFFFFFF), Color(0x1FFFFFFF)],
   );
 
-  /// Rim colour for frosted surfaces.
-  static Color frostedRim(Brightness brightness) =>
-      brightness == Brightness.dark
-      ? const Color(0x33FFFFFF)
-      : const Color(0xB3FFFFFF);
+  /// Rim colour for a glass surface, scaled by [GlassStyle.rimOpacity].
+  static Color rim(Brightness brightness, GlassStyle style) => Color.fromRGBO(
+    255,
+    255,
+    255,
+    (brightness == Brightness.dark ? 0.20 : 0.70) * style.rimOpacity,
+  );
 
   /// Soft drop shadow used by floating panels (bar, sheets).
   static List<BoxShadow> panelShadow(Brightness brightness) => [

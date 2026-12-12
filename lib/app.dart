@@ -22,6 +22,7 @@ import 'l10n/dataset_text.dart';
 import 'models/diagnostics.dart';
 import 'models/intake_case.dart';
 import 'theme/app_dimens.dart';
+import 'theme/glass_tokens.dart';
 import 'services/display_mode_controller.dart';
 import 'services/updater/update_bootstrap.dart';
 import 'services/updater/update_controller.dart';
@@ -1290,11 +1291,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       backdropTint: _dark
           ? LiquidGlassTheme.darkSurfaceTint
           : LiquidGlassTheme.lightSurfaceTint,
-      // The header blurs the whole width of the window on every scroll
-      // frame; a smaller sigma keeps the look and costs much less. When the
-      // adaptive scope already degraded the quality, the blur gets cheaper
-      // too instead of competing with the content for the frame budget.
-      backdropBlurSigma: _effectiveGlassQuality == GlassQuality.minimal ? 8 : 12,
+      // The header blurs the whole width of the window on every scroll frame,
+      // so it uses the same per-mode sigma as every other glass surface.
+      backdropBlurSigma: GlassTokens.styleOf(_glassMode).blurSigma,
       bottomBorder: BorderSide(
         color: _dark ? LiquidGlassTheme.darkRim : LiquidGlassTheme.lightRim,
         width: 0.5,
@@ -1312,7 +1311,6 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   }
 
   Widget _wideNavigationBody(BuildContext context) {
-    final glassEnabled = _glassMode != LiquidGlassMode.off;
     final quality = LiquidGlassTheme.maxQuality(
       _glassMode,
       defaultTargetPlatform,
@@ -1358,7 +1356,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           bottom: 12,
           child: GlassSidebar(
             vertical: true,
-            enabled: glassEnabled,
+            mode: _glassMode,
             quality: quality,
             child: navigationRail,
           ),
@@ -1472,7 +1470,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           text: english
               ? DatasetText.cachedEnglish ?? DatasetText.russian
               : DatasetText.russian,
-          child: _ambientBackground(child),
+          child: GlassModeScope(
+            mode: _glassMode,
+            child: _ambientBackground(child),
+          ),
         );
       },
       theme: _theme(Brightness.light),

@@ -10,8 +10,7 @@ extension LiquidGlassModeLabel on LiquidGlassMode {
   String get key => name;
 
   /// Whether the mode draws the package's shader-based glass.
-  bool get usesShader =>
-      this == LiquidGlassMode.full || this == LiquidGlassMode.simplified;
+  bool get usesShader => this == LiquidGlassMode.full;
 
   /// Whether the mode blurs the backdrop at all.
   bool get usesBlur => this != LiquidGlassMode.off;
@@ -166,20 +165,21 @@ class LiquidGlassTheme {
 
   /// Quality tier the package widgets use for [mode].
   ///
-  /// Frosted and disabled modes never ask the package for a shader surface;
-  /// they render their own fill (see `GlassSurface`).
+  /// Only `full` asks the package for a shader surface; the other modes render
+  /// their own blur or solid fill (see `GlassSurface`).
   static GlassQuality maxQuality(
     LiquidGlassMode mode,
     TargetPlatform platform,
   ) => switch (mode) {
-    LiquidGlassMode.off || LiquidGlassMode.frosted => GlassQuality.minimal,
-    LiquidGlassMode.simplified => GlassQuality.standard,
     LiquidGlassMode.full => switch (platform) {
       TargetPlatform.android ||
       TargetPlatform.iOS ||
       TargetPlatform.macOS => GlassQuality.premium,
       _ => GlassQuality.standard,
     },
+    LiquidGlassMode.simplified ||
+    LiquidGlassMode.frosted ||
+    LiquidGlassMode.off => GlassQuality.minimal,
   };
 
   /// Whether the full shader glass is expected to work well on [platform].

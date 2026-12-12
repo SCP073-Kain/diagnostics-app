@@ -4,109 +4,34 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_dimens.dart';
 import '../theme/liquid_glass_theme.dart';
 import 'app_controls.dart';
+import 'glass_surface.dart';
 
 class GlassSidebar extends StatelessWidget {
   const GlassSidebar({
     required this.child,
-    required this.enabled,
+    required this.mode,
     required this.quality,
     required this.vertical,
     super.key,
   });
 
   final Widget child;
-  final bool enabled;
+  final LiquidGlassMode mode;
   final GlassQuality quality;
   final bool vertical;
 
   @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final rim = isDark ? LiquidGlassTheme.darkRim : LiquidGlassTheme.lightRim;
-    final shellDecoration = BoxDecoration(
-      borderRadius: BorderRadius.circular(LiquidGlassTheme.sidebarRadius),
-      boxShadow: [
-        BoxShadow(
-          color: isDark
-              ? LiquidGlassTheme.darkPanelShadow
-              : LiquidGlassTheme.lightPanelShadow,
-          blurRadius: 24,
-          offset: const Offset(0, 8),
-        ),
-      ],
-    );
-    if (!enabled) {
-      return DecoratedBox(
-        decoration: shellDecoration,
-        child: Material(
-          color: Theme.of(context).colorScheme.surfaceContainerLow,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(LiquidGlassTheme.sidebarRadius),
-            side: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: SizedBox(
-            width: vertical ? LiquidGlassTheme.sidebarWidth : null,
-            child: child,
-          ),
-        ),
-      );
-    }
-
-    return DecoratedBox(
-      decoration: shellDecoration,
-      child: GlassContainer(
-        width: vertical ? LiquidGlassTheme.sidebarWidth : null,
-        padding: EdgeInsets.zero,
-        shape: const LiquidRoundedSuperellipse(
-          borderRadius: LiquidGlassTheme.sidebarRadius,
-        ),
-        useOwnLayer: true,
-        quality: quality,
-        clipBehavior: Clip.antiAlias,
-        allowElevation: true,
-        child: Stack(
-          children: [
-            child,
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(
-                      LiquidGlassTheme.sidebarRadius,
-                    ),
-                    border: Border.all(color: rim, width: 0.75),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 0,
-              left: LiquidGlassTheme.sidebarRadius,
-              right: LiquidGlassTheme.sidebarRadius,
-              child: IgnorePointer(
-                child: Container(
-                  height: 1,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.transparent,
-                        rim,
-                        rim,
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => GlassSurface(
+    mode: mode,
+    quality: quality,
+    borderRadius: LiquidGlassTheme.sidebarRadius,
+    clipBehavior: Clip.antiAlias,
+    shadow: true,
+    child: SizedBox(
+      width: vertical ? LiquidGlassTheme.sidebarWidth : null,
+      child: child,
+    ),
+  );
 }
 
 class GlassSidebarDestination extends StatelessWidget {

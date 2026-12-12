@@ -1,5 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,15 +14,18 @@ import '../theme/liquid_glass_theme.dart';
 /// Screens never branch on [LiquidGlassMode]; they build one of these widgets
 /// and the resolver picks the implementation:
 ///
-/// * `full` / `simplified` — the package's shader glass (`GlassButton`,
-///   `GlassContainer`, `GlassSegmentedControl`, `GlassTabBar`), which brings
-///   refraction, specular rim, LiquidStretch drag and the jelly indicator.
-/// * `frosted` — a translucent fill plus a real [BackdropFilter] blur, a
-///   hairline rim and a soft sheen. No shader, no deformation.
+/// * `full` — the package's shader glass (`GlassButton`, `GlassContainer`,
+///   `GlassSegmentedControl`, `GlassTabBar`), which brings refraction,
+///   specular rim, LiquidStretch drag and the jelly indicator.
+/// * `simplified` — a light [BackdropFilter] blur plus a sheen and a rim. No
+///   shader, no deformation.
+/// * `frosted` — a dense translucent fill over a strong [BackdropFilter]
+///   blur. No sheen, no deformation.
 /// * `off` — an opaque Material fill with a border.
 ///
-/// Geometry (height, radius, padding) is identical in all modes, so switching
-/// modes never reflows the layout.
+/// Every parameter comes from [GlassTokens.styleOf], so the modes stay apart
+/// on every surface. Geometry (height, radius, padding) is identical in all
+/// modes, so switching modes never reflows the layout.
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
     required this.mode,
@@ -48,21 +53,24 @@ class GlassSurface extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final scheme = Theme.of(context).colorScheme;
     final radius = BorderRadius.circular(borderRadius);
+    final style = GlassTokens.styleOf(mode);
+    final fill = tintColor ?? GlassTokens.fill(scheme, brightness, style);
 
-    if (mode.usesShader) {
+    if (style.shader) {
       return GlassContainer(
         padding: padding,
         shape: LiquidRoundedSuperellipse(borderRadius: borderRadius),
         useOwnLayer: true,
         quality: quality,
-        color: tintColor,
+        color: fill,
+        settings: GlassTokens.shaderSettings(style),
         clipBehavior: clipBehavior,
         allowElevation: shadow,
         child: child,
       );
     }
 
-    if (mode == LiquidGlassMode.frosted) {
+    if (style.blurSigma > 0) {
       // The blur is clipped to the surface, so it never covers more pixels
       // than the element itself.
       return DecoratedBox(
@@ -76,18 +84,20 @@ class GlassSurface extends StatelessWidget {
           borderRadius: radius,
           child: BackdropFilter(
             filter: ImageFilter.blur(
-              sigmaX: GlassTokens.frostedSigma,
-              sigmaY: GlassTokens.frostedSigma,
+              sigmaX: style.blurSigma,
+              sigmaY: style.blurSigma,
             ),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: tintColor ?? GlassTokens.frostedFill(scheme, brightness),
+                color: fill,
                 borderRadius: radius,
                 border: Border.all(
-                  color: GlassTokens.frostedRim(brightness),
-                  width: GlassTokens.frostedRimWidth,
+                  color: GlassTokens.rim(brightness, style),
+                  width: GlassTokens.rimWidth,
                 ),
-                gradient: GlassTokens.frostedSheen(brightness),
+                gradient: style.sheen
+                    ? GlassTokens.frostedSheen(brightness)
+                    : null,
               ),
               child: Padding(padding: padding, child: child),
             ),
@@ -229,6 +239,9 @@ class _GlassSurfaceButtonState extends State<GlassSurfaceButton> {
           // A saturated selected pill comes from the glass tint; the package
           // ignores `color` for glass surfaces.
           tintColor: widget.tintColor,
+          settings: GlassTokens.shaderSettings(
+            GlassTokens.styleOf(widget.mode),
+          ),
           quality: widget.quality,
           useOwnLayer: widget.useOwnLayer,
           alignment: widget.alignment,
@@ -321,4 +334,21 @@ class GlassSurfaceCard extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// Active glass mode for widgets that cannot receive it as a parameter.
+///
+/// The bar, pills and cards get [GlassSurface.mode] from the screen; overlays
+/// and the sidebar shell read it here so they follow the same mode.
+class GlassModeScope extends InheritedWidget {
+  const GlassModeScope({required this.mode, required super.child, super.key});
+
+  final LiquidGlassMode mode;
+
+  static LiquidGlassMode of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<GlassModeScope>()?.mode ??
+      LiquidGlassTheme.defaultMode(defaultTargetPlatform);
+
+  @override
+  bool updateShouldNotify(GlassModeScope oldWidget) => oldWidget.mode != mode;
 }
