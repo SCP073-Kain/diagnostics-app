@@ -325,10 +325,7 @@ class _PlainSegmentedState extends State<_PlainSegmented> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final duration = reduceMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 300);
+    final duration = AppTokens.duration(context, AppTokens.motionNormal);
     return LayoutBuilder(
       builder: (context, constraints) {
         final slotWidth = constraints.maxWidth / widget.options.length;
@@ -355,7 +352,7 @@ class _PlainSegmentedState extends State<_PlainSegmented> {
                   AnimatedAlign(
                     alignment: alignment,
                     duration: duration,
-                    curve: Curves.easeOutCubic,
+                    curve: AppTokens.easeEnter,
                     child: SizedBox(
                       width: slotWidth - 4,
                       height: double.infinity,

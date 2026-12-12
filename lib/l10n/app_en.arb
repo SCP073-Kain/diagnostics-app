@@ -585,5 +585,6 @@
   "actFindingOpened": "Signs of opening or non-original parts were found.",
   "actFindingGeneric": "Marked: {label}.",
   "calibrationReason": "practice frequency: prior {start}% → with the journal {current}%",
-  "calibrationReasonStart": "practice frequency: prior estimate {start}%"
+  "calibrationReasonStart": "practice frequency: prior estimate {start}%",
+  "aboutVersion": "App version: {version}"
 }

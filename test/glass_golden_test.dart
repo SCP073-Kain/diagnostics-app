@@ -26,6 +26,16 @@ void main() {
   bool hasGolden(String name) =>
       File('$goldensDir/$name.png').existsSync();
 
+  // Baselines are rasterized by the host engine, so they are only comparable
+  // on the machine that generated them. The build machine is macOS; CI runs
+  // Linux, where these would fail for font reasons rather than UI reasons.
+  final goldensSupported = Platform.isMacOS;
+
+  /// Skips a golden that has no baseline yet, unless baselines are being
+  /// generated right now (`--update-goldens`).
+  bool skipGolden(String name) =>
+      !goldensSupported || (!autoUpdateGoldenFiles && !hasGolden(name));
+
   Widget wrap(Widget child, {bool dark = false}) => LiquidGlassWidgets.wrap(
     brightnessResolver: Theme.maybeBrightnessOf,
     theme: const GlassThemeData.ios26(),
@@ -53,7 +63,7 @@ void main() {
 
     testWidgets(
       'bottom bar matches golden — ${mode.name}',
-      skip: !hasGolden('bottom-bar-${mode.name}'),
+      skip: skipGolden('bottom-bar-${mode.name}'),
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(420, 160));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -77,7 +87,7 @@ void main() {
 
     testWidgets(
       'chips match golden — ${mode.name}',
-      skip: !hasGolden('chips-${mode.name}'),
+      skip: skipGolden('chips-${mode.name}'),
       (tester) async {
         await tester.pumpWidget(
           wrap(
@@ -114,7 +124,7 @@ void main() {
 
     testWidgets(
       'segments match golden — ${mode.name}',
-      skip: !hasGolden('segments-${mode.name}'),
+      skip: skipGolden('segments-${mode.name}'),
       (tester) async {
         await tester.pumpWidget(
           wrap(

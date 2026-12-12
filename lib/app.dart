@@ -148,6 +148,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // iOS reports power-save changes while the app is running; Android covers
+    // it on resume, so this is a no-op there.
+    DisplayModeController.observePowerStateChanges(
+      () => unawaited(_applyDisplayMode()),
+    );
     unawaited(_restore());
     unawaited(_applyDisplayMode());
     unawaited(_loadDatasetTranslations());
@@ -1286,8 +1291,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           ? LiquidGlassTheme.darkSurfaceTint
           : LiquidGlassTheme.lightSurfaceTint,
       // The header blurs the whole width of the window on every scroll
-      // frame; a smaller sigma keeps the look and costs much less.
-      backdropBlurSigma: 12,
+      // frame; a smaller sigma keeps the look and costs much less. When the
+      // adaptive scope already degraded the quality, the blur gets cheaper
+      // too instead of competing with the content for the frame budget.
+      backdropBlurSigma: _effectiveGlassQuality == GlassQuality.minimal ? 8 : 12,
       bottomBorder: BorderSide(
         color: _dark ? LiquidGlassTheme.darkRim : LiquidGlassTheme.lightRim,
         width: 0.5,
@@ -1376,27 +1383,43 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     return Stack(
       fit: StackFit.expand,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: colors,
+        RepaintBoundary(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: colors,
+              ),
             ),
           ),
         ),
-        Positioned(top: -150, right: -90, child: _ambientGlow(blue, 420)),
-        Positioned(top: 100, left: -180, child: _ambientGlow(violet, 420)),
-        Positioned(bottom: -240, right: -180, child: _ambientGlow(rose, 460)),
+        Positioned(
+          top: -150,
+          right: -90,
+          child: RepaintBoundary(child: _ambientGlow(blue, 420)),
+        ),
+        Positioned(
+          top: 100,
+          left: -180,
+          child: RepaintBoundary(child: _ambientGlow(violet, 420)),
+        ),
+        Positioned(
+          bottom: -240,
+          right: -180,
+          child: RepaintBoundary(child: _ambientGlow(rose, 460)),
+        ),
         Positioned(
           bottom: -180,
           left: -150,
-          child: _ambientGlow(
-            (_dark
-                    ? LiquidGlassTheme.darkBackdropCyan
-                    : LiquidGlassTheme.lightBackdropCyan)
-                .withValues(alpha: _dark ? 0.14 : 0.18),
-            460,
+          child: RepaintBoundary(
+            child: _ambientGlow(
+              (_dark
+                      ? LiquidGlassTheme.darkBackdropCyan
+                      : LiquidGlassTheme.lightBackdropCyan)
+                  .withValues(alpha: _dark ? 0.14 : 0.18),
+              460,
+            ),
           ),
         ),
         if (child != null)
@@ -1483,14 +1506,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       _ => _aboutScreen(context, wide: wide),
     };
     return AnimatedSwitcher(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : LiquidGlassTheme.screenTransitionDuration,
+      duration: AppTokens.duration(
+        context,
+        LiquidGlassTheme.screenTransitionDuration,
+      ),
       transitionBuilder: (child, animation) {
         final curved = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
+          curve: AppTokens.easeEnter,
+          reverseCurve: AppTokens.easeExit,
         );
         return FadeTransition(
           opacity: curved,
@@ -2201,10 +2225,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                         .clamp(0, 1)
                         .toDouble(),
                   ),
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 400),
-                  curve: Curves.easeOutCubic,
+                  duration: AppTokens.duration(context, AppTokens.motionSlow),
+                  curve: AppTokens.easeEnter,
                   builder: (context, value, _) =>
                       LinearProgressIndicator(value: value),
                 ),
@@ -2346,9 +2368,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                               begin: 0,
                               end: (item.score / barMax).clamp(0, 1).toDouble(),
                             ),
-                            duration: MediaQuery.disableAnimationsOf(context)
-                                ? Duration.zero
-                                : const Duration(milliseconds: 400),
+                            duration: AppTokens.duration(
+                              context,
+                              AppTokens.motionSlow,
+                            ),
                             builder: (context, value, _) =>
                                 LinearProgressIndicator(
                                   value: value,
@@ -2709,8 +2732,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       if (target != null) {
         Scrollable.ensureVisible(
           target,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeInOut,
+          duration: AppTokens.duration(context, AppTokens.motionSlow),
+          curve: AppTokens.easeMove,
           alignment: 0.35,
         );
       }
@@ -3155,6 +3178,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 ),
                 const SizedBox(height: 8),
                 Text(l10n.aboutStorage),
+                const SizedBox(height: 8),
+                SelectableText(
+                  l10n.aboutVersion(UpdateBootstrap.versionString),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
           ),

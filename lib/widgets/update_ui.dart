@@ -237,6 +237,29 @@ class UpdateSettingsTile extends StatelessWidget {
                 );
                 if (!confirmed) return;
               }
+              // Leaving the beta channel can be a downgrade: the running
+              // version may be newer than the latest stable release, and
+              // Android refuses a lower versionCode over the installed app.
+              if (next == UpdateChannel.stable) {
+                final stable = await controller.resolveLatestStable();
+                final current = controller.currentVersion;
+                if (stable != null && current.isNewerThan(stable)) {
+                  if (!context.mounted) return;
+                  final confirmed = await showAppConfirm(
+                    context: context,
+                    title: l10n.updatesDowngradeTitle,
+                    message: l10n.updatesDowngradeBody(
+                      '$current',
+                      '$stable',
+                    ),
+                    confirmLabel: l10n.updatesDowngradeConfirm,
+                    cancelLabel: l10n.updatesDowngradeStay,
+                    destructive: true,
+                    icon: Icons.warning_amber_rounded,
+                  );
+                  if (!confirmed) return;
+                }
+              }
               controller.channel = next;
               controller.onChannelChanged?.call(next);
               controller.restartSchedule();

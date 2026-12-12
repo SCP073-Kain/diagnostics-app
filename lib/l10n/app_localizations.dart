@@ -2300,6 +2300,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'частота в практике: стартовая оценка {start}%'**
   String calibrationReasonStart(int start);
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Версия приложения: {version}'**
+  String aboutVersion(String version);
 }
 
 class _AppLocalizationsDelegate

@@ -1323,4 +1323,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String calibrationReasonStart(int start) {
     return 'частота в практике: стартовая оценка $start%';
   }
+
+  @override
+  String aboutVersion(String version) {
+    return 'Версия приложения: $version';
+  }
 }

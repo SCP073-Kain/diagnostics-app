@@ -1315,4 +1315,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String calibrationReasonStart(int start) {
     return 'practice frequency: prior estimate $start%';
   }
+
+  @override
+  String aboutVersion(String version) {
+    return 'App version: $version';
+  }
 }

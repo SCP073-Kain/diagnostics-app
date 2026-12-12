@@ -906,5 +906,13 @@
         "type": "int"
       }
     }
+  },
+  "aboutVersion": "Версия приложения: {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   }
 }
