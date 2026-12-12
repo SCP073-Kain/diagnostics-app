@@ -48,20 +48,24 @@ class GlassTokens {
   // ── Frosted mode ─────────────────────────────────────────────────────────
   /// Blur radius of the frosted surface.
   ///
-  /// Impeller charges very small sigmas almost as much as moderate ones, so
-  /// 10 is both cheaper than a wide blur and noticeably softer than 4.
-  static const double frostedSigma = 10;
+  /// Frosted has to read as "matte": a wide blur plus a dense backing, clearly
+  /// different from the shader glass, which stays transparent and refracts the
+  /// backdrop instead of flattening it.
+  static const double frostedSigma = 16;
 
   /// Hairline rim on frosted surfaces.
   static const double frostedRimWidth = 1;
 
   // ── Per-mode colour helpers ──────────────────────────────────────────────
   /// Fill of a frosted surface: the theme surface, slightly translucent.
+  ///
+  /// Dense enough to hide the backdrop detail, so frosted never looks like the
+  /// transparent shader glass.
   static Color frostedFill(ColorScheme scheme, Brightness brightness) =>
       (brightness == Brightness.dark
               ? scheme.surfaceContainerHigh
               : scheme.surfaceContainerLowest)
-          .withValues(alpha: brightness == Brightness.dark ? 0.62 : 0.72);
+          .withValues(alpha: brightness == Brightness.dark ? 0.86 : 0.92);
 
   /// Top-to-bottom sheen that keeps frosted surfaces from looking flat.
   static LinearGradient frostedSheen(Brightness brightness) => LinearGradient(

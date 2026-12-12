@@ -1356,7 +1356,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   @override
   Widget build(BuildContext context) => GlassAdaptiveScope(
     minQuality: GlassQuality.minimal,
-    targetFrameMs: 12,
+    // The budget has to match the panel: a fixed 12 ms is below the 16.7 ms a
+    // 60 Hz screen gives us, so the sustained check would degrade the shader
+    // glass on every 60 Hz device and the "full" mode would look frosted.
+    targetFrameMs: (1000 / (_displayMode.currentHz ?? 60)).round(),
     warmupPremiumThresholdMs: 16,
     warmupStandardThresholdMs: 24,
     maxQuality: LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform),
