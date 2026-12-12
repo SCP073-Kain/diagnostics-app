@@ -6,6 +6,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -25,6 +26,7 @@ import java.security.MessageDigest
 class MainActivity : FlutterActivity() {
 
     private val channelName = "app.updater/installer"
+    private val powerChannelName = "app.system/power"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -55,6 +57,20 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, powerChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isPowerSaveMode" -> result.success(isPowerSaveMode())
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /** Whether the system is in battery-saver mode (Android 5+). */
+    private fun isPowerSaveMode(): Boolean {
+        val power = getSystemService(POWER_SERVICE) as? PowerManager ?: return false
+        return power.isPowerSaveMode
     }
 
     private fun canRequestPackageInstalls(): Boolean {

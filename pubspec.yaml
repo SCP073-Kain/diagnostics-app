@@ -13,11 +13,13 @@ dependencies:
   crypto: ^3.0.6
   file_picker: ^13.6.1
   path: ^1.9.0
+  path_provider: ^2.1.4
   pdf: ^3.11.1
   printing: ^5.13.4
   shared_preferences: ^2.3.2
   material_ui: ^1.13.0
   liquid_glass_widgets: ^1.27.0
+  flutter_displaymode: ^0.7.0
 
 dev_dependencies:
   flutter_test:

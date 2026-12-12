@@ -18,6 +18,7 @@ import 'engine/scoring_engine.dart';
 import 'models/diagnostics.dart';
 import 'models/intake_case.dart';
 import 'theme/app_dimens.dart';
+import 'services/display_mode_controller.dart';
 import 'services/updater/update_bootstrap.dart';
 import 'services/updater/update_controller.dart';
 import 'theme/design_tokens.dart';
@@ -43,7 +44,8 @@ class DiagnosticApp extends StatefulWidget {
   State<DiagnosticApp> createState() => _DiagnosticAppState();
 }
 
-class _DiagnosticAppState extends State<DiagnosticApp> {
+class _DiagnosticAppState extends State<DiagnosticApp>
+    with WidgetsBindingObserver {
   static const _storeKey = 'diag_tester_v5';
   static const _themeKey = 'diag_theme_v6';
   static const _glassModeKey = 'diag_liquid_glass_mode_v1';
@@ -86,6 +88,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   /// settings sheet can explain automatic degradation.
   GlassQuality? _effectiveGlassQuality;
 
+  /// Keeps the app on the highest refresh rate the display supports.
+  final DisplayModeController _displayMode = DisplayModeController();
+
   /// Multiple-selection state for the journal.
   bool _selectionMode = false;
   final Set<String> _selectedCaseIds = {};
@@ -111,11 +116,27 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_restore());
+    unawaited(_applyDisplayMode());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Power-save can be toggled while the app is in the background.
+    if (state == AppLifecycleState.resumed) unawaited(_applyDisplayMode());
+  }
+
+  /// Applies the refresh-rate policy and refreshes the diagnostics.
+  Future<void> _applyDisplayMode() async {
+    final powerSave = await DisplayModeController.readPowerSave();
+    await _displayMode.apply(systemPowerSave: powerSave);
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _displayMode.dispose();
     _updater?.dispose();
     _actController.dispose();
     _actFocus.dispose();
@@ -161,6 +182,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       setState(() {
         _preferences = preferences;
         _dark = preferences.getBool(_themeKey) ?? false;
+        _displayMode.policy = (preferences.getBool('display.force60') ?? false)
+            ? RefreshPolicy.sixty
+            : RefreshPolicy.auto;
         _glassMode = LiquidGlassTheme.fromName(
           preferences.getString(_glassModeKey),
           platform: defaultTargetPlatform,
@@ -2892,6 +2916,24 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     ),
   );
 
+  Widget _displayInfoRow(BuildContext context, String label, String value) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: AppTokens.space1),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+            ),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                fontWeight: AppTokens.weightSemibold,
+              ),
+            ),
+          ],
+        ),
+      );
+
   Widget _aboutScreen(BuildContext context, {required bool wide}) => ListView(
     padding: _screenScrollPadding(wide: wide),
     children: [
@@ -2936,8 +2978,71 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         ),
       ),
       _entrance(
-        'about-self-check',
+        'about-display',
         1,
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppTokens.space4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Экран и плавность',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppTokens.space2),
+                _displayInfoRow(
+                  context,
+                  'Текущая частота',
+                  _displayMode.currentHz == null
+                      ? 'по системе'
+                      : '${_displayMode.currentHz!.round()} Гц',
+                ),
+                _displayInfoRow(
+                  context,
+                  'Максимум экрана',
+                  _displayMode.maxHz == null
+                      ? 'неизвестно'
+                      : '${_displayMode.maxHz!.round()} Гц',
+                ),
+                _displayInfoRow(
+                  context,
+                  'Энергосбережение',
+                  _displayMode.powerSave ? 'включено' : 'выключено',
+                ),
+                if (!_displayMode.isSupported)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppTokens.space1),
+                    child: Text(
+                      'На этой платформе частота задаётся системой.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                const SizedBox(height: AppTokens.space2),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Ограничить 60 Гц'),
+                  subtitle: const Text(
+                    'По умолчанию используется максимальная частота экрана. '
+                    'Ограничение экономит заряд.',
+                  ),
+                  value: _displayMode.policy == RefreshPolicy.sixty,
+                  onChanged: (value) async {
+                    _displayMode.policy = value
+                        ? RefreshPolicy.sixty
+                        : RefreshPolicy.auto;
+                    await _preferences?.setBool('display.force60', value);
+                    await _applyDisplayMode();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      _entrance(
+        'about-self-check',
+        2,
         _SelfCheckCard(dataset: widget.dataset, engine: _engine),
       ),
       ...widget.dataset.scenarios.values.toList().asMap().entries.map(
