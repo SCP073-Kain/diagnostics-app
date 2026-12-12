@@ -49,6 +49,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   static const _storeKey = 'diag_tester_v5';
   static const _themeKey = 'diag_theme_v6';
   static const _glassModeKey = 'diag_liquid_glass_mode_v1';
+  static const _refreshKey = 'display.refresh';
 
   late final ScoringEngine _engine = ScoringEngine(widget.dataset);
   SharedPreferences? _preferences;
@@ -118,7 +119,6 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_restore());
-    unawaited(_applyDisplayMode());
   }
 
   @override
@@ -182,9 +182,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       setState(() {
         _preferences = preferences;
         _dark = preferences.getBool(_themeKey) ?? false;
-        _displayMode.policy = (preferences.getBool('display.force60') ?? false)
-            ? RefreshPolicy.sixty
-            : RefreshPolicy.auto;
+        _displayMode.policy = RefreshPolicy.fromName(
+          preferences.getString(_refreshKey),
+          legacyForce60: preferences.getBool('display.force60') ?? false,
+        );
         _glassMode = LiquidGlassTheme.fromName(
           preferences.getString(_glassModeKey),
           platform: defaultTargetPlatform,
@@ -201,6 +202,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       setState(() => _ready = true);
       _showMessage('Локальное хранилище недоступно на этой платформе.');
     }
+    // The saved policy is only known after the preferences are read, so the
+    // refresh rate is requested here and not in `initState`.
+    unawaited(_applyDisplayMode());
   }
 
   /// Creates the updater and schedules the first background check.
@@ -382,6 +386,23 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       }
     } on PlatformException {
       _showMessage('Ошибка при сохранении настройки стекла.');
+    } on MissingPluginException {
+      _showMessage('Локальное хранилище недоступно на этой платформе.');
+    }
+  }
+
+  /// Applies and stores the refresh-rate policy.
+  Future<void> _setRefreshPolicy(RefreshPolicy policy) async {
+    if (_displayMode.policy == policy) return;
+    setState(() => _displayMode.policy = policy);
+    await _applyDisplayMode();
+    try {
+      final saved = await _preferences?.setString(_refreshKey, policy.name);
+      if (saved == false) {
+        _showMessage('Не удалось сохранить настройку частоты.');
+      }
+    } on PlatformException {
+      _showMessage('Ошибка при сохранении настройки частоты.');
     } on MissingPluginException {
       _showMessage('Локальное хранилище недоступно на этой платформе.');
     }
@@ -2916,6 +2937,22 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     ),
   );
 
+  String _refreshPolicyLabel(RefreshPolicy policy) => switch (policy) {
+    RefreshPolicy.auto => 'Авто',
+    RefreshPolicy.max => 'Максимум',
+    RefreshPolicy.sixty => '60 Гц',
+  };
+
+  /// Explains the options with the rates this panel actually has.
+  String get _refreshPolicyHint {
+    final max = _displayMode.maxHz;
+    return [
+      'Авто (адаптивная) — частоту выбирает система',
+      if (max != null && max > 60) 'Максимум — ${max.round()} Гц',
+      '60 Гц — экономит заряд',
+    ].join(' · ');
+  }
+
   Widget _displayInfoRow(BuildContext context, String label, String value) =>
       Padding(
         padding: const EdgeInsets.only(bottom: AppTokens.space1),
@@ -3018,23 +3055,26 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
-                const SizedBox(height: AppTokens.space2),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Ограничить 60 Гц'),
-                  subtitle: const Text(
-                    'По умолчанию используется максимальная частота экрана. '
-                    'Ограничение экономит заряд.',
+                if (_displayMode.isSupported) ...[
+                  const SizedBox(height: AppTokens.space2),
+                  AppSegmentedControl(
+                    options: [
+                      for (final policy in _displayMode.policies)
+                        _refreshPolicyLabel(policy),
+                    ],
+                    selectedIndex: _displayMode.policyIndex,
+                    onSelected: (index) => _setRefreshPolicy(
+                      _displayMode.policies[index],
+                    ),
+                    mode: _glassMode,
+                    quality: _glassQuality,
                   ),
-                  value: _displayMode.policy == RefreshPolicy.sixty,
-                  onChanged: (value) async {
-                    _displayMode.policy = value
-                        ? RefreshPolicy.sixty
-                        : RefreshPolicy.auto;
-                    await _preferences?.setBool('display.force60', value);
-                    await _applyDisplayMode();
-                  },
-                ),
+                  const SizedBox(height: AppTokens.space1),
+                  Text(
+                    _refreshPolicyHint,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
               ],
             ),
           ),
