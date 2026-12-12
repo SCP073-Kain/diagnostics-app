@@ -65,6 +65,22 @@ class DesktopUpdateInstaller implements UpdateInstaller {
         );
       }
 
+      // Refuse before touching the installed bundle when its folder is not
+      // writable (for example a sandboxed app in /Applications): otherwise the
+      // old bundle is moved away and the user is left without the app.
+      final parent = Directory(p.dirname(appBundle));
+      final probe = File(p.join(parent.path, '.diagnostics-update-probe'));
+      try {
+        await probe.writeAsString('ok');
+        await probe.delete();
+      } on Object {
+        throw UpdateException(
+          UpdateErrorKind.permission,
+          'The application folder is not writable; install the update from '
+          'the DMG instead',
+        );
+      }
+
       // Keep the previous bundle so a failed copy can be rolled back.
       final backup = Directory('$appBundle.old');
       if (await backup.exists()) await backup.delete(recursive: true);
@@ -72,12 +88,25 @@ class DesktopUpdateInstaller implements UpdateInstaller {
       if (await current.exists()) {
         await current.rename(backup.path);
       }
-      try {
-        await Process.run('ditto', [extracted.path, appBundle]);
-      } on Object catch (error) {
-        if (await backup.exists()) {
+      Future<void> restore() async {
+        if (await backup.exists() && !await Directory(appBundle).exists()) {
           await backup.rename(appBundle);
         }
+      }
+
+      try {
+        final copy = await Process.run('ditto', [extracted.path, appBundle]);
+        if (copy.exitCode != 0 || !await Directory(appBundle).exists()) {
+          await restore();
+          throw UpdateException(
+            UpdateErrorKind.install,
+            'Could not replace the application: ${copy.stderr}',
+          );
+        }
+      } on UpdateException {
+        rethrow;
+      } on Object catch (error) {
+        await restore();
         throw UpdateException(
           UpdateErrorKind.install,
           'Could not replace the application',
