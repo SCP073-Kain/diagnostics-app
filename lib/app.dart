@@ -1988,30 +1988,34 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     List<String>? choices, {
     bool scrollTarget = true,
   }) {
-    final text = DatasetTextScope.of(context);
     return Padding(
-    key: scrollTarget
-        ? _questionKeys.putIfAbsent(label, () => GlobalKey())
-        : null,
-    padding: const EdgeInsets.symmetric(vertical: 7),
-    child: LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth < 560
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(text(label)),
-                const SizedBox(height: 6),
-                _questionControl(context, label, choices),
-              ],
-            )
-          : Row(
-              children: [
-                Expanded(child: Text(text(label))),
-                const SizedBox(width: 8),
-                Flexible(child: _questionControl(context, label, choices)),
-              ],
-            ),
-    ),
+      key: scrollTarget
+          ? _questionKeys.putIfAbsent(label, () => GlobalKey())
+          : null,
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: LayoutBuilder(
+        // The scope lives under MaterialApp, so it must be read from the
+        // builder's context rather than the State's (which is above it).
+        builder: (context, constraints) {
+          final text = DatasetTextScope.of(context);
+          return constraints.maxWidth < 560
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(text(label)),
+                    const SizedBox(height: 6),
+                    _questionControl(context, label, choices),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: Text(text(label))),
+                    const SizedBox(width: 8),
+                    Flexible(child: _questionControl(context, label, choices)),
+                  ],
+                );
+        },
+      ),
     );
   }
 
@@ -2560,9 +2564,14 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              l10n.journalTitle,
-                              style: Theme.of(context).textTheme.titleLarge,
+                            // Flexible keeps the title from pushing the menu
+                            // button off the card at a large text scale.
+                            Flexible(
+                              child: Text(
+                                l10n.journalTitle,
+                                style: Theme.of(context).textTheme.titleLarge,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                             const SizedBox(width: AppTokens.space1),
                             IconButton(
@@ -3476,6 +3485,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     builder: (context, constraints) {
       const spacing = 10.0;
       final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+      // The tile holds two lines of text, so its height has to grow with the
+      // accessibility text scale; a fixed 104 px clipped the label at 1.5x.
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final height = 104 * scale.clamp(1.0, 1.8);
       return Wrap(
         spacing: spacing,
         runSpacing: spacing,
@@ -3485,7 +3498,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             .map(
               (entry) => SizedBox(
                 width: width,
-                height: 104,
+                height: height,
                 child: _metricCard(
                   context,
                   label: entry.value.$1,
