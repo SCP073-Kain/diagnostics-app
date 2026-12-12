@@ -597,6 +597,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Подпись файла недействительна. Установка отменена.';
 
   @override
+  String get errorDowngrade =>
+      'Опубликованная версия не новее установленной. Обновление не нужно.';
+
+  @override
   String get errorNoSpace =>
       'Недостаточно свободного места для загрузки обновления.';
 

@@ -594,6 +594,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The file signature is invalid. Installation cancelled.';
 
   @override
+  String get errorDowngrade =>
+      'The published version is not newer than the installed one.';
+
+  @override
   String get errorNoSpace => 'Not enough free space to download the update.';
 
   @override

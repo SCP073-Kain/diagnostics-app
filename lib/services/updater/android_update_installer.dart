@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../../core/semver.dart';
 import 'update_service.dart';
 
 /// Android installer: verifies the APK signature, then opens the system
@@ -38,6 +39,24 @@ class AndroidUpdateInstaller implements UpdateInstaller {
     }
   }
 
+  /// Version the system reports for the installed package, or null.
+  ///
+  /// Reading it from the platform keeps the updater honest for builds made
+  /// without the release script, which used to compare against a stale
+  /// compile-time default and offer a downgrade.
+  Future<AppVersion?> installedVersion() async {
+    try {
+      final value = await _channel.invokeMapMethod<String, Object?>(
+        'installedVersion',
+      );
+      final name = value?['name']?.toString() ?? '';
+      final code = value?['code']?.toString() ?? '';
+      return AppVersion.tryParse(code.isEmpty ? name : '$name+$code');
+    } on PlatformException {
+      return null;
+    }
+  }
+
   @override
   Future<void> install(File file, UpdateInfo info) async {
     if (!await canRequestPackageInstalls()) {
@@ -55,6 +74,13 @@ class AndroidUpdateInstaller implements UpdateInstaller {
         throw UpdateException(
           UpdateErrorKind.signature,
           'The APK is signed with a different key than the installed app',
+          error,
+        );
+      }
+      if (error.code == 'version_downgrade') {
+        throw UpdateException(
+          UpdateErrorKind.downgrade,
+          error.message ?? 'The APK is not newer than the installed app',
           error,
         );
       }

@@ -34,6 +34,7 @@ enum UpdateErrorKind {
   noArtifact,
   hashMismatch,
   signature,
+  downgrade,
   noSpace,
   permission,
   install,
@@ -66,6 +67,8 @@ class UpdateException implements Exception {
       'The file checksum does not match. The download was cancelled.',
     UpdateErrorKind.signature =>
       'The file signature is invalid. Installation cancelled.',
+    UpdateErrorKind.downgrade =>
+      'The published version is not newer than the installed one.',
     UpdateErrorKind.noSpace =>
       'Not enough free space to download the update.',
     UpdateErrorKind.permission =>
