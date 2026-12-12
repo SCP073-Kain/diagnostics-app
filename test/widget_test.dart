@@ -12,6 +12,7 @@ import 'package:phone_intake_flutter/widgets/app_controls.dart';
 import 'package:phone_intake_flutter/widgets/app_motion.dart';
 import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
 import 'package:phone_intake_flutter/widgets/glass_surface.dart';
+import 'package:phone_intake_flutter/widgets/overlays/overlay_library.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -87,6 +88,7 @@ void main() {
     await tester.pump();
     await tester.tap(putButton);
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
     expect(tester.takeException(), isNull);
     expect(find.text('Сначала выберите обращение клиента.'), findsOneWidget);
 
@@ -180,7 +182,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.blur_on));
     await tester.pumpAndSettle();
     expect(find.text('Жидкое стекло'), findsOneWidget);
-    expect(find.byType(GlassDialog), findsOneWidget);
+    expect(find.byType(OverlaySurface), findsOneWidget);
 
     await tester.tap(find.text('Упрощённое'));
     await tester.pumpAndSettle();

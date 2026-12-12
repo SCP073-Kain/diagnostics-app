@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/updater/github_update_service.dart';
 import '../services/updater/update_controller.dart';
+import '../theme/design_tokens.dart';
+import 'overlays/overlay_library.dart';
 import '../services/updater/update_service.dart';
 
 /// Update prompt: version, notes, and the three user decisions.
@@ -21,13 +23,23 @@ class UpdateDialog extends StatelessWidget {
         final error = controller.error;
         final version = info?.version.toString() ?? '';
 
-        return AlertDialog(
-          title: Text('Доступна версия $version'),
-          content: SingleChildScrollView(
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: const EdgeInsets.all(AppTokens.space5),
+          child: OverlaySurface(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                OverlayHeader(title: 'Доступна версия $version'),
+                const SizedBox(height: AppTokens.space3),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                 if (phase == UpdatePhase.downloading) ...[
                   LinearProgressIndicator(value: progress?.fraction),
                   const SizedBox(height: 8),
@@ -66,10 +78,14 @@ class UpdateDialog extends StatelessWidget {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
+                      ],
+                    ),
+                  ),
+                ),
+                OverlayActions(actions: _actions(context, phase)),
               ],
             ),
           ),
-          actions: _actions(context, phase),
         );
       },
     );
@@ -153,31 +169,31 @@ class UpdateSettingsTile extends StatelessWidget {
               controller.restartSchedule();
             },
           ),
-          ListTile(
-            title: const Text('Канал обновлений'),
-            subtitle: Text(
-              controller.channel == UpdateChannel.beta
-                  ? 'Бета — новые функции раньше, возможны ошибки'
-                  : 'Стабильный — только проверенные версии',
-            ),
-            trailing: DropdownButton<UpdateChannel>(
-              value: controller.channel,
-              onChanged: (value) {
-                if (value == null) return;
-                controller.channel = value;
-                controller.restartSchedule();
-              },
-              items: const [
-                DropdownMenuItem(
-                  value: UpdateChannel.stable,
-                  child: Text('Стабильный'),
-                ),
-                DropdownMenuItem(
-                  value: UpdateChannel.beta,
-                  child: Text('Бета'),
-                ),
-              ],
-            ),
+          AppSelectField(
+            label: 'Канал обновлений',
+            icon: Icons.alt_route,
+            value: controller.channel == UpdateChannel.beta
+                ? UpdateChannel.beta.name
+                : UpdateChannel.stable.name,
+            options: const [
+              OverlayOption(
+                value: 'stable',
+                label: 'Стабильный — только проверенные версии',
+                icon: Icons.verified_outlined,
+              ),
+              OverlayOption(
+                value: 'beta',
+                label: 'Бета — новые функции раньше, возможны ошибки',
+                icon: Icons.science_outlined,
+              ),
+            ],
+            onChanged: (value) {
+              if (value == null) return;
+              controller.channel = value == UpdateChannel.beta.name
+                  ? UpdateChannel.beta
+                  : UpdateChannel.stable;
+              controller.restartSchedule();
+            },
           ),
           ListTile(
             title: const Text('Текущая версия'),

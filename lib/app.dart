@@ -19,10 +19,12 @@ import 'models/intake_case.dart';
 import 'theme/app_dimens.dart';
 import 'services/updater/update_bootstrap.dart';
 import 'services/updater/update_controller.dart';
+import 'theme/design_tokens.dart';
 import 'theme/liquid_glass_theme.dart';
 import 'widgets/app_controls.dart';
 import 'widgets/app_motion.dart';
 import 'widgets/glass_surface.dart';
+import 'widgets/overlays/overlay_library.dart';
 import 'widgets/update_ui.dart';
 import 'widgets/glass_sidebar.dart';
 
@@ -216,7 +218,7 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       _updateDialogOpen = false;
       return;
     }
-    await showDialog<void>(
+    await showAppModal<void>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => UpdateDialog(controller: controller),
@@ -231,19 +233,35 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
       _showMessage('Настройки обновлений ещё загружаются.');
       return;
     }
-    await showDialog<void>(
+    await showAppModal<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Обновления'),
-        content: SingleChildScrollView(
-          child: UpdateSettingsTile(controller: controller),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Закрыть'),
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.all(AppTokens.space5),
+        child: OverlaySurface(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const OverlayHeader(title: 'Обновления'),
+              const SizedBox(height: AppTokens.space3),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: UpdateSettingsTile(controller: controller),
+                ),
+              ),
+              OverlayActions(
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: const Text('Закрыть'),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -290,9 +308,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   }
 
   void _displayMessage(ScaffoldMessengerState messenger, String message) {
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    // Custom toast so the feedback matches the app on every platform.
+    final context = _navigatorKey.currentContext;
+    if (context == null) return;
+    AppToast.show(context, message);
   }
 
   void _edit(VoidCallback change, {bool invalidateActText = true}) {
@@ -389,32 +408,35 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
           ),
       ],
     );
-    final mode = _glassMode == LiquidGlassMode.off
-        ? await showDialog<LiquidGlassMode>(
-            context: navigatorContext,
-            builder: (context) => AlertDialog(
-              title: const Text('Жидкое стекло'),
-              content: choices(context),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Закрыть'),
-                ),
-              ],
-            ),
-          )
-        : await GlassDialog.show<LiquidGlassMode>(
-            context: navigatorContext,
-            title: 'Жидкое стекло',
-            content: Builder(builder: choices),
-            quality: _glassQuality,
-            actions: [
-              GlassDialogAction(
-                label: 'Закрыть',
-                onPressed: () => Navigator.pop(navigatorContext),
+    final mode = await showAppModal<LiquidGlassMode>(
+      context: navigatorContext,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.all(AppTokens.space5),
+        child: OverlaySurface(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const OverlayHeader(title: 'Жидкое стекло'),
+              const SizedBox(height: AppTokens.space2),
+              Flexible(
+                child: SingleChildScrollView(child: choices(dialogContext)),
+              ),
+              OverlayActions(
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: const Text('Закрыть'),
+                  ),
+                ],
               ),
             ],
-          );
+          ),
+        ),
+      ),
+    );
     if (mode != null) await _setGlassMode(mode);
   }
 
@@ -425,42 +447,13 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     required String confirmLabel,
     bool destructive = false,
   }) {
-    if (_glassMode == LiquidGlassMode.off) {
-      return showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(title),
-          content: Text(message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Отмена'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(confirmLabel),
-            ),
-          ],
-        ),
-      );
-    }
-    return GlassDialog.show<bool>(
+    // One dialog implementation for every glass mode.
+    return showAppConfirm(
       context: context,
       title: title,
       message: message,
-      quality: _glassQuality,
-      actions: [
-        GlassDialogAction(
-          label: 'Отмена',
-          onPressed: () => Navigator.pop(context, false),
-        ),
-        GlassDialogAction(
-          label: confirmLabel,
-          isPrimary: true,
-          isDestructive: destructive,
-          onPressed: () => Navigator.pop(context, true),
-        ),
-      ],
+      confirmLabel: confirmLabel,
+      destructive: destructive,
     );
   }
 
@@ -570,17 +563,26 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         !hypothesisNames.contains(confirmed)) {
       confirmed = '';
     }
-    final saved = await showDialog<bool>(
+    final saved = await showAppModal<bool>(
       context: navigatorContext,
       builder: (context) => StatefulBuilder(
-        builder: (context, updateDialog) => AlertDialog(
-          title: const Text('Сохранить и подтвердить причину'),
-          content: SizedBox(
-            width: 440,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+        builder: (context, updateDialog) => Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: const EdgeInsets.all(AppTokens.space5),
+          child: OverlaySurface(
+            maxWidth: 440,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const OverlayHeader(title: 'Сохранить и подтвердить причину'),
+                const SizedBox(height: AppTokens.space3),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
@@ -589,25 +591,18 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: confirmed,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Подтверждённая причина',
-                    ),
-                    items: [
-                      const DropdownMenuItem(
+                  AppSelectField(
+                    label: 'Подтверждённая причина',
+                    value: confirmed,
+                    options: [
+                      const OverlayOption(
                         value: '',
-                        child: Text('— ещё не подтверждена —'),
+                        label: '— ещё не подтверждена —',
                       ),
                       ...hypothesisNames.map(
-                        (name) =>
-                            DropdownMenuItem(value: name, child: Text(name)),
+                        (name) => OverlayOption(value: name, label: name),
                       ),
-                      const DropdownMenuItem(
-                        value: 'Другое',
-                        child: Text('Другое'),
-                      ),
+                      const OverlayOption(value: 'Другое', label: 'Другое'),
                     ],
                     onChanged: (value) => updateDialog(() {
                       confirmed = value ?? '';
@@ -648,20 +643,25 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                       ),
                     ],
                   ),
-                ],
-              ),
+                      ],
+                    ),
+                  ),
+                ),
+                OverlayActions(
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Отмена'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Сохранить'),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Отмена'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Сохранить'),
-            ),
-          ],
         ),
       ),
     );
@@ -1432,11 +1432,12 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                     _showMessage('Экран ещё загружается. Попробуйте снова.');
                     return;
                   }
-                  final selected = await showDatePicker(
+                  final selected = await showAppDatePicker(
                     context: navigatorContext,
                     initialDate: current,
                     firstDate: DateTime(2000),
                     lastDate: DateTime(2100),
+                    title: 'Дата приёма',
                   );
                   if (selected != null) {
                     _edit(
@@ -1502,17 +1503,18 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            initialValue:
+          AppSelectField(
+            label: 'Платформа',
+            icon: Icons.devices_outlined,
+            value:
                 const {'', 'iOS', 'Android', 'Другое'}.contains(_draft.platform)
                 ? _draft.platform
                 : '',
-            decoration: const InputDecoration(labelText: 'Платформа'),
-            items: const [
-              DropdownMenuItem(value: '', child: Text('—')),
-              DropdownMenuItem(value: 'iOS', child: Text('iOS')),
-              DropdownMenuItem(value: 'Android', child: Text('Android')),
-              DropdownMenuItem(value: 'Другое', child: Text('Другое')),
+            options: const [
+              OverlayOption(value: '', label: '—'),
+              OverlayOption(value: 'iOS', label: 'iOS'),
+              OverlayOption(value: 'Android', label: 'Android'),
+              OverlayOption(value: 'Другое', label: 'Другое'),
             ],
             onChanged: (value) => _edit(() => _draft.platform = value ?? ''),
           ),
@@ -1521,9 +1523,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             if (field.$1 == 'consent') {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  initialValue:
+                child: AppSelectField(
+                  label: field.$2,
+                  value:
                       const {
                         '',
                         'Согласие на вскрытие получено',
@@ -1531,16 +1533,15 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                       }.contains(_draft.extra[field.$1])
                       ? _draft.extra[field.$1] ?? ''
                       : '',
-                  decoration: InputDecoration(labelText: field.$2),
-                  items: const [
-                    DropdownMenuItem(value: '', child: Text('—')),
-                    DropdownMenuItem(
+                  options: const [
+                    OverlayOption(value: '', label: '—'),
+                    OverlayOption(
                       value: 'Согласие на вскрытие получено',
-                      child: Text('Согласие на вскрытие получено'),
+                      label: 'Согласие на вскрытие получено',
                     ),
-                    DropdownMenuItem(
+                    OverlayOption(
                       value: 'Клиент отказался от вскрытия',
-                      child: Text('Клиент отказался от вскрытия'),
+                      label: 'Клиент отказался от вскрытия',
                     ),
                   ],
                   onChanged: (value) =>
@@ -2073,19 +2074,26 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                                       : null,
                                 ),
                           ),
-                          ExpansionTile(
-                            tilePadding: EdgeInsets.zero,
-                            title: const Text('Почему такой балл'),
-                            children: item.reasons
-                                .map(
-                                  (reason) => ListTile(
-                                    dense: true,
-                                    title: Text(
-                                      '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${reason.text}',
+                          AppExpansionSection(
+                            title: 'Почему такой балл',
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: item.reasons
+                                  .map(
+                                    (reason) => Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: AppTokens.space1,
+                                      ),
+                                      child: Text(
+                                        '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${reason.text}',
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodyMedium,
+                                      ),
                                     ),
-                                  ),
-                                )
-                                .toList(),
+                                  )
+                                  .toList(),
+                            ),
                           ),
                         ],
                       ),
@@ -2287,44 +2295,37 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                           setState(() => _journalSearch = value),
                     ),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        DropdownButton<String>(
-                          value: _journalStatus,
-                          items: const [
-                            DropdownMenuItem(value: 'Все', child: Text('Все')),
-                            DropdownMenuItem(
-                              value: 'Открытые',
-                              child: Text('Открытые'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'Подтверждённые',
-                              child: Text('Подтверждённые'),
-                            ),
-                          ],
-                          onChanged: (value) =>
-                              setState(() => _journalStatus = value ?? 'Все'),
-                        ),
-                        DropdownButton<String>(
-                          value: _journalComplaint,
-                          items: [
-                            const DropdownMenuItem(
-                              value: '',
-                              child: Text('Все обращения'),
-                            ),
-                            ...widget.dataset.scenarios.keys.map(
-                              (name) => DropdownMenuItem(
-                                value: name,
-                                child: Text(name),
-                              ),
-                            ),
-                          ],
-                          onChanged: (value) =>
-                              setState(() => _journalComplaint = value ?? ''),
+                    AppSelectField(
+                      label: 'Статус',
+                      icon: Icons.filter_alt_outlined,
+                      value: _journalStatus,
+                      options: const [
+                        OverlayOption(value: 'Все', label: 'Все'),
+                        OverlayOption(value: 'Открытые', label: 'Открытые'),
+                        OverlayOption(
+                          value: 'Подтверждённые',
+                          label: 'Подтверждённые',
                         ),
                       ],
+                      onChanged: (value) =>
+                          setState(() => _journalStatus = value ?? 'Все'),
+                    ),
+                    const SizedBox(height: AppTokens.space2),
+                    AppSelectField(
+                      label: 'Обращение',
+                      icon: Icons.category_outlined,
+                      value: _journalComplaint,
+                      options: [
+                        const OverlayOption(
+                          value: '',
+                          label: 'Все обращения',
+                        ),
+                        ...widget.dataset.scenarios.keys.map(
+                          (name) => OverlayOption(value: name, label: name),
+                        ),
+                      ],
+                      onChanged: (value) =>
+                          setState(() => _journalComplaint = value ?? ''),
                     ),
                     const Divider(),
                     if (filtered.isEmpty)
