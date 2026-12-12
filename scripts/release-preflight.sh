@@ -71,7 +71,8 @@ else
 fi
 
 # --- APK metadata and signature -------------------------------------------
-BADGING="$(aapt2 dump badging "$APK" 2>/dev/null | head -1)"
+BADGING_ALL="$(aapt2 dump badging "$APK" 2>/dev/null || true)"
+BADGING="$(printf '%s\n' "$BADGING_ALL" | grep -m1 '^package:')"
 echo "$BADGING" | grep -q "versionName='$VERSION_NAME'" \
   || fail "APK versionName does not match $VERSION_NAME ($BADGING)"
 echo "$BADGING" | grep -q "versionCode='$VERSION_CODE'" \
@@ -79,22 +80,25 @@ echo "$BADGING" | grep -q "versionCode='$VERSION_CODE'" \
 ok "APK reports $VERSION_NAME ($VERSION_CODE)"
 
 apksigner verify "$APK" >/dev/null 2>&1 || fail "APK signature is not valid"
-CERT="$(apksigner verify --print-certs "$APK" 2>/dev/null | grep 'SHA-256 digest' | head -1 | awk '{print $NF}')"
+CERTS="$(apksigner verify --print-certs "$APK" 2>/dev/null || true)"
+CERT="$(printf '%s\n' "$CERTS" | grep -m1 'SHA-256 digest' | awk '{print $NF}')"
 ok "APK signed, cert $CERT"
 
 # The installed app must accept the update: same package, same cert, lower code.
 if adb get-state >/dev/null 2>&1; then
-  PKG="$(aapt2 dump badging "$APK" 2>/dev/null | head -1 | sed -E "s/.*package: name='([^']+)'.*/\1/")"
+  PKG="$(printf '%s\n' "$BADGING" | sed -E "s/.*package: name='([^']+)'.*/\1/")"
   INSTALLED_CODE="$(adb shell dumpsys package "$PKG" 2>/dev/null | grep -m1 versionCode | sed -E 's/.*versionCode=([0-9]+).*/\1/' | tr -d '\r')"
   if [ -n "${INSTALLED_CODE:-}" ]; then
     [ "$VERSION_CODE" -gt "$INSTALLED_CODE" ] \
       || fail "versionCode $VERSION_CODE must be greater than the installed $INSTALLED_CODE"
     ok "versionCode $VERSION_CODE > installed $INSTALLED_CODE"
-    P="$(adb shell pm path "$PKG" 2>/dev/null | head -1 | sed 's/package://' | tr -d '\r')"
+    PATHS="$(adb shell pm path "$PKG" 2>/dev/null || true)"
+    P="$(printf '%s\n' "$PATHS" | grep -m1 '^package:' | sed 's/package://' | tr -d '\r')"
     if [ -n "${P:-}" ]; then
       adb pull "$P" /tmp/preflight-installed.apk >/dev/null 2>&1 || true
       if [ -f /tmp/preflight-installed.apk ]; then
-        INSTALLED_CERT="$(apksigner verify --print-certs /tmp/preflight-installed.apk 2>/dev/null | grep 'SHA-256 digest' | head -1 | awk '{print $NF}')"
+        ICERTS="$(apksigner verify --print-certs /tmp/preflight-installed.apk 2>/dev/null || true)"
+        INSTALLED_CERT="$(printf '%s\n' "$ICERTS" | grep -m1 'SHA-256 digest' | awk '{print $NF}')"
         [ "$INSTALLED_CERT" = "$CERT" ] \
           || fail "signing key differs from the installed app ($INSTALLED_CERT) — Android will refuse the update"
         ok "signing key matches the installed app"
@@ -145,12 +149,22 @@ if [ "$CHECK_PUBLISHED" -eq 1 ]; then
   if [ -n "${TAG:-}" ] && [ "$TAG" != "null" ]; then
     ASSET="$(gh release view "$TAG" --repo "$MIRROR" --json assets \
       --jq '[.assets[] | select(.name | test("android.*arm64.*\\.apk$"))][0].name' 2>/dev/null || true)"
+    if [ -z "${ASSET:-}" ] || [ "$ASSET" = "null" ]; then
+      # Legacy releases used an asset name without the platform tokens, which
+      # the client cannot match; still compare versionCode against them.
+      ASSET="$(gh release view "$TAG" --repo "$MIRROR" --json assets \
+        --jq '[.assets[] | select(.name | endswith(".apk"))][0].name' 2>/dev/null || true)"
+      if [ -n "${ASSET:-}" ] && [ "$ASSET" != "null" ]; then
+        echo "  note: $TAG ships '$ASSET' — a name the client cannot match by platform"
+      fi
+    fi
     if [ -n "${ASSET:-}" ] && [ "$ASSET" != "null" ]; then
       gh release download "$TAG" --repo "$MIRROR" --pattern "$ASSET" \
         --dir /tmp/preflight-published --clobber >/dev/null 2>&1 || true
       PUBLISHED_APK="/tmp/preflight-published/$ASSET"
       if [ -f "$PUBLISHED_APK" ]; then
-        PUBLISHED_CODE="$(aapt2 dump badging "$PUBLISHED_APK" 2>/dev/null | head -1 \
+        PUB_ALL="$(aapt2 dump badging "$PUBLISHED_APK" 2>/dev/null || true)"
+        PUBLISHED_CODE="$(printf '%s\n' "$PUB_ALL" | grep -m1 '^package:' \
           | sed -E "s/.*versionCode='([0-9]+)'.*/\1/")"
         if [ -n "${PUBLISHED_CODE:-}" ]; then
           [ "$VERSION_CODE" -gt "$PUBLISHED_CODE" ] \

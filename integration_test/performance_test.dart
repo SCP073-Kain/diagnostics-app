@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/main.dart' as app;
 import 'package:phone_intake_flutter/models/diagnostics.dart';
 import 'package:phone_intake_flutter/models/intake_case.dart';
+import 'package:phone_intake_flutter/widgets/app_controls.dart';
 import 'package:phone_intake_flutter/widgets/app_motion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -70,7 +71,7 @@ void main() {
     }
 
     await measure('journal', () async {
-      await _tapNavigation(tester, 'Журнал');
+      await _tapNavigation(tester, 'journal');
       await _settle(tester);
       final list = find.byType(ListView).first;
       await tester.drag(list, const Offset(0, -420));
@@ -87,7 +88,7 @@ void main() {
     });
 
     await measure('statistics', () async {
-      await _tapNavigation(tester, 'Статистика');
+      await _tapNavigation(tester, 'statistics');
       await _settle(tester);
       final list = find.byType(ListView).first;
       await tester.drag(list, const Offset(0, -360));
@@ -102,9 +103,10 @@ void main() {
     });
 
     await measure('intake_answers', () async {
-      await _tapNavigation(tester, 'Приёмка');
+      await _tapNavigation(tester, 'intake');
       await _settle(tester);
-      final complaint = find.text('Не заряжается').first;
+      // The chip label is localized, so pick the first complaint chip by type.
+      final complaint = find.byType(AppPillButton).first;
       await tester.ensureVisible(complaint);
       await _settle(tester);
       await tester.tap(complaint);
@@ -118,7 +120,11 @@ void main() {
         if (control.evaluate().isEmpty) continue;
         await tester.ensureVisible(control);
         await tester.pump(const Duration(milliseconds: 120));
-        final yes = find.descendant(of: control, matching: find.text('да'));
+        // Answer chips are localized; take the middle segment (Yes).
+        final yes = find.descendant(
+          of: control,
+          matching: find.byType(Text),
+        ).at(1);
         if (yes.evaluate().isEmpty) continue;
         // The glass segmented control can paint the label twice while it
         // animates, so tap the first match.
@@ -137,7 +143,9 @@ void main() {
       await _settle(tester);
       await tester.tap(find.byIcon(Icons.blur_on));
       await _settle(tester);
-      final close = find.text('Закрыть');
+      // Close whatever sheet is open: the label is localized, so look for a
+      // TextButton in the overlay actions instead.
+      final close = find.byType(TextButton);
       if (close.evaluate().isNotEmpty) {
         await tester.tap(close.last);
         await _settle(tester);
@@ -146,7 +154,7 @@ void main() {
 
     await measure('tab_switches', () async {
       for (var round = 0; round < 2; round++) {
-        for (final label in ['Журнал', 'Статистика', 'О тестере', 'Приёмка']) {
+        for (final label in ['journal', 'statistics', 'about', 'intake']) {
           await _tapNavigation(tester, label);
           await _settle(tester);
         }
@@ -191,9 +199,11 @@ Future<void> _settle(WidgetTester tester, [int milliseconds = 800]) async {
 Future<void> _waitForApp(WidgetTester tester) async {
   for (var attempt = 0; attempt < 80; attempt++) {
     await tester.pump(const Duration(milliseconds: 100));
-    if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) return;
+    if (find.byKey(const ValueKey('intake-screen-scroll')).evaluate().isNotEmpty) {
+      return;
+    }
   }
-  fail('Приложение не показало экран приёмки.');
+  fail('The app did not show the intake screen.');
 }
 
 Future<void> _tapNavigation(WidgetTester tester, String label) async {

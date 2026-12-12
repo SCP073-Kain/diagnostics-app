@@ -8,7 +8,6 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
-import 'package:phone_intake_flutter/widgets/app_controls.dart';
 import 'package:phone_intake_flutter/widgets/app_motion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -74,7 +73,12 @@ void main() {
       );
       for (var frame = 0; frame < 12; frame++) {
         await tester.pump(const Duration(milliseconds: 100));
-        if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+        if (find
+            .byKey(const ValueKey('intake-screen-scroll'))
+            .evaluate()
+            .isNotEmpty) {
+          break;
+        }
       }
       await tester.pump(const Duration(milliseconds: 600));
     }
@@ -82,16 +86,9 @@ void main() {
     Future<void> goTab(String label) async {
       final sidebar = find.byKey(ValueKey('navigation-$label'));
       final bottom = find.byKey(ValueKey('bottom-nav-$label'));
-      // The package GlassTabBar has no keys, so fall back to its label.
-      final inBar = find.descendant(
-        of: find.byType(AppBottomNavigationBar),
-        matching: find.text(label),
-      );
-      final target = sidebar.evaluate().isNotEmpty
-          ? sidebar
-          : bottom.evaluate().isNotEmpty
-          ? bottom
-          : inBar.first;
+      // The navigation items are keyed by stable identifiers, so no localized
+      // label is needed here.
+      final target = sidebar.evaluate().isNotEmpty ? sidebar : bottom;
       await tester.ensureVisible(target);
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(target);
@@ -113,23 +110,23 @@ void main() {
 
     // Journal.
     await show(size: wide, dark: false, id: 'journal-light-wide');
-    await goTab('Журнал');
+    await goTab('journal');
     await shoot('05-journal-light-wide');
     await show(size: wide, dark: true, id: 'journal-dark-wide');
-    await goTab('Журнал');
+    await goTab('journal');
     await shoot('06-journal-dark-wide');
 
     // Statistics.
     await show(size: wide, dark: false, id: 'stats-light-wide');
-    await goTab('Статистика');
+    await goTab('statistics');
     await shoot('07-stats-light-wide');
     await show(size: narrow, dark: true, id: 'stats-dark-narrow');
-    await goTab('Статистика');
+    await goTab('statistics');
     await shoot('08-stats-dark-narrow');
 
     // Complete act text inside an expanded journal card.
     await show(size: wide, dark: false, id: 'act-example');
-    await goTab('Журнал');
+    await goTab('journal');
     final panels = find.byType(AppExpandablePanel);
     if (panels.evaluate().isNotEmpty) {
       await tester.ensureVisible(panels.first);
@@ -153,7 +150,7 @@ void main() {
       await tester.tap(glassButton.first);
       await tester.pump(const Duration(milliseconds: 900));
       await shoot('10-glass-settings-wide');
-      final close = find.text('Закрыть');
+      final close = find.byType(TextButton);
       if (close.evaluate().isNotEmpty) {
         await tester.tap(close.last);
         await tester.pump(const Duration(milliseconds: 600));
