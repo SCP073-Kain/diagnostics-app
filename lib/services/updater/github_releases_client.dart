@@ -157,6 +157,7 @@ class GithubReleasesClient {
     required this.logger,
     HttpClient? client,
     this.userAgent = 'diagnostics-app-updater',
+    this.token,
   }) : _client = client ?? HttpClient();
 
   final String owner;
@@ -164,6 +165,13 @@ class GithubReleasesClient {
   final AppLogger logger;
   final String userAgent;
   final HttpClient _client;
+
+  /// Optional read-only token for authenticated checks.
+  ///
+  /// The app never sets it: builds are anonymous so no secret ships in the
+  /// binary. It exists for tests and for operators who run the client from a
+  /// machine with a token, where the anonymous 60 requests/hour limit is tight.
+  final String? token;
 
   static const _perPage = 20;
   static const _maxBytes = 2 * 1024 * 1024;
@@ -240,6 +248,10 @@ class GithubReleasesClient {
       ..set(HttpHeaders.acceptHeader, 'application/vnd.github+json')
       ..set('X-GitHub-Api-Version', '2022-11-28');
     if (etag != null) request.headers.set(HttpHeaders.ifNoneMatchHeader, etag);
+    final token = this.token;
+    if (token != null && token.isNotEmpty) {
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    }
     final response = await request.close();
     await logger.info('GET $url → ${response.statusCode}');
     return response;
