@@ -85,7 +85,13 @@ class GithubUpdateService implements UpdateService {
   static const int _maxManifestBytes = 512 * 1024;
 
   @override
-  Future<UpdateInfo?> check({bool force = false}) async {
+  Future<UpdateInfo?> check({bool force = false}) =>
+      _check(force: force, useEtag: !force);
+
+  Future<UpdateInfo?> _check({
+    required bool force,
+    required bool useEtag,
+  }) async {
     // A placeholder URL means the build was produced without a release
     // repository; report that instead of a generic network error.
     if (manifestUrl.contains('OWNER/') || manifestUrl.isEmpty) {
@@ -95,12 +101,15 @@ class GithubUpdateService implements UpdateService {
         'Адрес обновлений не настроен в этой сборке',
       );
     }
-    final etag = force ? null : await cache.read(_etagKey);
+    final etag = useEtag ? await cache.read(_etagKey) : null;
     try {
       final response = await _get(manifestUrl, etag: etag);
       if (response.statusCode == HttpStatus.notModified) {
-        await logger.info('Манифест не изменился (304), обновлений нет.');
-        return null;
+        // "Not modified" only means the manifest is unchanged, not that the
+        // app is current: the previous answer may have been an available
+        // update. Re-request without the ETag to read the body.
+        await logger.info('Манифест не изменился (304), читаем тело заново.');
+        return await _check(force: force, useEtag: false);
       }
       if (response.statusCode == HttpStatus.forbidden ||
           response.statusCode == HttpStatus.tooManyRequests) {

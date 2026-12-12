@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:path/path.dart' as p;
 
 import 'update_service.dart';
 
@@ -39,22 +38,18 @@ class AndroidUpdateInstaller implements UpdateInstaller {
     }
   }
 
-  /// Copies [file] into app-private storage so the FileProvider can serve it.
-  ///
-  /// The updater downloads into the cache directory, which the provider only
-  /// exposes under `updates/`; the copy keeps the exposed surface minimal.
-  Future<File> _stage(File file) async {
-    final target = File(p.join(file.parent.path, 'updates', p.basename(file.path)));
-    if (file.path == target.path) return file;
-    await target.parent.create(recursive: true);
-    return file.copy(target.path);
-  }
-
   @override
   Future<void> install(File file, UpdateInfo info) async {
-    final staged = await _stage(file);
+    if (!await canRequestPackageInstalls()) {
+      throw UpdateException(
+        UpdateErrorKind.permission,
+        'Нет разрешения на установку из этого источника',
+      );
+    }
+    // The updater already downloads into <files>/updates/, which is exactly
+    // what the FileProvider exposes.
     try {
-      await _channel.invokeMethod<void>('installApk', {'path': staged.path});
+      await _channel.invokeMethod<void>('installApk', {'path': file.path});
     } on PlatformException catch (error) {
       if (error.code == 'signature_mismatch') {
         throw UpdateException(

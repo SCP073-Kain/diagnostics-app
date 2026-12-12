@@ -134,12 +134,15 @@ void main() {
     expect(await service().check(), isNull);
   });
 
-  test('returns null on 304 thanks to the stored ETag', () async {
+  test('a 304 response still reports the available update', () async {
     await serve();
     final updater = service();
     expect(await updater.check(), isNotNull);
-    // Second call sends If-None-Match and the server answers 304.
-    expect(await updater.check(), isNull);
+    // The second call sends If-None-Match, the server answers 304, and the
+    // service re-requests without the ETag instead of claiming "up to date".
+    final second = await updater.check();
+    expect(second, isNotNull);
+    expect(second!.version.toString(), '0.1.1');
   });
 
   test('surfaces GitHub rate limiting as a dedicated error', () async {

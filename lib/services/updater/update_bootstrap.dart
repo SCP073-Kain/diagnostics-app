@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_logger.dart';
@@ -44,8 +45,10 @@ class UpdateBootstrap {
   /// `latest.json` published with the GitHub release.
   static const String manifestUrl = String.fromEnvironment(
     'UPDATE_MANIFEST_URL',
+    // Public mirror that hosts release artifacts only, so the app can read
+    // the manifest without a token while the source stays private.
     defaultValue:
-        'https://github.com/OWNER/diagnostics-app/releases/latest/download/latest.json',
+        'https://github.com/SCP073-Kain/diagnostics-app-releases/releases/latest/download/latest.json',
   );
 
   /// Version baked into the build by the release pipeline.
@@ -69,23 +72,23 @@ class UpdateBootstrap {
   }
 
   /// Directory where installers are downloaded and later installed from.
-  static Directory downloadDirectory() {
-    final base = Platform.environment['HOME'] ??
-        Platform.environment['USERPROFILE'] ??
-        Directory.systemTemp.path;
+  ///
+  /// Android uses the app support directory (`<app>/files`), which is exactly
+  /// what the FileProvider exposes as `files/updates`, so the downloaded APK
+  /// can be handed to the system installer without a copy.
+  static Future<Directory> resolveDownloadDirectory() async {
     if (Platform.isAndroid) {
-      // The FileProvider exposes <files>/updates/.
-      return Directory(p.join(base, 'files', 'updates'));
+      final base = await getApplicationSupportDirectory();
+      return Directory(p.join(base.path, 'updates'));
     }
-    return Directory(p.join(base, 'Library', 'Application Support',
-        'diagnostics-app', 'updates'));
+    final base = await getApplicationSupportDirectory();
+    return Directory(p.join(base.path, 'updates'));
   }
 
-  static AppLogger logger() => AppLogger(
-    directory: Directory(
-      p.join(downloadDirectory().parent.path, 'logs'),
-    ),
-  );
+  static Future<AppLogger> resolveLogger() async {
+    final dir = await resolveDownloadDirectory();
+    return AppLogger(directory: Directory(p.join(dir.parent.path, 'logs')));
+  }
 
   static Future<UpdateController> create({
     required SharedPreferences preferences,
@@ -98,6 +101,9 @@ class UpdateBootstrap {
             currentExecutablePath: Platform.resolvedExecutable,
           );
 
+    final downloadDirectory = await resolveDownloadDirectory();
+    final logger = await resolveLogger();
+
     final service = GithubUpdateService(
       manifestUrl: manifestUrlOverride ?? manifestUrl,
       currentVersion:
@@ -106,13 +112,13 @@ class UpdateBootstrap {
       platformKey: platformKey(),
       installer: installer,
       cache: PreferencesUpdateCacheStore(preferences),
-      logger: logger(),
-      downloadDirectory: downloadDirectory(),
+      logger: logger,
+      downloadDirectory: downloadDirectory,
     );
 
     return UpdateController(
       service: service,
-      logger: logger(),
+      logger: logger,
       autoCheck: preferences.getBool('updater.autoCheck') ?? true,
     )..channel = _channelFrom(preferences.getString('updater.channel'));
   }

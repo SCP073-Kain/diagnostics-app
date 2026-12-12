@@ -44,11 +44,19 @@ class UpdateDialog extends StatelessWidget {
                   const Text('Проверяем контрольную сумму…')
                 else if (phase == UpdatePhase.installing)
                   const Text('Передаём обновление установщику…')
-                else if (error != null)
+                else if (error != null) ...[
                   Text(
                     error.userMessage,
                     style: TextStyle(color: Theme.of(context).colorScheme.error),
-                  )
+                  ),
+                  if (error.message.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      error.message,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ]
                 else ...[
                   if (info != null && info.notes.isNotEmpty)
                     Text(info.notes),

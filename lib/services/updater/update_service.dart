@@ -12,6 +12,7 @@ enum UpdateErrorKind {
   hashMismatch,
   signature,
   noSpace,
+  permission,
   install,
   cancelled,
   unknown,
@@ -41,6 +42,9 @@ class UpdateException implements Exception {
       'Подпись файла недействительна. Установка отменена.',
     UpdateErrorKind.noSpace =>
       'Недостаточно свободного места для загрузки обновления.',
+    UpdateErrorKind.permission =>
+      'Разрешите установку из этого приложения: Настройки → Приложения → '
+          'Диагностика приёмки → Установка неизвестных приложений.',
     UpdateErrorKind.install => 'Не удалось установить обновление.',
     UpdateErrorKind.cancelled => 'Загрузка отменена.',
     UpdateErrorKind.unknown => 'Неизвестная ошибка обновления.',
