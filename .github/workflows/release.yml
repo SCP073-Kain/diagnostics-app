@@ -196,6 +196,11 @@ jobs:
           generate_release_notes: true
           files: dist/*
           fail_on_unmatched_files: false
+          # `-beta.N` tags are pre-releases and must never become "latest":
+          # the release channel reads releases/latest and would otherwise offer
+          # an unstable build to everyone.
+          prerelease: ${{ contains(needs.prepare.outputs.version, '-') }}
+          make_latest: ${{ contains(needs.prepare.outputs.version, '-') && 'false' || 'true' }}
       - name: Publish to public mirror
         env:
           # PAT with `contents: write` on the mirror repository.
@@ -208,11 +213,18 @@ jobs:
           fi
           export GH_TOKEN="$MIRROR_TOKEN"
           VERSION="${{ needs.prepare.outputs.version }}"
+          # A beta must be a pre-release in the mirror as well, otherwise the
+          # release channel would offer it.
+          PRERELEASE=()
+          case "$VERSION" in
+            *-*) PRERELEASE=(--prerelease --latest=false) ;;
+          esac
           if gh release view "v${VERSION}" --repo "$MIRROR_REPO" >/dev/null 2>&1; then
             gh release upload "v${VERSION}" dist/* --repo "$MIRROR_REPO" --clobber
           else
             gh release create "v${VERSION}" dist/* \
               --repo "$MIRROR_REPO" \
               --title "v${VERSION}" \
+              "${PRERELEASE[@]}" \
               --notes "Релиз ${VERSION}. Манифест обновлений: latest.json"
           fi
