@@ -156,8 +156,10 @@ class GithubReleasesClient {
     required this.repo,
     required this.logger,
     HttpClient? client,
+    this.cache,
     this.userAgent = 'diagnostics-app-updater',
     this.token,
+    this.baseUrl = 'https://api.github.com',
   }) : _client = client ?? HttpClient();
 
   final String owner;
@@ -166,6 +168,14 @@ class GithubReleasesClient {
   final String userAgent;
   final HttpClient _client;
 
+  /// Optional storage for the last release payload.
+  ///
+  /// GitHub answers `304 Not Modified` to a conditional request, which carries
+  /// no body. Without the cached body the client cannot tell "nothing changed"
+  /// from "there are no releases" and would report "up to date" while an update
+  /// is still pending — so the body is kept next to the ETag.
+  final UpdateCacheStore? cache;
+
   /// Optional read-only token for authenticated checks.
   ///
   /// The app never sets it: builds are anonymous so no secret ships in the
@@ -173,20 +183,23 @@ class GithubReleasesClient {
   /// machine with a token, where the anonymous 60 requests/hour limit is tight.
   final String? token;
 
+  /// REST API root; overridable so tests can point the client at a local
+  /// server (and enterprise installs at their own host).
+  final String baseUrl;
+
   static const _perPage = 20;
   static const _maxBytes = 2 * 1024 * 1024;
 
-  String get _base => 'https://api.github.com/repos/$owner/$repo/releases';
+  String get _base => '$baseUrl/repos/$owner/$repo/releases';
 
   /// Latest stable release (`releases/latest` already excludes drafts and
   /// pre-releases on GitHub's side).
   Future<GithubRelease?> latestStable({String? etag}) async {
-    final response = await _get('$_base/latest', etag: etag);
-    if (response.statusCode == HttpStatus.notModified) return null;
-    if (response.statusCode == HttpStatus.notFound) return null;
-    _checkStatus(response);
-    final body = await _read(response);
-    final json = jsonDecode(body);
+    final url = '$_base/latest';
+    final response = await _readWithCache(url, etag: etag);
+    if (response.status == HttpStatus.notFound) return null;
+    _checkStatus(response.status);
+    final json = jsonDecode(response.body);
     if (json is! Map) throw const FormatException('Unexpected release payload');
     return GithubRelease.fromJson(Map<String, dynamic>.from(json));
   }
@@ -194,11 +207,10 @@ class GithubReleasesClient {
   /// All releases, newest first. Used for the beta channel and for picking
   /// the maximum version across beta and stable.
   Future<List<GithubRelease>> list({String? etag}) async {
-    final response = await _get('$_base?per_page=$_perPage', etag: etag);
-    if (response.statusCode == HttpStatus.notModified) return const [];
-    _checkStatus(response);
-    final body = await _read(response);
-    final json = jsonDecode(body);
+    final url = '$_base?per_page=$_perPage';
+    final response = await _readWithCache(url, etag: etag);
+    _checkStatus(response.status);
+    final json = jsonDecode(response.body);
     if (json is! List) throw const FormatException('Unexpected releases list');
     final releases = <GithubRelease>[];
     for (final item in json) {
@@ -225,8 +237,7 @@ class GithubReleasesClient {
     return selectRelease(releases: releases, channel: channel);
   }
 
-  void _checkStatus(HttpClientResponse response) {
-    final code = response.statusCode;
+  void _checkStatus(int code) {
     if (code == HttpStatus.forbidden || code == HttpStatus.tooManyRequests) {
       throw UpdateException(
         UpdateErrorKind.rateLimited,
@@ -240,6 +251,37 @@ class GithubReleasesClient {
       );
     }
   }
+
+  /// Reads a JSON body, resolving `304 Not Modified` from the cache.
+  ///
+  /// Falls back to a fresh unconditional request when nothing is cached yet
+  /// (first run, or the preference was cleared), so callers always see the
+  /// current state instead of an empty list.
+  Future<({int status, String body})> _readWithCache(
+    String url, {
+    String? etag,
+  }) async {
+    var response = await _get(url, etag: etag);
+    if (response.statusCode == HttpStatus.notModified) {
+      final cached = await cache?.read(_bodyKey(url));
+      await response.drain<void>();
+      if (cached != null && cached.isNotEmpty) {
+        await logger.info('GET $url -> 304, reusing the cached payload.');
+        return (status: HttpStatus.ok, body: cached);
+      }
+      await logger.info('GET $url -> 304 without a cached payload, retrying.');
+      response = await _get(url);
+    }
+    if (response.statusCode == HttpStatus.ok) {
+      final body = await _read(response);
+      await cache?.write(_bodyKey(url), body);
+      return (status: HttpStatus.ok, body: body);
+    }
+    await response.drain<void>();
+    return (status: response.statusCode, body: '');
+  }
+
+  String _bodyKey(String url) => 'updater.body.$url';
 
   Future<HttpClientResponse> _get(String url, {String? etag}) async {
     final request = await _client.getUrl(Uri.parse(url));

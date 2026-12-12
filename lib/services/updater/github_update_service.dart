@@ -12,26 +12,7 @@ import 'github_releases_client.dart';
 import 'update_manifest.dart';
 import 'update_service.dart';
 
-/// Persistent bits the updater needs between runs (ETag, skipped version).
-abstract class UpdateCacheStore {
-  Future<String?> read(String key);
-  Future<void> write(String key, String value);
-  Future<void> remove(String key);
-}
-
-/// In-memory store used by tests and as a fallback.
-class MemoryUpdateCacheStore implements UpdateCacheStore {
-  final Map<String, String> _values = {};
-
-  @override
-  Future<String?> read(String key) async => _values[key];
-
-  @override
-  Future<void> write(String key, String value) async => _values[key] = value;
-
-  @override
-  Future<void> remove(String key) async => _values.remove(key);
-}
+export 'update_service.dart' show MemoryUpdateCacheStore, UpdateCacheStore;
 
 /// `latest.json` based updater used by every platform.
 ///

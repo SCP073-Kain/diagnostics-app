@@ -3,6 +3,29 @@ import 'dart:io';
 import '../../core/semver.dart';
 import 'update_manifest.dart';
 
+/// Persistent bits the updater needs between runs (ETag, skipped version, and
+/// the last release payload so a `304 Not Modified` is not mistaken for
+/// "no releases").
+abstract class UpdateCacheStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> remove(String key);
+}
+
+/// In-memory store used by tests and as a fallback.
+class MemoryUpdateCacheStore implements UpdateCacheStore {
+  final Map<String, String> _values = {};
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async => _values[key] = value;
+
+  @override
+  Future<void> remove(String key) async => _values.remove(key);
+}
+
 /// Why an update check or download failed.
 enum UpdateErrorKind {
   network,
