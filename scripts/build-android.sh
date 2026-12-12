@@ -45,9 +45,13 @@ echo "== Version $VERSION_NAME ($VERSION_CODE) =="
 build() {
   local mode="$1"
   echo "== Building $mode APK =="
-  flutter build apk "--$mode" \
-    --dart-define=APP_VERSION="$VERSION_NAME" \
-    --dart-define=UPDATE_MANIFEST_URL="${UPDATE_MANIFEST_URL:-}" \
+  # Only pass the manifest URL when it is set: an empty --dart-define would
+  # override the compiled-in default with an empty string.
+  local defines=(--dart-define=APP_VERSION="$VERSION_NAME")
+  if [ -n "${UPDATE_MANIFEST_URL:-}" ]; then
+    defines+=(--dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL")
+  fi
+  flutter build apk "--$mode" "${defines[@]}" \
     2>&1 | tee "$LOG_DIR/build-$mode.log" | tail -3
 
   local src="$ROOT/build/app/outputs/flutter-apk/app-$mode.apk"

@@ -23,14 +23,17 @@ if [ ! -d "$ARTIFACTS_DIR" ]; then
   exit 1
 fi
 
-python3 - "$ARTIFACTS_DIR" "$VERSION" "$OUT" "$NOTES_FILE" <<'PY'
+# Repository that actually hosts the artifacts (the public mirror in CI).
+RELEASE_REPO="${RELEASE_REPO:-${GITHUB_REPOSITORY:-OWNER/diagnostics-app}}"
+
+python3 - "$ARTIFACTS_DIR" "$VERSION" "$OUT" "$NOTES_FILE" "$RELEASE_REPO" <<'PY'
 import hashlib
 import json
 import os
 import sys
 from datetime import datetime, timezone
 
-artifacts_dir, version, out_path, notes_file = sys.argv[1:5]
+artifacts_dir, version, out_path, notes_file, release_repo = sys.argv[1:6]
 
 NOTES = ""
 if notes_file and os.path.exists(notes_file):
@@ -80,7 +83,7 @@ for name in sorted(os.listdir(artifacts_dir)):
     if key is None:
         continue
     entry = {
-        "url": f"https://github.com/OWNER/diagnostics-app/releases/download/v{version}/{name}",
+        "url": f"https://github.com/{release_repo}/releases/download/v{version}/{name}",
         "sha256": sha256(path),
         "size": os.path.getsize(path),
     }
@@ -104,5 +107,8 @@ with open(out_path, "w", encoding="utf-8") as handle:
     json.dump(manifest, handle, ensure_ascii=False, indent=2)
     handle.write("\n")
 
-print(f"latest.json written to {out_path} with {len(platforms)} platform(s): {', '.join(sorted(platforms))}")
+print(
+    f"latest.json written to {out_path} with {len(platforms)} platform(s) "
+    f"for {release_repo}: {', '.join(sorted(platforms))}"
+)
 PY
