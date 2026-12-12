@@ -1,7 +1,10 @@
+import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_dimens.dart';
+import '../theme/design_tokens.dart';
 import '../theme/glass_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
 import 'glass_surface.dart';
@@ -415,9 +418,11 @@ class _PlainSegmentedState extends State<_PlainSegmented> {
 
 /// Floating bottom navigation.
 ///
-/// `full` / `simplified` use the package's [GlassTabBar] exactly like the
-/// reference design: one capsule, a soft tinted indicator and no extra glow.
-class AppBottomNavigationBar extends StatelessWidget {
+/// One implementation for every glass mode: the geometry, typography and
+/// interaction come from the design tokens, and only the background material
+/// changes with [mode]. The active indicator follows the finger 1:1 and snaps
+/// to the nearest tab on release, so swiping works in all three modes.
+class AppBottomNavigationBar extends StatefulWidget {
   const AppBottomNavigationBar({
     required this.selectedIndex,
     required this.onSelected,
@@ -439,55 +444,74 @@ class AppBottomNavigationBar extends StatelessWidget {
   final GlassQuality quality;
 
   @override
-  Widget build(BuildContext context) {
-    if (mode.usesShader) {
-      return GlassTabBar.bottom(
-        tabs: const [
-          GlassTab(
-            icon: Icon(Icons.assignment_outlined),
-            activeIcon: Icon(Icons.assignment),
-            label: 'Приёмка',
-          ),
-          GlassTab(icon: Icon(Icons.history), label: 'Журнал'),
-          GlassTab(icon: Icon(Icons.bar_chart), label: 'Статистика'),
-          GlassTab(icon: Icon(Icons.info_outline), label: 'О тестере'),
-        ],
-        selectedIndex: selectedIndex,
-        onTabSelected: onSelected,
-        quality: quality,
-        labelFontSize: AppDimens.bottomNavLabelFontSize,
-      );
-    }
-
-    // `off` keeps the reference capsule shape and metrics: only the surface
-    // treatment changes, so switching modes never reflows the layout.
-    return _PlainTabBar(
-      selectedIndex: selectedIndex,
-      onSelected: onSelected,
-      mode: mode,
-      quality: quality,
-    );
-  }
+  State<AppBottomNavigationBar> createState() => _AppBottomNavigationBarState();
 }
 
-/// Frosted / opaque bottom bar: the reference layout without the shader.
-class _PlainTabBar extends StatelessWidget {
-  const _PlainTabBar({
-    required this.selectedIndex,
-    required this.onSelected,
-    required this.mode,
-    required this.quality,
-  });
+class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
+    with SingleTickerProviderStateMixin {
+  static int get _tabCount => AppBottomNavigationBar._destinations.length;
 
-  final int selectedIndex;
-  final ValueChanged<int> onSelected;
-  final LiquidGlassMode mode;
-  final GlassQuality quality;
+  late final AnimationController _position = AnimationController.unbounded(
+    vsync: this,
+    value: widget.selectedIndex.toDouble(),
+  );
+  int _lastNotified = 0;
+
+  /// True between drag start and end, so the tap that the InkWell reports
+  /// after a swipe does not move the indicator a second time.
+  bool _dragging = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastNotified = widget.selectedIndex;
+  }
+
+  @override
+  void didUpdateWidget(AppBottomNavigationBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex &&
+        _position.value.round() != widget.selectedIndex) {
+      _settleTo(widget.selectedIndex.toDouble(), velocity: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _position.dispose();
+    super.dispose();
+  }
+
+  /// Animates the indicator to [target] (a fractional tab position).
+  void _settleTo(double target, {required double velocity}) {
+    final clamped = target.clamp(0.0, (_tabCount - 1).toDouble());
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      _position.value = clamped;
+    } else {
+      _position.animateWith(
+        SpringSimulation(
+          AppTokens.springIndicator,
+          _position.value,
+          clamped,
+          velocity,
+        ),
+      );
+    }
+    _notifySelection(clamped.round());
+  }
+
+  void _notifySelection(int index) {
+    if (index == _lastNotified) return;
+    _lastNotified = index;
+    HapticFeedback.selectionClick();
+    widget.onSelected(index);
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final brightness = Theme.of(context).brightness;
     return SafeArea(
       top: false,
       child: Padding(
@@ -498,84 +522,120 @@ class _PlainTabBar extends StatelessWidget {
         child: SizedBox(
           height: GlassTokens.barHeight,
           child: GlassSurface(
-            mode: mode,
-            quality: quality,
+            mode: widget.mode,
+            quality: widget.quality,
             borderRadius: GlassTokens.barRadius,
             shadow: true,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final slotWidth =
-                    constraints.maxWidth / AppBottomNavigationBar._destinations.length;
-                final alignment = Alignment(
-                  -1 +
-                      2 *
-                          selectedIndex /
-                          (AppBottomNavigationBar._destinations.length - 1),
-                  0,
-                );
-                return Stack(
-                  children: [
-                    AnimatedAlign(
-                      alignment: alignment,
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 300),
-                      curve: Curves.easeOutCubic,
-                      child: SizedBox(
-                        width: slotWidth,
-                        height: double.infinity,
-                        child: Center(
-                          child: Container(
-                            width: slotWidth - 12,
-                            height: GlassTokens.barHeight - 12,
-                            decoration: BoxDecoration(
-                              color: scheme.primary.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        for (var index = 0;
-                            index < AppBottomNavigationBar._destinations.length;
-                            index++)
-                          Expanded(
-                            child: Semantics(
-                              button: true,
-                              selected: index == selectedIndex,
-                              label:
-                                  AppBottomNavigationBar._destinations[index].$3,
-                              child: InkWell(
-                                key: ValueKey(
-                                  'bottom-nav-${AppBottomNavigationBar._destinations[index].$3}',
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                                onTap: () => onSelected(index),
-                                child: _PlainTabItem(
-                                  icon: index == selectedIndex
-                                      ? AppBottomNavigationBar
-                                            ._destinations[index]
-                                            .$2
-                                      : AppBottomNavigationBar
-                                            ._destinations[index]
-                                            .$1,
-                                  label:
-                                      AppBottomNavigationBar
-                                          ._destinations[index]
-                                          .$3,
-                                  selected: index == selectedIndex,
-                                  color: index == selectedIndex
-                                      ? scheme.primary
-                                      : scheme.onSurface,
+                final slotWidth = constraints.maxWidth / _tabCount;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragStart: (_) => _dragging = true,
+                  onHorizontalDragUpdate: (details) {
+                    _position.value = (_position.value +
+                            details.delta.dx / slotWidth)
+                        .clamp(0.0, (_tabCount - 1).toDouble());
+                  },
+                  onHorizontalDragEnd: (details) {
+                    // The gesture moves at most one tab: the direction comes
+                    // from the flick velocity, or from the displacement when
+                    // the finger stopped without a flick.
+                    final tabsPerSecond =
+                        details.velocity.pixelsPerSecond.dx / slotWidth;
+                    final displacement = _position.value - _lastNotified;
+                    var target = _lastNotified.toDouble();
+                    if (tabsPerSecond.abs() > 1.5) {
+                      target += tabsPerSecond > 0 ? 1 : -1;
+                    } else if (displacement.abs() > 0.5) {
+                      target += displacement > 0 ? 1 : -1;
+                    }
+                    target = target.clamp(0.0, (_tabCount - 1).toDouble());
+                    _settleTo(target, velocity: tabsPerSecond * 0.5);
+                    _dragging = false;
+                  },
+                  onHorizontalDragCancel: () {
+                    _settleTo(_position.value, velocity: 0);
+                    _dragging = false;
+                  },
+                  child: Stack(
+                    children: [
+                      AnimatedBuilder(
+                        animation: _position,
+                        builder: (context, _) {
+                          return Positioned(
+                            left: _position.value * slotWidth +
+                                GlassTokens.barIndicatorInset,
+                            top: GlassTokens.barIndicatorInset,
+                            width: slotWidth -
+                                GlassTokens.barIndicatorInset * 2,
+                            height: GlassTokens.barHeight -
+                                GlassTokens.barIndicatorInset * 2,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: scheme.primary.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(
+                                    GlassTokens.barRadius,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ],
+                          );
+                        },
+                      ),
+                      Row(
+                        children: [
+                          for (var index = 0;
+                              index < _tabCount;
+                              index++)
+                            Expanded(
+                              child: Semantics(
+                                button: true,
+                                selected: index == widget.selectedIndex,
+                                label:
+                                    AppBottomNavigationBar._destinations[index].$3,
+                                child: InkWell(
+                                  key: ValueKey(
+                                    'bottom-nav-${AppBottomNavigationBar._destinations[index].$3}',
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    GlassTokens.barRadius,
+                                  ),
+                                  onTap: () {
+                                    // A swipe ends with a tap event on the
+                                    // widget under the finger; ignore it.
+                                    if (_dragging) return;
+                                    _settleTo(
+                                      index.toDouble(),
+                                      velocity: 0,
+                                    );
+                                  },
+                                  child: _TabItem(
+                                    icon: index == widget.selectedIndex
+                                        ? AppBottomNavigationBar
+                                              ._destinations[index]
+                                              .$2
+                                        : AppBottomNavigationBar
+                                              ._destinations[index]
+                                              .$1,
+                                    label: AppBottomNavigationBar
+                                        ._destinations[index]
+                                        .$3,
+                                    selected: index == widget.selectedIndex,
+                                    selectedColor: scheme.primary,
+                                    unselectedColor: brightness ==
+                                            Brightness.dark
+                                        ? scheme.onSurface
+                                        : scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 );
               },
             ),
@@ -586,37 +646,51 @@ class _PlainTabBar extends StatelessWidget {
   }
 }
 
-class _PlainTabItem extends StatelessWidget {
-  const _PlainTabItem({
+/// One tab: icon above a label, metrics from the design tokens.
+class _TabItem extends StatelessWidget {
+  const _TabItem({
     required this.icon,
     required this.label,
     required this.selected,
-    required this.color,
+    required this.selectedColor,
+    required this.unselectedColor,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
-  final Color color;
+  final Color selectedColor;
+  final Color unselectedColor;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      Icon(icon, size: AppDimens.bottomNavIconSize, color: color),
-      const SizedBox(height: AppDimens.bottomNavIconLabelGap),
-      Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          color: color,
-          fontSize: AppDimens.bottomNavLabelFontSize,
-          fontWeight: selected
-              ? FontWeight.w700
-              : AppDimens.controlFontWeight,
+  Widget build(BuildContext context) {
+    final color = selected ? selectedColor : unselectedColor;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, size: GlassTokens.barIconSize, color: color),
+        const SizedBox(height: GlassTokens.barIconLabelSpacing),
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: GlassTokens.barTabPadding,
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: color,
+              fontSize: GlassTokens.barLabelFontSize,
+              fontWeight: selected
+                  ? AppTokens.weightSemibold
+                  : AppTokens.weightMedium,
+              height: AppTokens.lineHeightTight,
+            ),
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
+

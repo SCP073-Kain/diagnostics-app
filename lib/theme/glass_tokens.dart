@@ -28,6 +28,15 @@ class GlassTokens {
   static const double barVerticalPadding = 20;
   static const double barRadius = capsuleRadius;
 
+  /// Tab metrics, identical in every glass mode (reference: GlassTabBar).
+  static const double barIconSize = 27.5;
+  static const double barIconLabelSpacing = 2;
+  static const double barLabelFontSize = 11;
+  static const double barTabPadding = 4;
+
+  /// Active indicator inset inside the bar.
+  static const double barIndicatorInset = 6;
+
   /// Vertical space the bar reserves, including its outer padding.
   static const double barTotalHeight =
       barHeight + barVerticalPadding * 2;

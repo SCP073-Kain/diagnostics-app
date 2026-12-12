@@ -908,4 +908,48 @@ void main() {
     expect(tester.widgetList(find.byType(AppExpandablePanel)).length, lessThan(20));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('bottom bar swipes between tabs in every glass mode', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(420, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    for (final mode in LiquidGlassMode.values) {
+      var selected = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: AppBottomNavigationBar(
+                key: ValueKey('bar-${mode.name}'),
+                selectedIndex: selected,
+                onSelected: (index) => selected = index,
+                mode: mode,
+                quality: LiquidGlassTheme.maxQuality(
+                  mode,
+                  TargetPlatform.macOS,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // Swipe one slot to the right: the indicator follows the finger and
+      // settles on the second tab.
+      final rect = tester.getRect(find.byType(AppBottomNavigationBar));
+      final slot = rect.width / 4;
+      await tester.dragFrom(
+        Offset(rect.left + slot / 2, rect.center.dy),
+        Offset(slot, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+
+      expect(selected, 1, reason: 'swipe must work in ${mode.name}');
+      expect(tester.takeException(), isNull);
+    }
+  });
 }
