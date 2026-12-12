@@ -62,8 +62,6 @@ class LiquidGlassTheme {
   static const Color whiteForeground = Color(0xffffffff);
   static const Color lightRim = Color(0xBFFFFFFF);
   static const Color darkRim = Color(0x40FFFFFF);
-  static const Color lightPanelShadow = Color(0x260d1b36);
-  static const Color darkPanelShadow = Color(0x70000000);
   static const Color lightSurfaceTint = Color(0x38FFFFFF);
   static const Color darkSurfaceTint = Color(0x4D1C1C1E);
   static const Color lightBackdropBlue = Color(0x497c99ff);
