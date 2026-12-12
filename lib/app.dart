@@ -3056,6 +3056,17 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                     ),
                   ),
                 if (_displayMode.isSupported) ...[
+                  if (_displayMode.rateMismatch)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppTokens.space1),
+                      child: Text(
+                        'Система оставила '
+                        '${_displayMode.currentHz!.round()} Гц вместо '
+                        'запрошенных ${_displayMode.requestedHz!.round()} Гц: '
+                        'частоту ограничивает прошивка.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                   const SizedBox(height: AppTokens.space2),
                   AppSegmentedControl(
                     options: [

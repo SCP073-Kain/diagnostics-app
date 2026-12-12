@@ -54,6 +54,12 @@ class DisplayModeController extends ChangeNotifier {
   /// True when the platform reports power-save mode.
   bool powerSave = false;
 
+  /// True when the system runs the app below the rate it was asked for.
+  bool get rateMismatch =>
+      requestedHz != null &&
+      currentHz != null &&
+      requestedHz!.round() != currentHz!.round();
+
   bool get isSupported => Platform.isAndroid;
 
   /// Policies worth offering on this panel.
@@ -73,6 +79,23 @@ class DisplayModeController extends ChangeNotifier {
   }
 
   static const _powerChannel = MethodChannel('app.system/power');
+  static const _frameRateChannel = MethodChannel('app.display/frame_rate');
+
+  /// Votes for [rate] on the window surface; null clears the vote.
+  ///
+  /// Vendors that ignore the preferred display mode still route this vote to
+  /// the display manager, so the panel keeps the rate without a touch.
+  static Future<void> _requestFrameRate(double? rate) async {
+    try {
+      await _frameRateChannel.invokeMethod<bool>('setFrameRate', {
+        'rate': rate ?? 0.0,
+      });
+    } on PlatformException {
+      // Older Android versions have no per-surface vote.
+    } on MissingPluginException {
+      // Not an Android build.
+    }
+  }
 
   /// Reads the system power-save flag (Android only; false elsewhere).
   static Future<bool> readPowerSave() async {
@@ -140,6 +163,7 @@ class DisplayModeController extends ChangeNotifier {
       await FlutterDisplayMode.setPreferredMode(
         target == null ? DisplayMode.auto : _closestMode(modes, target),
       );
+      await _requestFrameRate(target);
       requestedHz = target;
       final active = await FlutterDisplayMode.active;
       currentHz = active.refreshRate > 0 ? active.refreshRate : null;
