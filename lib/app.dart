@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -84,6 +85,10 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
   /// Last effective glass quality reported by [GlassAdaptiveScope], so the
   /// settings sheet can explain automatic degradation.
   GlassQuality? _effectiveGlassQuality;
+
+  /// Multiple-selection state for the journal.
+  bool _selectionMode = false;
+  final Set<String> _selectedCaseIds = {};
 
   /// Background update checker; null until preferences are loaded.
   UpdateController? _updater;
@@ -703,6 +708,42 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     );
   }
 
+  /// Deletes [items] and offers an undo toast for a few seconds.
+  ///
+  /// The journal, statistics cache and the "N в журнале" counter are derived
+  /// from [_cases], so removing here updates all of them at once, and the
+  /// change is persisted immediately.
+  Future<void> _deleteCases(Iterable<IntakeCase> items) async {
+    final removed = items.toList(growable: false);
+    if (removed.isEmpty) return;
+    final snapshot = List<IntakeCase>.of(_cases);
+    _edit(() {
+      _cases.removeWhere((item) => removed.any((r) => identical(r, item) ||
+          (r.id != null && r.id == item.id)));
+      _selectedCaseIds.clear();
+      _selectionMode = false;
+    }, invalidateActText: false);
+    _announce('${removed.length} записей удалено');
+    final context = _navigatorKey.currentContext;
+    if (context == null) return;
+    AppToast.show(
+      context,
+      removed.length == 1
+          ? 'Запись удалена'
+          : 'Удалено записей: ${removed.length}',
+      actionLabel: 'Отменить',
+      onAction: () {
+        _edit(() {
+          _cases
+            ..clear()
+            ..addAll(snapshot);
+        }, invalidateActText: false);
+        _announce('Удаление отменено');
+      },
+    );
+  }
+
+  /// Confirms and deletes a single case (used by swipe and by the row menu).
   Future<void> _removeCase(IntakeCase item) async {
     final navigatorContext = _navigatorKey.currentContext;
     if (navigatorContext == null) {
@@ -711,16 +752,77 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     }
     final remove = await _confirmAction(
       context: navigatorContext,
-      title: 'Удалить случай?',
-      message: 'Запись будет удалена без возможности восстановления.',
+      title: 'Удалить обращение?',
+      message:
+          '${item.date} · ${item.model.isEmpty ? 'без модели' : item.model}. '
+          'Запись будет удалена из журнала и статистики.',
       confirmLabel: 'Удалить',
       destructive: true,
     );
-    if (remove == true) {
-      _edit(() => _cases.remove(item), invalidateActText: false);
-      _showMessage('Случай удалён.');
-    }
+    if (remove == true) await _deleteCases([item]);
   }
+
+  /// Confirms and clears the whole journal.
+  Future<void> _clearJournal() async {
+    final navigatorContext = _navigatorKey.currentContext;
+    if (navigatorContext == null) {
+      _showMessage('Экран ещё загружается. Попробуйте снова.');
+      return;
+    }
+    if (_cases.isEmpty) {
+      _showMessage('Журнал уже пуст.');
+      return;
+    }
+    final count = _cases.length;
+    final confirmed = await _confirmAction(
+      context: navigatorContext,
+      title: 'Очистить журнал?',
+      message:
+          'Будет удалено записей: $count. Это действие необратимо: журнал, '
+          'статистика и связанные данные будут стёрты.',
+      confirmLabel: 'Очистить',
+      destructive: true,
+    );
+    if (confirmed != true) return;
+    await _deleteCases(List<IntakeCase>.of(_cases));
+  }
+
+  /// Screen-reader announcement for destructive actions.
+  void _announce(String message) {
+    final context = _navigatorKey.currentContext;
+    if (context == null) return;
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      message,
+      TextDirection.ltr,
+    );
+  }
+
+  void _toggleSelection(IntakeCase item) {
+    final id = _caseKey(item);
+    setState(() {
+      if (!_selectedCaseIds.add(id)) _selectedCaseIds.remove(id);
+      _selectionMode = _selectedCaseIds.isNotEmpty;
+    });
+  }
+
+  void _startSelection(IntakeCase item) {
+    setState(() {
+      _selectionMode = true;
+      _selectedCaseIds.add(_caseKey(item));
+    });
+    HapticFeedback.mediumImpact();
+  }
+
+  void _exitSelection() {
+    setState(() {
+      _selectionMode = false;
+      _selectedCaseIds.clear();
+    });
+  }
+
+  String _caseKey(IntakeCase item) =>
+      item.id ?? '${item.date}-${item.model}-${item.timestamp}';
 
   void _openCase(IntakeCase item) {
     _edit(() {
@@ -2246,9 +2348,20 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        Text(
-                          'Журнал',
-                          style: Theme.of(context).textTheme.titleLarge,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Журнал',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            const SizedBox(width: AppTokens.space1),
+                            IconButton(
+                              tooltip: 'Действия с журналом',
+                              icon: const Icon(Icons.more_vert),
+                              onPressed: _showJournalActions,
+                            ),
+                          ],
                         ),
                         Wrap(
                           spacing: 8,
@@ -2328,12 +2441,55 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
                           setState(() => _journalComplaint = value ?? ''),
                     ),
                     const Divider(),
-                    if (filtered.isEmpty)
-                      Text(
-                        all.isEmpty
-                            ? 'Пока пусто. Сохраните первый случай на вкладке «Приёмка».'
-                            : 'По фильтрам ничего не найдено.',
+                    if (_selectionMode)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: AppTokens.space2,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Выбрано: ${_selectedCaseIds.length}',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _exitSelection,
+                              child: const Text('Отмена'),
+                            ),
+                            const SizedBox(width: AppTokens.space2),
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppTokens.danger(
+                                  Theme.of(context).brightness,
+                                ),
+                                foregroundColor: AppTokens.onColor(
+                                  AppTokens.danger(
+                                    Theme.of(context).brightness,
+                                  ),
+                                ),
+                              ),
+                              onPressed: _selectedCaseIds.isEmpty
+                                  ? null
+                                  : () async {
+                                      final selected = _cases
+                                          .where(
+                                            (item) => _selectedCaseIds.contains(
+                                              _caseKey(item),
+                                            ),
+                                          )
+                                          .toList(growable: false);
+                                      await _deleteCases(selected);
+                                    },
+                              icon: const Icon(Icons.delete_outline),
+                              label: const Text('Удалить'),
+                            ),
+                          ],
+                        ),
                       ),
+                    if (filtered.isEmpty)
+                      _emptyJournal(context, all.isEmpty),
                   ],
                 ),
               ),
@@ -2366,6 +2522,75 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
     });
   }
 
+  Widget _emptyJournal(BuildContext context, bool journalIsEmpty) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppTokens.space6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(
+            journalIsEmpty ? Icons.inbox_outlined : Icons.search_off,
+            size: AppTokens.space10,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(height: AppTokens.space3),
+          Text(
+            journalIsEmpty
+                ? 'Журнал пока пуст'
+                : 'По фильтрам ничего не найдено',
+            style: theme.textTheme.titleMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppTokens.space1),
+          Text(
+            journalIsEmpty
+                ? 'Заполните приёмку и нажмите «Сохранить в журнал» — записи '
+                      'появятся здесь, а статистика начнёт собираться.'
+                : 'Измените поиск или сбросьте фильтры, чтобы увидеть записи.',
+            style: theme.textTheme.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
+          if (journalIsEmpty) ...[
+            const SizedBox(height: AppTokens.space4),
+            FilledButton.icon(
+              onPressed: () => setState(() => _tab = 0),
+              icon: const Icon(Icons.assignment_outlined),
+              label: const Text('Перейти к приёмке'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showJournalActions() async {
+    final context = _navigatorKey.currentContext;
+    if (context == null) return;
+    final action = await showAppSelect(
+      context: context,
+      title: 'Журнал',
+      options: const [
+        OverlayOption(
+          value: 'select',
+          label: 'Выбрать записи',
+          icon: Icons.checklist,
+        ),
+        OverlayOption(
+          value: 'clear',
+          label: 'Очистить журнал',
+          icon: Icons.delete_sweep_outlined,
+        ),
+      ],
+    );
+    if (!mounted) return;
+    if (action == 'select') {
+      setState(() => _selectionMode = true);
+    } else if (action == 'clear') {
+      await _clearJournal();
+    }
+  }
+
   Widget _journalItem(BuildContext context, IntakeCase item) {
     final evaluation = _engine.evaluate(item.complaint, item.answers);
     final actText = _caseActText(item);
@@ -2375,7 +2600,9 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
         ? evaluation.ranked.first.name
         : '—';
     final theme = Theme.of(context);
-    return AppExpandablePanel(
+    final key = _caseKey(item);
+    final selected = _selectedCaseIds.contains(key);
+    final panel = AppExpandablePanel(
       key: ValueKey('journal-expand-${item.id ?? item.date}-${item.model}'),
       title: Text(
         '${item.date} · ${item.model.isEmpty ? '—' : item.model}',
@@ -2422,6 +2649,66 @@ class _DiagnosticAppState extends State<DiagnosticApp> {
             ],
           ),
         ],
+      ),
+    );
+
+    // Long press starts multi-selection; a swipe deletes with confirmation.
+    return Dismissible(
+      key: ValueKey('journal-row-$key'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space5),
+        margin: const EdgeInsets.only(bottom: AppTokens.space3),
+        decoration: BoxDecoration(
+          color: AppTokens.danger(theme.brightness),
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.delete_outline,
+              color: AppTokens.onColor(AppTokens.danger(theme.brightness)),
+            ),
+            const SizedBox(width: AppTokens.space2),
+            Text(
+              'Удалить',
+              style: TextStyle(
+                color: AppTokens.onColor(AppTokens.danger(theme.brightness)),
+                fontWeight: AppTokens.weightSemibold,
+              ),
+            ),
+          ],
+        ),
+      ),
+      confirmDismiss: (_) async {
+        await _removeCase(item);
+        // The list already changed; never let Dismissible remove the row.
+        return false;
+      },
+      child: GestureDetector(
+        onLongPress: () => _startSelection(item),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_selectionMode)
+              Padding(
+                padding: const EdgeInsets.only(top: AppTokens.space4),
+                child: Checkbox(
+                  value: selected,
+                  semanticLabel: 'Выбрать запись ${item.date}',
+                  onChanged: (_) => _toggleSelection(item),
+                ),
+              ),
+            Expanded(
+              child: GestureDetector(
+                onTap: _selectionMode ? () => _toggleSelection(item) : null,
+                child: panel,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

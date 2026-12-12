@@ -282,23 +282,40 @@ Future<T?> showAppSheet<T>({
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: AppTokens.scrim(Theme.of(context).brightness),
     transitionDuration: AppTokens.duration(context, AppTokens.motionNormal),
-    pageBuilder: (sheetContext, _, _) => Align(
-      alignment: Alignment.bottomCenter,
-      child: Padding(
-        padding: const EdgeInsets.all(AppTokens.space3),
-        child: SafeArea(
-          top: false,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: OverlaySurface(
-              borderRadius: AppTokens.radiusXl,
-              maxHeightFactor: 0.85,
-              child: builder(sheetContext),
+    pageBuilder: (sheetContext, _, _) {
+      final media = MediaQuery.of(sheetContext);
+      // Keep the sheet inside the visible area above the keyboard and the
+      // system navigation bar.
+      final available = media.size.height -
+          media.viewInsets.bottom -
+          media.padding.top -
+          AppTokens.space6;
+      return Align(
+        alignment: Alignment.bottomCenter,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppTokens.space3,
+            AppTokens.space3,
+            AppTokens.space3,
+            AppTokens.space3 + media.viewInsets.bottom,
+          ),
+          child: SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 520,
+                maxHeight: available.clamp(200.0, media.size.height),
+              ),
+              child: OverlaySurface(
+                borderRadius: AppTokens.radiusXl,
+                maxHeightFactor: 1,
+                child: builder(sheetContext),
+              ),
             ),
           ),
         ),
-      ),
-    ),
+      );
+    },
     transitionBuilder: (sheetContext, animation, _, child) {
       final curved = CurvedAnimation(
         parent: animation,

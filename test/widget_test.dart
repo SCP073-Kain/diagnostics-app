@@ -954,4 +954,61 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets('journal supports clearing with undo', (tester) async {
+    final cases = List.generate(3, (index) {
+      return {
+        'id': 'case-$index',
+        'complaint': 'Не заряжается',
+        'model': 'Redmi ${index + 9}',
+        'desc': '',
+        'date': '2026-11-0${index + 1}',
+        'st': <String, Object?>{},
+        'confirmed': '',
+        'basis': '',
+        'platform': 'Android',
+        'ex': <String, String>{},
+        'cost': '',
+        'hours': '',
+        'act': '',
+        'ts': 1700000000000 + index,
+      };
+    });
+    SharedPreferences.setMockInitialValues({
+      'diag_tester_v5': jsonEncode({
+        'v': 7,
+        'cases': cases,
+        'draft': <String, Object?>{},
+        'lastExport': null,
+      }),
+    });
+    await tester.binding.setSurfaceSize(const Size(1024, 960));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(app());
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+    }
+    await tester.tap(find.byKey(const ValueKey('navigation-Журнал')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('3'), findsWidgets);
+
+    // Open the journal actions menu and clear everything.
+    await tester.tap(find.byTooltip('Действия с журналом'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Очистить журнал'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Очистить').last);
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('Журнал пока пуст'), findsOneWidget);
+    expect(find.text('Отменить'), findsOneWidget);
+
+    // Undo restores every record.
+    await tester.tap(find.text('Отменить'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Журнал пока пуст'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
