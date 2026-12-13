@@ -162,7 +162,11 @@ jobs:
       - name: Compute checksums
         run: |
           cd dist
-          shasum -a 256 * > SHA256SUMS || sha256sum * > SHA256SUMS
+          # Exclude SHA256SUMS itself from the digest list.
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' \
+            | shasum -a 256 > SHA256SUMS || \
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' \
+            | sha256sum > SHA256SUMS
           cat SHA256SUMS
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
@@ -199,7 +203,10 @@ jobs:
           mkdir -p upload
           cp dist/*.apk dist/*.dmg dist/*.tar.gz dist/SHA256SUMS upload/ 2>/dev/null || true
           cp dist-mirror/latest.json upload/latest.json
-          cd upload && shasum -a 256 * > SHA256SUMS && cd ..
+          cd upload
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' \
+            | sort | shasum -a 256 > SHA256SUMS
+          cd ..
           PRERELEASE=()
           case "$VERSION" in
             *-*) PRERELEASE=(--prerelease --latest=false) ;;
