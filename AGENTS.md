@@ -103,7 +103,7 @@ flutter test                        # все тесты зелёные
 
 scripts/build-android.sh            # debug + release APK в dist/android
 scripts/build-android.sh release    # только release
-scripts/build-macos.sh              # DMG и образ обновления в dist/macos
+scripts/build-macos.sh              # DMG и SHA256SUMS в dist/macos
 scripts/release-preflight.sh dist/release-1.1.5   # проверка перед публикацией
 
 scripts/generate-latest-json.sh dist/android 1.1.5 dist/latest.json

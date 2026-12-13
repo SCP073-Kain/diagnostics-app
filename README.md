@@ -23,7 +23,7 @@ Android APK (signed release, macOS host):
 scripts/build-android.sh release
 ```
 
-macOS DMG and the updater image:
+macOS DMG:
 
 ```sh
 scripts/build-macos.sh
@@ -35,14 +35,19 @@ Update manifest:
 scripts/generate-latest-json.sh dist/android 1.1.5 dist/latest.json
 ```
 
-See [docs/BUILD-ANDROID-MAC.md](docs/BUILD-ANDROID-MAC.md) and
-[docs/RELEASING.md](docs/RELEASING.md). Russian documentation follows below.
+Releases are built locally with the scripts above (see
+[docs/RELEASING.md](docs/RELEASING.md)); `.github/workflows/release.yml` needs
+signing secrets that are not configured, so do not rely on it.
+See [docs/BUILD-ANDROID-MAC.md](docs/BUILD-ANDROID-MAC.md).
+Russian documentation follows below.
 
 ---
 
 # Диагностика приёмки
 
 Кроссплатформенное Flutter-приложение для первичной приёмки телефонов.
+iOS-код в репозитории присутствует (`ios/`), но платформа не выпускается и не
+поддерживается.
 
 ## Правка сценариев без изменения кода
 

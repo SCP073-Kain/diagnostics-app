@@ -7,8 +7,8 @@
 #
 # The artifact file names decide the platform key:
 #   *-android-*.apk            -> android-arm64
-#   *-macos-*.app.tar.gz       -> macos-aarch64
-#   *-macos-x86_64-*.app.tar.gz-> macos-x86_64
+#   *-macos-*.dmg              -> macos-aarch64
+#   *-macos-x86_64-*.app.tar.gz-> macos-x86_64 (legacy, not built anymore)
 #   *-windows-*.exe|*.msi      -> windows-x86_64
 #   *-linux-*.AppImage|*.deb   -> linux-x86_64
 set -euo pipefail
@@ -38,15 +38,6 @@ artifacts_dir, version, out_path, notes_file, release_repo = sys.argv[1:6]
 NOTES = ""
 if notes_file and os.path.exists(notes_file):
     NOTES = open(notes_file, encoding="utf-8").read().strip()
-
-# Longest suffix first so "macos-x86_64" wins over "macos".
-RULES = [
-    ("macos-x86_64", ("macos-x86_64", ".app.tar.gz")),
-    ("macos-aarch64", ("macos", ".app.tar.gz")),
-    ("android-arm64", (".apk",)),
-    ("windows-x86_64", (".exe", ".msi")),
-    ("linux-x86_64", (".AppImage", ".deb")),
-]
 
 
 def platform_key(name: str):

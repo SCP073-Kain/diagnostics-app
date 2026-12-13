@@ -6,13 +6,14 @@
 #   scripts/build-macos.sh
 #
 # Produces, in dist/macos/:
-#   diagnostics-<version>-macos.dmg           installer image
-#   diagnostics-<version>-macos.app.tar.gz    archive the updater installs from
+#   diagnostics-<version>-macos-aarch64.dmg   installer image the updater opens
 #   SHA256SUMS
 #
-# The archive name must contain `macos` and end in `.app.tar.gz`: the client
-# matches assets by name (assetFor('macos-aarch64')), and `generate-latest-json.sh`
-# derives the platform key from the same rule.
+# The image name must contain `macos` and end in `.dmg`: the client matches
+# assets by name (assetFor('macos-aarch64')), and `generate-latest-json.sh`
+# derives the platform key from the same rule. No `.app.tar.gz` is built: the
+# sandboxed app cannot replace its own bundle, so the updater installs from
+# the DMG only.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -50,22 +51,16 @@ codesign --verify --deep --strict "$APP" >/dev/null 2>&1 \
 /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist" 2>/dev/null \
   | sed 's/^/   CFBundleShortVersionString: /'
 
-DMG="$OUT_DIR/diagnostics-$VERSION_NAME-macos.dmg"
-TARBALL="$OUT_DIR/diagnostics-$VERSION_NAME-macos.app.tar.gz"
+DMG="$OUT_DIR/diagnostics-$VERSION_NAME-macos-aarch64.dmg"
 
 echo "== Packaging DMG =="
 rm -f "$DMG"
 hdiutil create -volname "Diagnostics" -srcfolder "$APP" -ov -format UDZO "$DMG" >/dev/null
 echo "  -> $DMG"
 
-echo "== Packaging updater archive =="
-rm -f "$TARBALL"
-tar -czf "$TARBALL" -C "$(dirname "$APP")" "$(basename "$APP")"
-echo "  -> $TARBALL"
-
 echo "== Checksums =="
 : > "$OUT_DIR/SHA256SUMS"
-( cd "$OUT_DIR" && shasum -a 256 "$(basename "$DMG")" "$(basename "$TARBALL")" >> SHA256SUMS )
+( cd "$OUT_DIR" && shasum -a 256 "$(basename "$DMG")" >> SHA256SUMS )
 cat "$OUT_DIR/SHA256SUMS"
 
 echo "== Done. Artifacts in $OUT_DIR =="
