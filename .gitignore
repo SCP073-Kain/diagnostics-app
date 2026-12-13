@@ -19,3 +19,6 @@ keystore.properties
 # Generated release artifacts
 dist/
 release/
+# Test and tool output
+coverage/
+test/failures/

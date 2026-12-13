@@ -6,18 +6,21 @@
 #   scripts/release-preflight.sh <artifacts-dir> [--published]
 #
 # It answers the question "will an installed app actually be able to update to
-# this release?" — the failure that shipped v1.1.0-beta.1 to a mirror where the
-# installed 1.0.1 client could not see it:
+# this release?":
 #
-#   * the installed 1.0.x client only reads latest.json from
-#     releases/latest, and GitHub never serves a pre-release there;
-#   * the client matches assets by file name, so the APK must contain the
-#     `android` and `arm64` tokens;
+#   * the client reads releases through the GitHub Releases API and matches
+#     assets by file name, so the APK must contain the `android` and `arm64`
+#     tokens (`assetFor('android-arm64')`), and the DMG must contain `macos`;
+#   * the stable channel reads `releases/latest`, which never serves a
+#     pre-release, so a pre-release cannot leak into the stable channel;
 #   * versionCode must be strictly greater than the installed one, and the
-#     signing certificate must match, or Android refuses the install.
+#     signing certificate must match, or Android refuses the install;
+#   * `latest.json` is still attached for old 1.0.x clients (they read it from
+#     `releases/latest/download/latest.json`) and for manual checks, so a
+#     stable release must carry one that matches the artifacts.
 #
-# `--published` additionally downloads the newest APK from the mirror and
-# compares versionCode with it (needs network and `gh`).
+# `--published` additionally downloads the newest stable APK from the mirror
+# and compares versionCode with it (needs network and `gh`).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -57,7 +60,6 @@ IS_PRERELEASE=0
 
 # --- artifacts -------------------------------------------------------------
 APK="$DIR/diagnostics-$VERSION_NAME-android-arm64.apk"
-TARBALL="$DIR/diagnostics-$VERSION_NAME-macos.app.tar.gz"
 MANIFEST="$DIR/latest.json"
 
 [ -f "$APK" ] || fail "missing $APK (name must contain 'android' and 'arm64' — the client matches by name)"

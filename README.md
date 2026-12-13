@@ -3,7 +3,7 @@
 Phone intake and diagnostics tool for a repair service center.
 Cross-platform: Android, macOS, Windows and Linux.
 
-**Stack:** Flutter 3.50 / Dart (not Tauri/React).
+**Stack:** Flutter 3.50.2 / Dart (not Tauri/React; the minimum is 3.47).
 
 Features: guided intake, rule-based diagnostics with confidence scores,
 journal, statistics, printable intake act, JSON/CSV export, liquid-glass UI
@@ -23,20 +23,31 @@ Android APK (signed release, macOS host):
 scripts/build-android.sh release
 ```
 
+macOS DMG:
+
+```sh
+scripts/build-macos.sh
+```
+
 Update manifest:
 
 ```sh
-scripts/generate-latest-json.sh dist/android 1.0.1 dist/latest.json
+scripts/generate-latest-json.sh dist/android 1.1.5 dist/latest.json
 ```
 
-See [docs/BUILD-ANDROID-MAC.md](docs/BUILD-ANDROID-MAC.md) and
-[docs/RELEASING.md](docs/RELEASING.md). Russian documentation follows below.
+Releases are built locally with the scripts above (see
+[docs/RELEASING.md](docs/RELEASING.md)); `.github/workflows/release.yml` needs
+signing secrets that are not configured, so do not rely on it.
+See [docs/BUILD-ANDROID-MAC.md](docs/BUILD-ANDROID-MAC.md).
+Russian documentation follows below.
 
 ---
 
 # Диагностика приёмки
 
 Кроссплатформенное Flutter-приложение для первичной приёмки телефонов.
+iOS-код в репозитории присутствует (`ios/`), но платформа не выпускается и не
+поддерживается.
 
 ## Правка сценариев без изменения кода
 
@@ -55,8 +66,8 @@ See [docs/BUILD-ANDROID-MAC.md](docs/BUILD-ANDROID-MAC.md) and
 | Режим | Что рисует | Нагрузка |
 |---|---|---|
 | Полное | шейдерное стекло: преломление, блик, кромка, отклик на касание | высокая |
-| Упрощённое | стекло без преломления, блеск и кромка | средняя |
-| Матовое | полупрозрачная заливка + `BackdropFilter` (sigma 10), кромка, мягкий градиент; без шейдера | низкая |
+| Упрощённое | лёгкое размытие фона, блик и кромка; без шейдера | средняя |
+| Матовое | сильное размытие (sigma 16) под плотной заливкой, без блика и шейдера | низкая |
 | Выключено | плотная заливка с обводкой, без размытия | минимальная |
 
 Выбор сохраняется на устройстве и применяется сразу, без перезапуска. На
@@ -66,13 +77,13 @@ See [docs/BUILD-ANDROID-MAC.md](docs/BUILD-ANDROID-MAC.md) and
 не меняет вёрстку.
 
 Все стеклянные поверхности строятся через общий интерфейс
-(`lib/widgets/glass_surface.dart`), а геометрия берётся из
-`lib/theme/glass_tokens.dart`. Свайп по сегментам, перетаскивание и нижняя
+(`lib/widgets/glass_surface.dart`), параметры режимов и геометрия — из
+`lib/theme/glass_tokens.dart` (`GlassTokens.styleOf`). Свайп по сегментам, перетаскивание и нижняя
 панель работают во всех режимах; в «Матовом» и «Выключено» деформация заменена
 лёгким масштабом при нажатии.
 
-Качество стекла в режимах «Полное»/«Упрощённое» понижается автоматически, если
-кадры перестают укладываться в бюджет; фактический уровень виден в диалоге.
+Качество шейдерного стекла («Полное») понижается автоматически, если кадры
+перестают укладываться в бюджет; фактический уровень виден в диалоге.
 Системная настройка уменьшения анимации учитывается. На узком экране панель
 навигации снизу, на широком — стеклянный сайдбар слева.
 
@@ -133,40 +144,48 @@ flutter drive -d macos --driver=test_driver/perf_driver.dart \
   --target=integration_test/screenshots_test.dart
 ```
 
-Тест рендерит приложение в заданных размерах окна и складывает PNG в
-`screenshots/` (на macOS — во временный каталог песочницы приложения).
+Тест рендерит приложение в заданных размерах окна и печатает путь к PNG
+(на macOS это временный каталог песочницы). Эталонные и текущие снимки для
+сравнения лежат в `docs/regression/`.
 
 ## Автообновление
 
-Приложение проверяет обновления при запуске и далее каждые 6 часов, не
-блокируя интерфейс. Источник — `latest.json` из GitHub Releases.
+Приложение проверяет обновления при запуске и далее каждые 12 часов, не
+блокируя интерфейс. Источник — GitHub Releases API публичного зеркала
+`SCP073-Kain/diagnostics-app-releases` (без токена, только публичные релизы).
 
 - диалог «Доступна версия X.Y.Z»: обновить сейчас, позже, пропустить версию;
 - загрузка в фоне с прогрессом, отменой и докачкой;
 - обязательная проверка SHA-256 и подписи перед установкой;
 - настройки: автопроверка, канал stable/beta, «Проверить сейчас», текущая версия;
-- логи: `<Application Support>/diagnostics-app/logs/updater.log`.
+- логи: `<Application Support>/diagnostics-app/logs/updater.log`;
+- `latest.json` в релизе остаётся манифестом для старых клиентов и ручной проверки.
 
 На Android бесшумная установка невозможна: система требует подтверждения.
 Приложение сверяет подпись APK с установленной версией и открывает системный
-установщик; один раз нужно разрешить установку из этого источника.
+установщик; если разрешение «Установка неизвестных приложений» не выдано,
+диалог предлагает кнопку «Открыть настройки» с нужным экраном.
 
-URL манифеста задаётся при сборке:
+На macOS приложение в песочнице не может заменить свой бандл, поэтому
+обновление идёт через DMG: образ скачивается, проверяется по SHA-256,
+открывается, а диалог просит перетащить приложение в «Программы».
+
+Репозиторий-зеркало зашит в сборку и при необходимости переопределяется:
 
 ```sh
 flutter build apk --release \
-  --dart-define=UPDATE_MANIFEST_URL=https://github.com/<owner>/<repo>/releases/latest/download/latest.json
+  --dart-define=UPDATE_RELEASES_OWNER=<owner> \
+  --dart-define=UPDATE_RELEASES_REPO=<repo>
 ```
 
 Подробности — [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Запуск
 
-Нужны Flutter 3.47 или новее и Xcode. Создайте нативные папки платформ из
-корня проекта, затем получите пакеты и запустите проверки:
+Нужны Flutter 3.50.2 и Xcode. Папки платформ уже в репозитории, поэтому
+достаточно получить пакеты и запустить:
 
 ```sh
-flutter create --platforms=android,ios,macos,windows,linux .
 flutter pub get
 flutter analyze
 flutter test
