@@ -6,12 +6,6 @@ import '../theme/liquid_glass_theme.dart';
 import 'app_controls.dart';
 import 'glass_surface.dart';
 
-/// Sidebar / rail panel.
-///
-/// The panel is resolved by [GlassSurface] like every other glass surface, so
-/// all four modes look the same here as in the rest of the app: the shader
-/// glass keeps its refraction, frosted gets the dense backing that keeps the
-/// labels readable, and "off" falls back to an opaque surface.
 class GlassSidebar extends StatelessWidget {
   const GlassSidebar({
     required this.child,
@@ -27,18 +21,17 @@ class GlassSidebar extends StatelessWidget {
   final bool vertical;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
+  Widget build(BuildContext context) => GlassSurface(
+    mode: mode,
+    quality: quality,
+    borderRadius: LiquidGlassTheme.sidebarRadius,
+    clipBehavior: Clip.antiAlias,
+    shadow: true,
+    child: SizedBox(
       width: vertical ? LiquidGlassTheme.sidebarWidth : null,
-      child: GlassSurface(
-        mode: mode,
-        quality: quality,
-        borderRadius: LiquidGlassTheme.sidebarRadius,
-        shadow: true,
-        child: child,
-      ),
-    );
-  }
+      child: child,
+    ),
+  );
 }
 
 class GlassSidebarDestination extends StatelessWidget {
@@ -64,14 +57,7 @@ class GlassSidebarDestination extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Only the matte mode fills the selected item with the solid accent. The
-    // shader glass paints its own light surface and the opaque mode keeps the
-    // neutral fill, so their labels follow the theme instead of the accent.
-    final foreground = selected
-        ? mode == LiquidGlassMode.frosted
-              ? scheme.onPrimary
-              : LiquidGlassTheme.foreground(Theme.of(context).brightness)
-        : scheme.onSurfaceVariant;
+    final foreground = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
     return Padding(
       padding: AppDimens.sidebarItemMargin,
       child: AppSurfaceButton(
@@ -84,14 +70,7 @@ class GlassSidebarDestination extends StatelessWidget {
         onPressed: onPressed,
         selected: selected,
         solidColor: selected ? scheme.primary : scheme.surfaceContainerLow,
-        // The shader glass draws its own selected state; the matte and opaque
-        // surfaces need a solid accent, otherwise the white label sits on a
-        // translucent tint and disappears on light wallpapers.
-        tintColor: selected
-            ? mode.usesShader
-                  ? scheme.primary.withValues(alpha: 0.82)
-                  : scheme.primary
-            : null,
+        tintColor: selected ? scheme.primary.withValues(alpha: 0.82) : null,
         foregroundColor: foreground,
         useOwnLayer: true,
         semanticLabel: label,

@@ -25,7 +25,7 @@ double contrast(Color foreground, Color background) {
 
 /// The dialog surface: the overlay fill composited over the app backdrop.
 Color _dialogSurface(ColorScheme scheme, Brightness brightness) {
-  final fill = GlassTokens.frostedFill(scheme, brightness);
+  final fill = GlassTokens.fill(scheme, brightness, GlassTokens.frostedStyle);
   final backdrop = brightness == Brightness.dark
       ? LiquidGlassTheme.darkBackdropBase.first
       : LiquidGlassTheme.lightBackdropBase.first;

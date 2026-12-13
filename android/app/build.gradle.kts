@@ -76,6 +76,14 @@ android {
                 signingConfigs.getByName("debug")
             }
         }
+        // A profile build must carry the same signature as the installed
+        // release build, otherwise `flutter run --profile` has to uninstall
+        // the app first and wipes its data.
+        getByName("profile") {
+            signingConfig = signingConfigs.getByName(
+                if (hasReleaseSigning) "release" else "debug",
+            )
+        }
     }
 }
 

@@ -1,11 +1,12 @@
 import 'dart:async';
-import 'dart:ui' show ImageFilter;
-
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/design_tokens.dart';
+import '../../theme/liquid_glass_theme.dart';
+import '../glass_surface.dart';
 
 /// Shared container for every overlay in the app.
 ///
@@ -32,57 +33,25 @@ class OverlaySurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(borderRadius);
     final size = MediaQuery.sizeOf(context);
+    final mode = GlassModeScope.of(context);
 
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: maxWidth,
         maxHeight: size.height * maxHeightFactor,
       ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          boxShadow: AppTokens.shadowOverlay(brightness),
-        ),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: BackdropFilter(
-            // One blur per overlay, clipped to the surface.
-            filter: ImageFilter.blur(
-              sigmaX: AppTokens.frostedSigma,
-              sigmaY: AppTokens.frostedSigma,
-            ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: _fill(scheme, brightness),
-                borderRadius: radius,
-                border: Border.all(
-                  color: AppTokens.frostedRim(brightness),
-                  width: AppTokens.strokeThin,
-                ),
-                gradient: AppTokens.frostedSheen(brightness),
-              ),
-              child: Material(
-                type: MaterialType.transparency,
-                child: Padding(padding: padding, child: child),
-              ),
-            ),
-          ),
+      child: GlassSurface(
+        mode: mode,
+        quality: LiquidGlassTheme.maxQuality(mode, defaultTargetPlatform),
+        borderRadius: borderRadius,
+        shadow: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(padding: padding, child: child),
         ),
       ),
     );
-  }
-
-  Color _fill(ColorScheme scheme, Brightness brightness) {
-    // Slightly more opaque than a frosted control: text must stay readable
-    // even over a busy backdrop.
-    return (brightness == Brightness.dark
-            ? scheme.surfaceContainerHigh
-            : scheme.surfaceContainerLowest)
-        .withValues(alpha: brightness == Brightness.dark ? 0.88 : 0.94);
   }
 }
 
