@@ -2537,6 +2537,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         .where((item) => item.isNotEmpty)
         .toSet()
         .length;
+    final metrics = [
+      (l10n.statsTotalCases, '${all.length}'),
+      (l10n.statsConfirmed, '$confirmed'),
+      (l10n.statsUniqueModels, '$models'),
+    ];
     final query = _journalSearch.trim().toLowerCase();
     final filtered = all.where((item) {
       if (_journalComplaint.isNotEmpty && item.complaint != _journalComplaint) {
@@ -2578,12 +2583,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           if (index == 0) {
             return LayoutBuilder(
               builder: (context, constraints) {
-                final columns = constraints.maxWidth < 680 ? 2 : 4;
-                final metrics = [
-                  (l10n.statsTotalCases, '${all.length}'),
-                  (l10n.statsConfirmed, '$confirmed'),
-                  (l10n.statsUniqueModels, '$models'),
-                ];
+                // Three journal metrics get their own column count instead of
+                // leaving an empty fourth slot on wide screens.
+                final columns =
+                    constraints.maxWidth < 680 ? 2 : metrics.length.clamp(2, 4);
                 return _metricGrid(
                   context,
                   columns: columns,
@@ -2635,34 +2638,22 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                           ],
                         ),
                         Wrap(
-                          spacing: 8,
+                          spacing: AppTokens.space2,
                           children: [
-                            AppPillButton(
-                              label: l10n.journalExportJson,
-                              mode: _glassMode,
-                              quality: LiquidGlassTheme.maxQuality(
-                                _glassMode,
-                                defaultTargetPlatform,
-                              ),
+                            OutlinedButton.icon(
                               onPressed: _exportJson,
+                              icon: const Icon(Icons.data_object, size: 18),
+                              label: Text(l10n.journalExportJson),
                             ),
-                            AppPillButton(
-                              label: l10n.journalExportCsv,
-                              mode: _glassMode,
-                              quality: LiquidGlassTheme.maxQuality(
-                                _glassMode,
-                                defaultTargetPlatform,
-                              ),
+                            OutlinedButton.icon(
                               onPressed: _exportCsv,
+                              icon: const Icon(Icons.table_view, size: 18),
+                              label: Text(l10n.journalExportCsv),
                             ),
-                            AppPillButton(
-                              label: l10n.journalImportJson,
-                              mode: _glassMode,
-                              quality: LiquidGlassTheme.maxQuality(
-                                _glassMode,
-                                defaultTargetPlatform,
-                              ),
+                            OutlinedButton.icon(
                               onPressed: _importJson,
+                              icon: const Icon(Icons.upload_file, size: 18),
+                              label: Text(l10n.journalImportJson),
                             ),
                           ],
                         ),
@@ -2718,7 +2709,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                       onChanged: (value) =>
                           setState(() => _journalComplaint = value ?? ''),
                     ),
-                    const Divider(),
+                    const SizedBox(height: AppTokens.space2),
                     if (_selectionMode)
                       Padding(
                         padding: const EdgeInsets.only(
