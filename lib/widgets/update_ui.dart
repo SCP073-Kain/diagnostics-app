@@ -60,7 +60,7 @@ class UpdateDialog extends StatelessWidget {
                   Text(l10n.updatesVerifying)
                 else if (controller.installHandedOff &&
                     defaultTargetPlatform == TargetPlatform.macOS)
-                  Text(l10n.updatesInstallFromDmg(l10n.appTitle))
+                  Text(l10n.updatesInstallFromDmg)
                 else if (phase == UpdatePhase.installing)
                   Text(l10n.updatesInstalling)
                 else if (error != null) ...[

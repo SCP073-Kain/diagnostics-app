@@ -45,6 +45,10 @@ class DesktopUpdateInstaller implements UpdateInstaller {
         'The macOS update must be a .dmg image',
       );
     }
+    // A DMG downloaded by the app carries the quarantine flag, and Gatekeeper
+    // refuses to start the ad-hoc signed build inside it until it is cleared.
+    // The file is already verified against the manifest SHA-256.
+    await Process.run('xattr', ['-d', 'com.apple.quarantine', archive.path]);
     final result = await Process.run('open', [archive.path]);
     if (result.exitCode != 0) {
       throw UpdateException(

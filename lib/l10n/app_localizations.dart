@@ -1046,8 +1046,8 @@ abstract class AppLocalizations {
   /// No description provided for @updatesInstallFromDmg.
   ///
   /// In ru, this message translates to:
-  /// **'Образ обновления открыт. Перетащите «{app}» в папку «Программы», замените старую версию и запустите приложение заново.'**
-  String updatesInstallFromDmg(Object app);
+  /// **'Образ обновления открыт. Перетащите приложение в папку «Программы», замените старую версию и запустите приложение заново.'**
+  String get updatesInstallFromDmg;
 
   /// No description provided for @updatesBetaWarningTitle.
   ///

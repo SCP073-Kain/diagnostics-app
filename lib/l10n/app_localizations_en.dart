@@ -541,9 +541,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updatesInstalling => 'Handing the update to the installer…';
 
   @override
-  String updatesInstallFromDmg(Object app) {
-    return 'The update image is open. Drag “$app” into Applications, replace the old version and start the app again.';
-  }
+  String get updatesInstallFromDmg =>
+      'The update image is open. Drag the app into Applications, replace the old version and start the app again.';
 
   @override
   String get updatesBetaWarningTitle => 'Switch to beta?';

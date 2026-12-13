@@ -194,6 +194,7 @@ class UpdateController extends ChangeNotifier {
       final file = File('${directory.path}/$artifactName');
       await service.install(file, pending);
       installHandedOff = true;
+      _notify();
     } on UpdateException catch (exception) {
       error = exception;
       _setPhase(UpdatePhase.failed);
