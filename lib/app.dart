@@ -31,6 +31,7 @@ import 'theme/liquid_glass_theme.dart';
 import 'widgets/app_controls.dart';
 import 'widgets/app_motion.dart';
 import 'widgets/glass_surface.dart';
+import 'widgets/launch_intro.dart';
 import 'widgets/overlays/overlay_library.dart';
 import 'widgets/update_ui.dart';
 import 'widgets/glass_sidebar.dart';
@@ -1531,22 +1532,33 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
-      home: !_ready
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-          : LayoutBuilder(
-              builder: (context, constraints) {
-                final wide = constraints.maxWidth >= 820;
-                return Scaffold(
-                  backgroundColor: Colors.transparent,
-                  extendBody: !wide,
-                  appBar: _appBar(wide: wide),
-                  body: wide
-                      ? _wideNavigationBody(context)
-                      : _currentScreen(context, wide: false),
-                  bottomNavigationBar: wide ? null : _mobileNavigationBar(),
-                );
-              },
-            ),
+      home: LaunchIntro(
+        dark: _dark,
+        // The intro overlays the starting UI: while the preferences load the
+        // placeholder stays empty, and the spinner remains as a fallback if
+        // storage is slower than the animation.
+        child: !_ready
+            ? const Scaffold(
+                backgroundColor: Colors.transparent,
+                body: Center(child: CircularProgressIndicator()),
+              )
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= 820;
+                  return Scaffold(
+                    backgroundColor: Colors.transparent,
+                    extendBody: !wide,
+                    appBar: _appBar(wide: wide),
+                    body: wide
+                        ? _wideNavigationBody(context)
+                        : _currentScreen(context, wide: false),
+                    bottomNavigationBar: wide
+                        ? null
+                        : _mobileNavigationBar(),
+                  );
+                },
+              ),
+      ),
       navigatorKey: _navigatorKey,
     ),
   );
