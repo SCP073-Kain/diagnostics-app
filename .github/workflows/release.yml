@@ -46,9 +46,11 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           missing=0
-          for secret in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [ -z "$(printenv "$secret")" ]; then
-              echo "::error::Repository secret $secret is not set."
+          # These are the step-level env names; each mirrors a repository
+          # secret whose full ANDROID_* name is printed in the message.
+          for var in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "$(printenv "$var")" ]; then
+              echo "::error::Repository secret ANDROID_${var} is not set or empty."
               missing=1
             fi
           done
