@@ -144,15 +144,19 @@ class AppPillButton extends StatelessWidget {
     );
 
     if (mode != LiquidGlassMode.off) return pill;
-    // "Off" keeps the same capsule with a static token fill and a ≥3:1
-    // outline; selected pills get the primary rim.
+    // "Off" keeps the same capsule: the package paints the token fill, and a
+    // ≥3:1 outline is drawn on top of it (selected pills get the primary
+    // rim), because the package's own surface would cover a background
+    // border's inner half.
     return DecoratedBox(
-      decoration: GlassTokens.offDecoration(
-        scheme,
-        Theme.of(context).brightness,
-        GlassTokens.capsuleRadius,
-        selected: selected,
-        disabled: onPressed == null,
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(GlassTokens.capsuleRadius),
+        border: Border.all(
+          color: selected
+              ? scheme.primary
+              : GlassTokens.offOutline(scheme, disabled: onPressed == null),
+        ),
       ),
       child: pill,
     );
@@ -202,10 +206,10 @@ class AppHeaderIconButton extends StatelessWidget {
     );
     if (mode != LiquidGlassMode.off) return button;
     return DecoratedBox(
-      decoration: GlassTokens.offDecoration(
-        scheme,
-        Theme.of(context).brightness,
-        GlassTokens.iconButtonRadius,
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(GlassTokens.iconButtonRadius),
+        border: Border.all(color: GlassTokens.offOutline(scheme)),
       ),
       child: button,
     );
