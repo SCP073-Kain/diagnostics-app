@@ -159,6 +159,14 @@ jobs:
           NOTES_FILE=""
           if [ -f CHANGELOG.md ]; then NOTES_FILE=CHANGELOG.md; fi
           ./scripts/generate-latest-json.sh dist "${{ needs.prepare.outputs.version }}" dist/latest.json "$NOTES_FILE"
+      - name: Extract release notes from CHANGELOG
+        run: |
+          VERSION="${{ needs.prepare.outputs.version }}"
+          awk -v header="## [$VERSION]" '
+            /^## \[/ { in_section = (index($0, header) == 1) ? 1 : 0; next }
+            in_section { print }
+          ' CHANGELOG.md > release-notes.md
+          test -s release-notes.md || { echo "No CHANGELOG section for $VERSION" >&2; exit 1; }
       - name: Compute checksums
         run: |
           cd dist
@@ -173,7 +181,7 @@ jobs:
         with:
           tag_name: v${{ needs.prepare.outputs.version }}
           name: v${{ needs.prepare.outputs.version }}
-          generate_release_notes: true
+          body_path: release-notes.md
           files: dist/*
           fail_on_unmatched_files: false
           # `-beta.N` tags are pre-releases and must never become "latest":
@@ -218,5 +226,5 @@ jobs:
               --repo "$MIRROR_REPO" \
               --title "v${VERSION}" \
               "${PRERELEASE[@]}" \
-              --notes "Релиз ${VERSION}. Манифест обновлений: latest.json"
+              --notes-file release-notes.md
           fi
