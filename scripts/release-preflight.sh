@@ -30,7 +30,8 @@ DIR="${1:?artifacts dir is required (e.g. dist/android)}"
 CHECK_PUBLISHED=0
 [ "${2:-}" = "--published" ] && CHECK_PUBLISHED=1
 
-MIRROR="${RELEASE_REPO:-SCP073-Kain/diagnostics-app}"
+MAIN_REPO="${MAIN_REPO:-SCP073-Kain/diagnostics-app}"
+MIRROR="${MIRROR:-SCP073-Kain/diagnostics-app-releases}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export PATH="$ANDROID_HOME/build-tools/36.0.0:$ANDROID_HOME/platform-tools:$PATH"
 JBR="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
@@ -57,6 +58,33 @@ fi
 
 IS_PRERELEASE=0
 [[ "$VERSION_NAME" == *-* ]] && IS_PRERELEASE=1
+
+# --- versionCode monotonicity ----------------------------------------------
+# The scheme keeps the versionCode growing across BOTH channels, so any new
+# build must be above every published one (this is what makes a stable
+# rollback release installable over a beta). Published codes are read from
+# pubspec.yaml at each release tag.
+PUBLISHED_MAX=0
+PUBLISHED_SOURCE=""
+for REPO in "$MAIN_REPO" "$MIRROR"; do
+  TAGS="$(gh release list --repo "$REPO" --limit 100 --json tagName --jq '.[].tagName' 2>/dev/null || true)"
+  for TAG in $TAGS; do
+    # Ensure the tag exists locally (mirror tags mirror the source history).
+    git cat-file -e "$TAG":pubspec.yaml 2>/dev/null || git fetch -q origin "tag $TAG" 2>/dev/null || true
+    TAG_CODE="$(git show "$TAG":pubspec.yaml 2>/dev/null | grep -E '^version:' | head -1 | sed -E 's/.*\+([0-9]+).*/\1/')"
+    if [ -n "$TAG_CODE" ] && [ "$TAG_CODE" -gt "$PUBLISHED_MAX" ] 2>/dev/null; then
+      PUBLISHED_MAX="$TAG_CODE"
+      PUBLISHED_SOURCE="$TAG@$REPO"
+    fi
+  done
+done
+if [ "$PUBLISHED_MAX" -eq 0 ]; then
+  fail "could not determine the highest published versionCode (no gh access or no tags)"
+fi
+if [ "$VERSION_CODE" -le "$PUBLISHED_MAX" ]; then
+  fail "versionCode $VERSION_CODE must be greater than the highest published $PUBLISHED_MAX ($PUBLISHED_SOURCE) — Android rejects downgrades"
+fi
+ok "versionCode $VERSION_CODE is above the highest published $PUBLISHED_MAX"
 
 # --- artifacts -------------------------------------------------------------
 APK="$DIR/diagnostics-$VERSION_NAME-android-arm64.apk"
