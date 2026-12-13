@@ -143,6 +143,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionClose => 'Close';
 
   @override
+  String get actionOpenSettings => 'Open settings';
+
+  @override
   String get actionLater => 'Later';
 
   @override
@@ -536,6 +539,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updatesInstalling => 'Handing the update to the installer…';
+
+  @override
+  String updatesInstallFromDmg(Object app) {
+    return 'The update image is open. Drag “$app” into Applications, replace the old version and start the app again.';
+  }
 
   @override
   String get updatesBetaWarningTitle => 'Switch to beta?';

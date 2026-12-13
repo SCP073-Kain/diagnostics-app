@@ -144,6 +144,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get actionClose => 'Закрыть';
 
   @override
+  String get actionOpenSettings => 'Открыть настройки';
+
+  @override
   String get actionLater => 'Позже';
 
   @override
@@ -538,6 +541,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get updatesInstalling => 'Передаём обновление установщику…';
+
+  @override
+  String updatesInstallFromDmg(Object app) {
+    return 'Образ обновления открыт. Перетащите «$app» в папку «Программы», замените старую версию и запустите приложение заново.';
+  }
 
   @override
   String get updatesBetaWarningTitle => 'Перейти на бету?';

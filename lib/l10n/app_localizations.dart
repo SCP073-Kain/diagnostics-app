@@ -353,6 +353,12 @@ abstract class AppLocalizations {
   /// **'Закрыть'**
   String get actionClose;
 
+  /// No description provided for @actionOpenSettings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть настройки'**
+  String get actionOpenSettings;
+
   /// No description provided for @actionLater.
   ///
   /// In ru, this message translates to:
@@ -1036,6 +1042,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Передаём обновление установщику…'**
   String get updatesInstalling;
+
+  /// No description provided for @updatesInstallFromDmg.
+  ///
+  /// In ru, this message translates to:
+  /// **'Образ обновления открыт. Перетащите «{app}» в папку «Программы», замените старую версию и запустите приложение заново.'**
+  String updatesInstallFromDmg(Object app);
 
   /// No description provided for @updatesBetaWarningTitle.
   ///
