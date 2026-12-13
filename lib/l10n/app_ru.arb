@@ -51,6 +51,7 @@
   "actionClose": "Закрыть",
   "actionOpenSettings": "Открыть настройки",
   "actionLater": "Позже",
+  "actionNext": "Далее",
   "actionUndo": "Отменить",
   "actionRetry": "Повторить",
   "actionSelect": "Выбрать",
@@ -357,20 +358,87 @@
   "updatesBetaWarningTitle": "Перейти на бету?",
   "updatesBetaWarningBody": "Бета-версии выходят раньше и могут работать нестабильно: возможны ошибки и потеря данных. Вернуться на стабильный канал можно в любой момент.",
   "updatesBetaConfirm": "Включить бету",
-  "updatesDowngradeTitle": "Откатиться на стабильную версию?",
-  "updatesDowngradeBody": "Установленная бета-версия {installed} новее последней стабильной {stable}. Установка будет понижением версии: Android может потребовать удалить приложение, и данные журнала будут потеряны.",
-  "@updatesDowngradeBody": {
+  "updatesChannelHint": "Канал определяет, какие обновления предлагает приложение. Откат на стабильный канал выполняется релиз-откатом с более высоким кодом сборки.",
+  "updatesChannelLatest": "Последняя: {version}",
+  "@updatesChannelLatest": {
     "placeholders": {
-      "installed": {
-        "type": "String"
-      },
-      "stable": {
+      "version": {
         "type": "String"
       }
     }
   },
+  "updatesBuild": "сборка {code}",
+  "@updatesBuild": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "updatesChannelStatusUnknown": "Статус: не проверен",
+  "updatesChannelStatusUpdate": "Доступно обновление",
+  "updatesChannelStatusCurrent": "Актуальная сборка",
+  "updatesChannelStatusRollback": "Прямая установка невозможна — нужен релиз-откат",
+  "updatesVersionWithCode": "{version} (сборка {code})",
+  "@updatesVersionWithCode": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "updatesRollbackTitle": "Вернуться на стабильный канал?",
+  "updatesRollbackBody": "Последняя стабильная версия {stable} (сборка {stableCode}) ниже установленной {installed} (сборка {installedCode}). Android отклонит понижение версии. Когда выйдет релиз-откат с более высоким кодом, приложение предложит его как обычное обновление; пока его нет, доступен мастер с сохранением данных.",
+  "@updatesRollbackBody": {
+    "placeholders": {
+      "installed": {
+        "type": "String"
+      },
+      "installedCode": {
+        "type": "int"
+      },
+      "stable": {
+        "type": "String"
+      },
+      "stableCode": {
+        "type": "int"
+      }
+    }
+  },
+  "updatesRollbackSwitch": "Переключиться канал",
+  "updatesRollbackWizard": "Мастер отката…",
+  "rollbackWizardTitle": "Возврат на стабильную версию",
+  "rollbackWizardIntroAndroid": "Android не устанавливает понижение версии поверх: приложение придётся удалить. Мастер сохранит данные, скачает выбранный APK с проверкой суммы, поможет удалить приложение и подскажет шаги установки. Ничего не удаляется без вашего подтверждения.",
+  "rollbackWizardIntroMac": "Образ выбранной версии будет скачан и проверен, затем открыт. Перед заменой приложения мастер сохранит резервную копию данных: старые данные могут быть несовместимы с новой версией.",
+  "rollbackWizardStart": "Начать",
+  "rollbackWizardDone": "Готово",
+  "rollbackWizardChooseBuild": "Выберите версию для скачивания",
+  "rollbackWizardBackupBody": "Резервная копия — это JSON-файл с журналом и настройками. Сохраните его в Загрузки: после переустановки он импортируется через «Журнал → Импорт JSON».",
+  "rollbackWizardBackupAction": "Сохранить резервную копию",
+  "rollbackWizardBackupDone": "Сохранено: {path}",
+  "@rollbackWizardBackupDone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "rollbackWizardDownloading": "Скачивание {version}…",
+  "@rollbackWizardDownloading": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "rollbackWizardSavedDownloads": "Проверенный APK сохранён в Загрузки.",
+  "rollbackWizardUninstallBody": "При удалении будут потеряны журнал и настройки внутри приложения (резервная копия уже сохранена). Подтвердите удаление в системном диалоге, затем откройте скачанный APK из Загрузок, разрешите установку и при первом запуске импортируйте резервную копию.",
+  "rollbackWizardUninstallAction": "Открыть системное удаление",
+  "rollbackWizardDmgBody": "Образ открыт. Перетащите приложение в «Программы», заменив установленную версию. Резервная копия сохранена: если новая версия изменит данные, импортируйте её заново.",
   "updatesDowngradeStay": "Остаться на бете",
-  "updatesDowngradeConfirm": "Всё равно откатиться",
   "updatesLoadError": "Не удалось загрузить обновление.",
   "updatesSettingsLoading": "Настройки обновлений ещё загружаются.",
   "screenLoading": "Экран ещё загружается. Попробуйте снова.",

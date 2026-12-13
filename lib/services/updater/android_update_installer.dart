@@ -39,6 +39,38 @@ class AndroidUpdateInstaller implements UpdateInstaller {
     }
   }
 
+  /// Opens the system dialog that uninstalls this app.
+  ///
+  /// Used only by the rollback wizard, after the user explicitly confirmed
+  /// and a data backup has been taken.
+  Future<void> requestUninstall() async {
+    try {
+      await _channel.invokeMethod<void>('requestUninstall');
+    } on PlatformException {
+      // The dialog cannot open; the user falls back to manual uninstall.
+    }
+  }
+
+  /// Copies a verified file into the public Downloads folder (Android 10+).
+  ///
+  /// Returns the content URI, or null when the platform has no MediaStore
+  /// Downloads (older Androids) or the copy failed.
+  Future<String?> copyToDownloads({
+    required String path,
+    required String displayName,
+    required String mimeType,
+  }) async {
+    try {
+      return await _channel.invokeMethod<String>('copyToDownloads', {
+        'path': path,
+        'displayName': displayName,
+        'mimeType': mimeType,
+      });
+    } on PlatformException {
+      return null;
+    }
+  }
+
   /// Version the system reports for the installed package, or null.
   ///
   /// Reading it from the platform keeps the updater honest for builds made

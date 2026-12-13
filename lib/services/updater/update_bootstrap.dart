@@ -67,6 +67,15 @@ class UpdateBootstrap {
     defaultValue: '1.0.0',
   );
 
+  /// Build number (versionCode) of the running app on Android; null elsewhere.
+  ///
+  /// [FeatureFlags] uses it to decide which features exist in this build.
+  static Future<int?> installedBuildNumber() async {
+    if (!Platform.isAndroid) return null;
+    final version = await AndroidUpdateInstaller().installedVersion();
+    return version?.buildNumber;
+  }
+
   /// Key used inside `platforms` in the manifest.
   static String platformKey() {
     if (Platform.isAndroid) {

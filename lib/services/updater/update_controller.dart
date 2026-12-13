@@ -6,7 +6,9 @@ import 'package:flutter/foundation.dart';
 import '../../core/app_logger.dart';
 import '../../core/semver.dart';
 import 'android_update_installer.dart';
+import 'github_releases_client.dart' show GithubRelease, ReleaseChannel;
 import 'github_update_service.dart';
+import 'update_manifest.dart';
 import 'update_service.dart';
 
 /// What the UI should show right now.
@@ -50,6 +52,9 @@ class UpdateController extends ChangeNotifier {
   ///
   /// Used to warn that leaving the beta channel may be a downgrade.
   AppVersion? latestStable;
+
+  /// Cached per-channel status shown on the settings screen.
+  List<ChannelStatus>? channelStatuses;
 
   UpdatePhase phase = UpdatePhase.idle;
   UpdateInfo? info;
@@ -136,6 +141,159 @@ class UpdateController extends ChangeNotifier {
     final stable = await resolveLatestStable();
     if (stable == null) return false;
     return currentVersion.isNewerThan(stable);
+  }
+
+  /// Build number (versionCode) of the running build, when known.
+  int? get installedBuildNumber => currentVersion.buildNumber;
+
+  /// Classifies the newest build of [next] against the running build.
+  ///
+  /// Used by the channel switch UI: [ChannelMove.updateAvailable] can be
+  /// offered as a normal update, [ChannelMove.rollbackNeeded] means the
+  /// system would refuse the install and the user gets an explanation (and
+  /// the manual wizard) instead of a broken update.
+  Future<ChannelStatus> previewChannelSwitch(UpdateChannel next) async {
+    final api = service.releases;
+    if (api == null) {
+      return ChannelStatus(channel: next, move: ChannelMove.alreadyNewest);
+    }
+    try {
+      final picked = await api.pick(
+        channel: next == UpdateChannel.beta
+            ? ReleaseChannel.beta
+            : ReleaseChannel.release,
+      );
+      if (picked == null) {
+        return _storeStatus(
+          ChannelStatus(channel: next, move: ChannelMove.alreadyNewest),
+        );
+      }
+      final move = await service.classifyCandidate(picked);
+      final build = await service.resolveBuildNumber(picked);
+      return _storeStatus(
+        ChannelStatus(
+          channel: next,
+          move: move,
+          candidateVersion: picked.version,
+          candidateBuildNumber: build,
+        ),
+      );
+    } on Object catch (exception) {
+      await logger.warn('Channel preview failed: $exception');
+      return _statusOf(next) ??
+          ChannelStatus(channel: next, move: ChannelMove.alreadyNewest);
+    }
+  }
+
+  /// Refreshes the cached status of both channels for the settings screen.
+  Future<void> refreshChannelStatuses() async {
+    channelStatuses = [
+      await previewChannelSwitch(UpdateChannel.stable),
+      await previewChannelSwitch(UpdateChannel.beta),
+    ];
+    _notify();
+  }
+
+  ChannelStatus? _statusOf(UpdateChannel channel) {
+    for (final status in channelStatuses ?? const <ChannelStatus>[]) {
+      if (status.channel == channel) return status;
+    }
+    return null;
+  }
+
+  ChannelStatus _storeStatus(ChannelStatus status) {
+    final others = (channelStatuses ?? const <ChannelStatus>[])
+        .where((item) => item.channel != status.channel)
+        .toList();
+    channelStatuses = [...others, status];
+    _notify();
+    return status;
+  }
+
+  /// Builds the downloadable description of an arbitrary release.
+  ///
+  /// The rollback wizard uses it to fetch the exact build the user picked,
+  /// with the same checksum verification as a regular update.
+  Future<UpdateInfo?> infoForRelease(GithubRelease release) async {
+    final api = service.releases;
+    if (api == null) return null;
+    final asset = release.assetFor(service.platformKey);
+    if (asset == null) return null;
+    return UpdateInfo(
+      manifest: UpdateManifest(
+        version: release.version,
+        artifacts: {
+          service.platformKey: UpdateArtifact(
+            url: asset.downloadUrl,
+            sha256: asset.sha256 ?? '',
+            size: asset.size,
+          ),
+        },
+        notes: release.body,
+        pubDate: release.publishedAt,
+        releaseUrl:
+            'https://github.com/${api.owner}/${api.repo}/releases/tag/${release.tagName}',
+      ),
+      artifact: UpdateArtifact(
+        url: asset.downloadUrl,
+        sha256: asset.sha256 ?? '',
+        size: asset.size,
+      ),
+      platformKey: service.platformKey,
+    );
+  }
+
+  /// Downloads a specific release and verifies its checksum.
+  ///
+  /// Unlike [downloadAndVerify] this never touches the update phases, so the
+  /// regular update dialog does not open over the wizard.
+  Future<File> fetchVerifiedArtifact(
+    GithubRelease release, {
+    void Function(DownloadProgress progress)? onProgress,
+  }) async {
+    final info = await infoForRelease(release);
+    if (info == null) {
+      throw UpdateException(
+        UpdateErrorKind.noArtifact,
+        'Release ${release.tagName} has no file for ${service.platformKey}',
+      );
+    }
+    final file = await service.download(info, onProgress: onProgress);
+    if (!await service.verify(file, info)) {
+      throw UpdateException(
+        UpdateErrorKind.hashMismatch,
+        'Checksum mismatch for ${file.path}',
+      );
+    }
+    return file;
+  }
+
+  /// Hands a verified file to the platform installer without touching the
+  /// update phases (macOS opens the DMG; other desktops run their installer).
+  Future<void> handArtifactToInstaller(File file, GithubRelease release) async {
+    final info = await infoForRelease(release);
+    if (info == null) {
+      throw UpdateException(
+        UpdateErrorKind.noArtifact,
+        'Release ${release.tagName} has no file for ${service.platformKey}',
+      );
+    }
+    await service.install(file, info);
+  }
+
+  /// All published, non-draft releases, newest first.
+  Future<List<GithubRelease>> availableReleases() async {
+    final api = service.releases;
+    if (api == null) return const [];
+    try {
+      final releases = await api.list();
+      final visible = releases.where((item) => !item.isDraft).toList()
+        ..sort((a, b) => b.version.compareTo(a.version));
+      return visible;
+    } on Object catch (exception) {
+      await logger.warn('Could not list releases: $exception');
+      return const [];
+    }
   }
 
   /// Downloads and verifies the pending update.

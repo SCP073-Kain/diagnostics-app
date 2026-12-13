@@ -70,6 +70,21 @@ class AppVersion implements Comparable<AppVersion> {
   /// `1.2.3-beta.1` for pre-releases, `1.2.3` otherwise.
   String get core => '$major.$minor.$patch';
 
+  /// First numeric build-metadata token, or null.
+  ///
+  /// The release pipeline publishes `X.Y.Z+build` where the build is the
+  /// monotonic Android versionCode (`1.2.0-beta.2+12` → 12). Ordering inside
+  /// the updater uses this number when both sides know it, so a stable
+  /// "rollback" release (e.g. `1.1.6+13`) outranks a beta with a lower code
+  /// even though its version string is older.
+  int? get buildNumber {
+    for (final token in build) {
+      final value = int.tryParse(token);
+      if (value != null) return value;
+    }
+    return null;
+  }
+
   @override
   String toString() =>
       isPreRelease ? '$core-${preRelease.join('.')}' : core;

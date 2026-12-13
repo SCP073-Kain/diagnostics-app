@@ -15,12 +15,15 @@ import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'act/intake_act_writer.dart';
+import 'core/data_schema.dart';
+import 'core/feature_flags.dart';
 import 'core/locale_controller.dart';
 import 'engine/scoring_engine.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/dataset_text.dart';
 import 'models/diagnostics.dart';
 import 'models/intake_case.dart';
+import 'services/data_backup.dart';
 import 'theme/app_dimens.dart';
 import 'theme/glass_tokens.dart';
 import 'services/display_mode_controller.dart';
@@ -229,6 +232,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         }
       }
       if (!mounted) return;
+      // Record which data schema the store uses; unknown keys from newer
+      // builds are ignored by older ones, migrations only move forward.
+      await DataSchema.migrate(preferences);
+      FeatureFlags.installedBuild =
+          await UpdateBootstrap.installedBuildNumber();
       setState(() {
         _preferences = preferences;
         _dark = preferences.getBool(_themeKey) ?? false;
@@ -338,7 +346,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               const SizedBox(height: AppTokens.space3),
               Flexible(
                 child: SingleChildScrollView(
-                  child: UpdateSettingsTile(controller: controller),
+                  child: UpdateSettingsTile(
+                    controller: controller,
+                    collectBackup: _collectBackupPayload,
+                  ),
                 ),
               ),
               OverlayActions(
@@ -1068,6 +1079,28 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     }
   }
 
+  /// Collects the full backup payload for the rollback wizard: journal
+  /// records (with act text) plus the whitelisted settings keys.
+  Future<Map<String, Object?>?> _collectBackupPayload() async {
+    final preferences = _preferences;
+    if (preferences == null) return null;
+    final records = _cases.map((item) {
+      final record = item.toJson();
+      record['act'] = _caseActText(item);
+      return record;
+    }).toList();
+    final settings = <String, Object?>{
+      _themeKey: preferences.getBool(_themeKey),
+      _glassModeKey: preferences.getString(_glassModeKey),
+      _refreshKey: preferences.getString(_refreshKey),
+    }..removeWhere((_, value) => value == null);
+    return DataBackup.build(
+      journal: records,
+      settings: settings,
+      appVersion: '${_updater?.currentVersion ?? ''}',
+    );
+  }
+
   Future<void> _exportCsv() async {
     final l10n = _l10n;
     String quote(Object? value) =>
@@ -1135,14 +1168,18 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       );
       if (file == null) return;
       final decoded = jsonDecode(utf8.decode(await file.readAsBytes()));
-      if (decoded is! List) {
+      // A channel-switch backup carries the journal list plus settings; a
+      // plain list stays on the journal-only path.
+      final backup = DataBackup.parse(decoded);
+      final records = backup?.$1 ?? (decoded is List ? decoded : null);
+      if (records == null) {
         _showMessage(_l10n.importExpectedList);
         return;
       }
       var added = 0;
       _edit(() {
         final ids = _cases.map((item) => item.id).whereType<String>().toSet();
-        for (final item in decoded) {
+        for (final item in records) {
           if (item is! Map) continue;
           final record = Map<String, dynamic>.from(item);
           final complaint = record['complaint'];
@@ -1160,6 +1197,22 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           added++;
         }
       });
+      final settings = backup?.$2;
+      if (settings != null && settings.isNotEmpty) {
+        final preferences = _preferences ?? await SharedPreferences.getInstance();
+        for (final entry in settings.entries) {
+          final value = entry.value;
+          if (value is bool) {
+            await preferences.setBool(entry.key, value);
+          } else if (value is String) {
+            await preferences.setString(entry.key, value);
+          } else if (value is int) {
+            await preferences.setInt(entry.key, value);
+          }
+        }
+        // Theme and glass mode are read at startup; the message below covers
+        // the deferred application.
+      }
       _showMessage(_l10n.importedCount(added));
     } on FormatException {
       _showMessage(_l10n.importReadFailed);
