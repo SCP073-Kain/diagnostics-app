@@ -2192,12 +2192,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         0,
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(AppTokens.space4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.resultsTitle, style: const TextStyle(fontSize: 18)),
-                const SizedBox(height: 8),
+                Text(
+                  l10n.resultsTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: AppTokens.space2),
                 Text(l10n.resultsEmpty),
               ],
             ),
@@ -3463,16 +3466,26 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     final accent = warning
         ? LiquidGlassTheme.warning(theme.brightness)
         : scheme.primary;
-    final cardContent = Container(
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: accent, width: 5)),
-      ),
-      padding: const EdgeInsets.all(14),
+    final icon = warning
+        ? Icons.warning_amber_rounded
+        : hero
+        ? Icons.check_circle_outline
+        : null;
+    final cardContent = Padding(
+      padding: const EdgeInsets.all(AppTokens.space4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: AppTokens.iconLg, color: accent),
+                const SizedBox(width: AppTokens.space2),
+              ],
+              Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space2),
           child,
         ],
       ),
@@ -3487,19 +3500,19 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             child: cardContent,
           )
         : Card(
-            color: hero
+            color: (hero || warning)
                 ? Color.alphaBlend(
                     accent.withValues(alpha: 0.10),
                     scheme.surfaceContainerLow,
                   )
                 : null,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(
-                color: hero
-                    ? accent.withValues(alpha: 0.55)
-                    : scheme.outlineVariant,
+              borderRadius: BorderRadius.circular(
+                LiquidGlassTheme.mediumRadius,
               ),
+              side: (hero || warning)
+                  ? BorderSide(color: accent.withValues(alpha: 0.45))
+                  : BorderSide.none,
             ),
             child: cardContent,
           );
@@ -3631,7 +3644,19 @@ class _DiagnosticAppState extends State<DiagnosticApp>
 
   Widget _notice({required Color color, required String text}) => Card(
     color: color.withValues(alpha: 0.12),
-    child: Padding(padding: const EdgeInsets.all(12), child: Text(text)),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(LiquidGlassTheme.mediumRadius),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(AppTokens.space4),
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber_rounded, color: color, size: AppTokens.iconXl),
+          const SizedBox(width: AppTokens.space3),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    ),
   );
 }
 
