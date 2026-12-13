@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 
@@ -57,6 +58,9 @@ class UpdateDialog extends StatelessWidget {
                   ),
                 ] else if (phase == UpdatePhase.verifying)
                   Text(l10n.updatesVerifying)
+                else if (controller.installHandedOff &&
+                    defaultTargetPlatform == TargetPlatform.macOS)
+                  Text(l10n.updatesInstallFromDmg)
                 else if (phase == UpdatePhase.installing)
                   Text(l10n.updatesInstalling)
                 else if (error != null) ...[
@@ -109,6 +113,30 @@ class UpdateDialog extends StatelessWidget {
         phase == UpdatePhase.verifying ||
         phase == UpdatePhase.installing) {
       return const <Widget>[];
+    }
+    if (controller.installHandedOff &&
+        defaultTargetPlatform == TargetPlatform.macOS) {
+      return [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.actionClose),
+        ),
+      ];
+    }
+    if (controller.error?.kind == UpdateErrorKind.permission) {
+      return [
+        TextButton(
+          onPressed: () {
+            controller.later();
+            Navigator.of(context).pop();
+          },
+          child: Text(l10n.actionLater),
+        ),
+        FilledButton(
+          onPressed: controller.openInstallPermissionSettings,
+          child: Text(l10n.actionOpenSettings),
+        ),
+      ];
     }
     if (phase == UpdatePhase.readyToInstall) {
       return [

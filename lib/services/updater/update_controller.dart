@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/app_logger.dart';
 import '../../core/semver.dart';
+import 'android_update_installer.dart';
 import 'github_update_service.dart';
 import 'update_service.dart';
 
@@ -55,6 +56,9 @@ class UpdateController extends ChangeNotifier {
   DownloadProgress? progress;
   UpdateException? error;
   DateTime? lastChecked;
+
+  /// True once the platform installer took over (the macOS DMG is mounted).
+  bool installHandedOff = false;
 
   Timer? _timer;
   bool _downloading = false;
@@ -171,6 +175,14 @@ class UpdateController extends ChangeNotifier {
     _cancelRequested = true;
   }
 
+  /// Opens the system screen where installs from this app are allowed.
+  Future<void> openInstallPermissionSettings() async {
+    final installer = service.installer;
+    if (installer is AndroidUpdateInstaller) {
+      await installer.openInstallPermissionSettings();
+    }
+  }
+
   /// Installs the already verified update.
   Future<void> install() async {
     final pending = info;
@@ -181,6 +193,8 @@ class UpdateController extends ChangeNotifier {
       final artifactName = Uri.parse(pending.artifact.url).pathSegments.last;
       final file = File('${directory.path}/$artifactName');
       await service.install(file, pending);
+      installHandedOff = true;
+      _notify();
     } on UpdateException catch (exception) {
       error = exception;
       _setPhase(UpdatePhase.failed);
