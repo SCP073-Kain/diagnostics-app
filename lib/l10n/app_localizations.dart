@@ -1133,6 +1133,12 @@ abstract class AppLocalizations {
   /// **'Подпись файла недействительна. Установка отменена.'**
   String get errorSignature;
 
+  /// No description provided for @errorDowngrade.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликованная версия не новее установленной. Обновление не нужно.'**
+  String get errorDowngrade;
+
   /// No description provided for @errorNoSpace.
   ///
   /// In ru, this message translates to:

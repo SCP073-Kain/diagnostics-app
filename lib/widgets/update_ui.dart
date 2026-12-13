@@ -310,6 +310,7 @@ String updateErrorLabel(AppLocalizations l10n, UpdateErrorKind kind) =>
       UpdateErrorKind.noArtifact => l10n.errorNoArtifact,
       UpdateErrorKind.hashMismatch => l10n.errorHash,
       UpdateErrorKind.signature => l10n.errorSignature,
+      UpdateErrorKind.downgrade => l10n.errorDowngrade,
       UpdateErrorKind.noSpace => l10n.errorNoSpace,
       UpdateErrorKind.permission => l10n.errorPermission,
       UpdateErrorKind.install => l10n.errorInstall,
