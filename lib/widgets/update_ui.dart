@@ -26,6 +26,7 @@ class UpdateDialog extends StatelessWidget {
         final progress = controller.progress;
         final error = controller.error;
         final version = info?.version.toString() ?? '';
+        final scheme = Theme.of(context).colorScheme;
 
         return Dialog(
           backgroundColor: Colors.transparent,
@@ -45,7 +46,13 @@ class UpdateDialog extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                 if (phase == UpdatePhase.downloading) ...[
-                  LinearProgressIndicator(value: progress?.fraction),
+                  LinearProgressIndicator(
+                    value: progress?.fraction,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(3),
+                    color: scheme.primary,
+                    backgroundColor: scheme.primary.withValues(alpha: 0.16),
+                  ),
                   const SizedBox(height: 8),
                   Text(_progressLabel(l10n, progress)),
                   const SizedBox(height: 8),
@@ -66,13 +73,15 @@ class UpdateDialog extends StatelessWidget {
                 else if (error != null) ...[
                   Text(
                     updateErrorLabel(l10n, error.kind),
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(color: scheme.error),
                   ),
                   if (error.message.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text(
                       error.message,
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ]
@@ -114,6 +123,10 @@ class UpdateDialog extends StatelessWidget {
         phase == UpdatePhase.installing) {
       return const <Widget>[];
     }
+    final scheme = Theme.of(context).colorScheme;
+    final secondary = TextButton.styleFrom(
+      foregroundColor: scheme.onSurfaceVariant,
+    );
     if (controller.installHandedOff &&
         defaultTargetPlatform == TargetPlatform.macOS) {
       return [
@@ -126,6 +139,7 @@ class UpdateDialog extends StatelessWidget {
     if (controller.error?.kind == UpdateErrorKind.permission) {
       return [
         TextButton(
+          style: secondary,
           onPressed: () {
             controller.later();
             Navigator.of(context).pop();
@@ -141,6 +155,7 @@ class UpdateDialog extends StatelessWidget {
     if (phase == UpdatePhase.readyToInstall) {
       return [
         TextButton(
+          style: secondary,
           onPressed: () {
             controller.later();
             Navigator.of(context).pop();
@@ -155,6 +170,7 @@ class UpdateDialog extends StatelessWidget {
     }
     return [
       TextButton(
+        style: secondary,
         onPressed: () async {
           await controller.skip();
           if (context.mounted) Navigator.of(context).pop();
@@ -162,6 +178,7 @@ class UpdateDialog extends StatelessWidget {
         child: Text(l10n.actionSkipVersion),
       ),
       TextButton(
+        style: secondary,
         onPressed: () {
           controller.later();
           Navigator.of(context).pop();

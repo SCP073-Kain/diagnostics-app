@@ -6,66 +6,100 @@ import 'package:flutter_displaymode/flutter_displaymode.dart';
 
 /// Preferred refresh rate policy.
 enum RefreshPolicy {
-  /// Use the highest mode the display supports.
+  /// Let the system choose the rate the content needs.
   auto,
 
+  /// Ask for the highest rate the panel supports.
+  max,
+
   /// Always ask for 60 Hz, whatever the display can do.
-  sixty,
+  sixty;
+
+  /// Reads a stored policy name.
+  ///
+  /// Older builds stored only the `display.force60` flag, so it is used as the
+  /// fallback and never resets a valid choice.
+  static RefreshPolicy fromName(String? name, {bool legacyForce60 = false}) {
+    for (final policy in RefreshPolicy.values) {
+      if (policy.name == name) return policy;
+    }
+    return legacyForce60 ? RefreshPolicy.sixty : RefreshPolicy.max;
+  }
 }
 
-/// Keeps the app on the highest refresh rate the device supports, dropping to
-/// 60 Hz in power-save mode.
+/// Applies the refresh-rate policy and reports what the display really does.
 ///
 /// Android exposes display modes through `Display.getSupportedModes()`; the
 /// plugin picks a mode with the same resolution and the highest refresh rate,
 /// so asking for a higher rate never changes the resolution. Other platforms
 /// already follow the display and only report their state here.
 class DisplayModeController extends ChangeNotifier {
-  DisplayModeController({this.policy = RefreshPolicy.auto});
+  DisplayModeController({this.policy = RefreshPolicy.max});
 
   RefreshPolicy policy;
 
-  /// Refresh rate currently in effect, in Hz.
+  /// Refresh rates the panel can switch to, ascending, without the "auto"
+  /// pseudo-mode the plugin adds.
+  List<double> rates = const [];
+
+  /// Rate the app asked the system for; null when the system decides.
+  double? requestedHz;
+
+  /// Rate the display actually runs at, as reported by the platform.
   double? currentHz;
 
   /// Highest rate the panel supports, in Hz.
-  double? maxHz;
+  double? get maxHz => rates.isEmpty ? null : rates.last;
 
   /// True when the platform reports power-save mode.
   bool powerSave = false;
 
+  /// True when the system runs the app below the rate it was asked for.
+  bool get rateMismatch =>
+      requestedHz != null &&
+      currentHz != null &&
+      requestedHz!.round() != currentHz!.round();
+
   bool get isSupported => Platform.isAndroid;
 
-  static const _powerChannel = MethodChannel('app.system/power');
-
-  /// Rate to request for a panel that can do [maxHz].
+  /// Policies worth offering on this panel.
   ///
-  /// Power saving and the explicit 60 Hz policy both drop to 60 Hz; a panel
-  /// that cannot reach 60 Hz keeps its own maximum.
-  static double chooseRate({
-    required double maxHz,
-    required RefreshPolicy policy,
-    required bool powerSave,
-  }) {
-    if (policy == RefreshPolicy.sixty || powerSave) {
-      return maxHz < 60 ? maxHz : 60;
-    }
-    return maxHz;
+  /// "Max" is hidden when the panel cannot go above 60 Hz, and "60 Hz" is
+  /// hidden when the panel has no such mode at all.
+  List<RefreshPolicy> get policies => [
+    RefreshPolicy.auto,
+    if ((maxHz ?? 0) > 60) RefreshPolicy.max,
+    if (rates.isEmpty || closestRate(rates, 60) == 60) RefreshPolicy.sixty,
+  ];
+
+  /// Index of [policy] in [policies]; 0 when the panel cannot honour it.
+  int get policyIndex {
+    final index = policies.indexOf(policy);
+    return index < 0 ? 0 : index;
   }
 
-  /// The rate from [rates] closest to [target] without exceeding it.
-  static double closestRate(Iterable<double> rates, double target) {
-    final sorted = rates.toList()..sort((a, b) => b.compareTo(a));
-    if (sorted.isEmpty) return target;
-    for (final rate in sorted) {
-      if (rate <= target) return rate;
+  static const _powerChannel = MethodChannel('app.system/power');
+  static const _frameRateChannel = MethodChannel('app.display/frame_rate');
+
+  /// Votes for [rate] on the window surface; null clears the vote.
+  ///
+  /// Vendors that ignore the preferred display mode still route this vote to
+  /// the display manager, so the panel keeps the rate without a touch.
+  static Future<void> _requestFrameRate(double? rate) async {
+    try {
+      await _frameRateChannel.invokeMethod<bool>('setFrameRate', {
+        'rate': rate ?? 0.0,
+      });
+    } on PlatformException {
+      // Older Android versions have no per-surface vote.
+    } on MissingPluginException {
+      // Not an Android build.
     }
-    return sorted.last;
   }
 
-  /// Reads the system power-save flag (Android and iOS; false elsewhere).
+  /// Reads the system power-save flag (Android only; false elsewhere).
   static Future<bool> readPowerSave() async {
-    if (!Platform.isAndroid && !Platform.isIOS) return false;
+    if (!Platform.isAndroid) return false;
     try {
       return await _powerChannel.invokeMethod<bool>('isPowerSaveMode') ?? false;
     } on PlatformException {
@@ -86,37 +120,64 @@ class DisplayModeController extends ChangeNotifier {
     });
   }
 
-  /// Reads the display state and applies the policy.
+  /// Rate to request for [policy]; null means "let the system decide".
+  static double? targetRate({
+    required RefreshPolicy policy,
+    required List<double> rates,
+    bool powerSave = false,
+  }) {
+    if (rates.isEmpty || policy == RefreshPolicy.auto) return null;
+    if (powerSave || policy == RefreshPolicy.sixty) {
+      return closestRate(rates, 60);
+    }
+    return rates.last;
+  }
+
+  /// Rate from [rates] closest to [target]; ties prefer the lower rate.
+  static double closestRate(List<double> rates, double target) {
+    var best = rates.first;
+    var bestDelta = (best - target).abs();
+    for (final rate in rates.skip(1)) {
+      final delta = (rate - target).abs();
+      if (delta < bestDelta || (delta == bestDelta && rate < best)) {
+        best = rate;
+        bestDelta = delta;
+      }
+    }
+    return best;
+  }
+
+  /// Reads the display state, applies the policy and refreshes [currentHz].
   ///
   /// Safe to call on any platform and at any time: unsupported platforms keep
   /// their defaults and never throw.
   Future<void> apply({bool systemPowerSave = false}) async {
     powerSave = systemPowerSave;
     if (!isSupported) {
-      // Desktop and iOS follow the display; report what Flutter is running at.
+      // Desktop and iOS follow the display; there is nothing to report.
       currentHz = null;
-      maxHz = null;
+      requestedHz = null;
+      rates = const [];
       notifyListeners();
       return;
     }
     try {
-      final modes = await FlutterDisplayMode.supported;
-      if (modes.isNotEmpty) {
-        maxHz = modes
-            .map((mode) => mode.refreshRate)
-            .reduce((a, b) => a > b ? a : b);
-      }
-      if (maxHz != null) {
-        final target = chooseRate(
-          maxHz: maxHz!,
-          policy: policy,
-          powerSave: powerSave,
-        );
-        await FlutterDisplayMode.setPreferredMode(
-          _closestMode(modes, target),
-        );
-        currentHz = target;
-      }
+      final modes = (await FlutterDisplayMode.supported)
+          .where((mode) => mode.refreshRate > 0)
+          .toList();
+      rates = {for (final mode in modes) mode.refreshRate}.toList()..sort();
+      final target = targetRate(
+        policy: policy,
+        rates: rates,
+        powerSave: powerSave,
+      );
+      await FlutterDisplayMode.setPreferredMode(
+        target == null ? DisplayMode.auto : _closestMode(modes, target),
+      );
+      await _requestFrameRate(target);
+      requestedHz = target;
+      final active = await FlutterDisplayMode.active;
+      currentHz = active.refreshRate > 0 ? active.refreshRate : null;
     } on Object catch (error) {
       // The platform may refuse the request (thermal limit, user setting);
       // the app keeps running at whatever rate the system chooses.
@@ -125,14 +186,11 @@ class DisplayModeController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Mode with the requested rate, or the closest one below it.
+  /// Mode with the requested rate, or the closest one.
   DisplayMode _closestMode(List<DisplayMode> modes, double target) {
-    final matching = modes.where((mode) => mode.refreshRate == target);
-    if (matching.isNotEmpty) return matching.first;
-    final rate = closestRate(modes.map((mode) => mode.refreshRate), target);
-    return modes.firstWhere(
-      (mode) => mode.refreshRate == rate,
-      orElse: () => modes.first,
-    );
+    final rate = closestRate([
+      for (final mode in modes) mode.refreshRate,
+    ], target);
+    return modes.firstWhere((mode) => mode.refreshRate == rate);
   }
 }

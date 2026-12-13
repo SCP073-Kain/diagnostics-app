@@ -136,7 +136,7 @@ class AppPillButton extends StatelessWidget {
           ? null
           : mode == LiquidGlassMode.frosted
           ? GlassQuality.minimal
-          : LiquidGlassTheme.scrollingContentQuality,
+          : quality,
       semanticLabel: label,
       semanticsInMutuallyExclusiveGroup: true,
     );
