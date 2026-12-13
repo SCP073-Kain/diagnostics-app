@@ -87,7 +87,7 @@ class UpdateDialog extends StatelessWidget {
                 ]
                 else ...[
                   if (info != null && info.notes.isNotEmpty)
-                    Text(info.notes),
+                    Text(_plainNotes(info.notes)),
                   if (info != null) ...[
                     const SizedBox(height: AppTokens.space2),
                     Text(
@@ -191,6 +191,15 @@ class UpdateDialog extends StatelessWidget {
       ),
     ];
   }
+
+  /// Release notes are authored in Markdown on the release page; the dialog
+  /// shows them as plain text so markup artefacts never reach the user.
+  static String _plainNotes(String notes) => notes
+      .replaceAll('**', '')
+      .replaceAll('`', '')
+      .split('\n')
+      .map((line) => line.startsWith('- ') ? '• ${line.substring(2)}' : line)
+      .join('\n');
 
   /// Version, date and size of the offered build.
   String _metaLine(

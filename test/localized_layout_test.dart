@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
 import 'package:phone_intake_flutter/l10n/dataset_text.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/widgets/launch_intro.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,11 +27,16 @@ void main() {
         .clearTextScaleFactorTestValue();
   });
 
-  Widget app() => LiquidGlassWidgets.wrap(
+  Widget app() {
+    // The launch intro would cover the UI for the fixed frame counts the
+    // tests pump; these tests exercise the screens themselves.
+    LaunchIntro.enabled = false;
+    return LiquidGlassWidgets.wrap(
     brightnessResolver: Theme.maybeBrightnessOf,
     theme: const GlassThemeData.ios26(),
     child: DiagnosticApp(dataset: dataset),
-  );
+    );
+  }
 
   /// Pumps frames until the entrance animations finish.
   ///

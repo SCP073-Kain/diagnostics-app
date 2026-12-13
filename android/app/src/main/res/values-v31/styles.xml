@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Theme applied to the Android Window while the process is starting on
+         Android 12+. The splash background matches the launch intro colour and
+         the icon is the intro glyph itself, drawn at the size the intro uses
+         for its first frame (96 dp, well inside the 2/3 safe zone), so the
+         handover to the first Flutter frame shows one icon, not two. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/launch_background_color</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_splash</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@color/launch_background_color</item>
+    </style>
+</resources>

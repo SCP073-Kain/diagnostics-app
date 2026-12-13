@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same colour as the first frame of the launch intro (light theme). -->
+    <color name="launch_background_color">#F3F6FF</color>
+    <!-- Launcher icon background (LiquidGlassTheme.seedColor). -->
+    <color name="ic_launcher_background">#2563EB</color>
+</resources>

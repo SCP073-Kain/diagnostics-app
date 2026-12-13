@@ -12,6 +12,7 @@ import 'package:phone_intake_flutter/theme/app_dimens.dart';
 import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
 import 'package:phone_intake_flutter/widgets/app_motion.dart';
+import 'package:phone_intake_flutter/widgets/launch_intro.dart';
 import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
 import 'package:phone_intake_flutter/widgets/glass_surface.dart';
 import 'package:phone_intake_flutter/widgets/overlays/overlay_library.dart';
@@ -34,11 +35,16 @@ void main() {
     TestWidgetsFlutterBinding.instance.platformDispatcher.clearLocalesTestValue();
   });
 
-  Widget app() => LiquidGlassWidgets.wrap(
+  Widget app() {
+    // The launch intro would cover the UI for the fixed frame counts the
+    // tests pump; these tests exercise the screens themselves.
+    LaunchIntro.enabled = false;
+    return LiquidGlassWidgets.wrap(
     brightnessResolver: Theme.maybeBrightnessOf,
     theme: const GlassThemeData.ios26(),
     child: DiagnosticApp(dataset: dataset),
-  );
+    );
+  }
 
   testWidgets('intake and navigation render the app screens', (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -67,7 +73,7 @@ void main() {
     );
     expect(sidebarGlass.useOwnLayer, isTrue);
     expect(sidebarGlass.allowElevation, isTrue);
-    final appTitle = find.text('🔧 Диагностика приёмки  v7');
+    final appTitle = find.text('Диагностика приёмки');
     expect(
       tester.widget<Text>(appTitle).style?.color,
       LiquidGlassTheme.lightForeground,

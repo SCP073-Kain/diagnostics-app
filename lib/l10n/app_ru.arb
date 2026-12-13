@@ -1,6 +1,6 @@
 {
   "@@locale": "ru",
-  "appTitle": "🔧 Диагностика приёмки  v7",
+  "appTitle": "Диагностика приёмки",
   "tabIntake": "Приёмка",
   "tabJournal": "Журнал",
   "tabStatistics": "Статистика",
@@ -9,14 +9,6 @@
   "themeDark": "Тёмная тема",
   "glassSettings": "Настройки жидкого стекла",
   "updates": "Обновления",
-  "journalCount": "{count} в журнале",
-  "@journalCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "sectionDevice": "1. Аппарат и обращение",
   "sectionClient": "Клиент и аппарат",
   "sectionChecks": "3. Проверки: {complaint}",

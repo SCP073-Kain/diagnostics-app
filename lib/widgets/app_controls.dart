@@ -113,7 +113,7 @@ class AppPillButton extends StatelessWidget {
     // The package only applies `activeColor` to the icon/label layout.
     final pill = GlassToggle.button(
       value: selected,
-      onChanged: (_) => onPressed?.call(),
+      onChanged: onPressed == null ? null : (_) => onPressed!(),
       icon: leading,
       label: label,
       width: width,
@@ -122,7 +122,9 @@ class AppPillButton extends StatelessWidget {
       activeColor: scheme.primary,
       activeForegroundColor: scheme.onPrimary,
       foregroundColor: scheme.onSurface,
-      color: mode == LiquidGlassMode.off ? scheme.surfaceContainerLow : null,
+      color: mode == LiquidGlassMode.off
+          ? GlassTokens.offFill(scheme, Theme.of(context).brightness)
+          : null,
       surfaceStyle: mode == LiquidGlassMode.off
           ? GlassSurfaceStyle.solid
           : GlassSurfaceStyle.glass,
@@ -142,12 +144,19 @@ class AppPillButton extends StatelessWidget {
     );
 
     if (mode != LiquidGlassMode.off) return pill;
-    // "Off" keeps the same capsule with a flat fill and a hairline outline.
+    // "Off" keeps the same capsule: the package paints the token fill, and a
+    // ≥3:1 outline is drawn on top of it (selected pills get the primary
+    // rim), because the package's own surface would cover a background
+    // border's inner half.
     return DecoratedBox(
+      position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(GlassTokens.capsuleRadius),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(
+          color: selected
+              ? scheme.primary
+              : GlassTokens.offOutline(scheme, disabled: onPressed == null),
+        ),
       ),
       child: pill,
     );
@@ -197,10 +206,10 @@ class AppHeaderIconButton extends StatelessWidget {
     );
     if (mode != LiquidGlassMode.off) return button;
     return DecoratedBox(
+      position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(GlassTokens.iconButtonRadius),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(color: GlassTokens.offOutline(scheme)),
       ),
       child: button,
     );

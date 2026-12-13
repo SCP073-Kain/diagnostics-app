@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "🔧 Intake diagnostics  v7",
+  "appTitle": "Intake diagnostics",
   "tabIntake": "Intake",
   "tabJournal": "Journal",
   "tabStatistics": "Statistics",
@@ -9,14 +9,6 @@
   "themeDark": "Dark theme",
   "glassSettings": "Liquid glass settings",
   "updates": "Updates",
-  "journalCount": "{count} in journal",
-  "@journalCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "sectionDevice": "1. Device and complaint",
   "sectionClient": "Client and device",
   "sectionChecks": "3. Checks: {complaint}",

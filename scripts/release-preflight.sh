@@ -30,7 +30,7 @@ DIR="${1:?artifacts dir is required (e.g. dist/android)}"
 CHECK_PUBLISHED=0
 [ "${2:-}" = "--published" ] && CHECK_PUBLISHED=1
 
-MIRROR="${RELEASE_REPO:-SCP073-Kain/diagnostics-app-releases}"
+MIRROR="${RELEASE_REPO:-SCP073-Kain/diagnostics-app}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export PATH="$ANDROID_HOME/build-tools/36.0.0:$ANDROID_HOME/platform-tools:$PATH"
 JBR="/Applications/Android Studio.app/Contents/jbr/Contents/Home"

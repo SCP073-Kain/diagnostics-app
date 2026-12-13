@@ -165,6 +165,33 @@ class GlassTokens {
     (brightness == Brightness.dark ? 0.20 : 0.70) * style.rimOpacity,
   );
 
+  // ── Off mode (opaque surfaces, no glass) ─────────────────────────────────
+  /// Resting fill of an opaque surface.
+  ///
+  /// Light theme draws plain [ColorScheme.surface]: most controls sit on
+  /// cards, whose fill is `surfaceContainerLow` — a container fill here would
+  /// blend into the card. Dark theme steps one container up for the same
+  /// reason.
+  static Color offFill(ColorScheme scheme, Brightness brightness) =>
+      brightness == Brightness.dark
+      ? scheme.surfaceContainerHigh
+      : scheme.surface;
+
+  /// Fill of an opaque surface while it is pressed: one step up the surface
+  /// ramp, mirroring the ink feedback of Material buttons.
+  static Color offFillPressed(ColorScheme scheme, Brightness brightness) =>
+      brightness == Brightness.dark
+      ? scheme.surfaceContainerHighest
+      : scheme.surfaceContainerHigh;
+
+  /// Resting outline of an opaque surface.
+  ///
+  /// `outlineVariant` sits below the required 3:1 contrast against the fill,
+  /// so the `off` mode draws the theme's [ColorScheme.outline] — the same
+  /// token Material outlined buttons use.
+  static Color offOutline(ColorScheme scheme, {bool disabled = false}) =>
+      disabled ? scheme.outline.withValues(alpha: 0.38) : scheme.outline;
+
   /// Soft drop shadow used by floating panels (bar, sheets).
   static List<BoxShadow> panelShadow(Brightness brightness) => [
     BoxShadow(

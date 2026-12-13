@@ -31,6 +31,7 @@ import 'theme/liquid_glass_theme.dart';
 import 'widgets/app_controls.dart';
 import 'widgets/app_motion.dart';
 import 'widgets/glass_surface.dart';
+import 'widgets/launch_intro.dart';
 import 'widgets/overlays/overlay_library.dart';
 import 'widgets/update_ui.dart';
 import 'widgets/glass_sidebar.dart';
@@ -1240,15 +1241,48 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       cardTheme: CardThemeData(
         color: scheme.surfaceContainerLow,
         elevation: 0,
-        margin: const EdgeInsets.only(bottom: 12),
+        clipBehavior: Clip.antiAlias,
+        margin: const EdgeInsets.only(bottom: 16),
+        // Cards are quiet surfaces: grouping and spacing do the hierarchy,
+        // so the old outline stroke is gone.
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(LiquidGlassTheme.mediumRadius),
         ),
       ),
+      chipTheme: ChipThemeData(
+        backgroundColor: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        side: BorderSide.none,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusCapsule),
+        ),
+        labelStyle: TextStyle(
+          color: scheme.onSurfaceVariant,
+          fontSize: AppTokens.fontLabel,
+          fontWeight: AppTokens.weightMedium,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: scheme.primary,
+        linearTrackColor: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppTokens.radiusCapsule),
+      ),
       inputDecorationTheme: InputDecorationTheme(
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          borderSide: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+        ),
         filled: true,
+        fillColor: scheme.surfaceContainerLowest,
         isDense: true,
       ),
     );
@@ -1276,14 +1310,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         ),
       ),
     );
+    // The case counter duplicates the journal metrics and squeezed the three
+    // header actions on phones; it lives on the journal screen only now.
     final actions = <Widget>[
-      // The counter is informative only; with three header actions it no
-      // longer fits a phone width, so it is shown on wide layouts.
-      if (wide)
-        Padding(
-          padding: const EdgeInsets.only(right: 4),
-          child: Center(child: Text(l10n.journalCount(_cases.length))),
-        ),
       _barAction(
         icon: _dark ? Icons.light_mode : Icons.dark_mode,
         label: _dark ? l10n.themeLight : l10n.themeDark,
@@ -1503,22 +1532,33 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
-      home: !_ready
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-          : LayoutBuilder(
-              builder: (context, constraints) {
-                final wide = constraints.maxWidth >= 820;
-                return Scaffold(
-                  backgroundColor: Colors.transparent,
-                  extendBody: !wide,
-                  appBar: _appBar(wide: wide),
-                  body: wide
-                      ? _wideNavigationBody(context)
-                      : _currentScreen(context, wide: false),
-                  bottomNavigationBar: wide ? null : _mobileNavigationBar(),
-                );
-              },
-            ),
+      home: LaunchIntro(
+        dark: _dark,
+        // The intro overlays the starting UI: while the preferences load the
+        // placeholder stays empty, and the spinner remains as a fallback if
+        // storage is slower than the animation.
+        child: !_ready
+            ? const Scaffold(
+                backgroundColor: Colors.transparent,
+                body: Center(child: CircularProgressIndicator()),
+              )
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= 820;
+                  return Scaffold(
+                    backgroundColor: Colors.transparent,
+                    extendBody: !wide,
+                    appBar: _appBar(wide: wide),
+                    body: wide
+                        ? _wideNavigationBody(context)
+                        : _currentScreen(context, wide: false),
+                    bottomNavigationBar: wide
+                        ? null
+                        : _mobileNavigationBar(),
+                  );
+                },
+              ),
+      ),
       navigatorKey: _navigatorKey,
     ),
   );
@@ -2164,12 +2204,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         0,
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(AppTokens.space4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.resultsTitle, style: const TextStyle(fontSize: 18)),
-                const SizedBox(height: 8),
+                Text(
+                  l10n.resultsTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: AppTokens.space2),
                 Text(l10n.resultsEmpty),
               ],
             ),
@@ -2509,6 +2552,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         .where((item) => item.isNotEmpty)
         .toSet()
         .length;
+    final metrics = [
+      (l10n.statsTotalCases, '${all.length}'),
+      (l10n.statsConfirmed, '$confirmed'),
+      (l10n.statsUniqueModels, '$models'),
+    ];
     final query = _journalSearch.trim().toLowerCase();
     final filtered = all.where((item) {
       if (_journalComplaint.isNotEmpty && item.complaint != _journalComplaint) {
@@ -2550,12 +2598,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           if (index == 0) {
             return LayoutBuilder(
               builder: (context, constraints) {
-                final columns = constraints.maxWidth < 680 ? 2 : 4;
-                final metrics = [
-                  (l10n.statsTotalCases, '${all.length}'),
-                  (l10n.statsConfirmed, '$confirmed'),
-                  (l10n.statsUniqueModels, '$models'),
-                ];
+                // Three journal metrics get their own column count instead of
+                // leaving an empty fourth slot on wide screens.
+                final columns =
+                    constraints.maxWidth < 680 ? 2 : metrics.length.clamp(2, 4);
                 return _metricGrid(
                   context,
                   columns: columns,
@@ -2607,34 +2653,22 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                           ],
                         ),
                         Wrap(
-                          spacing: 8,
+                          spacing: AppTokens.space2,
                           children: [
-                            AppPillButton(
-                              label: l10n.journalExportJson,
-                              mode: _glassMode,
-                              quality: LiquidGlassTheme.maxQuality(
-                                _glassMode,
-                                defaultTargetPlatform,
-                              ),
+                            OutlinedButton.icon(
                               onPressed: _exportJson,
+                              icon: const Icon(Icons.data_object, size: 18),
+                              label: Text(l10n.journalExportJson),
                             ),
-                            AppPillButton(
-                              label: l10n.journalExportCsv,
-                              mode: _glassMode,
-                              quality: LiquidGlassTheme.maxQuality(
-                                _glassMode,
-                                defaultTargetPlatform,
-                              ),
+                            OutlinedButton.icon(
                               onPressed: _exportCsv,
+                              icon: const Icon(Icons.table_view, size: 18),
+                              label: Text(l10n.journalExportCsv),
                             ),
-                            AppPillButton(
-                              label: l10n.journalImportJson,
-                              mode: _glassMode,
-                              quality: LiquidGlassTheme.maxQuality(
-                                _glassMode,
-                                defaultTargetPlatform,
-                              ),
+                            OutlinedButton.icon(
                               onPressed: _importJson,
+                              icon: const Icon(Icons.upload_file, size: 18),
+                              label: Text(l10n.journalImportJson),
                             ),
                           ],
                         ),
@@ -2690,7 +2724,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                       onChanged: (value) =>
                           setState(() => _journalComplaint = value ?? ''),
                     ),
-                    const Divider(),
+                    const SizedBox(height: AppTokens.space2),
                     if (_selectionMode)
                       Padding(
                         padding: const EdgeInsets.only(
@@ -3444,16 +3478,26 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     final accent = warning
         ? LiquidGlassTheme.warning(theme.brightness)
         : scheme.primary;
-    final cardContent = Container(
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: accent, width: 5)),
-      ),
-      padding: const EdgeInsets.all(14),
+    final icon = warning
+        ? Icons.warning_amber_rounded
+        : hero
+        ? Icons.check_circle_outline
+        : null;
+    final cardContent = Padding(
+      padding: const EdgeInsets.all(AppTokens.space4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: AppTokens.iconLg, color: accent),
+                const SizedBox(width: AppTokens.space2),
+              ],
+              Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space2),
           child,
         ],
       ),
@@ -3468,19 +3512,19 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             child: cardContent,
           )
         : Card(
-            color: hero
+            color: (hero || warning)
                 ? Color.alphaBlend(
                     accent.withValues(alpha: 0.10),
                     scheme.surfaceContainerLow,
                   )
                 : null,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(
-                color: hero
-                    ? accent.withValues(alpha: 0.55)
-                    : scheme.outlineVariant,
+              borderRadius: BorderRadius.circular(
+                LiquidGlassTheme.mediumRadius,
               ),
+              side: (hero || warning)
+                  ? BorderSide(color: accent.withValues(alpha: 0.45))
+                  : BorderSide.none,
             ),
             child: cardContent,
           );
@@ -3612,7 +3656,19 @@ class _DiagnosticAppState extends State<DiagnosticApp>
 
   Widget _notice({required Color color, required String text}) => Card(
     color: color.withValues(alpha: 0.12),
-    child: Padding(padding: const EdgeInsets.all(12), child: Text(text)),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(LiquidGlassTheme.mediumRadius),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(AppTokens.space4),
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber_rounded, color: color, size: AppTokens.iconXl),
+          const SizedBox(width: AppTokens.space3),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    ),
   );
 }
 
