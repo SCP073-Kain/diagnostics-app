@@ -98,7 +98,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In ru, this message translates to:
-  /// **'🔧 Диагностика приёмки  v7'**
+  /// **'Диагностика приёмки'**
   String get appTitle;
 
   /// No description provided for @tabIntake.
@@ -148,12 +148,6 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Обновления'**
   String get updates;
-
-  /// No description provided for @journalCount.
-  ///
-  /// In ru, this message translates to:
-  /// **'{count} в журнале'**
-  String journalCount(int count);
 
   /// No description provided for @sectionDevice.
   ///

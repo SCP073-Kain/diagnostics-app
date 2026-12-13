@@ -67,7 +67,7 @@ void main() {
     );
     expect(sidebarGlass.useOwnLayer, isTrue);
     expect(sidebarGlass.allowElevation, isTrue);
-    final appTitle = find.text('🔧 Диагностика приёмки  v7');
+    final appTitle = find.text('Диагностика приёмки');
     expect(
       tester.widget<Text>(appTitle).style?.color,
       LiquidGlassTheme.lightForeground,

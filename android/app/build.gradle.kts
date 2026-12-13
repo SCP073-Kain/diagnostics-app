@@ -68,6 +68,12 @@ android {
     }
 
     buildTypes {
+        // Test builds install next to the release app instead of replacing it:
+        // a different application id means a different app with its own data,
+        // so `flutter run/drive --debug` never touches the stable install.
+        getByName("debug") {
+            applicationIdSuffix = ".debug"
+        }
         release {
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")

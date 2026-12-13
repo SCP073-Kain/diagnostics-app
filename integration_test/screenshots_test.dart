@@ -25,6 +25,10 @@ void main() {
   testWidgets('capture app screenshots', (tester) async {
     final dataset = await DiagnosticDataset.load();
     final preferences = await SharedPreferences.getInstance();
+    // Screenshots must not be covered by a real "update available" dialog:
+    // the test build has no APP_VERSION and would see every published release
+    // as newer.
+    await preferences.setBool('updater.autoCheck', false);
     final boundaryKey = GlobalKey();
     // The macOS runner is sandboxed, so screenshots go to the app container
     // temporary directory and are copied out by the caller.
@@ -52,6 +56,7 @@ void main() {
       required bool dark,
       required String id,
       String mode = 'full',
+      double textScale = 1,
     }) async {
       await preferences.setBool('diag_theme_v6', dark);
       await preferences.setString('diag_liquid_glass_mode_v1', mode);
@@ -62,10 +67,13 @@ void main() {
           child: Center(
             child: RepaintBoundary(
               key: boundaryKey,
-              child: SizedBox(
-                width: size.width,
-                height: size.height,
-                child: DiagnosticApp(key: ValueKey(id), dataset: dataset),
+              child: MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+                child: SizedBox(
+                  width: size.width,
+                  height: size.height,
+                  child: DiagnosticApp(key: ValueKey(id), dataset: dataset),
+                ),
               ),
             ),
           ),
@@ -95,7 +103,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 700));
     }
 
-    const wide = Size(1280, 900);
+    // Wide shots are clamped to the desktop window (1200x800 by default).
+    const wide = Size(1200, 800);
     const narrow = Size(390, 844);
 
     // Intake: light/dark, wide/narrow.
@@ -135,6 +144,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 900));
     }
     await shoot('09-act-example-wide');
+
+    // About screen and the intake form at 200% text (accessibility check).
+    await show(size: wide, dark: false, id: 'about-light-wide');
+    await goTab('about');
+    await shoot('11-about-light-wide');
+    await show(size: narrow, dark: true, id: 'about-dark-narrow');
+    await goTab('about');
+    await shoot('12-about-dark-narrow');
+    await show(size: narrow, dark: false, id: 'intake-scale2', textScale: 2);
+    await shoot('13-intake-light-narrow-scale2');
 
     // Every glass mode on the intake screen, for the regression comparison.
     for (final mode in ['full', 'simplified', 'frosted', 'off']) {

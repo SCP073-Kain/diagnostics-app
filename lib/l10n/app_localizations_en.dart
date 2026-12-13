@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => '🔧 Intake diagnostics  v7';
+  String get appTitle => 'Intake diagnostics';
 
   @override
   String get tabIntake => 'Intake';
@@ -35,11 +35,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updates => 'Updates';
-
-  @override
-  String journalCount(int count) {
-    return '$count in journal';
-  }
 
   @override
   String get sectionDevice => '1. Device and complaint';

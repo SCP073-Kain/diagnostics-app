@@ -1240,15 +1240,48 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       cardTheme: CardThemeData(
         color: scheme.surfaceContainerLow,
         elevation: 0,
-        margin: const EdgeInsets.only(bottom: 12),
+        clipBehavior: Clip.antiAlias,
+        margin: const EdgeInsets.only(bottom: 16),
+        // Cards are quiet surfaces: grouping and spacing do the hierarchy,
+        // so the old outline stroke is gone.
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(LiquidGlassTheme.mediumRadius),
         ),
       ),
+      chipTheme: ChipThemeData(
+        backgroundColor: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        side: BorderSide.none,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusCapsule),
+        ),
+        labelStyle: TextStyle(
+          color: scheme.onSurfaceVariant,
+          fontSize: AppTokens.fontLabel,
+          fontWeight: AppTokens.weightMedium,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: scheme.primary,
+        linearTrackColor: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppTokens.radiusCapsule),
+      ),
       inputDecorationTheme: InputDecorationTheme(
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          borderSide: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+        ),
         filled: true,
+        fillColor: scheme.surfaceContainerLowest,
         isDense: true,
       ),
     );
@@ -1276,14 +1309,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         ),
       ),
     );
+    // The case counter duplicates the journal metrics and squeezed the three
+    // header actions on phones; it lives on the journal screen only now.
     final actions = <Widget>[
-      // The counter is informative only; with three header actions it no
-      // longer fits a phone width, so it is shown on wide layouts.
-      if (wide)
-        Padding(
-          padding: const EdgeInsets.only(right: 4),
-          child: Center(child: Text(l10n.journalCount(_cases.length))),
-        ),
       _barAction(
         icon: _dark ? Icons.light_mode : Icons.dark_mode,
         label: _dark ? l10n.themeLight : l10n.themeDark,

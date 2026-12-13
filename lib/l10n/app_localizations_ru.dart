@@ -10,7 +10,7 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
-  String get appTitle => '🔧 Диагностика приёмки  v7';
+  String get appTitle => 'Диагностика приёмки';
 
   @override
   String get tabIntake => 'Приёмка';
@@ -35,11 +35,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get updates => 'Обновления';
-
-  @override
-  String journalCount(int count) {
-    return '$count в журнале';
-  }
 
   @override
   String get sectionDevice => '1. Аппарат и обращение';
