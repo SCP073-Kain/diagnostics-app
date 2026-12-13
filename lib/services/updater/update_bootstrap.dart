@@ -44,8 +44,10 @@ class PreferencesUpdateCacheStore implements UpdateCacheStore {
 class UpdateBootstrap {
   const UpdateBootstrap._();
 
-  /// Public repository that hosts the releases (the source repo stays
-  /// private). The updater reads it through the GitHub REST API.
+  /// Public repository that hosts the releases. The updater reads it through
+  /// the GitHub REST API. The legacy mirror
+  /// (`diagnostics-app-releases`) is still checked by installed 1.1.x builds;
+  /// new builds point here.
   static const String releasesOwner = String.fromEnvironment(
     'UPDATE_RELEASES_OWNER',
     defaultValue: 'SCP073-Kain',
@@ -53,7 +55,7 @@ class UpdateBootstrap {
 
   static const String releasesRepo = String.fromEnvironment(
     'UPDATE_RELEASES_REPO',
-    defaultValue: 'diagnostics-app-releases',
+    defaultValue: 'diagnostics-app',
   );
 
   /// Version baked into the build by the release pipeline.

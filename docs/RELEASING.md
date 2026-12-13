@@ -1,10 +1,10 @@
 # Выпуск релизов
 
 Релизы собираются **локально** скриптами `scripts/build-android.sh` и
-`scripts/build-macos.sh` и публикуются в зеркало вручную через `gh` (раздел
-«Ручная публикация»). Workflow `release.yml` требует секретов подписи, которые
-сейчас не настроены, поэтому без них его запускать не нужно — он соберёт
-неподписанный APK, который не установится поверх выпущенных версий.
+`scripts/build-macos.sh` либо workflow `release.yml` (тег `vX.Y.Z`;
+секреты подписи — Settings → Secrets and variables → Actions). Публикация:
+основной репозиторий `SCP073-Kain/diagnostics-app` + зеркало на время
+переходного периода (раздел 8).
 
 Единый источник версии — `pubspec.yaml` (`version: X.Y.Z+BUILD`); тег должен
 совпадать с `versionName`.
@@ -37,7 +37,7 @@ Windows и Linux сейчас не выпускаются; их код и job в
 | Релиз | `vX.Y.Z` | обычный | `main` |
 | Бета | `vX.Y.Z-beta.N` | **Pre-release** | `develop` |
 
-Приложение читает публичное зеркало через GitHub REST API:
+Приложение читает GitHub REST API репозитория релизов:
 
 * канал «Релиз» — `releases/latest` (GitHub сам исключает черновики и
   пререлизы);
@@ -62,9 +62,10 @@ Windows и Linux сейчас не выпускаются; их код и job в
 поверх. Проверка: `apksigner verify --print-certs` и
 `adb shell dumpsys package com.example.phone_intake_flutter`.
 
-### Ручная публикация (текущий путь)
+### Ручная публикация
 
-Нужен `gh auth login` с правом на зеркало. Артефакты обоих платформ собираются
+Нужен `gh auth login` с правом на репозиторий (и на зеркало до конца
+переходного периода). Артефакты обеих платформ собираются
 в одну папку, `latest.json` — из неё же:
 
 ```sh
@@ -77,20 +78,27 @@ scripts/generate-latest-json.sh dist/release-1.2.0-beta.1 1.2.0-beta.1 \
   dist/release-1.2.0-beta.1/latest.json notes.md
 ( cd dist/release-1.2.0-beta.1 && shasum -a 256 *.apk *.dmg > SHA256SUMS )
 scripts/release-preflight.sh dist/release-1.2.0-beta.1
+# Основной репозиторий — полный релиз:
 gh release create v1.2.0-beta.1 dist/release-1.2.0-beta.1/*.apk \
   dist/release-1.2.0-beta.1/*.dmg dist/release-1.2.0-beta.1/latest.json \
   dist/release-1.2.0-beta.1/SHA256SUMS \
-  --repo SCP073-Kain/diagnostics-app-releases --target main \
+  --repo SCP073-Kain/diagnostics-app \
+  --title v1.2.0-beta.1 --notes-file notes.md --prerelease --latest=false
+# Зеркало (переходный период) — те же assets, но latest.json со ссылками на
+# зеркало (сгенерировать отдельно: RELEASE_REPO=SCP073-Kain/diagnostics-app-releases
+# scripts/generate-latest-json.sh …):
+gh release create v1.2.0-beta.1 … --repo SCP073-Kain/diagnostics-app-releases \
   --title v1.2.0-beta.1 --notes-file notes.md --prerelease --latest=false
 ```
 
 `--notes-file` — тот же текст, что раздел CHANGELOG данной версии: он
-показывается в диалоге обновления и в зеркале, куда читатели без доступа к
-исходному репозиторию приходят за описанием изменений.
+показывается в диалоге обновления и на странице релиза.
 
-CI-путь (`release.yml`) требует секретов `ANDROID_KEYSTORE_BASE64`,
-`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` и
-`RELEASES_TOKEN`; пока они не настроены, он не используется.
+CI-путь (`release.yml`) использует секреты `ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`;
+`RELEASES_TOKEN` (PAT с `contents: write` на зеркало) нужен только до конца
+переходного периода — без него зеркальная публикация пропускается с
+предупреждением.
 
 
 ### Как выпустить бету
@@ -191,9 +199,9 @@ version: 1.2.0+12   # versionName+versionCode
 
 ## 7. Манифест обновлений
 
-Клиент читает релизы через GitHub Releases API публичного зеркала.
-`latest.json` публикуется тем же релизом для старых клиентов (1.0.x) и ручной
-проверки и генерируется перед публикацией:
+Клиент читает релизы через GitHub Releases API репозитория
+`SCP073-Kain/diagnostics-app`. `latest.json` публикуется тем же релизом для
+старых клиентов (1.0.x) и ручной проверки и генерируется перед публикацией:
 
 ```json
 {
@@ -213,17 +221,19 @@ version: 1.2.0+12   # versionName+versionCode
 scripts/generate-latest-json.sh dist/release-1.1.5 1.1.5 dist/release-1.1.5/latest.json
 ```
 
-## 8. Приватный репозиторий
+## 8. Переходный период зеркала
 
-Если репозиторий приватный, `latest.json` и артефакты недоступны без токена.
-Варианты:
+Репозиторий теперь публичный, поэтому отдельное зеркало релизов больше не
+обязательно. Установленные сборки 1.1.x и 1.2.0-beta.1 читают старое зеркало
+`SCP073-Kain/diagnostics-app-releases`, поэтому:
 
-1. публичный репозиторий-зеркало только для релизов;
-2. GitHub-токен с правами `contents: read` в настройках приложения
-   (не в коде!);
-3. сделать репозиторий публичным.
-
-Текущая сборка читает публичное зеркало через GitHub Releases API; владелец и
-репозиторий задаются при сборке (`--dart-define=UPDATE_RELEASES_OWNER=…`,
-`--dart-define=UPDATE_RELEASES_REPO=…`) и по умолчанию указывают на
-`SCP073-Kain/diagnostics-app-releases`.
+1. новые сборки по умолчанию смотрят в `SCP073-Kain/diagnostics-app`
+   (`UPDATE_RELEASES_OWNER`/`UPDATE_RELEASES_REPO` в
+   `lib/services/updater/update_bootstrap.dart`);
+2. на время перехода каждый релиз публикуется в оба репозитория: в основном —
+   полный релиз, в зеркале — те же assets, но `latest.json` со ссылками на
+   зеркало (шаг «Publish to the legacy mirror» в `release.yml`, секрет
+   `RELEASES_TOKEN`);
+3. зеркало остаётся с README-указателем на основной репозиторий; удалять или
+   архивировать его можно только после выхода стабильной 1.2.0, когда все
+   обновляемые клиенты уже получили сборку, читающую основной репозиторий.

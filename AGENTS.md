@@ -143,9 +143,11 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
   это `versionName`/`versionCode`.
 - `versionCode` обязан строго расти, подпись APK должна совпадать с
   установленной, иначе обновление невозможно.
-- Источник обновлений — GitHub Releases API публичного зеркала
-  (`UPDATE_RELEASES_OWNER`/`UPDATE_RELEASES_REPO`), `latest.json` публикуется
-  тем же релизом для старых клиентов и ручной проверки.
+- Источник обновлений — GitHub Releases API репозитория
+  `SCP073-Kain/diagnostics-app` (`UPDATE_RELEASES_OWNER`/`UPDATE_RELEASES_REPO`);
+  установленные 1.1.x до конца переходного периода читают зеркало
+  `SCP073-Kain/diagnostics-app-releases`. `latest.json` публикуется тем же
+  релизом для старых клиентов и ручной проверки.
 - `latest.json` генерируется `scripts/generate-latest-json.sh`; DMG попадает в
   ключ `macos-aarch64`.
 - macOS обновляется через DMG (песочница не даёт заменить бандл), Android —
