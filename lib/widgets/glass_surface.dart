@@ -36,6 +36,8 @@ class GlassSurface extends StatelessWidget {
     this.tintColor,
     this.clipBehavior = Clip.antiAlias,
     this.shadow = false,
+    this.disabled = false,
+    this.borderOverride,
     super.key,
   });
 
@@ -48,13 +50,25 @@ class GlassSurface extends StatelessWidget {
   final Clip clipBehavior;
   final bool shadow;
 
+  /// Renders the opaque `off` surface with muted fill and outline, matching
+  /// disabled Material buttons.
+  final bool disabled;
+
+  /// Replaces the opaque surface outline (e.g. a primary rim on a selected
+  /// control). Ignored by glass modes, which use [GlassTokens.rim].
+  final Color? borderOverride;
+
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
     final scheme = Theme.of(context).colorScheme;
     final radius = BorderRadius.circular(borderRadius);
     final style = GlassTokens.styleOf(mode);
-    final fill = tintColor ?? GlassTokens.fill(scheme, brightness, style);
+    final fill =
+        tintColor ??
+        (style.shader || style.blurSigma > 0
+            ? GlassTokens.fill(scheme, brightness, style)
+            : GlassTokens.offFill(scheme, brightness));
 
     if (style.shader) {
       return GlassContainer(
@@ -114,13 +128,17 @@ class GlassSurface extends StatelessWidget {
             : const <BoxShadow>[],
       ),
       child: Material(
-        color: scheme.surfaceContainerLow,
+        color: fill,
         borderRadius: radius,
         clipBehavior: clipBehavior,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: radius,
-            border: Border.all(color: scheme.outlineVariant),
+            border: Border.all(
+              color:
+                  borderOverride ??
+                  GlassTokens.offOutline(scheme, disabled: disabled),
+            ),
           ),
           child: Padding(padding: padding, child: child),
         ),
@@ -154,7 +172,6 @@ class GlassSurfaceButton extends StatefulWidget {
     this.useOwnLayer = false,
     super.key,
   });
-
   final LiquidGlassMode mode;
   final GlassQuality quality;
   final VoidCallback? onPressed;
@@ -190,11 +207,14 @@ class _GlassSurfaceButtonState extends State<GlassSurfaceButton> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final brightness = theme.brightness;
     final radius = BorderRadius.circular(widget.borderRadius);
     final fill =
         widget.solidColor ??
         (widget.selected
             ? scheme.secondaryContainer
+            : widget.mode == LiquidGlassMode.off
+            ? GlassTokens.offFill(scheme, brightness)
             : scheme.surfaceContainerHigh);
     final foreground =
         widget.foregroundColor ??
@@ -254,6 +274,11 @@ class _GlassSurfaceButtonState extends State<GlassSurfaceButton> {
     final scale = _pressed && widget.onPressed != null && !reduceMotion
         ? AppDimens.pressedScale
         : 1.0;
+    final enabled = widget.onPressed != null;
+    final pressedFill =
+        _pressed && enabled && widget.mode == LiquidGlassMode.off
+        ? GlassTokens.offFillPressed(scheme, brightness)
+        : null;
     return AnimatedScale(
       scale: scale,
       duration: reduceMotion
@@ -263,13 +288,9 @@ class _GlassSurfaceButtonState extends State<GlassSurfaceButton> {
           : AppDimens.releaseDuration,
       curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
       child: Listener(
-        onPointerDown: widget.onPressed == null
-            ? null
-            : (_) => _setPressed(true),
-        onPointerUp: widget.onPressed == null ? null : (_) => _setPressed(false),
-        onPointerCancel: widget.onPressed == null
-            ? null
-            : (_) => _setPressed(false),
+        onPointerDown: enabled ? (_) => _setPressed(true) : null,
+        onPointerUp: enabled ? (_) => _setPressed(false) : null,
+        onPointerCancel: enabled ? (_) => _setPressed(false) : null,
         child: Semantics(
           button: true,
           selected: widget.selected,
@@ -278,7 +299,11 @@ class _GlassSurfaceButtonState extends State<GlassSurfaceButton> {
             mode: widget.mode,
             quality: widget.quality,
             borderRadius: widget.borderRadius,
-            tintColor: widget.tintColor ?? fill,
+            disabled: !enabled,
+            tintColor: widget.tintColor ?? pressedFill ?? fill,
+            borderOverride: widget.selected
+                ? scheme.primary
+                : null,
             child: Material(
               type: MaterialType.transparency,
               child: InkWell(

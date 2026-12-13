@@ -165,6 +165,45 @@ class GlassTokens {
     (brightness == Brightness.dark ? 0.20 : 0.70) * style.rimOpacity,
   );
 
+  // ── Off mode (opaque surfaces, no glass) ─────────────────────────────────
+  /// Resting fill of an opaque surface. Contrast against the page background
+  /// keeps controls readable without any glass effect.
+  static Color offFill(ColorScheme scheme, Brightness brightness) =>
+      brightness == Brightness.dark
+      ? scheme.surfaceContainerHigh
+      : scheme.surfaceContainerLow;
+
+  /// Fill of an opaque surface while it is pressed: one step up the surface
+  /// ramp, mirroring the ink feedback of Material buttons.
+  static Color offFillPressed(ColorScheme scheme, Brightness brightness) =>
+      brightness == Brightness.dark
+      ? scheme.surfaceContainerHighest
+      : scheme.surfaceContainerHigh;
+
+  /// Resting outline of an opaque surface.
+  ///
+  /// `outlineVariant` sits below the required 3:1 contrast against the fill,
+  /// so the `off` mode draws the theme's [ColorScheme.outline] — the same
+  /// token Material outlined buttons use.
+  static Color offOutline(ColorScheme scheme, {bool disabled = false}) =>
+      disabled ? scheme.outline.withValues(alpha: 0.38) : scheme.outline;
+
+  /// Static decoration of an opaque (`off`) surface: fill, outline and
+  /// radius in one place, so every control in this mode matches.
+  static BoxDecoration offDecoration(
+    ColorScheme scheme,
+    Brightness brightness,
+    double radius, {
+    bool selected = false,
+    bool disabled = false,
+  }) => BoxDecoration(
+    color: selected ? scheme.secondaryContainer : offFill(scheme, brightness),
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(
+      color: selected ? scheme.primary : offOutline(scheme, disabled: disabled),
+    ),
+  );
+
   /// Soft drop shadow used by floating panels (bar, sheets).
   static List<BoxShadow> panelShadow(Brightness brightness) => [
     BoxShadow(
