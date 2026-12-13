@@ -42,6 +42,15 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.phone_intake_flutter"
+        // Test builds install next to the release app instead of replacing it:
+        // pass APP_ID_SUFFIX (e.g. ".debug") and the id becomes
+        // com.example.phone_intake_flutter.debug — a separate app with its own
+        // data, so test runs never touch the stable install. Release and beta
+        // builds never set it.
+        val appIdSuffix = System.getenv("APP_ID_SUFFIX")
+        if (!appIdSuffix.isNullOrBlank()) {
+            applicationIdSuffix = appIdSuffix
+        }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -68,12 +77,6 @@ android {
     }
 
     buildTypes {
-        // Test builds install next to the release app instead of replacing it:
-        // a different application id means a different app with its own data,
-        // so `flutter run/drive --debug` never touches the stable install.
-        getByName("debug") {
-            applicationIdSuffix = ".debug"
-        }
         release {
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")

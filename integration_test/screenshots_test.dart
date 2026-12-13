@@ -29,6 +29,9 @@ void main() {
     // the test build has no APP_VERSION and would see every published release
     // as newer.
     await preferences.setBool('updater.autoCheck', false);
+    // The test binding forces an 800x600 surface, which is below the sidebar
+    // breakpoint; pin the desktop window size instead.
+    await tester.binding.setSurfaceSize(const Size(1200, 800));
     final boundaryKey = GlobalKey();
     // The macOS runner is sandboxed, so screenshots go to the app container
     // temporary directory and are copied out by the caller.
@@ -88,6 +91,9 @@ void main() {
           break;
         }
       }
+      // The launch intro runs 1.3 s on top of the starting UI; let it finish
+      // so no shot catches its fade-out.
+      await tester.pump(const Duration(milliseconds: 1500));
       await tester.pump(const Duration(milliseconds: 600));
     }
 
