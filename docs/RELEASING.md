@@ -20,9 +20,9 @@ git push origin main --tags
 |---|---|
 | Windows | `diagnostics-<v>-windows-x86_64.zip` |
 | Linux | `diagnostics-<v>-linux-x86_64.tar.gz` |
-| macOS | `diagnostics-<v>-macos.dmg` + `diagnostics-<v>-macos.app.tar.gz` |
+| macOS | `diagnostics-<v>-macos-aarch64.dmg` |
 | Android | `diagnostics-<v>-android-arm64.apk` (подписанный) |
-| Все | `latest.json`, `SHA256SUMS.txt` |
+| Все | `latest.json`, `SHA256SUMS` |
 
 
 ## Каналы обновлений и теги
@@ -130,8 +130,6 @@ version: 1.2.0+12   # versionName+versionCode
 | `APPLE_CERTIFICATE_BASE64` | Developer ID Application (.p12) | экспорт из Keychain |
 | `APPLE_CERTIFICATE_PASSWORD` | пароль .p12 | при экспорте |
 | `APPLE_ID` / `APPLE_APP_PASSWORD` / `APPLE_TEAM_ID` | нотаризация | Apple ID + app-specific password |
-| `TAURI_SIGNING_PRIVATE_KEY` | ключ подписи обновлений | `tauri signer generate` (только если включите подпись архивов) |
-| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | пароль ключа | при генерации |
 
 > Keystore и ключи **никогда** не коммитятся. `android/keystore.properties`,
 > `*.jks`, `*.keystore` уже в `.gitignore`.
@@ -146,10 +144,10 @@ version: 1.2.0+12   # versionName+versionCode
 3. либо `Системные настройки → Конфиденциальность и безопасность →
    «Всё равно открыть»`.
 
-Самообновление на macOS использует `diagnostics-<v>-macos.app.tar.gz`:
-приложение распаковывает архив, заменяет `.app` и перезапускается. Для этого
-приложение должно лежать в `/Applications` (или другом каталоге с правом
-записи).
+Самообновление на macOS использует `diagnostics-<v>-macos-aarch64.dmg`:
+приложение скачивает образ, проверяет SHA-256, снимает с него флаг карантина и
+открывает; дальше пользователь перетаскивает приложение в «Программы». Заменить
+свой бандл самостоятельно приложение не может — оно работает в песочнице.
 
 ## 4. Windows
 
@@ -181,16 +179,18 @@ version: 1.2.0+12   # versionName+versionCode
 
 ## 7. Манифест обновлений
 
-`latest.json` генерируется автоматически:
+Клиент читает релизы через GitHub Releases API публичного зеркала.
+`latest.json` публикуется тем же релизом для старых клиентов и ручной проверки и
+генерируется автоматически:
 
 ```json
 {
-  "version": "1.0.1",
-  "pub_date": "2026-12-12T00:00:00Z",
+  "version": "1.1.5",
+  "pub_date": "2026-12-13T00:00:00Z",
   "notes": "…",
   "platforms": {
-    "android-arm64": {"url": "…apk", "sha256": "…", "size": 63372213},
-    "macos-aarch64": {"url": "…app.tar.gz", "sha256": "…"},
+    "android-arm64": {"url": "…apk", "sha256": "…", "size": 61797516},
+    "macos-aarch64": {"url": "…macos-aarch64.dmg", "sha256": "…"},
     "windows-x86_64": {"url": "…zip", "sha256": "…"},
     "linux-x86_64": {"url": "…tar.gz", "sha256": "…"}
   }
@@ -200,7 +200,7 @@ version: 1.2.0+12   # versionName+versionCode
 Локально:
 
 ```sh
-scripts/generate-latest-json.sh dist/android 1.0.1 dist/latest.json
+scripts/generate-latest-json.sh dist/release-1.1.5 1.1.5 dist/release-1.1.5/latest.json
 ```
 
 ## 8. Приватный репозиторий
@@ -213,6 +213,7 @@ scripts/generate-latest-json.sh dist/android 1.0.1 dist/latest.json
    (не в коде!);
 3. сделать репозиторий публичным.
 
-Текущая сборка использует URL вида
-`https://github.com/<owner>/<repo>/releases/latest/download/latest.json`,
-который задаётся через `--dart-define=UPDATE_MANIFEST_URL=…`.
+Текущая сборка читает публичное зеркало через GitHub Releases API; владелец и
+репозиторий задаются при сборке (`--dart-define=UPDATE_RELEASES_OWNER=…`,
+`--dart-define=UPDATE_RELEASES_REPO=…`) и по умолчанию указывают на
+`SCP073-Kain/diagnostics-app-releases`.

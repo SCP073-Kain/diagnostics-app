@@ -81,11 +81,11 @@ SHA-256.
 
 ```sh
 # физический телефон по USB или arm64-эмулятор
-adb install -r -t dist/android/diagnostics-1.0.0-release.apk
+adb install -r -t dist/android/diagnostics-<version>-release.apk
 adb shell dumpsys package com.example.phone_intake_flutter | grep versionName
 
-# выпустить версию с бо́льшим versionCode (pubspec: 1.0.1+2) и повторить
-adb install -r -t dist/android/diagnostics-1.0.1-release.apk
+# выпустить версию с бо́льшим versionCode (pubspec: 1.1.5+10) и повторить
+adb install -r -t dist/android/diagnostics-<version>-release.apk
 ```
 
 Подпись должна совпадать, иначе установка поверх не пройдёт.

@@ -82,12 +82,16 @@ lib/
   app.dart                 # единственный экран-контейнер и навигация
   core/                    # semver, хеши, логирование
   engine/, models/, act/   # диагностика и текст акта
-  services/updater/        # автообновление (манифест, загрузка, установка)
+  l10n/                    # ARB-каталоги RU/EN и сгенерированные локализации
+  perf/                    # встроенный пробник кадров (PERF_PROBE)
+  services/updater/        # автообновление (релизы, загрузка, установка)
   theme/, widgets/         # дизайн-система стекла
-test/                      # unit и widget тесты
-integration_test/          # замеры кадров и скриншоты
-scripts/                   # сборка APK, генерация latest.json
-docs/                      # релизы, сборка Android, регрессия UI
+assets/                    # сценарии диагностики (RU/EN)
+test/                      # unit, widget и golden-тесты
+test_driver/, integration_test/  # замеры кадров и скриншоты
+perf/                      # сохранённые замеры «до/после»
+scripts/                   # сборка APK и macOS, latest.json, preflight
+docs/                      # релизы, сборка, дизайн-система, регрессия UI
 ```
 
 ## Команды
@@ -99,8 +103,10 @@ flutter test                        # все тесты зелёные
 
 scripts/build-android.sh            # debug + release APK в dist/android
 scripts/build-android.sh release    # только release
+scripts/build-macos.sh              # DMG и образ обновления в dist/macos
+scripts/release-preflight.sh dist/release-1.1.5   # проверка перед публикацией
 
-scripts/generate-latest-json.sh dist/android 1.0.1 dist/latest.json
+scripts/generate-latest-json.sh dist/android 1.1.5 dist/latest.json
 ```
 
 ## Переменные окружения
@@ -137,5 +143,11 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
   это `versionName`/`versionCode`.
 - `versionCode` обязан строго расти, подпись APK должна совпадать с
   установленной, иначе обновление невозможно.
-- Манифест `latest.json` генерируется `scripts/generate-latest-json.sh`.
+- Источник обновлений — GitHub Releases API публичного зеркала
+  (`UPDATE_RELEASES_OWNER`/`UPDATE_RELEASES_REPO`), `latest.json` публикуется
+  тем же релизом для старых клиентов и ручной проверки.
+- `latest.json` генерируется `scripts/generate-latest-json.sh`; DMG попадает в
+  ключ `macos-aarch64`.
+- macOS обновляется через DMG (песочница не даёт заменить бандл), Android —
+  через системный установщик.
 - Секреты (keystore, ключи подписи, токены) — только в GitHub Secrets.
