@@ -25,6 +25,9 @@ void main() {
 
     final preferences = await SharedPreferences.getInstance();
     await preferences.clear();
+    // This build has no APP_VERSION, so the updater would offer 1.1.5 over it
+    // and the dialog barrier would swallow the scenario taps.
+    await preferences.setBool('updater.autoCheck', false);
     await preferences.setString(
       _storeKey,
       jsonEncode({
