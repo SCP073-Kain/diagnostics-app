@@ -8,8 +8,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.Surface
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterSurfaceView
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -27,6 +29,15 @@ class MainActivity : FlutterActivity() {
 
     private val channelName = "app.updater/installer"
     private val powerChannelName = "app.system/power"
+    private val frameRateChannelName = "app.display/frame_rate"
+
+    /** The engine surface; the frame-rate vote is attached to it. */
+    private var flutterSurfaceView: FlutterSurfaceView? = null
+
+    override fun onFlutterSurfaceViewCreated(flutterSurfaceView: FlutterSurfaceView) {
+        super.onFlutterSurfaceViewCreated(flutterSurfaceView)
+        this.flutterSurfaceView = flutterSurfaceView
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -49,11 +60,14 @@ class MainActivity : FlutterActivity() {
                             result.success(null)
                         } catch (error: SecurityException) {
                             result.error("signature_mismatch", error.message, null)
+                        } catch (error: IllegalStateException) {
+                            result.error("version_downgrade", error.message, null)
                         } catch (error: Exception) {
                             result.error("install_failed", error.message, null)
                         }
                     }
                     "installedSignature" -> result.success(installedSignature())
+                    "installedVersion" -> result.success(installedVersionInfo())
                     else -> result.notImplemented()
                 }
             }
@@ -65,6 +79,37 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, frameRateChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setFrameRate" -> {
+                        val rate = call.argument<Number>("rate")?.toFloat() ?: 0f
+                        result.success(setFrameRate(rate))
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /**
+     * Votes for [rate] Hz on the window surface; zero clears the vote.
+     *
+     * Some vendors ignore `preferredDisplayModeId` (Honor reports
+     * `mIgnorePreferredRefreshRate: true`), but the per-surface frame-rate vote
+     * still reaches the display manager, so the panel can keep the requested
+     * rate instead of waiting for the next touch.
+     */
+    private fun setFrameRate(rate: Float): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        val surface = flutterSurfaceView?.holder?.surface ?: return false
+        if (!surface.isValid) return false
+        surface.setFrameRate(
+            rate,
+            Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
+            Surface.CHANGE_FRAME_RATE_ALWAYS
+        )
+        return true
     }
 
     /** Whether the system is in battery-saver mode (Android 5+). */
@@ -117,6 +162,16 @@ class MainActivity : FlutterActivity() {
             )
         }
 
+        // Android rejects a lower versionCode with a generic "package is
+        // invalid" message, so report the real reason here instead.
+        val archiveCode = versionCodeOf(archive)
+        val installedCode = versionCodeOf(packageInfo())
+        if (archiveCode <= installedCode) {
+            throw IllegalStateException(
+                "APK versionCode $archiveCode is not newer than the installed $installedCode"
+            )
+        }
+
         val uri = FileProvider.getUriForFile(
             this,
             "$packageName.updateprovider",
@@ -131,18 +186,36 @@ class MainActivity : FlutterActivity() {
     }
 
     /** SHA-256 of the installed signing certificate, or null when unknown. */
-    private fun installedSignature(): String? {
-        val info: PackageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    private fun installedSignature(): String? =
+        signatureOf(packageInfo(PackageManager.GET_SIGNING_CERTIFICATES))
+
+    /** Version name and code the system reports for the installed app. */
+    private fun installedVersionInfo(): Map<String, Any> {
+        val info = packageInfo()
+        return mapOf(
+            "name" to (info.versionName ?: ""),
+            "code" to versionCodeOf(info),
+        )
+    }
+
+    private fun packageInfo(flags: Int = 0): PackageInfo =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             packageManager.getPackageInfo(
                 packageName,
-                PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
+                PackageManager.PackageInfoFlags.of(flags.toLong())
             )
         } else {
             @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            packageManager.getPackageInfo(packageName, flags)
         }
-        return signatureOf(info)
-    }
+
+    private fun versionCodeOf(info: PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
 
     private fun signatureOf(info: PackageInfo): String? {
         val signingInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

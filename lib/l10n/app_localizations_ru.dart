@@ -144,6 +144,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get actionClose => 'Закрыть';
 
   @override
+  String get actionOpenSettings => 'Открыть настройки';
+
+  @override
   String get actionLater => 'Позже';
 
   @override
@@ -540,6 +543,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get updatesInstalling => 'Передаём обновление установщику…';
 
   @override
+  String get updatesInstallFromDmg =>
+      'Образ обновления открыт. Перетащите приложение в папку «Программы», замените старую версию и запустите приложение заново.';
+
+  @override
   String get updatesBetaWarningTitle => 'Перейти на бету?';
 
   @override
@@ -595,6 +602,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get errorSignature =>
       'Подпись файла недействительна. Установка отменена.';
+
+  @override
+  String get errorDowngrade =>
+      'Опубликованная версия не новее установленной. Обновление не нужно.';
 
   @override
   String get errorNoSpace =>

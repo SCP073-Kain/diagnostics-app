@@ -353,6 +353,12 @@ abstract class AppLocalizations {
   /// **'Закрыть'**
   String get actionClose;
 
+  /// No description provided for @actionOpenSettings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть настройки'**
+  String get actionOpenSettings;
+
   /// No description provided for @actionLater.
   ///
   /// In ru, this message translates to:
@@ -1037,6 +1043,12 @@ abstract class AppLocalizations {
   /// **'Передаём обновление установщику…'**
   String get updatesInstalling;
 
+  /// No description provided for @updatesInstallFromDmg.
+  ///
+  /// In ru, this message translates to:
+  /// **'Образ обновления открыт. Перетащите приложение в папку «Программы», замените старую версию и запустите приложение заново.'**
+  String get updatesInstallFromDmg;
+
   /// No description provided for @updatesBetaWarningTitle.
   ///
   /// In ru, this message translates to:
@@ -1132,6 +1144,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Подпись файла недействительна. Установка отменена.'**
   String get errorSignature;
+
+  /// No description provided for @errorDowngrade.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликованная версия не новее установленной. Обновление не нужно.'**
+  String get errorDowngrade;
 
   /// No description provided for @errorNoSpace.
   ///

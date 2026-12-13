@@ -143,6 +143,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionClose => 'Close';
 
   @override
+  String get actionOpenSettings => 'Open settings';
+
+  @override
   String get actionLater => 'Later';
 
   @override
@@ -538,6 +541,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updatesInstalling => 'Handing the update to the installer…';
 
   @override
+  String get updatesInstallFromDmg =>
+      'The update image is open. Drag the app into Applications, replace the old version and start the app again.';
+
+  @override
   String get updatesBetaWarningTitle => 'Switch to beta?';
 
   @override
@@ -592,6 +599,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorSignature =>
       'The file signature is invalid. Installation cancelled.';
+
+  @override
+  String get errorDowngrade =>
+      'The published version is not newer than the installed one.';
 
   @override
   String get errorNoSpace => 'Not enough free space to download the update.';

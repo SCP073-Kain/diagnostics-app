@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 
@@ -25,6 +26,7 @@ class UpdateDialog extends StatelessWidget {
         final progress = controller.progress;
         final error = controller.error;
         final version = info?.version.toString() ?? '';
+        final scheme = Theme.of(context).colorScheme;
 
         return Dialog(
           backgroundColor: Colors.transparent,
@@ -44,7 +46,13 @@ class UpdateDialog extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                 if (phase == UpdatePhase.downloading) ...[
-                  LinearProgressIndicator(value: progress?.fraction),
+                  LinearProgressIndicator(
+                    value: progress?.fraction,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(3),
+                    color: scheme.primary,
+                    backgroundColor: scheme.primary.withValues(alpha: 0.16),
+                  ),
                   const SizedBox(height: 8),
                   Text(_progressLabel(l10n, progress)),
                   const SizedBox(height: 8),
@@ -57,18 +65,23 @@ class UpdateDialog extends StatelessWidget {
                   ),
                 ] else if (phase == UpdatePhase.verifying)
                   Text(l10n.updatesVerifying)
+                else if (controller.installHandedOff &&
+                    defaultTargetPlatform == TargetPlatform.macOS)
+                  Text(l10n.updatesInstallFromDmg)
                 else if (phase == UpdatePhase.installing)
                   Text(l10n.updatesInstalling)
                 else if (error != null) ...[
                   Text(
                     updateErrorLabel(l10n, error.kind),
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(color: scheme.error),
                   ),
                   if (error.message.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text(
                       error.message,
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ]
@@ -110,9 +123,39 @@ class UpdateDialog extends StatelessWidget {
         phase == UpdatePhase.installing) {
       return const <Widget>[];
     }
+    final scheme = Theme.of(context).colorScheme;
+    final secondary = TextButton.styleFrom(
+      foregroundColor: scheme.onSurfaceVariant,
+    );
+    if (controller.installHandedOff &&
+        defaultTargetPlatform == TargetPlatform.macOS) {
+      return [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.actionClose),
+        ),
+      ];
+    }
+    if (controller.error?.kind == UpdateErrorKind.permission) {
+      return [
+        TextButton(
+          style: secondary,
+          onPressed: () {
+            controller.later();
+            Navigator.of(context).pop();
+          },
+          child: Text(l10n.actionLater),
+        ),
+        FilledButton(
+          onPressed: controller.openInstallPermissionSettings,
+          child: Text(l10n.actionOpenSettings),
+        ),
+      ];
+    }
     if (phase == UpdatePhase.readyToInstall) {
       return [
         TextButton(
+          style: secondary,
           onPressed: () {
             controller.later();
             Navigator.of(context).pop();
@@ -127,6 +170,7 @@ class UpdateDialog extends StatelessWidget {
     }
     return [
       TextButton(
+        style: secondary,
         onPressed: () async {
           await controller.skip();
           if (context.mounted) Navigator.of(context).pop();
@@ -134,6 +178,7 @@ class UpdateDialog extends StatelessWidget {
         child: Text(l10n.actionSkipVersion),
       ),
       TextButton(
+        style: secondary,
         onPressed: () {
           controller.later();
           Navigator.of(context).pop();
@@ -310,6 +355,7 @@ String updateErrorLabel(AppLocalizations l10n, UpdateErrorKind kind) =>
       UpdateErrorKind.noArtifact => l10n.errorNoArtifact,
       UpdateErrorKind.hashMismatch => l10n.errorHash,
       UpdateErrorKind.signature => l10n.errorSignature,
+      UpdateErrorKind.downgrade => l10n.errorDowngrade,
       UpdateErrorKind.noSpace => l10n.errorNoSpace,
       UpdateErrorKind.permission => l10n.errorPermission,
       UpdateErrorKind.install => l10n.errorInstall,

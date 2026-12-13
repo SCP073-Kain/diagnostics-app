@@ -1,81 +1,108 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phone_intake_flutter/services/display_mode_controller.dart';
 
-/// Refresh-rate policy: the highest supported rate by default, 60 Hz in
-/// battery saver or when the user limits it.
 void main() {
-  const panels = [60.0, 90.0, 120.0, 144.0, 165.0];
-
-  group('rate selection', () {
-    test('auto uses the panel maximum', () {
-      for (final hz in panels) {
-        expect(
-          DisplayModeController.chooseRate(
-            maxHz: hz,
-            policy: RefreshPolicy.auto,
-            powerSave: false,
-          ),
-          hz,
-        );
-      }
-    });
-
-    test('battery saver drops every panel to 60 Hz', () {
-      for (final hz in panels) {
-        expect(
-          DisplayModeController.chooseRate(
-            maxHz: hz,
-            policy: RefreshPolicy.auto,
-            powerSave: true,
-          ),
-          60,
-          reason: '${hz.round()} Hz panel in power saving',
-        );
-      }
-    });
-
-    test('the 60 Hz policy also wins over auto', () {
-      for (final hz in panels) {
-        expect(
-          DisplayModeController.chooseRate(
-            maxHz: hz,
-            policy: RefreshPolicy.sixty,
-            powerSave: false,
-          ),
-          60,
-        );
-      }
-    });
-
-    test('a panel slower than 60 Hz keeps its own rate', () {
+  group('targetRate', () {
+    test('auto lets the system choose the rate', () {
       expect(
-        DisplayModeController.chooseRate(
-          maxHz: 48,
+        DisplayModeController.targetRate(
+          policy: RefreshPolicy.auto,
+          rates: const [60, 90, 120],
+        ),
+        isNull,
+      );
+    });
+
+    test('max asks for the highest rate of the panel', () {
+      expect(
+        DisplayModeController.targetRate(
+          policy: RefreshPolicy.max,
+          rates: const [60, 90, 120],
+        ),
+        120,
+      );
+    });
+
+    test('60 Hz asks for 60 even when the panel has no such mode', () {
+      expect(
+        DisplayModeController.targetRate(
           policy: RefreshPolicy.sixty,
+          rates: const [90, 120],
+        ),
+        90,
+      );
+    });
+
+    test('power save wins over the maximum', () {
+      expect(
+        DisplayModeController.targetRate(
+          policy: RefreshPolicy.max,
+          rates: const [60, 120],
           powerSave: true,
         ),
-        48,
+        60,
+      );
+    });
+
+    test('an empty rate list requests nothing', () {
+      expect(
+        DisplayModeController.targetRate(
+          policy: RefreshPolicy.max,
+          rates: const [],
+        ),
+        isNull,
       );
     });
   });
 
-  group('closest display mode', () {
-    test('picks an exact match when the panel has it', () {
-      expect(DisplayModeController.closestRate(panels, 120), 120);
+  group('closestRate', () {
+    test('returns the exact rate', () {
+      expect(DisplayModeController.closestRate(const [60, 90, 120], 90), 90);
     });
 
-    test('never asks for more than the target', () {
-      expect(DisplayModeController.closestRate([60, 90, 120], 60), 60);
-      expect(DisplayModeController.closestRate([60, 90, 120], 100), 90);
-      expect(DisplayModeController.closestRate([60, 90, 120], 165), 120);
+    test('ties prefer the lower rate', () {
+      expect(DisplayModeController.closestRate(const [60, 120], 90), 60);
+    });
+  });
+
+  group('policies', () {
+    test('a 120 Hz panel offers all three modes', () {
+      final controller = DisplayModeController()..rates = const [60, 90, 120];
+      expect(controller.policies, const [
+        RefreshPolicy.auto,
+        RefreshPolicy.max,
+        RefreshPolicy.sixty,
+      ]);
     });
 
-    test('falls back to the lowest mode when nothing is below the target', () {
-      expect(DisplayModeController.closestRate([90, 120], 60), 90);
+    test('a 60 Hz panel hides the maximum', () {
+      final controller = DisplayModeController()..rates = const [60];
+      expect(controller.policies, const [
+        RefreshPolicy.auto,
+        RefreshPolicy.sixty,
+      ]);
     });
 
-    test('an empty list returns the target unchanged', () {
-      expect(DisplayModeController.closestRate(const [], 120), 120);
+    test('the index falls back to auto when the panel cannot honour it', () {
+      final controller = DisplayModeController()..rates = const [60];
+      expect(controller.policyIndex, 0);
+    });
+  });
+
+  group('fromName', () {
+    test('reads a stored policy', () {
+      expect(RefreshPolicy.fromName('sixty'), RefreshPolicy.sixty);
+    });
+
+    test('migrates the legacy force-60 flag', () {
+      expect(
+        RefreshPolicy.fromName(null, legacyForce60: true),
+        RefreshPolicy.sixty,
+      );
+    });
+
+    test('defaults to the maximum rate', () {
+      expect(RefreshPolicy.fromName(null), RefreshPolicy.max);
     });
   });
 }
