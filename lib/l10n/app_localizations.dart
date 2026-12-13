@@ -1,0 +1,2361 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_ru.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('ru'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'🔧 Диагностика приёмки  v7'**
+  String get appTitle;
+
+  /// No description provided for @tabIntake.
+  ///
+  /// In ru, this message translates to:
+  /// **'Приёмка'**
+  String get tabIntake;
+
+  /// No description provided for @tabJournal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Журнал'**
+  String get tabJournal;
+
+  /// No description provided for @tabStatistics.
+  ///
+  /// In ru, this message translates to:
+  /// **'Статистика'**
+  String get tabStatistics;
+
+  /// No description provided for @tabAbout.
+  ///
+  /// In ru, this message translates to:
+  /// **'О тестере'**
+  String get tabAbout;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In ru, this message translates to:
+  /// **'Светлая тема'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тёмная тема'**
+  String get themeDark;
+
+  /// No description provided for @glassSettings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Настройки жидкого стекла'**
+  String get glassSettings;
+
+  /// No description provided for @updates.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновления'**
+  String get updates;
+
+  /// No description provided for @journalCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count} в журнале'**
+  String journalCount(int count);
+
+  /// No description provided for @sectionDevice.
+  ///
+  /// In ru, this message translates to:
+  /// **'1. Аппарат и обращение'**
+  String get sectionDevice;
+
+  /// No description provided for @sectionClient.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиент и аппарат'**
+  String get sectionClient;
+
+  /// No description provided for @sectionChecks.
+  ///
+  /// In ru, this message translates to:
+  /// **'3. Проверки: {complaint}'**
+  String sectionChecks(String complaint);
+
+  /// No description provided for @fieldModel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Модель'**
+  String get fieldModel;
+
+  /// No description provided for @fieldModelHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'выберите или введите вручную'**
+  String get fieldModelHint;
+
+  /// No description provided for @fieldComplaint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Жалоба клиента своими словами'**
+  String get fieldComplaint;
+
+  /// No description provided for @fieldComplaintHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'например: заряжает, только если пошевелить кабель'**
+  String get fieldComplaintHint;
+
+  /// No description provided for @complaintsTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обращение клиента'**
+  String get complaintsTitle;
+
+  /// No description provided for @fieldPlatform.
+  ///
+  /// In ru, this message translates to:
+  /// **'Платформа'**
+  String get fieldPlatform;
+
+  /// No description provided for @fieldClient.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиент'**
+  String get fieldClient;
+
+  /// No description provided for @fieldPhone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Телефон'**
+  String get fieldPhone;
+
+  /// No description provided for @fieldImei.
+  ///
+  /// In ru, this message translates to:
+  /// **'IMEI / серийный номер'**
+  String get fieldImei;
+
+  /// No description provided for @fieldLock.
+  ///
+  /// In ru, this message translates to:
+  /// **'Блокировка (Find My / FRP / код)'**
+  String get fieldLock;
+
+  /// No description provided for @fieldKit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Комплектация'**
+  String get fieldKit;
+
+  /// No description provided for @fieldLook.
+  ///
+  /// In ru, this message translates to:
+  /// **'Внешний вид'**
+  String get fieldLook;
+
+  /// No description provided for @fieldPrepay.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предоплата'**
+  String get fieldPrepay;
+
+  /// No description provided for @fieldConsent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Согласие на вскрытие'**
+  String get fieldConsent;
+
+  /// No description provided for @consentGranted.
+  ///
+  /// In ru, this message translates to:
+  /// **'Согласие на вскрытие получено'**
+  String get consentGranted;
+
+  /// No description provided for @consentRefused.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиент отказался от вскрытия'**
+  String get consentRefused;
+
+  /// No description provided for @platformNone.
+  ///
+  /// In ru, this message translates to:
+  /// **'—'**
+  String get platformNone;
+
+  /// No description provided for @platformOther.
+  ///
+  /// In ru, this message translates to:
+  /// **'Другое'**
+  String get platformOther;
+
+  /// No description provided for @actionSaveToJournal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить в журнал'**
+  String get actionSaveToJournal;
+
+  /// No description provided for @actionExample.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пример'**
+  String get actionExample;
+
+  /// No description provided for @actionClear.
+  ///
+  /// In ru, this message translates to:
+  /// **'Очистить'**
+  String get actionClear;
+
+  /// No description provided for @actionCopyAct.
+  ///
+  /// In ru, this message translates to:
+  /// **'Копировать текст акта'**
+  String get actionCopyAct;
+
+  /// No description provided for @actionPrint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Печать'**
+  String get actionPrint;
+
+  /// No description provided for @actionCopyActShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'Копировать акт'**
+  String get actionCopyActShort;
+
+  /// No description provided for @actionPrintAct.
+  ///
+  /// In ru, this message translates to:
+  /// **'Печать акта'**
+  String get actionPrintAct;
+
+  /// No description provided for @actionOpen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть'**
+  String get actionOpen;
+
+  /// No description provided for @actionConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердить'**
+  String get actionConfirm;
+
+  /// No description provided for @actionDelete.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить'**
+  String get actionDelete;
+
+  /// No description provided for @actionCancel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмена'**
+  String get actionCancel;
+
+  /// No description provided for @actionClose.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть'**
+  String get actionClose;
+
+  /// No description provided for @actionOpenSettings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть настройки'**
+  String get actionOpenSettings;
+
+  /// No description provided for @actionLater.
+  ///
+  /// In ru, this message translates to:
+  /// **'Позже'**
+  String get actionLater;
+
+  /// No description provided for @actionUndo.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить'**
+  String get actionUndo;
+
+  /// No description provided for @actionRetry.
+  ///
+  /// In ru, this message translates to:
+  /// **'Повторить'**
+  String get actionRetry;
+
+  /// No description provided for @actionSelect.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать'**
+  String get actionSelect;
+
+  /// No description provided for @actionInstall.
+  ///
+  /// In ru, this message translates to:
+  /// **'Установить'**
+  String get actionInstall;
+
+  /// No description provided for @actionUpdateNow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить сейчас'**
+  String get actionUpdateNow;
+
+  /// No description provided for @actionSkipVersion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пропустить эту версию'**
+  String get actionSkipVersion;
+
+  /// No description provided for @actionCheckNow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверить сейчас'**
+  String get actionCheckNow;
+
+  /// No description provided for @actionCheckUpdates.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверить обновления'**
+  String get actionCheckUpdates;
+
+  /// No description provided for @actionGoToIntake.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перейти к приёмке'**
+  String get actionGoToIntake;
+
+  /// No description provided for @actionMore.
+  ///
+  /// In ru, this message translates to:
+  /// **'Действия с журналом'**
+  String get actionMore;
+
+  /// No description provided for @journalTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Журнал'**
+  String get journalTitle;
+
+  /// No description provided for @journalExportJson.
+  ///
+  /// In ru, this message translates to:
+  /// **'Экспорт JSON'**
+  String get journalExportJson;
+
+  /// No description provided for @journalExportCsv.
+  ///
+  /// In ru, this message translates to:
+  /// **'Экспорт CSV'**
+  String get journalExportCsv;
+
+  /// No description provided for @journalImportJson.
+  ///
+  /// In ru, this message translates to:
+  /// **'Импорт JSON'**
+  String get journalImportJson;
+
+  /// No description provided for @journalSearchHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск по модели, обращению, жалобе...'**
+  String get journalSearchHint;
+
+  /// No description provided for @journalFilterStatus.
+  ///
+  /// In ru, this message translates to:
+  /// **'Статус'**
+  String get journalFilterStatus;
+
+  /// No description provided for @journalFilterComplaint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обращение'**
+  String get journalFilterComplaint;
+
+  /// No description provided for @journalStatusAll.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все'**
+  String get journalStatusAll;
+
+  /// No description provided for @journalStatusOpen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открытые'**
+  String get journalStatusOpen;
+
+  /// No description provided for @journalStatusConfirmed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждённые'**
+  String get journalStatusConfirmed;
+
+  /// No description provided for @journalAllComplaints.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все обращения'**
+  String get journalAllComplaints;
+
+  /// No description provided for @journalSelectRecords.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать записи'**
+  String get journalSelectRecords;
+
+  /// No description provided for @journalClear.
+  ///
+  /// In ru, this message translates to:
+  /// **'Очистить журнал'**
+  String get journalClear;
+
+  /// No description provided for @journalSelectedCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрано: {count}'**
+  String journalSelectedCount(int count);
+
+  /// No description provided for @journalEmptyTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Журнал пока пуст'**
+  String get journalEmptyTitle;
+
+  /// No description provided for @journalEmptyBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заполните приёмку и нажмите «Сохранить в журнал» — записи появятся здесь, а статистика начнёт собираться.'**
+  String get journalEmptyBody;
+
+  /// No description provided for @journalFilteredEmptyTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'По фильтрам ничего не найдено'**
+  String get journalFilteredEmptyTitle;
+
+  /// No description provided for @journalFilteredEmptyBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Измените поиск или сбросьте фильтры, чтобы увидеть записи.'**
+  String get journalFilteredEmptyBody;
+
+  /// No description provided for @journalBackupNever.
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминание: резервная копия журнала ещё не создавалась.'**
+  String get journalBackupNever;
+
+  /// No description provided for @journalBackupDays.
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминание: сделайте резервную копию — последний экспорт был {days} дн. назад.'**
+  String journalBackupDays(int days);
+
+  /// No description provided for @journalStatusOpenBadge.
+  ///
+  /// In ru, this message translates to:
+  /// **'открыт'**
+  String get journalStatusOpenBadge;
+
+  /// No description provided for @journalForecast.
+  ///
+  /// In ru, this message translates to:
+  /// **'{complaint} · прогноз: {forecast}'**
+  String journalForecast(String complaint, String forecast);
+
+  /// No description provided for @journalRowSubtitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'{date} · {model}'**
+  String journalRowSubtitle(String date, String model);
+
+  /// No description provided for @deleteCaseTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить обращение?'**
+  String get deleteCaseTitle;
+
+  /// No description provided for @deleteCaseMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'{date} · {model}. Запись будет удалена из журнала и статистики.'**
+  String deleteCaseMessage(String date, String model);
+
+  /// No description provided for @deleteCaseConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить'**
+  String get deleteCaseConfirm;
+
+  /// No description provided for @clearJournalTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Очистить журнал?'**
+  String get clearJournalTitle;
+
+  /// No description provided for @clearJournalMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Будет удалено записей: {count}. Это действие необратимо: журнал, статистика и связанные данные будут стёрты.'**
+  String clearJournalMessage(int count);
+
+  /// No description provided for @clearJournalConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Очистить'**
+  String get clearJournalConfirm;
+
+  /// No description provided for @journalAlreadyEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Журнал уже пуст.'**
+  String get journalAlreadyEmpty;
+
+  /// No description provided for @recordDeleted.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запись удалена'**
+  String get recordDeleted;
+
+  /// No description provided for @recordsDeleted.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалено записей: {count}'**
+  String recordsDeleted(int count);
+
+  /// No description provided for @recordsDeletedAnnouncement.
+  ///
+  /// In ru, this message translates to:
+  /// **'Записей удалено: {count}'**
+  String recordsDeletedAnnouncement(int count);
+
+  /// No description provided for @deleteUndone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удаление отменено'**
+  String get deleteUndone;
+
+  /// No description provided for @selectRecordSemantics.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать запись {date}'**
+  String selectRecordSemantics(String date);
+
+  /// No description provided for @statsTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Статистика'**
+  String get statsTitle;
+
+  /// No description provided for @statsEvaluated.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оценено случаев'**
+  String get statsEvaluated;
+
+  /// No description provided for @statsTop1.
+  ///
+  /// In ru, this message translates to:
+  /// **'Точность Топ-1'**
+  String get statsTop1;
+
+  /// No description provided for @statsTop2.
+  ///
+  /// In ru, this message translates to:
+  /// **'Точность Топ-2'**
+  String get statsTop2;
+
+  /// No description provided for @statsScenarios.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сценариев'**
+  String get statsScenarios;
+
+  /// No description provided for @statsTotalCases.
+  ///
+  /// In ru, this message translates to:
+  /// **'Всего случаев'**
+  String get statsTotalCases;
+
+  /// No description provided for @statsConfirmed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждено'**
+  String get statsConfirmed;
+
+  /// No description provided for @statsUniqueModels.
+  ///
+  /// In ru, this message translates to:
+  /// **'Уникальных моделей'**
+  String get statsUniqueModels;
+
+  /// No description provided for @statsConfirmedCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждено: {count}'**
+  String statsConfirmedCount(int count);
+
+  /// No description provided for @statsNoData.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет подтверждённых случаев с достаточным числом проверок.'**
+  String get statsNoData;
+
+  /// No description provided for @statsMisses.
+  ///
+  /// In ru, this message translates to:
+  /// **'Промахи ({count})'**
+  String statsMisses(int count);
+
+  /// No description provided for @statsHitRate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Попадание тестера: топ-1 — {top1} из {total} ({p1}%), топ-2 — {top2} из {total} ({p2}%).'**
+  String statsHitRate(int top1, int top2, int total, int p1, int p2);
+
+  /// No description provided for @statsStart.
+  ///
+  /// In ru, this message translates to:
+  /// **'Старт {percent}% · подтверждено {observed} · сейчас {current}%'**
+  String statsStart(int percent, int observed, int current);
+
+  /// No description provided for @aboutTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'О тестере'**
+  String get aboutTitle;
+
+  /// No description provided for @aboutHowItWorks.
+  ///
+  /// In ru, this message translates to:
+  /// **'Как это работает'**
+  String get aboutHowItWorks;
+
+  /// No description provided for @aboutDisplayTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Экран и плавность'**
+  String get aboutDisplayTitle;
+
+  /// No description provided for @displayCurrentRate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Текущая частота'**
+  String get displayCurrentRate;
+
+  /// No description provided for @displayMaxRate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Максимум экрана'**
+  String get displayMaxRate;
+
+  /// No description provided for @displayPowerSave.
+  ///
+  /// In ru, this message translates to:
+  /// **'Энергосбережение'**
+  String get displayPowerSave;
+
+  /// No description provided for @displayBySystem.
+  ///
+  /// In ru, this message translates to:
+  /// **'по системе'**
+  String get displayBySystem;
+
+  /// No description provided for @displayUnknown.
+  ///
+  /// In ru, this message translates to:
+  /// **'неизвестно'**
+  String get displayUnknown;
+
+  /// No description provided for @displayOn.
+  ///
+  /// In ru, this message translates to:
+  /// **'включено'**
+  String get displayOn;
+
+  /// No description provided for @displayOff.
+  ///
+  /// In ru, this message translates to:
+  /// **'выключено'**
+  String get displayOff;
+
+  /// No description provided for @displayPlatformManaged.
+  ///
+  /// In ru, this message translates to:
+  /// **'На этой платформе частота задаётся системой.'**
+  String get displayPlatformManaged;
+
+  /// No description provided for @displayLimit60.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ограничить 60 Гц'**
+  String get displayLimit60;
+
+  /// No description provided for @displayLimit60Subtitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'По умолчанию используется максимальная частота экрана. Ограничение экономит заряд.'**
+  String get displayLimit60Subtitle;
+
+  /// No description provided for @hzValue.
+  ///
+  /// In ru, this message translates to:
+  /// **'{hz} Гц'**
+  String hzValue(int hz);
+
+  /// No description provided for @languageTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Язык'**
+  String get languageTitle;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In ru, this message translates to:
+  /// **'Системный'**
+  String get languageSystem;
+
+  /// No description provided for @languageRussian.
+  ///
+  /// In ru, this message translates to:
+  /// **'Русский'**
+  String get languageRussian;
+
+  /// No description provided for @languageEnglish.
+  ///
+  /// In ru, this message translates to:
+  /// **'English'**
+  String get languageEnglish;
+
+  /// No description provided for @glassModeTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Жидкое стекло'**
+  String get glassModeTitle;
+
+  /// No description provided for @glassModeFull.
+  ///
+  /// In ru, this message translates to:
+  /// **'Полное'**
+  String get glassModeFull;
+
+  /// No description provided for @glassModeSimplified.
+  ///
+  /// In ru, this message translates to:
+  /// **'Упрощённое'**
+  String get glassModeSimplified;
+
+  /// No description provided for @glassModeFrosted.
+  ///
+  /// In ru, this message translates to:
+  /// **'Матовое'**
+  String get glassModeFrosted;
+
+  /// No description provided for @glassModeOff.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выключено'**
+  String get glassModeOff;
+
+  /// No description provided for @glassModeFullDesc.
+  ///
+  /// In ru, this message translates to:
+  /// **'Жидкое стекло: преломление, блик, кромка и отклик на касание.'**
+  String get glassModeFullDesc;
+
+  /// No description provided for @glassModeSimplifiedDesc.
+  ///
+  /// In ru, this message translates to:
+  /// **'Стекло без преломления: блеск и кромка, заметно дешевле полного.'**
+  String get glassModeSimplifiedDesc;
+
+  /// No description provided for @glassModeFrostedDesc.
+  ///
+  /// In ru, this message translates to:
+  /// **'Матовое: полупрозрачная заливка и размытие фона без шейдера. Работает на всех платформах.'**
+  String get glassModeFrostedDesc;
+
+  /// No description provided for @glassModeOffDesc.
+  ///
+  /// In ru, this message translates to:
+  /// **'Без размытия и стеклянных слоёв: плотная заливка с обводкой.'**
+  String get glassModeOffDesc;
+
+  /// No description provided for @glassLoadHigh.
+  ///
+  /// In ru, this message translates to:
+  /// **'высокая'**
+  String get glassLoadHigh;
+
+  /// No description provided for @glassLoadMedium.
+  ///
+  /// In ru, this message translates to:
+  /// **'средняя'**
+  String get glassLoadMedium;
+
+  /// No description provided for @glassLoadLow.
+  ///
+  /// In ru, this message translates to:
+  /// **'низкая'**
+  String get glassLoadLow;
+
+  /// No description provided for @glassLoadMinimal.
+  ///
+  /// In ru, this message translates to:
+  /// **'минимальная'**
+  String get glassLoadMinimal;
+
+  /// No description provided for @glassLoadLabel.
+  ///
+  /// In ru, this message translates to:
+  /// **'нагрузка: {load}'**
+  String glassLoadLabel(String load);
+
+  /// No description provided for @glassPlatformNote.
+  ///
+  /// In ru, this message translates to:
+  /// **'На этой платформе полное стекло недоступно — выбрано «Матовое». Полное можно включить вручную, но шейдер преломления здесь может работать нестабильно.'**
+  String get glassPlatformNote;
+
+  /// No description provided for @glassEffectiveQuality.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фактическое качество отрисовки: {quality}. Понижается автоматически, если кадры перестают укладываться в бюджет; настройка сохраняется на устройстве.'**
+  String glassEffectiveQuality(String quality);
+
+  /// No description provided for @glassQualityFull.
+  ///
+  /// In ru, this message translates to:
+  /// **'полное'**
+  String get glassQualityFull;
+
+  /// No description provided for @glassQualityStandard.
+  ///
+  /// In ru, this message translates to:
+  /// **'упрощённое'**
+  String get glassQualityStandard;
+
+  /// No description provided for @glassQualityMinimal.
+  ///
+  /// In ru, this message translates to:
+  /// **'минимальное'**
+  String get glassQualityMinimal;
+
+  /// No description provided for @glassQualityPending.
+  ///
+  /// In ru, this message translates to:
+  /// **'определяется…'**
+  String get glassQualityPending;
+
+  /// No description provided for @updatesTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновления'**
+  String get updatesTitle;
+
+  /// No description provided for @updatesAutoCheck.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверять обновления автоматически'**
+  String get updatesAutoCheck;
+
+  /// No description provided for @updatesAutoCheckSubtitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'При запуске и далее каждые 12 часов'**
+  String get updatesAutoCheckSubtitle;
+
+  /// No description provided for @updatesChannel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Канал обновлений'**
+  String get updatesChannel;
+
+  /// No description provided for @updatesChannelStable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Стабильный — только проверенные версии'**
+  String get updatesChannelStable;
+
+  /// No description provided for @updatesChannelBeta.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бета — новые функции раньше, возможны ошибки'**
+  String get updatesChannelBeta;
+
+  /// No description provided for @updatesCurrentVersion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Текущая версия'**
+  String get updatesCurrentVersion;
+
+  /// No description provided for @updatesChecking.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверяем…'**
+  String get updatesChecking;
+
+  /// No description provided for @updatesUpToDate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Установлена последняя версия'**
+  String get updatesUpToDate;
+
+  /// No description provided for @updatesAvailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Доступна версия {version}'**
+  String updatesAvailable(String version);
+
+  /// No description provided for @updatesMeta.
+  ///
+  /// In ru, this message translates to:
+  /// **'Версия {version} · {date} · {size} МБ'**
+  String updatesMeta(String version, String date, String size);
+
+  /// No description provided for @updatesCurrentVersionLine.
+  ///
+  /// In ru, this message translates to:
+  /// **'Текущая версия: {version}'**
+  String updatesCurrentVersionLine(String version);
+
+  /// No description provided for @updatesPreparing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подготовка загрузки…'**
+  String get updatesPreparing;
+
+  /// No description provided for @updatesProgress.
+  ///
+  /// In ru, this message translates to:
+  /// **'{received} из {total} МБ'**
+  String updatesProgress(String received, String total);
+
+  /// No description provided for @updatesProgressSpeed.
+  ///
+  /// In ru, this message translates to:
+  /// **'{received} из {total} МБ · {speed} МБ/с'**
+  String updatesProgressSpeed(String received, String total, String speed);
+
+  /// No description provided for @updatesVerifying.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверяем контрольную сумму…'**
+  String get updatesVerifying;
+
+  /// No description provided for @updatesInstalling.
+  ///
+  /// In ru, this message translates to:
+  /// **'Передаём обновление установщику…'**
+  String get updatesInstalling;
+
+  /// No description provided for @updatesInstallFromDmg.
+  ///
+  /// In ru, this message translates to:
+  /// **'Образ обновления открыт. Перетащите приложение в папку «Программы», замените старую версию и запустите приложение заново.'**
+  String get updatesInstallFromDmg;
+
+  /// No description provided for @updatesBetaWarningTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перейти на бету?'**
+  String get updatesBetaWarningTitle;
+
+  /// No description provided for @updatesBetaWarningBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бета-версии выходят раньше и могут работать нестабильно: возможны ошибки и потеря данных. Вернуться на стабильный канал можно в любой момент.'**
+  String get updatesBetaWarningBody;
+
+  /// No description provided for @updatesBetaConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Включить бету'**
+  String get updatesBetaConfirm;
+
+  /// No description provided for @updatesDowngradeTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Откатиться на стабильную версию?'**
+  String get updatesDowngradeTitle;
+
+  /// No description provided for @updatesDowngradeBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Установленная бета-версия {installed} новее последней стабильной {stable}. Установка будет понижением версии: Android может потребовать удалить приложение, и данные журнала будут потеряны.'**
+  String updatesDowngradeBody(String installed, String stable);
+
+  /// No description provided for @updatesDowngradeStay.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остаться на бете'**
+  String get updatesDowngradeStay;
+
+  /// No description provided for @updatesDowngradeConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Всё равно откатиться'**
+  String get updatesDowngradeConfirm;
+
+  /// No description provided for @updatesLoadError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось загрузить обновление.'**
+  String get updatesLoadError;
+
+  /// No description provided for @updatesSettingsLoading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Настройки обновлений ещё загружаются.'**
+  String get updatesSettingsLoading;
+
+  /// No description provided for @screenLoading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Экран ещё загружается. Попробуйте снова.'**
+  String get screenLoading;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет связи с сервером обновлений. Проверьте интернет и повторите.'**
+  String get errorNetwork;
+
+  /// No description provided for @errorRateLimited.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сервер обновлений временно ограничил запросы. Попробуйте позже.'**
+  String get errorRateLimited;
+
+  /// No description provided for @errorManifest.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось получить описание обновления. Проверьте адрес манифеста и доступность репозитория релизов.'**
+  String get errorManifest;
+
+  /// No description provided for @errorNoArtifact.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для этой платформы обновление не опубликовано.'**
+  String get errorNoArtifact;
+
+  /// No description provided for @errorHash.
+  ///
+  /// In ru, this message translates to:
+  /// **'Контрольная сумма файла не совпала. Загрузка отменена.'**
+  String get errorHash;
+
+  /// No description provided for @errorSignature.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подпись файла недействительна. Установка отменена.'**
+  String get errorSignature;
+
+  /// No description provided for @errorDowngrade.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликованная версия не новее установленной. Обновление не нужно.'**
+  String get errorDowngrade;
+
+  /// No description provided for @errorNoSpace.
+  ///
+  /// In ru, this message translates to:
+  /// **'Недостаточно свободного места для загрузки обновления.'**
+  String get errorNoSpace;
+
+  /// No description provided for @errorPermission.
+  ///
+  /// In ru, this message translates to:
+  /// **'Разрешите установку из этого приложения: Настройки → Приложения → Диагностика приёмки → Установка неизвестных приложений.'**
+  String get errorPermission;
+
+  /// No description provided for @errorInstall.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось установить обновление.'**
+  String get errorInstall;
+
+  /// No description provided for @errorCancelled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузка отменена.'**
+  String get errorCancelled;
+
+  /// No description provided for @errorUnknown.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неизвестная ошибка обновления.'**
+  String get errorUnknown;
+
+  /// No description provided for @calendarPrevMonth.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предыдущий месяц'**
+  String get calendarPrevMonth;
+
+  /// No description provided for @calendarNextMonth.
+  ///
+  /// In ru, this message translates to:
+  /// **'Следующий месяц'**
+  String get calendarNextMonth;
+
+  /// No description provided for @calendarPick.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать'**
+  String get calendarPick;
+
+  /// No description provided for @calendarTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбор даты'**
+  String get calendarTitle;
+
+  /// No description provided for @dateIntake.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дата приёма'**
+  String get dateIntake;
+
+  /// No description provided for @month1.
+  ///
+  /// In ru, this message translates to:
+  /// **'января'**
+  String get month1;
+
+  /// No description provided for @month2.
+  ///
+  /// In ru, this message translates to:
+  /// **'февраля'**
+  String get month2;
+
+  /// No description provided for @month3.
+  ///
+  /// In ru, this message translates to:
+  /// **'марта'**
+  String get month3;
+
+  /// No description provided for @month4.
+  ///
+  /// In ru, this message translates to:
+  /// **'апреля'**
+  String get month4;
+
+  /// No description provided for @month5.
+  ///
+  /// In ru, this message translates to:
+  /// **'мая'**
+  String get month5;
+
+  /// No description provided for @month6.
+  ///
+  /// In ru, this message translates to:
+  /// **'июня'**
+  String get month6;
+
+  /// No description provided for @month7.
+  ///
+  /// In ru, this message translates to:
+  /// **'июля'**
+  String get month7;
+
+  /// No description provided for @month8.
+  ///
+  /// In ru, this message translates to:
+  /// **'августа'**
+  String get month8;
+
+  /// No description provided for @month9.
+  ///
+  /// In ru, this message translates to:
+  /// **'сентября'**
+  String get month9;
+
+  /// No description provided for @month10.
+  ///
+  /// In ru, this message translates to:
+  /// **'октября'**
+  String get month10;
+
+  /// No description provided for @month11.
+  ///
+  /// In ru, this message translates to:
+  /// **'ноября'**
+  String get month11;
+
+  /// No description provided for @month12.
+  ///
+  /// In ru, this message translates to:
+  /// **'декабря'**
+  String get month12;
+
+  /// No description provided for @weekdayShortMon.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пн'**
+  String get weekdayShortMon;
+
+  /// No description provided for @weekdayShortTue.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вт'**
+  String get weekdayShortTue;
+
+  /// No description provided for @weekdayShortWed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ср'**
+  String get weekdayShortWed;
+
+  /// No description provided for @weekdayShortThu.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чт'**
+  String get weekdayShortThu;
+
+  /// No description provided for @weekdayShortFri.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пт'**
+  String get weekdayShortFri;
+
+  /// No description provided for @weekdayShortSat.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сб'**
+  String get weekdayShortSat;
+
+  /// No description provided for @weekdayShortSun.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вс'**
+  String get weekdayShortSun;
+
+  /// No description provided for @resultsTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Результат'**
+  String get resultsTitle;
+
+  /// No description provided for @resultsEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите обращение клиента: появятся нужные проверки и наиболее вероятные причины.'**
+  String get resultsEmpty;
+
+  /// No description provided for @resultTopCause.
+  ///
+  /// In ru, this message translates to:
+  /// **'Наиболее вероятная причина'**
+  String get resultTopCause;
+
+  /// No description provided for @resultTwoClose.
+  ///
+  /// In ru, this message translates to:
+  /// **'Две версии идут вровень'**
+  String get resultTwoClose;
+
+  /// No description provided for @resultAlternative.
+  ///
+  /// In ru, this message translates to:
+  /// **'Альтернатива'**
+  String get resultAlternative;
+
+  /// No description provided for @resultNextChecks.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что проверить следующим для уточнения:'**
+  String get resultNextChecks;
+
+  /// No description provided for @resultAllVersions.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все версии'**
+  String get resultAllVersions;
+
+  /// No description provided for @resultWhyScore.
+  ///
+  /// In ru, this message translates to:
+  /// **'Почему такой балл'**
+  String get resultWhyScore;
+
+  /// No description provided for @resultScoreNote.
+  ///
+  /// In ru, this message translates to:
+  /// **'Баллы ранжируют версии; «~%» — относительная доля, не вероятность.'**
+  String get resultScoreNote;
+
+  /// No description provided for @actBlockTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запись для акта приёмки'**
+  String get actBlockTitle;
+
+  /// No description provided for @actSignatureClient.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиент: ____________________    Приёмщик: ____________________'**
+  String get actSignatureClient;
+
+  /// No description provided for @actDate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дата: {date}.'**
+  String actDate(String date);
+
+  /// No description provided for @storageUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Локальное хранилище недоступно на этой платформе.'**
+  String get storageUnavailable;
+
+  /// No description provided for @draftUnknownComplaint.
+  ///
+  /// In ru, this message translates to:
+  /// **'В черновике найдено неизвестное обращение.'**
+  String get draftUnknownComplaint;
+
+  /// No description provided for @restoreReadFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось прочитать сохранённые данные.'**
+  String get restoreReadFailed;
+
+  /// No description provided for @restoreCorrupted.
+  ///
+  /// In ru, this message translates to:
+  /// **'Формат сохранённых данных повреждён.'**
+  String get restoreCorrupted;
+
+  /// No description provided for @storageOpenFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось открыть локальное хранилище.'**
+  String get storageOpenFailed;
+
+  /// No description provided for @dataSaveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить данные на устройстве.'**
+  String get dataSaveFailed;
+
+  /// No description provided for @dataSaveError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ошибка при записи данных на устройство.'**
+  String get dataSaveError;
+
+  /// No description provided for @themeSaveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить настройку темы.'**
+  String get themeSaveFailed;
+
+  /// No description provided for @themeSaveError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ошибка при сохранении настройки темы.'**
+  String get themeSaveError;
+
+  /// No description provided for @glassSaveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить настройку стекла.'**
+  String get glassSaveFailed;
+
+  /// No description provided for @glassSaveError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ошибка при сохранении настройки стекла.'**
+  String get glassSaveError;
+
+  /// No description provided for @languageSaveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить настройку языка.'**
+  String get languageSaveFailed;
+
+  /// No description provided for @languageSaveError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ошибка при сохранении настройки языка.'**
+  String get languageSaveError;
+
+  /// No description provided for @clearFormTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Очистить форму?'**
+  String get clearFormTitle;
+
+  /// No description provided for @clearFormBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все несохранённые отметки по текущему аппарату будут сброшены.'**
+  String get clearFormBody;
+
+  /// No description provided for @chooseComplaintFirst.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сначала выберите обращение клиента.'**
+  String get chooseComplaintFirst;
+
+  /// No description provided for @observationSection.
+  ///
+  /// In ru, this message translates to:
+  /// **'2. Осмотр при клиенте'**
+  String get observationSection;
+
+  /// No description provided for @observationHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Только то, что видно и проверяется без вскрытия.'**
+  String get observationHint;
+
+  /// No description provided for @observationAllNo.
+  ///
+  /// In ru, this message translates to:
+  /// **'Всё из осмотра: «нет»'**
+  String get observationAllNo;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все'**
+  String get filterAll;
+
+  /// No description provided for @filterUnchecked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не проверено'**
+  String get filterUnchecked;
+
+  /// No description provided for @filterChecked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмеченные'**
+  String get filterChecked;
+
+  /// No description provided for @noChecksForFilter.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет проверок по выбранному фильтру.'**
+  String get noChecksForFilter;
+
+  /// No description provided for @unitVolt.
+  ///
+  /// In ru, this message translates to:
+  /// **'В'**
+  String get unitVolt;
+
+  /// No description provided for @unitAmp.
+  ///
+  /// In ru, this message translates to:
+  /// **'А'**
+  String get unitAmp;
+
+  /// No description provided for @answerYes.
+  ///
+  /// In ru, this message translates to:
+  /// **'да'**
+  String get answerYes;
+
+  /// No description provided for @answerNo.
+  ///
+  /// In ru, this message translates to:
+  /// **'нет'**
+  String get answerNo;
+
+  /// No description provided for @answerUnknown.
+  ///
+  /// In ru, this message translates to:
+  /// **'не проверено'**
+  String get answerUnknown;
+
+  /// No description provided for @saveCaseTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить и подтвердить причину'**
+  String get saveCaseTitle;
+
+  /// No description provided for @noModel.
+  ///
+  /// In ru, this message translates to:
+  /// **'без модели'**
+  String get noModel;
+
+  /// No description provided for @confirmedCause.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждённая причина'**
+  String get confirmedCause;
+
+  /// No description provided for @notConfirmedYet.
+  ///
+  /// In ru, this message translates to:
+  /// **'— ещё не подтверждена —'**
+  String get notConfirmedYet;
+
+  /// No description provided for @other.
+  ///
+  /// In ru, this message translates to:
+  /// **'Другое'**
+  String get other;
+
+  /// No description provided for @basisLabel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чем подтверждено'**
+  String get basisLabel;
+
+  /// No description provided for @basisHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Например: замена разъёма, тест заряда 1,8 А'**
+  String get basisHint;
+
+  /// No description provided for @costLabel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Стоимость, ₽'**
+  String get costLabel;
+
+  /// No description provided for @hoursLabel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Часов работы'**
+  String get hoursLabel;
+
+  /// No description provided for @actionSave.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить'**
+  String get actionSave;
+
+  /// No description provided for @caseSaved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Случай сохранён в журнал.'**
+  String get caseSaved;
+
+  /// No description provided for @caseUpdated.
+  ///
+  /// In ru, this message translates to:
+  /// **'Случай обновлён.'**
+  String get caseUpdated;
+
+  /// No description provided for @actCopied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Текст акта скопирован.'**
+  String get actCopied;
+
+  /// No description provided for @actCopyFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось скопировать текст акта.'**
+  String get actCopyFailed;
+
+  /// No description provided for @copyUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Копирование недоступно на этой платформе.'**
+  String get copyUnavailable;
+
+  /// No description provided for @printFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось открыть окно печати.'**
+  String get printFailed;
+
+  /// No description provided for @printUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Печать недоступна на этой платформе.'**
+  String get printUnavailable;
+
+  /// No description provided for @exportBackupTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить резервную копию журнала'**
+  String get exportBackupTitle;
+
+  /// No description provided for @jsonExported.
+  ///
+  /// In ru, this message translates to:
+  /// **'JSON экспортирован.'**
+  String get jsonExported;
+
+  /// No description provided for @jsonSaveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить файл JSON.'**
+  String get jsonSaveFailed;
+
+  /// No description provided for @fileSaveUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранение файлов недоступно на этой платформе.'**
+  String get fileSaveUnavailable;
+
+  /// No description provided for @csvExportTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Экспортировать журнал в CSV'**
+  String get csvExportTitle;
+
+  /// No description provided for @csvExported.
+  ///
+  /// In ru, this message translates to:
+  /// **'CSV экспортирован.'**
+  String get csvExported;
+
+  /// No description provided for @csvSaveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить CSV-файл.'**
+  String get csvSaveFailed;
+
+  /// No description provided for @importBackupTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите резервную копию журнала'**
+  String get importBackupTitle;
+
+  /// No description provided for @importExpectedList.
+  ///
+  /// In ru, this message translates to:
+  /// **'В JSON ожидался список случаев.'**
+  String get importExpectedList;
+
+  /// No description provided for @importedCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'Импортировано случаев: {count}.'**
+  String importedCount(int count);
+
+  /// No description provided for @importReadFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось прочитать JSON-файл.'**
+  String get importReadFailed;
+
+  /// No description provided for @importUnsupportedRecord.
+  ///
+  /// In ru, this message translates to:
+  /// **'В JSON найдена запись с неподдерживаемым форматом.'**
+  String get importUnsupportedRecord;
+
+  /// No description provided for @importOpenFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось открыть выбранный JSON-файл.'**
+  String get importOpenFailed;
+
+  /// No description provided for @importUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Импорт файлов недоступен на этой платформе.'**
+  String get importUnavailable;
+
+  /// No description provided for @csvColumnDate.
+  ///
+  /// In ru, this message translates to:
+  /// **'дата'**
+  String get csvColumnDate;
+
+  /// No description provided for @csvColumnModel.
+  ///
+  /// In ru, this message translates to:
+  /// **'модель'**
+  String get csvColumnModel;
+
+  /// No description provided for @csvColumnPlatform.
+  ///
+  /// In ru, this message translates to:
+  /// **'платформа'**
+  String get csvColumnPlatform;
+
+  /// No description provided for @csvColumnComplaint.
+  ///
+  /// In ru, this message translates to:
+  /// **'обращение'**
+  String get csvColumnComplaint;
+
+  /// No description provided for @csvColumnDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'жалоба'**
+  String get csvColumnDescription;
+
+  /// No description provided for @csvColumnConfirmed.
+  ///
+  /// In ru, this message translates to:
+  /// **'подтверждено'**
+  String get csvColumnConfirmed;
+
+  /// No description provided for @csvColumnBasis.
+  ///
+  /// In ru, this message translates to:
+  /// **'основание'**
+  String get csvColumnBasis;
+
+  /// No description provided for @csvColumnCost.
+  ///
+  /// In ru, this message translates to:
+  /// **'стоимость'**
+  String get csvColumnCost;
+
+  /// No description provided for @csvColumnHours.
+  ///
+  /// In ru, this message translates to:
+  /// **'часы'**
+  String get csvColumnHours;
+
+  /// No description provided for @csvColumnAct.
+  ///
+  /// In ru, this message translates to:
+  /// **'акт'**
+  String get csvColumnAct;
+
+  /// No description provided for @answeredOfTotal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заполнено {answered} из {total}. Для вывода нужно минимум {minimum, plural, one{{minimum} отметка} few{{minimum} отметки} many{{minimum} отметок} other{{minimum} отметки}}.'**
+  String answeredOfTotal(int answered, int total, int minimum);
+
+  /// No description provided for @cannotDistinguish.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пока не различить'**
+  String get cannotDistinguish;
+
+  /// No description provided for @bestVersionHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Лучшая версия: {name} ({score} б., порог — 4 б.). Отметьте ещё несколько проверок.'**
+  String bestVersionHint(String name, String score);
+
+  /// No description provided for @pointsShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'{value} б.'**
+  String pointsShort(String value);
+
+  /// No description provided for @competitorVersion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Конкурирующая версия'**
+  String get competitorVersion;
+
+  /// No description provided for @calibrationLine.
+  ///
+  /// In ru, this message translates to:
+  /// **'Калибровка: {count} подтверждённых по обращению'**
+  String calibrationLine(int count);
+
+  /// No description provided for @calibrationModel.
+  ///
+  /// In ru, this message translates to:
+  /// **', по модели — {count}'**
+  String calibrationModel(int count);
+
+  /// No description provided for @alertBatterySwollen.
+  ///
+  /// In ru, this message translates to:
+  /// **'⚠️ Вздутие АКБ: не оставлять на зарядке; предупредить клиента о риске при разборке.'**
+  String get alertBatterySwollen;
+
+  /// No description provided for @alertMoisture.
+  ///
+  /// In ru, this message translates to:
+  /// **'💧 Следы влаги: согласовать чистку после вскрытия и риск скрытых дефектов; предупредить о сохранности данных.'**
+  String get alertMoisture;
+
+  /// No description provided for @nextCheckJump.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перейти к проверке {name}'**
+  String nextCheckJump(String name);
+
+  /// No description provided for @deleteRecordTooltip.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить запись'**
+  String get deleteRecordTooltip;
+
+  /// No description provided for @journalStatusOpenFilter.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открытые'**
+  String get journalStatusOpenFilter;
+
+  /// No description provided for @journalStatusConfirmedFilter.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждённые'**
+  String get journalStatusConfirmedFilter;
+
+  /// No description provided for @statsStartLine.
+  ///
+  /// In ru, this message translates to:
+  /// **'Старт {percent}% · подтверждено {observed} · сейчас {current}%'**
+  String statsStartLine(int percent, int observed, int current);
+
+  /// No description provided for @statsMissLine.
+  ///
+  /// In ru, this message translates to:
+  /// **'{date} {model}: тестер — {tester}, подтверждено — {confirmed}'**
+  String statsMissLine(
+    String date,
+    String model,
+    String tester,
+    String confirmed,
+  );
+
+  /// No description provided for @aboutIntro.
+  ///
+  /// In ru, this message translates to:
+  /// **'Это первичный осмотр при клиенте: только то, что видно и проверяется без вскрытия — внешний вид, функции, USB-тестер на зарядке клиента, сервисное меню, SIM в другом аппарате. Замеры ЛБП вне телефона и замена деталей на исправные вносятся при подтверждении причины в журнале.'**
+  String get aboutIntro;
+
+  /// No description provided for @aboutFormula.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поправка за частоту в практике: {k} · ln(доля × число версий); доля = ({alpha} · старт + подтверждённые) / ({alpha} + всего подтверждённых). Случаи по той же модели весят {weight}×. Версия выводится от 4 баллов, нужно минимум 4 отмеченные проверки.'**
+  String aboutFormula(String k, String alpha, String weight);
+
+  /// No description provided for @aboutStorage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Замеры и журнал хранятся локально на этом устройстве. Регулярно сохраняйте резервную копию JSON.'**
+  String get aboutStorage;
+
+  /// No description provided for @scenarioSummary.
+  ///
+  /// In ru, this message translates to:
+  /// **'{hypotheses, plural, one{{hypotheses} версия} few{{hypotheses} версии} many{{hypotheses} версий} other{{hypotheses} версии}} · {questions, plural, one{{hypotheses} проверка} few{{hypotheses} проверки} many{{hypotheses} проверок} other{{hypotheses} проверки}} · {rules, plural, one{{hypotheses} правило} few{{hypotheses} правила} many{{hypotheses} правил} other{{hypotheses} правила}}'**
+  String scenarioSummary(int hypotheses, int questions, int rules);
+
+  /// No description provided for @hypothesisStart.
+  ///
+  /// In ru, this message translates to:
+  /// **'Старт: {percent}% · Что делать дальше: {next}'**
+  String hypothesisStart(int percent, String next);
+
+  /// No description provided for @ruleCondition.
+  ///
+  /// In ru, this message translates to:
+  /// **'{text}\nУсловие: {condition}'**
+  String ruleCondition(String text, String condition);
+
+  /// No description provided for @aboutScenarioSummary.
+  ///
+  /// In ru, this message translates to:
+  /// **'{name}: {count} подтверждённых'**
+  String aboutScenarioSummary(String name, int count);
+
+  /// No description provided for @calcTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Калькулятор тока и мощности'**
+  String get calcTitle;
+
+  /// No description provided for @calcVoltage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Напряжение, В'**
+  String get calcVoltage;
+
+  /// No description provided for @calcCurrentA.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ток, А'**
+  String get calcCurrentA;
+
+  /// No description provided for @calcCurrentMa.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ток, мА'**
+  String get calcCurrentMa;
+
+  /// No description provided for @calcPower.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мощность'**
+  String get calcPower;
+
+  /// No description provided for @calcWatts.
+  ///
+  /// In ru, this message translates to:
+  /// **'{value} Вт'**
+  String calcWatts(String value);
+
+  /// No description provided for @calcPut.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подставить В и А в проверки'**
+  String get calcPut;
+
+  /// No description provided for @calcHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вводите ток в А или мА.'**
+  String get calcHint;
+
+  /// No description provided for @calcNoFields.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этом обращении нет полей для В и А.'**
+  String get calcNoFields;
+
+  /// No description provided for @calcEnterValue.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите напряжение или ток в калькулятор.'**
+  String get calcEnterValue;
+
+  /// No description provided for @calcApplied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Значения подставлены в проверки.'**
+  String get calcApplied;
+
+  /// No description provided for @selfCheckTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Самопроверка правил'**
+  String get selfCheckTitle;
+
+  /// No description provided for @selfCheckRun.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запустить'**
+  String get selfCheckRun;
+
+  /// No description provided for @selfCheckLine.
+  ///
+  /// In ru, this message translates to:
+  /// **'{status} {scenario}: ожидалось «{expected}», получено «{actual}»'**
+  String selfCheckLine(
+    String status,
+    String scenario,
+    String expected,
+    String actual,
+  );
+
+  /// No description provided for @scenariosLoaded.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загружено сценариев: {count}'**
+  String scenariosLoaded(int count);
+
+  /// No description provided for @resultNext.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что делать дальше: {next}'**
+  String resultNext(String next);
+
+  /// No description provided for @exampleDescription.
+  ///
+  /// In ru, this message translates to:
+  /// **'заряжает, если пошевелить кабель'**
+  String get exampleDescription;
+
+  /// No description provided for @actTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'АКТ ПРИЁМКИ'**
+  String get actTitle;
+
+  /// No description provided for @actSectionData.
+  ///
+  /// In ru, this message translates to:
+  /// **'1. Данные'**
+  String get actSectionData;
+
+  /// No description provided for @actDevice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Аппарат: {value}.'**
+  String actDevice(String value);
+
+  /// No description provided for @actPlatform.
+  ///
+  /// In ru, this message translates to:
+  /// **'Платформа: {value}.'**
+  String actPlatform(String value);
+
+  /// No description provided for @actDateLine.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дата приёма: {date}.'**
+  String actDateLine(String date);
+
+  /// No description provided for @actComplaint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обращение: {value}.'**
+  String actComplaint(String value);
+
+  /// No description provided for @actClientWords.
+  ///
+  /// In ru, this message translates to:
+  /// **'Со слов клиента: «{text}».'**
+  String actClientWords(String text);
+
+  /// No description provided for @actNotSpecifiedM.
+  ///
+  /// In ru, this message translates to:
+  /// **'не указан'**
+  String get actNotSpecifiedM;
+
+  /// No description provided for @actNotSpecifiedF.
+  ///
+  /// In ru, this message translates to:
+  /// **'не указана'**
+  String get actNotSpecifiedF;
+
+  /// No description provided for @actExtraLock.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сведения о блокировке'**
+  String get actExtraLock;
+
+  /// No description provided for @actFindMyUnknown.
+  ///
+  /// In ru, this message translates to:
+  /// **'Данные Find My / Apple ID не уточнены.'**
+  String get actFindMyUnknown;
+
+  /// No description provided for @actFrfUnknown.
+  ///
+  /// In ru, this message translates to:
+  /// **'Данные Google-аккаунта / FRP не уточнены.'**
+  String get actFrfUnknown;
+
+  /// No description provided for @actSectionInspection.
+  ///
+  /// In ru, this message translates to:
+  /// **'2. Осмотр при клиенте'**
+  String get actSectionInspection;
+
+  /// No description provided for @actNoVisibleDamage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Видимых признаков вмешательства, влаги и повреждений не обнаружено.'**
+  String get actNoVisibleDamage;
+
+  /// No description provided for @actNoDeviations.
+  ///
+  /// In ru, this message translates to:
+  /// **'По проверенным пунктам отклонений не выявлено.'**
+  String get actNoDeviations;
+
+  /// No description provided for @actUnchecked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не проверялись: {items}.'**
+  String actUnchecked(String items);
+
+  /// No description provided for @actSectionResults.
+  ///
+  /// In ru, this message translates to:
+  /// **'3. Результаты диагностики'**
+  String get actSectionResults;
+
+  /// No description provided for @actFindings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выявлено: {items}.'**
+  String actFindings(String items);
+
+  /// No description provided for @actMeasurements.
+  ///
+  /// In ru, this message translates to:
+  /// **'Измерения: {items}.'**
+  String actMeasurements(String items);
+
+  /// No description provided for @actNegativeOne.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ещё одна проверка — без отклонений.'**
+  String get actNegativeOne;
+
+  /// No description provided for @actNegativeMany.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ещё {count, plural, one{{count} проверка} few{{count} проверки} many{{count} проверок} other{{count} проверки}} — без отклонений.'**
+  String actNegativeMany(int count);
+
+  /// No description provided for @actConfirmed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтверждённая причина: {value}.'**
+  String actConfirmed(String value);
+
+  /// No description provided for @actBasis.
+  ///
+  /// In ru, this message translates to:
+  /// **'Основание подтверждения: {value}.'**
+  String actBasis(String value);
+
+  /// No description provided for @actSectionConclusion.
+  ///
+  /// In ru, this message translates to:
+  /// **'4. Предварительное заключение и риски'**
+  String get actSectionConclusion;
+
+  /// No description provided for @actLikelyCause.
+  ///
+  /// In ru, this message translates to:
+  /// **'Наиболее вероятная причина: {name}; относительная оценка около {share}% ({score}).'**
+  String actLikelyCause(String name, int share, String score);
+
+  /// No description provided for @actAlsoConsidered.
+  ///
+  /// In ru, this message translates to:
+  /// **'Также рассматривается причина: {name} ({score}).'**
+  String actAlsoConsidered(String name, String score);
+
+  /// No description provided for @actNotEnoughData.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для предварительного заключения недостаточно данных: отмечено {answered} из {minimum} необходимых проверок.'**
+  String actNotEnoughData(int answered, int minimum);
+
+  /// No description provided for @actNoExtraRisks.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дополнительные риски по отмеченным пунктам не выявлены.'**
+  String get actNoExtraRisks;
+
+  /// No description provided for @actSectionSignatures.
+  ///
+  /// In ru, this message translates to:
+  /// **'5. Подписи'**
+  String get actSectionSignatures;
+
+  /// No description provided for @actSignatures.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиент: ____________________    Приёмщик: ____________________'**
+  String get actSignatures;
+
+  /// No description provided for @actSignatureDate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дата: {date}.'**
+  String actSignatureDate(String date);
+
+  /// No description provided for @actWarningBattery.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обнаружено вздутие аккумулятора: не оставлять аппарат на зарядке; разборка связана с дополнительным риском.'**
+  String get actWarningBattery;
+
+  /// No description provided for @actWarningMoisture.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зафиксированы признаки влаги: возможны скрытые повреждения; необходимость чистки и риск для сохранности данных следует обсудить с клиентом до вскрытия.'**
+  String get actWarningMoisture;
+
+  /// No description provided for @actFindingMoisture.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обнаружены следы влаги.'**
+  String get actFindingMoisture;
+
+  /// No description provided for @actFindingDrop.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зафиксированы признаки падения или удара.'**
+  String get actFindingDrop;
+
+  /// No description provided for @actFindingPreviousRepair.
+  ///
+  /// In ru, this message translates to:
+  /// **'Имеются сведения о предыдущем ремонте.'**
+  String get actFindingPreviousRepair;
+
+  /// No description provided for @actFindingAfterUpdate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неисправность появилась после обновления или сброса.'**
+  String get actFindingAfterUpdate;
+
+  /// No description provided for @actFindingMoistureIndicator.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сработал индикатор влаги.'**
+  String get actFindingMoistureIndicator;
+
+  /// No description provided for @actFindingSwollen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обнаружено вздутие аккумулятора или приподнятие дисплея.'**
+  String get actFindingSwollen;
+
+  /// No description provided for @actFindingDeformed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обнаружена деформация рамы или корпуса.'**
+  String get actFindingDeformed;
+
+  /// No description provided for @actFindingOpened.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обнаружены следы вскрытия или неоригинальные детали.'**
+  String get actFindingOpened;
+
+  /// No description provided for @actFindingGeneric.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмечено: {label}.'**
+  String actFindingGeneric(String label);
+
+  /// No description provided for @calibrationReason.
+  ///
+  /// In ru, this message translates to:
+  /// **'частота в практике: старт {start}% → с журналом {current}%'**
+  String calibrationReason(int start, int current);
+
+  /// No description provided for @calibrationReasonStart.
+  ///
+  /// In ru, this message translates to:
+  /// **'частота в практике: стартовая оценка {start}%'**
+  String calibrationReasonStart(int start);
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Версия приложения: {version}'**
+  String aboutVersion(String version);
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'ru'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'ru':
+      return AppLocalizationsRu();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

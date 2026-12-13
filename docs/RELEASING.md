@@ -43,6 +43,35 @@ git push origin main --tags
 Флаг «Pre-release» — основной признак канала; суффикс `-beta` в теге
 дополнительный.
 
+### Имя файла важнее расположения
+
+Клиент выбирает ассет по имени: `GithubRelease.assetFor('android-arm64')`
+требует, чтобы имя содержало токены `android` и `arm64` и оканчивалось на
+`.apk`. Поэтому APK обязан называться
+`diagnostics-<версия>-android-arm64.apk`; файлы вида
+`diagnostics-<версия>-release.apk` клиент не увидит, и обновление не
+предложится. `scripts/build-android.sh` и `release.yml` соблюдают это правило.
+
+`versionCode` в `pubspec.yaml` должен быть строго больше установленного, а
+подпись — совпадать с установленной, иначе Android откажется ставить APK
+поверх. Проверка: `apksigner verify --print-certs` и
+`adb shell dumpsys package com.example.phone_intake_flutter`.
+
+Для ручной публикации беты без CI (нужен `gh auth login` с правом на зеркало):
+
+```sh
+scripts/build-android.sh release
+gh release create v1.2.0-beta.1 \
+  dist/android/diagnostics-1.2.0-beta.1-android-arm64.apk \
+  dist/android/SHA256SUMS \
+  --repo SCP073-Kain/diagnostics-app-releases --target main \
+  --title v1.2.0-beta.1 --notes-file notes.md --prerelease --latest=false
+```
+
+CI-путь требует секретов `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` и `RELEASES_TOKEN`.
+
+
 ### Как выпустить бету
 
 ```sh

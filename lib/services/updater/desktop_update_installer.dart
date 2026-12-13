@@ -29,67 +29,32 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     if (Platform.isLinux) return _installLinux(file);
     throw UpdateException(
       UpdateErrorKind.install,
-      'Установка не поддерживается на этой платформе',
+      'Installation is not supported on this platform',
     );
   }
 
+  /// macOS updates go through the DMG.
+  ///
+  /// The app runs sandboxed and cannot replace its own bundle in
+  /// `/Applications`, so it opens the verified DMG and the user drags the new
+  /// build over the old one. The mounted volume is the instruction itself.
   Future<void> _installMacOs(File archive) async {
-    final appBundle = _appBundlePath();
-    if (appBundle == null) {
+    if (!archive.path.toLowerCase().endsWith('.dmg')) {
       throw UpdateException(
         UpdateErrorKind.install,
-        'Не удалось определить путь к .app',
+        'The macOS update must be a .dmg image',
       );
     }
-
-    final work = await Directory.systemTemp.createTemp('app-update');
-    try {
-      final result = await Process.run('ditto', [
-        '-x',
-        '-k',
-        archive.path,
-        work.path,
-      ]);
-      if (result.exitCode != 0) {
-        throw UpdateException(
-          UpdateErrorKind.install,
-          'Распаковка архива не удалась: ${result.stderr}',
-        );
-      }
-
-      final extracted = await _findApp(work);
-      if (extracted == null) {
-        throw UpdateException(
-          UpdateErrorKind.install,
-          'В архиве нет .app',
-        );
-      }
-
-      // Keep the previous bundle so a failed copy can be rolled back.
-      final backup = Directory('$appBundle.old');
-      if (await backup.exists()) await backup.delete(recursive: true);
-      final current = Directory(appBundle);
-      if (await current.exists()) {
-        await current.rename(backup.path);
-      }
-      try {
-        await Process.run('ditto', [extracted.path, appBundle]);
-      } on Object catch (error) {
-        if (await backup.exists()) {
-          await backup.rename(appBundle);
-        }
-        throw UpdateException(
-          UpdateErrorKind.install,
-          'Не удалось заменить приложение',
-          error,
-        );
-      }
-      if (await backup.exists()) await backup.delete(recursive: true);
-
-      // Relaunch the fresh bundle; the old process exits on its own.
-      await Process.run('open', ['-n', appBundle]);
-    } finally {
-      if (await work.exists()) await work.delete(recursive: true);
+    // A DMG downloaded by the app carries the quarantine flag, and Gatekeeper
+    // refuses to start the ad-hoc signed build inside it until it is cleared.
+    // The file is already verified against the manifest SHA-256.
+    await Process.run('xattr', ['-d', 'com.apple.quarantine', archive.path]);
+    final result = await Process.run('open', [archive.path]);
+    if (result.exitCode != 0) {
+      throw UpdateException(
+        UpdateErrorKind.install,
+        'Could not open the disk image: ${result.stderr}',
+      );
     }
   }
 
@@ -98,7 +63,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     if (result.exitCode != 0) {
       throw UpdateException(
         UpdateErrorKind.install,
-        'Установщик завершился с кодом ${result.exitCode}',
+        'The installer exited with code ${result.exitCode}',
       );
     }
   }
@@ -110,7 +75,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
       if (result.exitCode != 0) {
         throw UpdateException(
           UpdateErrorKind.install,
-          'Не удалось открыть пакет .deb',
+          'Could not open the .deb package',
         );
       }
       return;
@@ -118,7 +83,7 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     // AppImage: replace the running file, keeping a backup.
     final target = File(currentExecutablePath);
     if (!await target.exists()) {
-      throw UpdateException(UpdateErrorKind.install, 'Текущий AppImage не найден');
+      throw UpdateException(UpdateErrorKind.install, 'The current AppImage was not found');
     }
     final backup = File('${target.path}.old');
     await target.copy(backup.path);
@@ -127,30 +92,8 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     await Process.run('setsid', [target.path]);
   }
 
-  /// Path of the enclosing `.app` bundle, or `null` when not bundled.
-  String? _appBundlePath() {
-    final marker = currentExecutablePath.indexOf('.app/');
-    if (marker < 0) return null;
-    return currentExecutablePath.substring(0, marker + 4);
-  }
-
-  Future<Directory?> _findApp(Directory root) async {
-    await for (final entity in root.list(followLinks: false)) {
-      if (entity is Directory && entity.path.endsWith('.app')) return entity;
-    }
-    return null;
-  }
-
+  /// macOS keeps no copy of the previous bundle: the DMG install replaces the
+  /// app through Finder, so there is nothing to roll back automatically.
   @override
-  Future<bool> rollback() async {
-    if (!Platform.isMacOS) return false;
-    final appBundle = _appBundlePath();
-    if (appBundle == null) return false;
-    final backup = Directory('$appBundle.old');
-    if (!await backup.exists()) return false;
-    final current = Directory(appBundle);
-    if (await current.exists()) await current.delete(recursive: true);
-    await backup.rename(appBundle);
-    return true;
-  }
+  Future<bool> rollback() async => false;
 }

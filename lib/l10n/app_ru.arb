@@ -1,0 +1,921 @@
+{
+  "@@locale": "ru",
+  "appTitle": "🔧 Диагностика приёмки  v7",
+  "tabIntake": "Приёмка",
+  "tabJournal": "Журнал",
+  "tabStatistics": "Статистика",
+  "tabAbout": "О тестере",
+  "themeLight": "Светлая тема",
+  "themeDark": "Тёмная тема",
+  "glassSettings": "Настройки жидкого стекла",
+  "updates": "Обновления",
+  "journalCount": "{count} в журнале",
+  "@journalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionDevice": "1. Аппарат и обращение",
+  "sectionClient": "Клиент и аппарат",
+  "sectionChecks": "3. Проверки: {complaint}",
+  "@sectionChecks": {
+    "placeholders": {
+      "complaint": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldModel": "Модель",
+  "fieldModelHint": "выберите или введите вручную",
+  "fieldComplaint": "Жалоба клиента своими словами",
+  "fieldComplaintHint": "например: заряжает, только если пошевелить кабель",
+  "complaintsTitle": "Обращение клиента",
+  "fieldPlatform": "Платформа",
+  "fieldClient": "Клиент",
+  "fieldPhone": "Телефон",
+  "fieldImei": "IMEI / серийный номер",
+  "fieldLock": "Блокировка (Find My / FRP / код)",
+  "fieldKit": "Комплектация",
+  "fieldLook": "Внешний вид",
+  "fieldPrepay": "Предоплата",
+  "fieldConsent": "Согласие на вскрытие",
+  "consentGranted": "Согласие на вскрытие получено",
+  "consentRefused": "Клиент отказался от вскрытия",
+  "platformNone": "—",
+  "platformOther": "Другое",
+  "actionSaveToJournal": "Сохранить в журнал",
+  "actionExample": "Пример",
+  "actionClear": "Очистить",
+  "actionCopyAct": "Копировать текст акта",
+  "actionPrint": "Печать",
+  "actionCopyActShort": "Копировать акт",
+  "actionPrintAct": "Печать акта",
+  "actionOpen": "Открыть",
+  "actionConfirm": "Подтвердить",
+  "actionDelete": "Удалить",
+  "actionCancel": "Отмена",
+  "actionClose": "Закрыть",
+  "actionOpenSettings": "Открыть настройки",
+  "actionLater": "Позже",
+  "actionUndo": "Отменить",
+  "actionRetry": "Повторить",
+  "actionSelect": "Выбрать",
+  "actionInstall": "Установить",
+  "actionUpdateNow": "Обновить сейчас",
+  "actionSkipVersion": "Пропустить эту версию",
+  "actionCheckNow": "Проверить сейчас",
+  "actionCheckUpdates": "Проверить обновления",
+  "actionGoToIntake": "Перейти к приёмке",
+  "actionMore": "Действия с журналом",
+  "journalTitle": "Журнал",
+  "journalExportJson": "Экспорт JSON",
+  "journalExportCsv": "Экспорт CSV",
+  "journalImportJson": "Импорт JSON",
+  "journalSearchHint": "Поиск по модели, обращению, жалобе...",
+  "journalFilterStatus": "Статус",
+  "journalFilterComplaint": "Обращение",
+  "journalStatusAll": "Все",
+  "journalStatusOpen": "Открытые",
+  "journalStatusConfirmed": "Подтверждённые",
+  "journalAllComplaints": "Все обращения",
+  "journalSelectRecords": "Выбрать записи",
+  "journalClear": "Очистить журнал",
+  "journalSelectedCount": "Выбрано: {count}",
+  "@journalSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "journalEmptyTitle": "Журнал пока пуст",
+  "journalEmptyBody": "Заполните приёмку и нажмите «Сохранить в журнал» — записи появятся здесь, а статистика начнёт собираться.",
+  "journalFilteredEmptyTitle": "По фильтрам ничего не найдено",
+  "journalFilteredEmptyBody": "Измените поиск или сбросьте фильтры, чтобы увидеть записи.",
+  "journalBackupNever": "Напоминание: резервная копия журнала ещё не создавалась.",
+  "journalBackupDays": "Напоминание: сделайте резервную копию — последний экспорт был {days} дн. назад.",
+  "@journalBackupDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "journalStatusOpenBadge": "открыт",
+  "journalForecast": "{complaint} · прогноз: {forecast}",
+  "@journalForecast": {
+    "placeholders": {
+      "complaint": {
+        "type": "String"
+      },
+      "forecast": {
+        "type": "String"
+      }
+    }
+  },
+  "journalRowSubtitle": "{date} · {model}",
+  "@journalRowSubtitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteCaseTitle": "Удалить обращение?",
+  "deleteCaseMessage": "{date} · {model}. Запись будет удалена из журнала и статистики.",
+  "@deleteCaseMessage": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteCaseConfirm": "Удалить",
+  "clearJournalTitle": "Очистить журнал?",
+  "clearJournalMessage": "Будет удалено записей: {count}. Это действие необратимо: журнал, статистика и связанные данные будут стёрты.",
+  "@clearJournalMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clearJournalConfirm": "Очистить",
+  "journalAlreadyEmpty": "Журнал уже пуст.",
+  "recordDeleted": "Запись удалена",
+  "recordsDeleted": "Удалено записей: {count}",
+  "@recordsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordsDeletedAnnouncement": "Записей удалено: {count}",
+  "@recordsDeletedAnnouncement": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteUndone": "Удаление отменено",
+  "selectRecordSemantics": "Выбрать запись {date}",
+  "@selectRecordSemantics": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "statsTitle": "Статистика",
+  "statsEvaluated": "Оценено случаев",
+  "statsTop1": "Точность Топ-1",
+  "statsTop2": "Точность Топ-2",
+  "statsScenarios": "Сценариев",
+  "statsTotalCases": "Всего случаев",
+  "statsConfirmed": "Подтверждено",
+  "statsUniqueModels": "Уникальных моделей",
+  "statsConfirmedCount": "Подтверждено: {count}",
+  "@statsConfirmedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsNoData": "Нет подтверждённых случаев с достаточным числом проверок.",
+  "statsMisses": "Промахи ({count})",
+  "@statsMisses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsHitRate": "Попадание тестера: топ-1 — {top1} из {total} ({p1}%), топ-2 — {top2} из {total} ({p2}%).",
+  "@statsHitRate": {
+    "placeholders": {
+      "top1": {
+        "type": "int"
+      },
+      "top2": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "p1": {
+        "type": "int"
+      },
+      "p2": {
+        "type": "int"
+      }
+    }
+  },
+  "statsStart": "Старт {percent}% · подтверждено {observed} · сейчас {current}%",
+  "@statsStart": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "observed": {
+        "type": "int"
+      },
+      "current": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutTitle": "О тестере",
+  "aboutHowItWorks": "Как это работает",
+  "aboutDisplayTitle": "Экран и плавность",
+  "displayCurrentRate": "Текущая частота",
+  "displayMaxRate": "Максимум экрана",
+  "displayPowerSave": "Энергосбережение",
+  "displayBySystem": "по системе",
+  "displayUnknown": "неизвестно",
+  "displayOn": "включено",
+  "displayOff": "выключено",
+  "displayPlatformManaged": "На этой платформе частота задаётся системой.",
+  "displayLimit60": "Ограничить 60 Гц",
+  "displayLimit60Subtitle": "По умолчанию используется максимальная частота экрана. Ограничение экономит заряд.",
+  "hzValue": "{hz} Гц",
+  "@hzValue": {
+    "placeholders": {
+      "hz": {
+        "type": "int"
+      }
+    }
+  },
+  "languageTitle": "Язык",
+  "languageSystem": "Системный",
+  "languageRussian": "Русский",
+  "languageEnglish": "English",
+  "glassModeTitle": "Жидкое стекло",
+  "glassModeFull": "Полное",
+  "glassModeSimplified": "Упрощённое",
+  "glassModeFrosted": "Матовое",
+  "glassModeOff": "Выключено",
+  "glassModeFullDesc": "Жидкое стекло: преломление, блик, кромка и отклик на касание.",
+  "glassModeSimplifiedDesc": "Стекло без преломления: блеск и кромка, заметно дешевле полного.",
+  "glassModeFrostedDesc": "Матовое: полупрозрачная заливка и размытие фона без шейдера. Работает на всех платформах.",
+  "glassModeOffDesc": "Без размытия и стеклянных слоёв: плотная заливка с обводкой.",
+  "glassLoadHigh": "высокая",
+  "glassLoadMedium": "средняя",
+  "glassLoadLow": "низкая",
+  "glassLoadMinimal": "минимальная",
+  "glassLoadLabel": "нагрузка: {load}",
+  "@glassLoadLabel": {
+    "placeholders": {
+      "load": {
+        "type": "String"
+      }
+    }
+  },
+  "glassPlatformNote": "На этой платформе полное стекло недоступно — выбрано «Матовое». Полное можно включить вручную, но шейдер преломления здесь может работать нестабильно.",
+  "glassEffectiveQuality": "Фактическое качество отрисовки: {quality}. Понижается автоматически, если кадры перестают укладываться в бюджет; настройка сохраняется на устройстве.",
+  "@glassEffectiveQuality": {
+    "placeholders": {
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
+  "glassQualityFull": "полное",
+  "glassQualityStandard": "упрощённое",
+  "glassQualityMinimal": "минимальное",
+  "glassQualityPending": "определяется…",
+  "updatesTitle": "Обновления",
+  "updatesAutoCheck": "Проверять обновления автоматически",
+  "updatesAutoCheckSubtitle": "При запуске и далее каждые 12 часов",
+  "updatesChannel": "Канал обновлений",
+  "updatesChannelStable": "Стабильный — только проверенные версии",
+  "updatesChannelBeta": "Бета — новые функции раньше, возможны ошибки",
+  "updatesCurrentVersion": "Текущая версия",
+  "updatesChecking": "Проверяем…",
+  "updatesUpToDate": "Установлена последняя версия",
+  "updatesAvailable": "Доступна версия {version}",
+  "@updatesAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesMeta": "Версия {version} · {date} · {size} МБ",
+  "@updatesMeta": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesCurrentVersionLine": "Текущая версия: {version}",
+  "@updatesCurrentVersionLine": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesPreparing": "Подготовка загрузки…",
+  "updatesProgress": "{received} из {total} МБ",
+  "@updatesProgress": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesProgressSpeed": "{received} из {total} МБ · {speed} МБ/с",
+  "@updatesProgressSpeed": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesVerifying": "Проверяем контрольную сумму…",
+  "updatesInstalling": "Передаём обновление установщику…",
+  "updatesInstallFromDmg": "Образ обновления открыт. Перетащите приложение в папку «Программы», замените старую версию и запустите приложение заново.",
+  "updatesBetaWarningTitle": "Перейти на бету?",
+  "updatesBetaWarningBody": "Бета-версии выходят раньше и могут работать нестабильно: возможны ошибки и потеря данных. Вернуться на стабильный канал можно в любой момент.",
+  "updatesBetaConfirm": "Включить бету",
+  "updatesDowngradeTitle": "Откатиться на стабильную версию?",
+  "updatesDowngradeBody": "Установленная бета-версия {installed} новее последней стабильной {stable}. Установка будет понижением версии: Android может потребовать удалить приложение, и данные журнала будут потеряны.",
+  "@updatesDowngradeBody": {
+    "placeholders": {
+      "installed": {
+        "type": "String"
+      },
+      "stable": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesDowngradeStay": "Остаться на бете",
+  "updatesDowngradeConfirm": "Всё равно откатиться",
+  "updatesLoadError": "Не удалось загрузить обновление.",
+  "updatesSettingsLoading": "Настройки обновлений ещё загружаются.",
+  "screenLoading": "Экран ещё загружается. Попробуйте снова.",
+  "errorNetwork": "Нет связи с сервером обновлений. Проверьте интернет и повторите.",
+  "errorRateLimited": "Сервер обновлений временно ограничил запросы. Попробуйте позже.",
+  "errorManifest": "Не удалось получить описание обновления. Проверьте адрес манифеста и доступность репозитория релизов.",
+  "errorNoArtifact": "Для этой платформы обновление не опубликовано.",
+  "errorHash": "Контрольная сумма файла не совпала. Загрузка отменена.",
+  "errorSignature": "Подпись файла недействительна. Установка отменена.",
+  "errorDowngrade": "Опубликованная версия не новее установленной. Обновление не нужно.",
+  "errorNoSpace": "Недостаточно свободного места для загрузки обновления.",
+  "errorPermission": "Разрешите установку из этого приложения: Настройки → Приложения → Диагностика приёмки → Установка неизвестных приложений.",
+  "errorInstall": "Не удалось установить обновление.",
+  "errorCancelled": "Загрузка отменена.",
+  "errorUnknown": "Неизвестная ошибка обновления.",
+  "calendarPrevMonth": "Предыдущий месяц",
+  "calendarNextMonth": "Следующий месяц",
+  "calendarPick": "Выбрать",
+  "calendarTitle": "Выбор даты",
+  "dateIntake": "Дата приёма",
+  "month1": "января",
+  "month2": "февраля",
+  "month3": "марта",
+  "month4": "апреля",
+  "month5": "мая",
+  "month6": "июня",
+  "month7": "июля",
+  "month8": "августа",
+  "month9": "сентября",
+  "month10": "октября",
+  "month11": "ноября",
+  "month12": "декабря",
+  "weekdayShortMon": "Пн",
+  "weekdayShortTue": "Вт",
+  "weekdayShortWed": "Ср",
+  "weekdayShortThu": "Чт",
+  "weekdayShortFri": "Пт",
+  "weekdayShortSat": "Сб",
+  "weekdayShortSun": "Вс",
+  "resultsTitle": "Результат",
+  "resultsEmpty": "Выберите обращение клиента: появятся нужные проверки и наиболее вероятные причины.",
+  "resultTopCause": "Наиболее вероятная причина",
+  "resultTwoClose": "Две версии идут вровень",
+  "resultAlternative": "Альтернатива",
+  "resultNextChecks": "Что проверить следующим для уточнения:",
+  "resultAllVersions": "Все версии",
+  "resultWhyScore": "Почему такой балл",
+  "resultScoreNote": "Баллы ранжируют версии; «~%» — относительная доля, не вероятность.",
+  "actBlockTitle": "Запись для акта приёмки",
+  "actSignatureClient": "Клиент: ____________________    Приёмщик: ____________________",
+  "actDate": "Дата: {date}.",
+  "@actDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "storageUnavailable": "Локальное хранилище недоступно на этой платформе.",
+  "draftUnknownComplaint": "В черновике найдено неизвестное обращение.",
+  "restoreReadFailed": "Не удалось прочитать сохранённые данные.",
+  "restoreCorrupted": "Формат сохранённых данных повреждён.",
+  "storageOpenFailed": "Не удалось открыть локальное хранилище.",
+  "dataSaveFailed": "Не удалось сохранить данные на устройстве.",
+  "dataSaveError": "Ошибка при записи данных на устройство.",
+  "themeSaveFailed": "Не удалось сохранить настройку темы.",
+  "themeSaveError": "Ошибка при сохранении настройки темы.",
+  "glassSaveFailed": "Не удалось сохранить настройку стекла.",
+  "glassSaveError": "Ошибка при сохранении настройки стекла.",
+  "languageSaveFailed": "Не удалось сохранить настройку языка.",
+  "languageSaveError": "Ошибка при сохранении настройки языка.",
+  "clearFormTitle": "Очистить форму?",
+  "clearFormBody": "Все несохранённые отметки по текущему аппарату будут сброшены.",
+  "chooseComplaintFirst": "Сначала выберите обращение клиента.",
+  "observationSection": "2. Осмотр при клиенте",
+  "observationHint": "Только то, что видно и проверяется без вскрытия.",
+  "observationAllNo": "Всё из осмотра: «нет»",
+  "filterAll": "Все",
+  "filterUnchecked": "Не проверено",
+  "filterChecked": "Отмеченные",
+  "noChecksForFilter": "Нет проверок по выбранному фильтру.",
+  "unitVolt": "В",
+  "unitAmp": "А",
+  "answerYes": "да",
+  "answerNo": "нет",
+  "answerUnknown": "не проверено",
+  "saveCaseTitle": "Сохранить и подтвердить причину",
+  "noModel": "без модели",
+  "confirmedCause": "Подтверждённая причина",
+  "notConfirmedYet": "— ещё не подтверждена —",
+  "other": "Другое",
+  "basisLabel": "Чем подтверждено",
+  "basisHint": "Например: замена разъёма, тест заряда 1,8 А",
+  "costLabel": "Стоимость, ₽",
+  "hoursLabel": "Часов работы",
+  "actionSave": "Сохранить",
+  "caseSaved": "Случай сохранён в журнал.",
+  "caseUpdated": "Случай обновлён.",
+  "actCopied": "Текст акта скопирован.",
+  "actCopyFailed": "Не удалось скопировать текст акта.",
+  "copyUnavailable": "Копирование недоступно на этой платформе.",
+  "printFailed": "Не удалось открыть окно печати.",
+  "printUnavailable": "Печать недоступна на этой платформе.",
+  "exportBackupTitle": "Сохранить резервную копию журнала",
+  "jsonExported": "JSON экспортирован.",
+  "jsonSaveFailed": "Не удалось сохранить файл JSON.",
+  "fileSaveUnavailable": "Сохранение файлов недоступно на этой платформе.",
+  "csvExportTitle": "Экспортировать журнал в CSV",
+  "csvExported": "CSV экспортирован.",
+  "csvSaveFailed": "Не удалось сохранить CSV-файл.",
+  "importBackupTitle": "Выберите резервную копию журнала",
+  "importExpectedList": "В JSON ожидался список случаев.",
+  "importedCount": "Импортировано случаев: {count}.",
+  "@importedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importReadFailed": "Не удалось прочитать JSON-файл.",
+  "importUnsupportedRecord": "В JSON найдена запись с неподдерживаемым форматом.",
+  "importOpenFailed": "Не удалось открыть выбранный JSON-файл.",
+  "importUnavailable": "Импорт файлов недоступен на этой платформе.",
+  "csvColumnDate": "дата",
+  "csvColumnModel": "модель",
+  "csvColumnPlatform": "платформа",
+  "csvColumnComplaint": "обращение",
+  "csvColumnDescription": "жалоба",
+  "csvColumnConfirmed": "подтверждено",
+  "csvColumnBasis": "основание",
+  "csvColumnCost": "стоимость",
+  "csvColumnHours": "часы",
+  "csvColumnAct": "акт",
+  "answeredOfTotal": "Заполнено {answered} из {total}. Для вывода нужно минимум {minimum, plural, one{{minimum} отметка} few{{minimum} отметки} many{{minimum} отметок} other{{minimum} отметки}}.",
+  "@answeredOfTotal": {
+    "placeholders": {
+      "answered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "minimum": {
+        "type": "int"
+      }
+    }
+  },
+  "cannotDistinguish": "Пока не различить",
+  "bestVersionHint": "Лучшая версия: {name} ({score} б., порог — 4 б.). Отметьте ещё несколько проверок.",
+  "@bestVersionHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsShort": "{value} б.",
+  "@pointsShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "competitorVersion": "Конкурирующая версия",
+  "calibrationLine": "Калибровка: {count} подтверждённых по обращению",
+  "@calibrationLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationModel": ", по модели — {count}",
+  "@calibrationModel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertBatterySwollen": "⚠️ Вздутие АКБ: не оставлять на зарядке; предупредить клиента о риске при разборке.",
+  "alertMoisture": "💧 Следы влаги: согласовать чистку после вскрытия и риск скрытых дефектов; предупредить о сохранности данных.",
+  "nextCheckJump": "Перейти к проверке {name}",
+  "@nextCheckJump": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteRecordTooltip": "Удалить запись",
+  "journalStatusOpenFilter": "Открытые",
+  "journalStatusConfirmedFilter": "Подтверждённые",
+  "statsStartLine": "Старт {percent}% · подтверждено {observed} · сейчас {current}%",
+  "@statsStartLine": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "observed": {
+        "type": "int"
+      },
+      "current": {
+        "type": "int"
+      }
+    }
+  },
+  "statsMissLine": "{date} {model}: тестер — {tester}, подтверждено — {confirmed}",
+  "@statsMissLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      },
+      "tester": {
+        "type": "String"
+      },
+      "confirmed": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutIntro": "Это первичный осмотр при клиенте: только то, что видно и проверяется без вскрытия — внешний вид, функции, USB-тестер на зарядке клиента, сервисное меню, SIM в другом аппарате. Замеры ЛБП вне телефона и замена деталей на исправные вносятся при подтверждении причины в журнале.",
+  "aboutFormula": "Поправка за частоту в практике: {k} · ln(доля × число версий); доля = ({alpha} · старт + подтверждённые) / ({alpha} + всего подтверждённых). Случаи по той же модели весят {weight}×. Версия выводится от 4 баллов, нужно минимум 4 отмеченные проверки.",
+  "@aboutFormula": {
+    "placeholders": {
+      "k": {
+        "type": "String"
+      },
+      "alpha": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutStorage": "Замеры и журнал хранятся локально на этом устройстве. Регулярно сохраняйте резервную копию JSON.",
+  "scenarioSummary": "{hypotheses, plural, one{{hypotheses} версия} few{{hypotheses} версии} many{{hypotheses} версий} other{{hypotheses} версии}} · {questions, plural, one{{hypotheses} проверка} few{{hypotheses} проверки} many{{hypotheses} проверок} other{{hypotheses} проверки}} · {rules, plural, one{{hypotheses} правило} few{{hypotheses} правила} many{{hypotheses} правил} other{{hypotheses} правила}}",
+  "@scenarioSummary": {
+    "placeholders": {
+      "hypotheses": {
+        "type": "int"
+      },
+      "questions": {
+        "type": "int"
+      },
+      "rules": {
+        "type": "int"
+      }
+    }
+  },
+  "hypothesisStart": "Старт: {percent}% · Что делать дальше: {next}",
+  "@hypothesisStart": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleCondition": "{text}\nУсловие: {condition}",
+  "@ruleCondition": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "condition": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutScenarioSummary": "{name}: {count} подтверждённых",
+  "@aboutScenarioSummary": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calcTitle": "Калькулятор тока и мощности",
+  "calcVoltage": "Напряжение, В",
+  "calcCurrentA": "Ток, А",
+  "calcCurrentMa": "Ток, мА",
+  "calcPower": "Мощность",
+  "calcWatts": "{value} Вт",
+  "@calcWatts": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "calcPut": "Подставить В и А в проверки",
+  "calcHint": "Вводите ток в А или мА.",
+  "calcNoFields": "В этом обращении нет полей для В и А.",
+  "calcEnterValue": "Введите напряжение или ток в калькулятор.",
+  "calcApplied": "Значения подставлены в проверки.",
+  "selfCheckTitle": "Самопроверка правил",
+  "selfCheckRun": "Запустить",
+  "selfCheckLine": "{status} {scenario}: ожидалось «{expected}», получено «{actual}»",
+  "@selfCheckLine": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "scenario": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      }
+    }
+  },
+  "scenariosLoaded": "Загружено сценариев: {count}",
+  "@scenariosLoaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "resultNext": "Что делать дальше: {next}",
+  "@resultNext": {
+    "placeholders": {
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "exampleDescription": "заряжает, если пошевелить кабель",
+  "actTitle": "АКТ ПРИЁМКИ",
+  "actSectionData": "1. Данные",
+  "actDevice": "Аппарат: {value}.",
+  "@actDevice": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "actPlatform": "Платформа: {value}.",
+  "@actPlatform": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "actDateLine": "Дата приёма: {date}.",
+  "@actDateLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "actComplaint": "Обращение: {value}.",
+  "@actComplaint": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "actClientWords": "Со слов клиента: «{text}».",
+  "@actClientWords": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "actNotSpecifiedM": "не указан",
+  "actNotSpecifiedF": "не указана",
+  "actExtraLock": "Сведения о блокировке",
+  "actFindMyUnknown": "Данные Find My / Apple ID не уточнены.",
+  "actFrfUnknown": "Данные Google-аккаунта / FRP не уточнены.",
+  "actSectionInspection": "2. Осмотр при клиенте",
+  "actNoVisibleDamage": "Видимых признаков вмешательства, влаги и повреждений не обнаружено.",
+  "actNoDeviations": "По проверенным пунктам отклонений не выявлено.",
+  "actUnchecked": "Не проверялись: {items}.",
+  "@actUnchecked": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "actSectionResults": "3. Результаты диагностики",
+  "actFindings": "Выявлено: {items}.",
+  "@actFindings": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "actMeasurements": "Измерения: {items}.",
+  "@actMeasurements": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "actNegativeOne": "Ещё одна проверка — без отклонений.",
+  "actNegativeMany": "Ещё {count, plural, one{{count} проверка} few{{count} проверки} many{{count} проверок} other{{count} проверки}} — без отклонений.",
+  "@actNegativeMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actConfirmed": "Подтверждённая причина: {value}.",
+  "@actConfirmed": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "actBasis": "Основание подтверждения: {value}.",
+  "@actBasis": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "actSectionConclusion": "4. Предварительное заключение и риски",
+  "actLikelyCause": "Наиболее вероятная причина: {name}; относительная оценка около {share}% ({score}).",
+  "@actLikelyCause": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "share": {
+        "type": "int"
+      },
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "actAlsoConsidered": "Также рассматривается причина: {name} ({score}).",
+  "@actAlsoConsidered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "actNotEnoughData": "Для предварительного заключения недостаточно данных: отмечено {answered} из {minimum} необходимых проверок.",
+  "@actNotEnoughData": {
+    "placeholders": {
+      "answered": {
+        "type": "int"
+      },
+      "minimum": {
+        "type": "int"
+      }
+    }
+  },
+  "actNoExtraRisks": "Дополнительные риски по отмеченным пунктам не выявлены.",
+  "actSectionSignatures": "5. Подписи",
+  "actSignatures": "Клиент: ____________________    Приёмщик: ____________________",
+  "actSignatureDate": "Дата: {date}.",
+  "@actSignatureDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "actWarningBattery": "Обнаружено вздутие аккумулятора: не оставлять аппарат на зарядке; разборка связана с дополнительным риском.",
+  "actWarningMoisture": "Зафиксированы признаки влаги: возможны скрытые повреждения; необходимость чистки и риск для сохранности данных следует обсудить с клиентом до вскрытия.",
+  "actFindingMoisture": "Обнаружены следы влаги.",
+  "actFindingDrop": "Зафиксированы признаки падения или удара.",
+  "actFindingPreviousRepair": "Имеются сведения о предыдущем ремонте.",
+  "actFindingAfterUpdate": "Неисправность появилась после обновления или сброса.",
+  "actFindingMoistureIndicator": "Сработал индикатор влаги.",
+  "actFindingSwollen": "Обнаружено вздутие аккумулятора или приподнятие дисплея.",
+  "actFindingDeformed": "Обнаружена деформация рамы или корпуса.",
+  "actFindingOpened": "Обнаружены следы вскрытия или неоригинальные детали.",
+  "actFindingGeneric": "Отмечено: {label}.",
+  "@actFindingGeneric": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "calibrationReason": "частота в практике: старт {start}% → с журналом {current}%",
+  "@calibrationReason": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "current": {
+        "type": "int"
+      }
+    }
+  },
+  "calibrationReasonStart": "частота в практике: стартовая оценка {start}%",
+  "@calibrationReasonStart": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutVersion": "Версия приложения: {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
+}

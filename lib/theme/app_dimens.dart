@@ -23,6 +23,10 @@ class AppDimens {
   static const Duration pressDuration = Duration(milliseconds: 110);
   static const Duration releaseDuration = Duration(milliseconds: 320);
   static const Duration collapseDuration = Duration(milliseconds: 500);
+  static const Duration collapseFadeDuration = Duration(milliseconds: 260);
+  static const Duration rotationDuration = Duration(milliseconds: 250);
+  static const Duration entranceStagger = Duration(milliseconds: 55);
+  static const Duration entranceMaxDelay = Duration(milliseconds: 240);
 
   static const double headerActionSize = 44;
   static const double headerActionRadius = 16;

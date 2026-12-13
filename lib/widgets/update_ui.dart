@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/updater/github_update_service.dart';
 import '../services/updater/update_controller.dart';
 import '../theme/design_tokens.dart';
@@ -14,6 +17,7 @@ class UpdateDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
@@ -33,7 +37,7 @@ class UpdateDialog extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                OverlayHeader(title: 'Доступна версия $version'),
+                OverlayHeader(title: l10n.updatesAvailable(version)),
                 const SizedBox(height: AppTokens.space3),
                 Flexible(
                   child: SingleChildScrollView(
@@ -50,22 +54,25 @@ class UpdateDialog extends StatelessWidget {
                     backgroundColor: scheme.primary.withValues(alpha: 0.16),
                   ),
                   const SizedBox(height: 8),
-                  Text(_progressLabel(progress)),
+                  Text(_progressLabel(l10n, progress)),
                   const SizedBox(height: 8),
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
                       onPressed: controller.cancelDownload,
-                      child: const Text('Отменить'),
+                      child: Text(l10n.actionCancel),
                     ),
                   ),
                 ] else if (phase == UpdatePhase.verifying)
-                  const Text('Проверяем контрольную сумму…')
+                  Text(l10n.updatesVerifying)
+                else if (controller.installHandedOff &&
+                    defaultTargetPlatform == TargetPlatform.macOS)
+                  Text(l10n.updatesInstallFromDmg)
                 else if (phase == UpdatePhase.installing)
-                  const Text('Передаём обновление установщику…')
+                  Text(l10n.updatesInstalling)
                 else if (error != null) ...[
                   Text(
-                    error.userMessage,
+                    updateErrorLabel(l10n, error.kind),
                     style: TextStyle(color: scheme.error),
                   ),
                   if (error.message.isNotEmpty) ...[
@@ -84,13 +91,15 @@ class UpdateDialog extends StatelessWidget {
                   if (info != null) ...[
                     const SizedBox(height: AppTokens.space2),
                     Text(
-                      _metaLine(info),
+                      _metaLine(context, l10n, info),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                   const SizedBox(height: AppTokens.space3),
                   Text(
-                    'Текущая версия: ${controller.currentVersion}',
+                    l10n.updatesCurrentVersionLine(
+                      '${controller.currentVersion}',
+                    ),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -108,6 +117,7 @@ class UpdateDialog extends StatelessWidget {
   }
 
   List<Widget> _actions(BuildContext context, UpdatePhase phase) {
+    final l10n = AppLocalizations.of(context);
     if (phase == UpdatePhase.downloading ||
         phase == UpdatePhase.verifying ||
         phase == UpdatePhase.installing) {
@@ -117,6 +127,31 @@ class UpdateDialog extends StatelessWidget {
     final secondary = TextButton.styleFrom(
       foregroundColor: scheme.onSurfaceVariant,
     );
+    if (controller.installHandedOff &&
+        defaultTargetPlatform == TargetPlatform.macOS) {
+      return [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.actionClose),
+        ),
+      ];
+    }
+    if (controller.error?.kind == UpdateErrorKind.permission) {
+      return [
+        TextButton(
+          style: secondary,
+          onPressed: () {
+            controller.later();
+            Navigator.of(context).pop();
+          },
+          child: Text(l10n.actionLater),
+        ),
+        FilledButton(
+          onPressed: controller.openInstallPermissionSettings,
+          child: Text(l10n.actionOpenSettings),
+        ),
+      ];
+    }
     if (phase == UpdatePhase.readyToInstall) {
       return [
         TextButton(
@@ -125,11 +160,11 @@ class UpdateDialog extends StatelessWidget {
             controller.later();
             Navigator.of(context).pop();
           },
-          child: const Text('Позже'),
+          child: Text(l10n.actionLater),
         ),
         FilledButton(
           onPressed: controller.install,
-          child: const Text('Установить'),
+          child: Text(l10n.actionInstall),
         ),
       ];
     }
@@ -140,7 +175,7 @@ class UpdateDialog extends StatelessWidget {
           await controller.skip();
           if (context.mounted) Navigator.of(context).pop();
         },
-        child: const Text('Пропустить эту версию'),
+        child: Text(l10n.actionSkipVersion),
       ),
       TextButton(
         style: secondary,
@@ -148,42 +183,45 @@ class UpdateDialog extends StatelessWidget {
           controller.later();
           Navigator.of(context).pop();
         },
-        child: const Text('Позже'),
+        child: Text(l10n.actionLater),
       ),
       FilledButton(
         onPressed: controller.downloadAndVerify,
-        child: const Text('Обновить сейчас'),
+        child: Text(l10n.actionUpdateNow),
       ),
     ];
   }
 
   /// Version, date and size of the offered build.
-  String _metaLine(UpdateInfo info) {
-    final parts = <String>['Версия ${info.version}'];
+  String _metaLine(
+    BuildContext context,
+    AppLocalizations l10n,
+    UpdateInfo info,
+  ) {
     final date = info.manifest.pubDate;
-    if (date != null) {
-      parts.add(
-        '${date.day.toString().padLeft(2, '0')}.'
-        '${date.month.toString().padLeft(2, '0')}.${date.year}',
-      );
-    }
+    final locale = Localizations.localeOf(context).toLanguageTag();
     final size = info.artifact.size;
-    if (size != null) {
-      parts.add('${(size / (1024 * 1024)).toStringAsFixed(1)} МБ');
-    }
-    return parts.join(' · ');
+    return l10n.updatesMeta(
+      '${info.version}',
+      date == null ? '' : intl.DateFormat.yMMMd(locale).format(date),
+      size == null ? '?' : (size / (1024 * 1024)).toStringAsFixed(1),
+    );
   }
 
-  String _progressLabel(DownloadProgress? progress) {
-    if (progress == null) return 'Подготовка загрузки…';
+  String _progressLabel(AppLocalizations l10n, DownloadProgress? progress) {
+    if (progress == null) return l10n.updatesPreparing;
     final received = (progress.received / (1024 * 1024)).toStringAsFixed(1);
     final total = progress.total == null
         ? '?'
         : (progress.total! / (1024 * 1024)).toStringAsFixed(1);
-    final speed = progress.bytesPerSecond > 0
-        ? ' · ${(progress.bytesPerSecond / (1024 * 1024)).toStringAsFixed(1)} МБ/с'
-        : '';
-    return '$received из $total МБ$speed';
+    if (progress.bytesPerSecond <= 0) {
+      return l10n.updatesProgress(received, total);
+    }
+    return l10n.updatesProgressSpeed(
+      received,
+      total,
+      (progress.bytesPerSecond / (1024 * 1024)).toStringAsFixed(1),
+    );
   }
 }
 
@@ -195,14 +233,15 @@ class UpdateSettingsTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SwitchListTile(
-            title: const Text('Проверять обновления автоматически'),
-            subtitle: const Text('При запуске и далее каждые 6 часов'),
+            title: Text(l10n.updatesAutoCheck),
+            subtitle: Text(l10n.updatesAutoCheckSubtitle),
             value: controller.autoCheck,
             onChanged: (value) {
               controller.autoCheck = value;
@@ -210,20 +249,20 @@ class UpdateSettingsTile extends StatelessWidget {
             },
           ),
           AppSelectField(
-            label: 'Канал обновлений',
+            label: l10n.updatesChannel,
             icon: Icons.alt_route,
             value: controller.channel == UpdateChannel.beta
                 ? UpdateChannel.beta.name
                 : UpdateChannel.stable.name,
-            options: const [
+            options: [
               OverlayOption(
                 value: 'stable',
-                label: 'Стабильный — только проверенные версии',
+                label: l10n.updatesChannelStable,
                 icon: Icons.verified_outlined,
               ),
               OverlayOption(
                 value: 'beta',
-                label: 'Бета — новые функции раньше, возможны ошибки',
+                label: l10n.updatesChannelBeta,
                 icon: Icons.science_outlined,
               ),
             ],
@@ -236,15 +275,35 @@ class UpdateSettingsTile extends StatelessWidget {
               if (next == UpdateChannel.beta) {
                 final confirmed = await showAppConfirm(
                   context: context,
-                  title: 'Перейти на бету?',
-                  message:
-                      'Бета-версии выходят раньше и могут работать '
-                      'нестабильно: возможны ошибки и потеря данных. '
-                      'Вернуться на стабильный канал можно в любой момент.',
-                  confirmLabel: 'Включить бету',
+                  title: l10n.updatesBetaWarningTitle,
+                  message: l10n.updatesBetaWarningBody,
+                  confirmLabel: l10n.updatesBetaConfirm,
                   icon: Icons.science_outlined,
                 );
                 if (!confirmed) return;
+              }
+              // Leaving the beta channel can be a downgrade: the running
+              // version may be newer than the latest stable release, and
+              // Android refuses a lower versionCode over the installed app.
+              if (next == UpdateChannel.stable) {
+                final stable = await controller.resolveLatestStable();
+                final current = controller.currentVersion;
+                if (stable != null && current.isNewerThan(stable)) {
+                  if (!context.mounted) return;
+                  final confirmed = await showAppConfirm(
+                    context: context,
+                    title: l10n.updatesDowngradeTitle,
+                    message: l10n.updatesDowngradeBody(
+                      '$current',
+                      '$stable',
+                    ),
+                    confirmLabel: l10n.updatesDowngradeConfirm,
+                    cancelLabel: l10n.updatesDowngradeStay,
+                    destructive: true,
+                    icon: Icons.warning_amber_rounded,
+                  );
+                  if (!confirmed) return;
+                }
               }
               controller.channel = next;
               controller.onChannelChanged?.call(next);
@@ -252,7 +311,7 @@ class UpdateSettingsTile extends StatelessWidget {
             },
           ),
           ListTile(
-            title: const Text('Текущая версия'),
+            title: Text(l10n.updatesCurrentVersion),
             subtitle: Text('${controller.currentVersion}'),
             trailing: TextButton(
               onPressed: controller.phase == UpdatePhase.checking
@@ -260,15 +319,15 @@ class UpdateSettingsTile extends StatelessWidget {
                   : () => controller.check(force: true),
               child: Text(
                 controller.phase == UpdatePhase.checking
-                    ? 'Проверяем…'
-                    : 'Проверить сейчас',
+                    ? l10n.updatesChecking
+                    : l10n.actionCheckUpdates,
               ),
             ),
           ),
           if (controller.phase == UpdatePhase.upToDate)
-            const ListTile(
-              leading: Icon(Icons.check_circle_outline),
-              title: Text('Установлена последняя версия'),
+            ListTile(
+              leading: const Icon(Icons.check_circle_outline),
+              title: Text(l10n.updatesUpToDate),
             ),
           if (controller.error != null)
             ListTile(
@@ -276,10 +335,30 @@ class UpdateSettingsTile extends StatelessWidget {
                 Icons.error_outline,
                 color: Theme.of(context).colorScheme.error,
               ),
-              title: Text(controller.error!.userMessage),
+              title: Text(updateErrorLabel(l10n, controller.error!.kind)),
             ),
         ],
       ),
     );
   }
 }
+
+/// User-facing text for an update error kind.
+///
+/// The exception keeps a technical detail (English, for logs); the dialog shows
+/// this localized message instead.
+String updateErrorLabel(AppLocalizations l10n, UpdateErrorKind kind) =>
+    switch (kind) {
+      UpdateErrorKind.network => l10n.errorNetwork,
+      UpdateErrorKind.rateLimited => l10n.errorRateLimited,
+      UpdateErrorKind.manifest => l10n.errorManifest,
+      UpdateErrorKind.noArtifact => l10n.errorNoArtifact,
+      UpdateErrorKind.hashMismatch => l10n.errorHash,
+      UpdateErrorKind.signature => l10n.errorSignature,
+      UpdateErrorKind.downgrade => l10n.errorDowngrade,
+      UpdateErrorKind.noSpace => l10n.errorNoSpace,
+      UpdateErrorKind.permission => l10n.errorPermission,
+      UpdateErrorKind.install => l10n.errorInstall,
+      UpdateErrorKind.cancelled => l10n.errorCancelled,
+      UpdateErrorKind.unknown => l10n.errorUnknown,
+    };

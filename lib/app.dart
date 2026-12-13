@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:pdf/pdf.dart';
@@ -14,7 +15,10 @@ import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'act/intake_act_writer.dart';
+import 'core/locale_controller.dart';
 import 'engine/scoring_engine.dart';
+import 'l10n/app_localizations.dart';
+import 'l10n/dataset_text.dart';
 import 'models/diagnostics.dart';
 import 'models/intake_case.dart';
 import 'theme/app_dimens.dart';
@@ -67,7 +71,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   int _formRevision = 0;
   int _questionFilter = 0;
   String _journalSearch = '';
-  String _journalStatus = 'Все';
+  String _journalStatus = 'all';
   String _journalComplaint = '';
   final _actController = TextEditingController();
   final _actFocus = FocusNode();
@@ -89,6 +93,32 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// settings sheet can explain automatic degradation.
   GlassQuality? _effectiveGlassQuality;
 
+  /// Interface language; [AppLanguage.system] follows the device.
+  final LocaleController _locale = LocaleController();
+
+
+  /// Canonical answer values of a boolean check, in display order.
+  static const List<String> _booleanChoices = ['не проверено', 'да', 'нет'];
+
+  /// Canonical sentinel stored in [IntakeCase.confirmed] for "another cause".
+  ///
+  /// Records keep the canonical value; only the display is translated.
+  static const String _otherConfirmed = 'Другое';
+
+  /// Dataset text for the current language, for callbacks outside `build`.
+  DatasetText get _text {
+    final context = _navigatorKey.currentContext;
+    if (context == null) return DatasetText.russian;
+    return DatasetTextScope.read(context);
+  }
+
+  /// Localizations for messages raised outside the widget tree.
+  ///
+  /// Resolves the current interface language even before the navigator exists,
+  /// so an error during restore is reported in the language the user picked.
+  AppLocalizations get _l10n =>
+      lookupAppLocalizations(_locale.locale ?? const Locale('ru'));
+
   /// Keeps the app on the highest refresh rate the display supports.
   final DisplayModeController _displayMode = DisplayModeController();
 
@@ -103,22 +133,39 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   GlassQuality get _glassQuality =>
       LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform);
 
-  final _extraFields = const [
-    ('client', 'Клиент'),
-    ('phone', 'Телефон'),
-    ('imei', 'IMEI / серийный номер'),
-    ('lock', 'Блокировка (Find My / FRP / код)'),
-    ('kit', 'Комплектация'),
-    ('look', 'Внешний вид'),
-    ('prepay', 'Предоплата'),
-    ('consent', 'Согласие на вскрытие'),
+  /// Extra client fields; the stored keys stay canonical English identifiers.
+  static const List<String> _extraFields = [
+    'client',
+    'phone',
+    'imei',
+    'lock',
+    'kit',
+    'look',
+    'prepay',
+    'consent',
   ];
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // iOS reports power-save changes while the app is running; Android covers
+    // it on resume, so this is a no-op there.
+    DisplayModeController.observePowerStateChanges(
+      () => unawaited(_applyDisplayMode()),
+    );
     unawaited(_restore());
+    unawaited(_loadDatasetTranslations());
+  }
+
+  /// Loads the English dataset content once, so switching the language never
+  /// waits for an asset read.
+  Future<void> _loadDatasetTranslations() async {
+    final english = await DatasetText.loadEnglish();
+    if (!mounted || identical(english, DatasetText.russian)) return;
+    // The table is cached statically; this rebuild is what makes the English
+    // labels appear on the first frame after the asset read.
+    setState(() {});
   }
 
   @override
@@ -136,6 +183,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
 
   @override
   void dispose() {
+    _locale.dispose();
     _displayMode.dispose();
     _updater?.dispose();
     _actController.dispose();
@@ -168,20 +216,21 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 widget.dataset.scenarios.containsKey(draft.complaint)) {
               _draft = draft;
             } else {
-              _showMessage('В черновике найдено неизвестное обращение.');
+              _showMessage(_l10n.draftUnknownComplaint);
             }
           }
           _lastExport = (saved['lastExport'] as num?)?.toInt();
         } on FormatException {
-          _showMessage('Не удалось прочитать сохранённые данные.');
+          _showMessage(_l10n.restoreReadFailed);
         } on TypeError {
-          _showMessage('Формат сохранённых данных повреждён.');
+          _showMessage(_l10n.restoreCorrupted);
         }
       }
       if (!mounted) return;
       setState(() {
         _preferences = preferences;
         _dark = preferences.getBool(_themeKey) ?? false;
+        _locale.language = LocaleController.read(preferences);
         _displayMode.policy = RefreshPolicy.fromName(
           preferences.getString(_refreshKey),
           legacyForce60: preferences.getBool('display.force60') ?? false,
@@ -196,11 +245,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     } on PlatformException {
       if (!mounted) return;
       setState(() => _ready = true);
-      _showMessage('Не удалось открыть локальное хранилище.');
+      _showMessage(_l10n.storageOpenFailed);
     } on MissingPluginException {
       if (!mounted) return;
       setState(() => _ready = true);
-      _showMessage('Локальное хранилище недоступно на этой платформе.');
+      _showMessage(_l10n.storageUnavailable);
     }
     // The saved policy is only known after the preferences are read, so the
     // refresh rate is requested here and not in `initState`.
@@ -265,10 +314,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   }
 
   Future<void> _showUpdateSettings() async {
+    final l10n = _l10n;
     final controller = _updater;
     final context = _navigatorKey.currentContext;
     if (controller == null || context == null) {
-      _showMessage('Настройки обновлений ещё загружаются.');
+      _showMessage(_l10n.updatesSettingsLoading);
       return;
     }
     await showAppModal<void>(
@@ -282,7 +332,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const OverlayHeader(title: 'Обновления'),
+              OverlayHeader(title: l10n.updates),
               const SizedBox(height: AppTokens.space3),
               Flexible(
                 child: SingleChildScrollView(
@@ -293,7 +343,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: const Text('Закрыть'),
+                    child: Text(l10n.actionClose),
                   ),
                 ],
               ),
@@ -317,12 +367,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       try {
         final success = await preferences.setString(_storeKey, snapshot);
         if (!success && mounted) {
-          _showMessage('Не удалось сохранить данные на устройстве.');
+          _showMessage(_l10n.dataSaveFailed);
         }
       } on PlatformException {
-        _showMessage('Ошибка при записи данных на устройство.');
+        _showMessage(_l10n.dataSaveError);
       } on MissingPluginException {
-        _showMessage('Локальное хранилище недоступно на этой платформе.');
+        _showMessage(_l10n.storageUnavailable);
       }
     });
     return _saveQueue;
@@ -369,11 +419,32 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     setState(() => _dark = next);
     try {
       final saved = await _preferences?.setBool(_themeKey, next);
-      if (saved == false) _showMessage('Не удалось сохранить настройку темы.');
+      if (saved == false) _showMessage(_l10n.themeSaveFailed);
     } on PlatformException {
-      _showMessage('Ошибка при сохранении настройки темы.');
+      _showMessage(_l10n.themeSaveError);
     } on MissingPluginException {
-      _showMessage('Локальное хранилище недоступно на этой платформе.');
+      _showMessage(_l10n.storageUnavailable);
+    }
+  }
+
+  /// Applies an interface language immediately and remembers the choice.
+  ///
+  /// No restart is needed: the controller rebuilds [MaterialApp], and every
+  /// widget reads its text from [AppLocalizations] during that rebuild.
+  Future<void> _setLanguage(AppLanguage language) async {
+    if (_locale.language == language) return;
+    setState(() {
+      _locale.setLanguage(language);
+      // The act text follows the interface language, so drop the cached copy.
+      _draft.actText = '';
+      _actTextCache = null;
+    });
+    try {
+      await LocaleController.write(_preferences, language);
+    } on PlatformException {
+      _showMessage(_l10n.languageSaveError);
+    } on MissingPluginException {
+      _showMessage(_l10n.storageUnavailable);
     }
   }
 
@@ -382,12 +453,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     try {
       final saved = await _preferences?.setString(_glassModeKey, mode.name);
       if (saved == false) {
-        _showMessage('Не удалось сохранить настройку стекла.');
+        _showMessage(_l10n.glassSaveFailed);
       }
     } on PlatformException {
-      _showMessage('Ошибка при сохранении настройки стекла.');
+      _showMessage(_l10n.glassSaveError);
     } on MissingPluginException {
-      _showMessage('Локальное хранилище недоступно на этой платформе.');
+      _showMessage(_l10n.storageUnavailable);
     }
   }
 
@@ -409,9 +480,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   }
 
   Future<void> _showGlassSettings() async {
+    final l10n = _l10n;
     final navigatorContext = _navigatorKey.currentContext;
     if (navigatorContext == null) {
-      _showMessage('Экран ещё загружается. Попробуйте снова.');
+      _showMessage(_l10n.screenLoading);
       return;
     }
     Widget choices(BuildContext context) => Column(
@@ -425,14 +497,16 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                   ? Icons.radio_button_checked
                   : Icons.radio_button_unchecked,
             ),
-            title: Text(mode.label),
+            title: Text(LiquidGlassTheme.modeLabel(mode, l10n)),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(mode.description),
+                Text(LiquidGlassTheme.modeDescription(mode, l10n)),
                 const SizedBox(height: 2),
                 Text(
-                  'нагрузка: ${mode.load}',
+                  l10n.glassLoadLabel(
+                    LiquidGlassTheme.modeLoad(mode, l10n),
+                  ),
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
               ],
@@ -444,9 +518,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(
-              'На этой платформе полное стекло недоступно — выбрано «Матовое». '
-              'Полное можно включить вручную, но шейдер преломления здесь '
-              'может работать нестабильно.',
+              l10n.glassPlatformNote,
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -454,10 +526,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(
-              'Фактическое качество отрисовки: '
-              '${_glassQualityLabel(_effectiveGlassQuality ?? _glassQuality)}. '
-              'Понижается автоматически, если кадры перестают укладываться '
-              'в бюджет; настройка сохраняется на устройстве.',
+              l10n.glassEffectiveQuality(
+                _glassQualityLabel(
+                  l10n,
+                  _effectiveGlassQuality ?? _glassQuality,
+                ),
+              ),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -474,7 +548,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const OverlayHeader(title: 'Жидкое стекло'),
+              OverlayHeader(title: l10n.glassModeTitle),
               const SizedBox(height: AppTokens.space2),
               Flexible(
                 child: SingleChildScrollView(child: choices(dialogContext)),
@@ -483,7 +557,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: const Text('Закрыть'),
+                    child: Text(l10n.actionClose),
                   ),
                 ],
               ),
@@ -552,7 +626,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       _draft = IntakeCase(
         complaint: 'Не заряжается',
         model: 'Redmi 9',
-        description: 'заряжает, если пошевелить кабель',
+        description: _l10n.exampleDescription,
         answers: {
           'Мусор или окисление в разъёме': 'да',
           'Штекер не садится до конца': 'да',
@@ -572,14 +646,14 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   Future<void> _clearDraft() async {
     final navigatorContext = _navigatorKey.currentContext;
     if (navigatorContext == null) {
-      _showMessage('Экран ещё загружается. Попробуйте снова.');
+      _showMessage(_l10n.screenLoading);
       return;
     }
     final clear = await _confirmAction(
       context: navigatorContext,
-      title: 'Очистить форму?',
-      message: 'Все несохранённые отметки по текущему аппарату будут сброшены.',
-      confirmLabel: 'Очистить',
+      title: _l10n.clearFormTitle,
+      message: _l10n.clearFormBody,
+      confirmLabel: _l10n.actionClear,
       destructive: true,
     );
     if (clear == true) {
@@ -592,14 +666,16 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   }
 
   Future<void> _saveCase({IntakeCase? existing}) async {
+    final l10n = _l10n;
+    final text = _text;
     final target = existing ?? _draft;
     if (target.complaint.isEmpty) {
-      _showMessage('Сначала выберите обращение клиента.');
+      _showMessage(_l10n.chooseComplaintFirst);
       return;
     }
     final navigatorContext = _navigatorKey.currentContext;
     if (navigatorContext == null) {
-      _showMessage('Экран ещё загружается. Попробуйте снова.');
+      _showMessage(_l10n.screenLoading);
       return;
     }
     final confirmedController = TextEditingController(text: target.confirmed);
@@ -614,7 +690,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         .toList();
     var confirmed = target.confirmed;
     if (confirmed.isNotEmpty &&
-        confirmed != 'Другое' &&
+        confirmed != _otherConfirmed &&
         !hypothesisNames.contains(confirmed)) {
       confirmed = '';
     }
@@ -631,7 +707,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const OverlayHeader(title: 'Сохранить и подтвердить причину'),
+                OverlayHeader(title: l10n.saveCaseTitle),
                 const SizedBox(height: AppTokens.space3),
                 Flexible(
                   child: SingleChildScrollView(
@@ -641,23 +717,28 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      '${target.model.isEmpty ? 'без модели' : target.model} · ${target.complaint}',
+                      '${target.model.isEmpty ? l10n.noModel : target.model} · '
+                      '${text(target.complaint)}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
                   const SizedBox(height: 12),
                   AppSelectField(
-                    label: 'Подтверждённая причина',
+                    label: l10n.confirmedCause,
                     value: confirmed,
                     options: [
-                      const OverlayOption(
+                      OverlayOption(
                         value: '',
-                        label: '— ещё не подтверждена —',
+                        label: l10n.notConfirmedYet,
                       ),
                       ...hypothesisNames.map(
-                        (name) => OverlayOption(value: name, label: name),
+                        (name) =>
+                            OverlayOption(value: name, label: text(name)),
                       ),
-                      const OverlayOption(value: 'Другое', label: 'Другое'),
+                      OverlayOption(
+                        value: _otherConfirmed,
+                        label: l10n.other,
+                      ),
                     ],
                     onChanged: (value) => updateDialog(() {
                       confirmed = value ?? '';
@@ -667,9 +748,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                   const SizedBox(height: 8),
                   TextField(
                     controller: basisController,
-                    decoration: const InputDecoration(
-                      labelText: 'Чем подтверждено',
-                      hintText: 'Например: замена разъёма, тест заряда 1.8 А',
+                    decoration: InputDecoration(
+                      labelText: l10n.basisLabel,
+                      hintText: l10n.basisHint,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -679,8 +760,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                         child: TextField(
                           controller: costController,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Стоимость, ₽',
+                          decoration: InputDecoration(
+                            labelText: l10n.costLabel,
                           ),
                         ),
                       ),
@@ -691,8 +772,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          decoration: const InputDecoration(
-                            labelText: 'Часов работы',
+                          decoration: InputDecoration(
+                            labelText: l10n.hoursLabel,
                           ),
                         ),
                       ),
@@ -706,11 +787,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Отмена'),
+                      child: Text(l10n.actionCancel),
                     ),
                     FilledButton(
                       onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Сохранить'),
+                      child: Text(l10n.actionSave),
                     ),
                   ],
                 ),
@@ -753,9 +834,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         _formRevision++;
       }
     });
-    _showMessage(
-      existing == null ? 'Случай сохранён в журнал.' : 'Случай обновлён.',
-    );
+    _showMessage(existing == null ? l10n.caseSaved : l10n.caseUpdated);
   }
 
   /// Deletes [items] and offers an undo toast for a few seconds.
@@ -773,22 +852,22 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       _selectedCaseIds.clear();
       _selectionMode = false;
     }, invalidateActText: false);
-    _announce('${removed.length} записей удалено');
+    _announce(_l10n.recordsDeletedAnnouncement(removed.length));
     final context = _navigatorKey.currentContext;
     if (context == null) return;
     AppToast.show(
       context,
       removed.length == 1
-          ? 'Запись удалена'
-          : 'Удалено записей: ${removed.length}',
-      actionLabel: 'Отменить',
+          ? _l10n.recordDeleted
+          : _l10n.recordsDeleted(removed.length),
+      actionLabel: _l10n.actionUndo,
       onAction: () {
         _edit(() {
           _cases
             ..clear()
             ..addAll(snapshot);
         }, invalidateActText: false);
-        _announce('Удаление отменено');
+        _announce(_l10n.deleteUndone);
       },
     );
   }
@@ -797,16 +876,17 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   Future<void> _removeCase(IntakeCase item) async {
     final navigatorContext = _navigatorKey.currentContext;
     if (navigatorContext == null) {
-      _showMessage('Экран ещё загружается. Попробуйте снова.');
+      _showMessage(_l10n.screenLoading);
       return;
     }
     final remove = await _confirmAction(
       context: navigatorContext,
-      title: 'Удалить обращение?',
-      message:
-          '${item.date} · ${item.model.isEmpty ? 'без модели' : item.model}. '
-          'Запись будет удалена из журнала и статистики.',
-      confirmLabel: 'Удалить',
+      title: _l10n.deleteCaseTitle,
+      message: _l10n.deleteCaseMessage(
+        item.date,
+        item.model.isEmpty ? _l10n.noModel : item.model,
+      ),
+      confirmLabel: _l10n.deleteCaseConfirm,
       destructive: true,
     );
     if (remove == true) await _deleteCases([item]);
@@ -816,21 +896,19 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   Future<void> _clearJournal() async {
     final navigatorContext = _navigatorKey.currentContext;
     if (navigatorContext == null) {
-      _showMessage('Экран ещё загружается. Попробуйте снова.');
+      _showMessage(_l10n.screenLoading);
       return;
     }
     if (_cases.isEmpty) {
-      _showMessage('Журнал уже пуст.');
+      _showMessage(_l10n.journalAlreadyEmpty);
       return;
     }
     final count = _cases.length;
     final confirmed = await _confirmAction(
       context: navigatorContext,
-      title: 'Очистить журнал?',
-      message:
-          'Будет удалено записей: $count. Это действие необратимо: журнал, '
-          'статистика и связанные данные будут стёрты.',
-      confirmLabel: 'Очистить',
+      title: _l10n.clearJournalTitle,
+      message: _l10n.clearJournalMessage(count),
+      confirmLabel: _l10n.clearJournalConfirm,
       destructive: true,
     );
     if (confirmed != true) return;
@@ -889,6 +967,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       intakeCase: _draft,
       dataset: widget.dataset,
       evaluation: evaluation,
+      localizations: _l10n,
+      datasetText: _text,
+      localeName: _l10n.localeName,
     );
   }
 
@@ -909,17 +990,20 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       intakeCase: item,
       dataset: widget.dataset,
       evaluation: evaluation,
+      localizations: _l10n,
+      datasetText: _text,
+      localeName: _l10n.localeName,
     );
   }
 
   Future<void> _copyAct(String text) async {
     try {
       await Clipboard.setData(ClipboardData(text: text));
-      _showMessage('Текст акта скопирован.');
+      _showMessage(_l10n.actCopied);
     } on PlatformException {
-      _showMessage('Не удалось скопировать текст акта.');
+      _showMessage(_l10n.actCopyFailed);
     } on MissingPluginException {
-      _showMessage('Копирование недоступно на этой платформе.');
+      _showMessage(_l10n.copyUnavailable);
     }
   }
 
@@ -946,9 +1030,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         name: 'akt-priemki.pdf',
       );
     } on PlatformException {
-      _showMessage('Не удалось открыть окно печати.');
+      _showMessage(_l10n.printFailed);
     } on MissingPluginException {
-      _showMessage('Печать недоступна на этой платформе.');
+      _showMessage(_l10n.printUnavailable);
     }
   }
 
@@ -961,7 +1045,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       }).toList();
       final content = jsonEncode(records);
       final path = await FilePicker.saveFile(
-        dialogTitle: 'Сохранить резервную копию журнала',
+        dialogTitle: _l10n.exportBackupTitle,
         fileName: 'diag-journal.json',
         bytes: Uint8List.fromList(utf8.encode(content)),
         mimeType: 'application/json',
@@ -974,29 +1058,30 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         () => _lastExport = DateTime.now().millisecondsSinceEpoch,
         invalidateActText: false,
       );
-      _showMessage('JSON экспортирован.');
+      _showMessage(_l10n.jsonExported);
     } on PlatformException {
-      _showMessage('Не удалось сохранить файл JSON.');
+      _showMessage(_l10n.jsonSaveFailed);
     } on MissingPluginException {
-      _showMessage('Сохранение файлов недоступно на этой платформе.');
+      _showMessage(_l10n.fileSaveUnavailable);
     }
   }
 
   Future<void> _exportCsv() async {
+    final l10n = _l10n;
     String quote(Object? value) =>
         '"${(value ?? '').toString().replaceAll('"', '""')}"';
     final rows = <List<Object?>>[
       [
-        'дата',
-        'модель',
-        'платформа',
-        'обращение',
-        'жалоба',
-        'подтверждено',
-        'основание',
-        'стоимость',
-        'часы',
-        'акт',
+        l10n.csvColumnDate,
+        l10n.csvColumnModel,
+        l10n.csvColumnPlatform,
+        l10n.csvColumnComplaint,
+        l10n.csvColumnDescription,
+        l10n.csvColumnConfirmed,
+        l10n.csvColumnBasis,
+        l10n.csvColumnCost,
+        l10n.csvColumnHours,
+        l10n.csvColumnAct,
       ],
       ..._cases.map(
         (item) => [
@@ -1017,7 +1102,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         '\ufeff${rows.map((row) => row.map(quote).join(';')).join('\n')}';
     try {
       final path = await FilePicker.saveFile(
-        dialogTitle: 'Экспортировать журнал в CSV',
+        dialogTitle: _l10n.csvExportTitle,
         fileName: 'diag-journal.csv',
         bytes: Uint8List.fromList(utf8.encode(csv)),
         mimeType: 'text/csv',
@@ -1030,26 +1115,26 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           () => _lastExport = DateTime.now().millisecondsSinceEpoch,
           invalidateActText: false,
         );
-        _showMessage('CSV экспортирован.');
+        _showMessage(_l10n.csvExported);
       }
     } on PlatformException {
-      _showMessage('Не удалось сохранить CSV-файл.');
+      _showMessage(_l10n.csvSaveFailed);
     } on MissingPluginException {
-      _showMessage('Сохранение файлов недоступно на этой платформе.');
+      _showMessage(_l10n.fileSaveUnavailable);
     }
   }
 
   Future<void> _importJson() async {
     try {
       final file = await FilePicker.pickFile(
-        dialogTitle: 'Выберите резервную копию журнала',
+        dialogTitle: _l10n.importBackupTitle,
         type: FileType.custom,
         allowedExtensions: const ['json'],
       );
       if (file == null) return;
       final decoded = jsonDecode(utf8.decode(await file.readAsBytes()));
       if (decoded is! List) {
-        _showMessage('В JSON ожидался список случаев.');
+        _showMessage(_l10n.importExpectedList);
         return;
       }
       var added = 0;
@@ -1073,15 +1158,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           added++;
         }
       });
-      _showMessage('Импортировано случаев: $added.');
+      _showMessage(_l10n.importedCount(added));
     } on FormatException {
-      _showMessage('Не удалось прочитать JSON-файл.');
+      _showMessage(_l10n.importReadFailed);
     } on TypeError {
-      _showMessage('В JSON найдена запись с неподдерживаемым форматом.');
+      _showMessage(_l10n.importUnsupportedRecord);
     } on PlatformException {
-      _showMessage('Не удалось открыть выбранный JSON-файл.');
+      _showMessage(_l10n.importOpenFailed);
     } on MissingPluginException {
-      _showMessage('Импорт файлов недоступен на этой платформе.');
+      _showMessage(_l10n.importUnavailable);
     }
   }
 
@@ -1181,8 +1266,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   );
 
   PreferredSizeWidget _appBar({required bool wide}) {
+    final l10n = _l10n;
     final title = Text(
-      '🔧 Диагностика приёмки  v7',
+      l10n.appTitle,
       style: TextStyle(
         color: LiquidGlassTheme.foreground(
           _dark ? Brightness.dark : Brightness.light,
@@ -1195,21 +1281,21 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       if (wide)
         Padding(
           padding: const EdgeInsets.only(right: 4),
-          child: Center(child: Text('${_cases.length} в журнале')),
+          child: Center(child: Text(l10n.journalCount(_cases.length))),
         ),
       _barAction(
         icon: _dark ? Icons.light_mode : Icons.dark_mode,
-        label: _dark ? 'Светлая тема' : 'Тёмная тема',
+        label: _dark ? l10n.themeLight : l10n.themeDark,
         onPressed: _toggleTheme,
       ),
       _barAction(
         icon: Icons.blur_on,
-        label: 'Настройки жидкого стекла',
+        label: l10n.glassSettings,
         onPressed: _showGlassSettings,
       ),
       _barAction(
         icon: Icons.system_update,
-        label: 'Обновления',
+        label: l10n.updates,
         onPressed: _showUpdateSettings,
       ),
     ];
@@ -1226,8 +1312,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           ? LiquidGlassTheme.darkSurfaceTint
           : LiquidGlassTheme.lightSurfaceTint,
       // The header blurs the whole width of the window on every scroll
-      // frame; a smaller sigma keeps the look and costs much less.
-      backdropBlurSigma: 12,
+      // frame; a smaller sigma keeps the look and costs much less. When the
+      // adaptive scope already degraded the quality, the blur gets cheaper
+      // too instead of competing with the content for the frame budget.
+      backdropBlurSigma: _effectiveGlassQuality == GlassQuality.minimal ? 8 : 12,
       bottomBorder: BorderSide(
         color: _dark ? LiquidGlassTheme.darkRim : LiquidGlassTheme.lightRim,
         width: 0.5,
@@ -1250,11 +1338,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       defaultTargetPlatform,
     );
     final destinations = [
-      (Icons.assignment_outlined, Icons.assignment, 'Приёмка'),
-      (Icons.history, Icons.history, 'Журнал'),
-      (Icons.bar_chart, Icons.bar_chart, 'Статистика'),
-      (Icons.info_outline, Icons.info_outline, 'О тестере'),
+      (Icons.assignment_outlined, Icons.assignment, 'intake'),
+      (Icons.history, Icons.history, 'journal'),
+      (Icons.bar_chart, Icons.bar_chart, 'statistics'),
+      (Icons.info_outline, Icons.info_outline, 'about'),
     ];
+    final l10n = AppLocalizations.of(context);
     final navigationRail = SizedBox(
       width: LiquidGlassTheme.sidebarWidth,
       child: Column(
@@ -1265,7 +1354,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               key: ValueKey('navigation-${destinations[index].$3}'),
               icon: destinations[index].$1,
               selectedIcon: destinations[index].$2,
-              label: destinations[index].$3,
+              label: AppBottomNavigationBar.labelFor(l10n, index),
               selected: index == _tab,
               mode: _glassMode,
               quality: quality,
@@ -1314,27 +1403,43 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     return Stack(
       fit: StackFit.expand,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: colors,
+        RepaintBoundary(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: colors,
+              ),
             ),
           ),
         ),
-        Positioned(top: -150, right: -90, child: _ambientGlow(blue, 420)),
-        Positioned(top: 100, left: -180, child: _ambientGlow(violet, 420)),
-        Positioned(bottom: -240, right: -180, child: _ambientGlow(rose, 460)),
+        Positioned(
+          top: -150,
+          right: -90,
+          child: RepaintBoundary(child: _ambientGlow(blue, 420)),
+        ),
+        Positioned(
+          top: 100,
+          left: -180,
+          child: RepaintBoundary(child: _ambientGlow(violet, 420)),
+        ),
+        Positioned(
+          bottom: -240,
+          right: -180,
+          child: RepaintBoundary(child: _ambientGlow(rose, 460)),
+        ),
         Positioned(
           bottom: -180,
           left: -150,
-          child: _ambientGlow(
-            (_dark
-                    ? LiquidGlassTheme.darkBackdropCyan
-                    : LiquidGlassTheme.lightBackdropCyan)
-                .withValues(alpha: _dark ? 0.14 : 0.18),
-            460,
+          child: RepaintBoundary(
+            child: _ambientGlow(
+              (_dark
+                      ? LiquidGlassTheme.darkBackdropCyan
+                      : LiquidGlassTheme.lightBackdropCyan)
+                  .withValues(alpha: _dark ? 0.14 : 0.18),
+              460,
+            ),
           ),
         ),
         if (child != null)
@@ -1369,17 +1474,30 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     onQualityChanged: (from, to) {
       _effectiveGlassQuality = to;
       if (to != from) {
-        debugPrint('Жидкое стекло: качество $from → $to (автоматически).');
+        debugPrint('Liquid glass: quality $from → $to (automatic).');
       }
     },
     child: MaterialApp(
-      title: 'Диагностика приёмки',
+      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       scaffoldMessengerKey: _messengerKey,
-      locale: const Locale('ru'),
-      supportedLocales: const [Locale('ru'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      locale: _locale.locale,
+      supportedLocales: LocaleController.supportedLocales,
+      // The first launch follows the system: Russian for `ru`, English for
+      // every other language, instead of falling back to the first supported
+      // locale the way the default resolver does.
+      localeListResolutionCallback: (locales, supported) =>
+          _locale.locale ?? LocaleController.resolveSystem(locales),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       debugShowCheckedModeBanner: false,
-      builder: (context, child) => _ambientBackground(child),
+      builder: (context, child) {
+        final english = Localizations.localeOf(context).languageCode == 'en';
+        return DatasetTextScope(
+          text: english
+              ? DatasetText.cachedEnglish ?? DatasetText.russian
+              : DatasetText.russian,
+          child: _ambientBackground(child),
+        );
+      },
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
@@ -1411,14 +1529,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       _ => _aboutScreen(context, wide: wide),
     };
     return AnimatedSwitcher(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : LiquidGlassTheme.screenTransitionDuration,
+      duration: AppTokens.duration(
+        context,
+        LiquidGlassTheme.screenTransitionDuration,
+      ),
       transitionBuilder: (child, animation) {
         final curved = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
+          curve: AppTokens.easeEnter,
+          reverseCurve: AppTokens.easeExit,
         );
         return FadeTransition(
           opacity: curved,
@@ -1481,7 +1600,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     },
   );
 
-  Widget _formContent(BuildContext context) => Column(
+  Widget _formContent(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _entrance('device', 0, _deviceCard(context)),
@@ -1508,32 +1629,36 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             FilledButton.icon(
               onPressed: () => _saveCase(),
               icon: const Icon(Icons.save_outlined),
-              label: const Text('Сохранить в журнал'),
+              label: Text(l10n.actionSaveToJournal),
             ),
             OutlinedButton(
               onPressed: _loadExample,
-              child: const Text('Пример'),
+              child: Text(l10n.actionExample),
             ),
             OutlinedButton.icon(
               onPressed: _clearDraft,
               icon: const Icon(Icons.delete_outline),
-              label: const Text('Очистить'),
+              label: Text(l10n.actionClear),
             ),
           ],
         ),
       ),
       const SizedBox(height: 8),
     ],
-  );
+    );
+  }
 
-  Widget _deviceCard(BuildContext context) => Card(
+  Widget _deviceCard(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = DatasetTextScope.of(context);
+    return Card(
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '1. Аппарат и обращение',
+            l10n.sectionDevice,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 10),
@@ -1566,9 +1691,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                             controller: controller,
                             focusNode: focusNode,
                             minLines: 1,
-                            decoration: const InputDecoration(
-                              labelText: 'Модель',
-                              hintText: 'выберите или введите вручную',
+                            decoration: InputDecoration(
+                              labelText: l10n.fieldModel,
+                              hintText: l10n.fieldModelHint,
                             ),
                             onChanged: (value) => _edit(() {
                               _draft.model = value;
@@ -1583,7 +1708,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                       DateTime.tryParse(_draft.date) ?? DateTime.now();
                   final navigatorContext = _navigatorKey.currentContext;
                   if (navigatorContext == null) {
-                    _showMessage('Экран ещё загружается. Попробуйте снова.');
+                    _showMessage(_l10n.screenLoading);
                     return;
                   }
                   final selected = await showAppDatePicker(
@@ -1591,7 +1716,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                     initialDate: current,
                     firstDate: DateTime(2000),
                     lastDate: DateTime(2100),
-                    title: 'Дата приёма',
+                    title: l10n.dateIntake,
                   );
                   if (selected != null) {
                     _edit(
@@ -1611,15 +1736,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           TextFormField(
             key: ValueKey('desc-$_formRevision'),
             initialValue: _draft.description,
-            decoration: const InputDecoration(
-              labelText: 'Жалоба клиента своими словами',
-              hintText: 'например: заряжает, только если пошевелить кабель',
+            decoration: InputDecoration(
+              labelText: l10n.fieldComplaint,
+              hintText: l10n.fieldComplaintHint,
             ),
             onChanged: (value) => _edit(() => _draft.description = value),
           ),
           const SizedBox(height: 10),
           Text(
-            'Обращение клиента',
+            l10n.complaintsTitle,
             style: Theme.of(context).textTheme.labelLarge,
           ),
           const SizedBox(height: 6),
@@ -1629,7 +1754,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             children: widget.dataset.scenarios.values.map((scenario) {
               final selected = _draft.complaint == scenario.name;
               return AppPillButton(
-                label: scenario.name,
+                label: text(scenario.name),
                 leading: Text(scenario.icon),
                 mode: _glassMode,
                 quality: LiquidGlassTheme.maxQuality(
@@ -1644,82 +1769,101 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         ],
       ),
     ),
-  );
+    );
+  }
 
-  Widget _clientCard(BuildContext context) => Card(
+  /// Label of an extra client field; the stored keys stay canonical.
+  String _extraFieldLabel(AppLocalizations l10n, String key) => switch (key) {
+    'client' => l10n.fieldClient,
+    'phone' => l10n.fieldPhone,
+    'imei' => l10n.fieldImei,
+    'lock' => l10n.fieldLock,
+    'kit' => l10n.fieldKit,
+    'look' => l10n.fieldLook,
+    'prepay' => l10n.fieldPrepay,
+    'consent' => l10n.fieldConsent,
+    _ => key,
+  };
+
+  Widget _clientCard(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Card(
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Клиент и аппарат',
+            l10n.sectionClient,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 10),
           AppSelectField(
-            label: 'Платформа',
+            label: l10n.fieldPlatform,
             icon: Icons.devices_outlined,
             value:
                 const {'', 'iOS', 'Android', 'Другое'}.contains(_draft.platform)
                 ? _draft.platform
                 : '',
-            options: const [
-              OverlayOption(value: '', label: '—'),
-              OverlayOption(value: 'iOS', label: 'iOS'),
-              OverlayOption(value: 'Android', label: 'Android'),
-              OverlayOption(value: 'Другое', label: 'Другое'),
+            options: [
+              OverlayOption(value: '', label: l10n.platformNone),
+              const OverlayOption(value: 'iOS', label: 'iOS'),
+              const OverlayOption(value: 'Android', label: 'Android'),
+              OverlayOption(value: _otherConfirmed, label: l10n.other),
             ],
             onChanged: (value) => _edit(() => _draft.platform = value ?? ''),
           ),
           const SizedBox(height: 8),
           ..._extraFields.map((field) {
-            if (field.$1 == 'consent') {
+            if (field == 'consent') {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: AppSelectField(
-                  label: field.$2,
+                  label: _extraFieldLabel(l10n, field),
                   value:
                       const {
                         '',
                         'Согласие на вскрытие получено',
                         'Клиент отказался от вскрытия',
-                      }.contains(_draft.extra[field.$1])
-                      ? _draft.extra[field.$1] ?? ''
+                      }.contains(_draft.extra[field])
+                      ? _draft.extra[field] ?? ''
                       : '',
-                  options: const [
-                    OverlayOption(value: '', label: '—'),
+                  options: [
+                    OverlayOption(value: '', label: l10n.platformNone),
                     OverlayOption(
                       value: 'Согласие на вскрытие получено',
-                      label: 'Согласие на вскрытие получено',
+                      label: l10n.consentGranted,
                     ),
                     OverlayOption(
                       value: 'Клиент отказался от вскрытия',
-                      label: 'Клиент отказался от вскрытия',
+                      label: l10n.consentRefused,
                     ),
                   ],
                   onChanged: (value) =>
-                      _edit(() => _draft.extra[field.$1] = value ?? ''),
+                      _edit(() => _draft.extra[field] = value ?? ''),
                 ),
               );
             }
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: TextFormField(
-                key: ValueKey('${field.$1}-$_formRevision'),
-                initialValue: _draft.extra[field.$1],
-                decoration: InputDecoration(labelText: field.$2),
-                onChanged: (value) =>
-                    _edit(() => _draft.extra[field.$1] = value),
+                key: ValueKey('$field-$_formRevision'),
+                initialValue: _draft.extra[field],
+                decoration: InputDecoration(
+                  labelText: _extraFieldLabel(l10n, field),
+                ),
+                onChanged: (value) => _edit(() => _draft.extra[field] = value),
               ),
             );
           }),
         ],
       ),
     ),
-  );
+    );
+  }
 
   Widget _sharedCard(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final done = widget.dataset.shared
         .where((key) => _engine.isKnown(_draft.answers[key]))
         .length;
@@ -1733,14 +1877,14 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               children: [
                 Expanded(
                   child: Text(
-                    '2. Осмотр при клиенте',
+                    l10n.observationSection,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
                 Chip(label: Text('$done / 8')),
               ],
             ),
-            const Text('Только то, что видно и проверяется без вскрытия.'),
+            Text(l10n.observationHint),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
@@ -1751,15 +1895,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                     }
                   }
                 }),
-                child: const Text('Всё из осмотра: «нет»'),
+                child: Text(l10n.observationAllNo),
               ),
             ),
             ...widget.dataset.shared.map(
-              (key) => _questionRow(key, const [
-                'не проверено',
-                'да',
-                'нет',
-              ], scrollTarget: false),
+              (key) => _questionRow(key, _booleanChoices, scrollTarget: false),
             ),
           ],
         ),
@@ -1770,7 +1910,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   Widget _calculatorCard() => _CalculatorCard(
     onPut: (voltage, amps) {
       if (_draft.complaint.isEmpty) {
-        _showMessage('Сначала выберите обращение клиента.');
+        _showMessage(_l10n.chooseComplaintFirst);
         return;
       }
       final questions = widget.dataset.scenarios[_draft.complaint]!.questions;
@@ -1781,11 +1921,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         questions.where((question) => question.kind == 'a'),
       );
       if (voltageQuestion == null && currentQuestion == null) {
-        _showMessage('В этом обращении нет полей для В и А.');
+        _showMessage(_l10n.calcNoFields);
         return;
       }
       if (voltage == null && amps == null) {
-        _showMessage('Введите напряжение или ток в калькулятор.');
+        _showMessage(_l10n.calcEnterValue);
         return;
       }
       _edit(() {
@@ -1797,11 +1937,13 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         }
         _formRevision++;
       });
-      _showMessage('Значения подставлены в проверки.');
+      _showMessage(_l10n.calcApplied);
     },
   );
 
   Widget _checksCard(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = DatasetTextScope.of(context);
     if (_draft.complaint.isEmpty) return const SizedBox.shrink();
     final questions = widget.dataset.scenarios[_draft.complaint]!.questions;
     final answered = questions
@@ -1823,7 +1965,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               children: [
                 Expanded(
                   child: Text(
-                    '3. Проверки: ${_draft.complaint}',
+                    l10n.sectionChecks(text(_draft.complaint)),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
@@ -1833,7 +1975,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             const SizedBox(height: 8),
             AppSegmentedControl(
               key: const ValueKey('question-filter'),
-              options: const ['Все', 'Не проверено', 'Отмеченные'],
+              options: [l10n.filterAll, l10n.filterUnchecked, l10n.filterChecked],
               selectedIndex: _questionFilter,
               onSelected: (index) => setState(() => _questionFilter = index),
               mode: _glassMode,
@@ -1844,15 +1986,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             ),
             const SizedBox(height: 8),
             if (filtered.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(12),
-                child: Text('Нет проверок по выбранному фильтру.'),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(l10n.noChecksForFilter),
               ),
             ...filtered.map((question) {
               return _questionRow(
                 question.label,
                 question.isBoolean
-                    ? const ['не проверено', 'да', 'нет']
+                    ? _booleanChoices
                     : question.isNumeric
                     ? null
                     : question.choices,
@@ -1868,32 +2010,44 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     String label,
     List<String>? choices, {
     bool scrollTarget = true,
-  }) => Padding(
-    key: scrollTarget
-        ? _questionKeys.putIfAbsent(label, () => GlobalKey())
-        : null,
-    padding: const EdgeInsets.symmetric(vertical: 7),
-    child: LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth < 560
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(label),
-                const SizedBox(height: 6),
-                _questionControl(label, choices),
-              ],
-            )
-          : Row(
-              children: [
-                Expanded(child: Text(label)),
-                const SizedBox(width: 8),
-                Flexible(child: _questionControl(label, choices)),
-              ],
-            ),
-    ),
-  );
+  }) {
+    return Padding(
+      key: scrollTarget
+          ? _questionKeys.putIfAbsent(label, () => GlobalKey())
+          : null,
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: LayoutBuilder(
+        // The scope lives under MaterialApp, so it must be read from the
+        // builder's context rather than the State's (which is above it).
+        builder: (context, constraints) {
+          final text = DatasetTextScope.of(context);
+          return constraints.maxWidth < 560
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(text(label)),
+                    const SizedBox(height: 6),
+                    _questionControl(context, label, choices),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: Text(text(label))),
+                    const SizedBox(width: 8),
+                    Flexible(child: _questionControl(context, label, choices)),
+                  ],
+                );
+        },
+      ),
+    );
+  }
 
-  Widget _questionControl(String label, List<String>? choices) {
+  Widget _questionControl(
+    BuildContext context,
+    String label,
+    List<String>? choices,
+  ) {
+    final l10n = AppLocalizations.of(context);
     final question = _draft.complaint.isEmpty
         ? null
         : _firstOrNull(
@@ -1916,9 +2070,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             isDense: true,
             hintText: '—',
             suffixText: question?.kind == 'v'
-                ? 'В'
+                ? l10n.unitVolt
                 : question?.kind == 'a'
-                ? 'А'
+                ? l10n.unitAmp
                 : null,
           ),
           onChanged: (text) {
@@ -1945,11 +2099,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               .map(
                 (value) => ButtonSegment<String>(
                   value: value,
-                  label: Text(
-                    value == 'не проверено' || value == 'не замерено'
-                        ? '—'
-                        : value,
-                  ),
+                  label: Text(_answerLabel(l10n, value)),
                 ),
               )
               .toList(),
@@ -1961,12 +2111,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     }
     return AppSegmentedControl(
       key: ValueKey('answer-$label'),
-      options: choices
-          .map(
-            (value) =>
-                value == 'не проверено' || value == 'не замерено' ? '—' : value,
-          )
-          .toList(),
+      options: choices.map((value) => _answerLabel(l10n, value)).toList(),
       selectedIndex: choices.indexOf(selected),
       onSelected: (index) => _setAnswer(label, choices[index]),
       mode: _glassMode,
@@ -1975,23 +2120,55 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
   }
 
+  /// Display text of a score reason.
+  ///
+  /// Rule texts come from the dataset and are translated through
+  /// [DatasetText]; the practice-frequency reason is generated from numbers so
+  /// it can be pluralized and formatted per locale.
+  String _reasonText(
+    AppLocalizations l10n,
+    DatasetText text,
+    ScoreReason reason,
+  ) {
+    final calibration = reason.calibration;
+    if (calibration == null) return text(reason.text);
+    final current = calibration.currentPercent;
+    return current == null
+        ? l10n.calibrationReasonStart(calibration.startPercent)
+        : l10n.calibrationReason(
+            calibration.startPercent,
+            current,
+          );
+  }
+
+  /// Display label for a stored answer value.
+  ///
+  /// The stored values stay canonical (`да` / `нет` / `не проверено`), because
+  /// they are compared by the engine and saved in records.
+  String _answerLabel(AppLocalizations l10n, String value) => switch (value) {
+    'да' => l10n.answerYes,
+    'нет' => l10n.answerNo,
+    'не проверено' || 'не замерено' || 'не замерялся' => '—',
+    _ => value,
+  };
+
   Widget _resultContent(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final text = DatasetTextScope.of(context);
     if (_draft.complaint.isEmpty) {
       return _entrance(
         'empty-result',
         0,
-        const Card(
+        Card(
           child: Padding(
-            padding: EdgeInsets.all(18),
+            padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Результат', style: TextStyle(fontSize: 18)),
-                SizedBox(height: 8),
-                Text(
-                  'Выберите обращение клиента: появятся нужные проверки и наиболее вероятные причины.',
-                ),
+                Text(l10n.resultsTitle, style: const TextStyle(fontSize: 18)),
+                const SizedBox(height: 8),
+                Text(l10n.resultsEmpty),
               ],
             ),
           ),
@@ -2033,7 +2210,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       alerts.add(
         _notice(
           color: theme.colorScheme.error,
-          text: '⚠️ Вздутие АКБ: не оставлять на зарядке; предупредить клиента о риске при разборке.',
+          text: l10n.alertBatterySwollen,
         ),
       );
     }
@@ -2042,7 +2219,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       alerts.add(
         _notice(
           color: LiquidGlassTheme.warning(theme.brightness),
-          text: '💧 Следы влаги: согласовать чистку после вскрытия и риск скрытых дефектов; предупредить о сохранности данных.',
+          text: l10n.alertMoisture,
         ),
       );
     }
@@ -2056,12 +2233,16 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         if (evaluation.answered < evaluation.minimum)
           _resultCard(
             context,
-            title: 'Результат',
+            title: l10n.resultsTitle,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Заполнено ${evaluation.answered} из ${evaluation.total}. Для вывода нужно минимум ${evaluation.minimum} отметки.',
+                  l10n.answeredOfTotal(
+                    evaluation.answered,
+                    evaluation.total,
+                    evaluation.minimum,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 TweenAnimationBuilder<double>(
@@ -2071,10 +2252,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                         .clamp(0, 1)
                         .toDouble(),
                   ),
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 400),
-                  curve: Curves.easeOutCubic,
+                  duration: AppTokens.duration(context, AppTokens.motionSlow),
+                  curve: AppTokens.easeEnter,
                   builder: (context, value, _) =>
                       LinearProgressIndicator(value: value),
                 ),
@@ -2084,9 +2263,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         else if (top.score < 4)
           _resultCard(
             context,
-            title: 'Пока не различить',
+            title: l10n.cannotDistinguish,
             child: Text(
-              'Лучшая версия: ${top.name} (${_format(top.score)} б., порог — 4 б.). Отметьте ещё несколько проверок.',
+              l10n.bestVersionHint(text(top.name), _format(top.score)),
             ),
             warning: true,
           )
@@ -2097,10 +2276,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 alternative != null &&
                     top.score - alternative.score < 3 &&
                     alternative.score >= 4
-                ? 'Две версии идут вровень'
-                : 'Наиболее вероятная причина',
+                ? l10n.resultTwoClose
+                : l10n.resultTopCause,
             hypothesis: top,
-            next: evaluation.scenario.hypothesisByName[top.name]!.next,
+            next: text(evaluation.scenario.hypothesisByName[top.name]!.next),
             warning:
                 alternative != null &&
                 top.score - alternative.score < 3 &&
@@ -2112,18 +2291,20 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               alternative.score >= 4)
             _hypothesisCard(
               context,
-              title: 'Конкурирующая версия',
+              title: l10n.competitorVersion,
               hypothesis: alternative,
-              next:
-                  evaluation.scenario.hypothesisByName[alternative.name]!.next,
+              next: text(
+                evaluation.scenario.hypothesisByName[alternative.name]!.next,
+              ),
             )
           else if (alternative != null && alternative.score >= 3)
             _resultCard(
               context,
-              title: 'Альтернатива',
+              title: l10n.resultAlternative,
               child: Text(
-                '${alternative.name} · ${_format(alternative.score)} б.\n\n'
-                '${evaluation.scenario.hypothesisByName[alternative.name]!.next}',
+                '${text(alternative.name)} · '
+                '${l10n.pointsShort(_format(alternative.score))}\n\n'
+                '${text(evaluation.scenario.hypothesisByName[alternative.name]!.next)}',
               ),
             ),
         ],
@@ -2138,7 +2319,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Что проверить следующим для уточнения:'),
+                    Text(l10n.resultNextChecks),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
@@ -2148,7 +2329,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                               backgroundColor:
                                   theme.colorScheme.surfaceContainerHighest,
                               label: Text(
-                                key,
+                                text(key),
                                 style: TextStyle(
                                   color: theme.colorScheme.onSurface,
                                 ),
@@ -2176,7 +2357,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                     children: [
                       Expanded(
                         child: Text(
-                          'Все версии',
+                          l10n.resultAllVersions,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
@@ -2201,9 +2382,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                         children: [
                           Row(
                             children: [
-                              Expanded(child: Text(item.name)),
+                              Expanded(child: Text(text(item.name))),
                               Text(
-                                '${_format(item.score)} б. · ~${(share * 100).round()}%',
+                                '${l10n.pointsShort(_format(item.score))} · ~${(share * 100).round()}%',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],
@@ -2214,9 +2395,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                               begin: 0,
                               end: (item.score / barMax).clamp(0, 1).toDouble(),
                             ),
-                            duration: MediaQuery.disableAnimationsOf(context)
-                                ? Duration.zero
-                                : const Duration(milliseconds: 400),
+                            duration: AppTokens.duration(
+                              context,
+                              AppTokens.motionSlow,
+                            ),
                             builder: (context, value, _) =>
                                 LinearProgressIndicator(
                                   value: value,
@@ -2229,7 +2411,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                                 ),
                           ),
                           AppExpansionSection(
-                            title: 'Почему такой балл',
+                            title: l10n.resultWhyScore,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: item.reasons
@@ -2239,7 +2421,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                                         bottom: AppTokens.space1,
                                       ),
                                       child: Text(
-                                        '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${reason.text}',
+                                        '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${_reasonText(l10n, text, reason)}',
                                         style: Theme.of(
                                           context,
                                         ).textTheme.bodyMedium,
@@ -2254,9 +2436,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                     );
                   }),
                   Text(
-                    'Баллы ранжируют версии; «~%» — относительная доля, не вероятность. '
-                    'Калибровка: ${calibration.count} подтверждённых по обращению'
-                    '${calibration.modelCount == 0 ? '' : ', по модели — ${calibration.modelCount}'}.',
+                    '${l10n.resultScoreNote} '
+                    '${l10n.calibrationLine(calibration.count)}'
+                    '${calibration.modelCount == 0 ? '' : l10n.calibrationModel(calibration.modelCount)}.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -2274,7 +2456,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Запись для акта приёмки',
+                    l10n.actBlockTitle,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
@@ -2296,12 +2478,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                       FilledButton.icon(
                         onPressed: () => _copyAct(_actController.text),
                         icon: const Icon(Icons.copy),
-                        label: const Text('Копировать текст акта'),
+                        label: Text(l10n.actionCopyAct),
                       ),
                       OutlinedButton.icon(
                         onPressed: () => _printAct(_actController.text),
                         icon: const Icon(Icons.print_outlined),
-                        label: const Text('Печать'),
+                        label: Text(l10n.actionPrint),
                       ),
                     ],
                   ),
@@ -2315,6 +2497,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   }
 
   Widget _journalScreen(BuildContext context, {required bool wide}) {
+    final l10n = AppLocalizations.of(context);
+    final text = DatasetTextScope.of(context);
     final all = [..._cases]
       ..sort((a, b) => (b.timestamp ?? 0).compareTo(a.timestamp ?? 0));
     final confirmed = all.where((item) => item.confirmed.isNotEmpty).length;
@@ -2328,10 +2512,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       if (_journalComplaint.isNotEmpty && item.complaint != _journalComplaint) {
         return false;
       }
-      if (_journalStatus == 'Открытые' && item.confirmed.isNotEmpty) {
+      if (_journalStatus == 'open' && item.confirmed.isNotEmpty) {
         return false;
       }
-      if (_journalStatus == 'Подтверждённые' && item.confirmed.isEmpty) {
+      if (_journalStatus == 'confirmed' && item.confirmed.isEmpty) {
         return false;
       }
       if (query.isNotEmpty &&
@@ -2366,9 +2550,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               builder: (context, constraints) {
                 final columns = constraints.maxWidth < 680 ? 2 : 4;
                 final metrics = [
-                  ('Всего случаев', '${all.length}'),
-                  ('Подтверждено', '$confirmed'),
-                  ('Уникальных моделей', '$models'),
+                  (l10n.statsTotalCases, '${all.length}'),
+                  (l10n.statsConfirmed, '$confirmed'),
+                  (l10n.statsUniqueModels, '$models'),
                 ];
                 return _metricGrid(
                   context,
@@ -2383,8 +2567,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             return _notice(
               color: LiquidGlassTheme.warning(Theme.of(context).brightness),
               text: backupDays == null
-                  ? 'Напоминание: резервная копия журнала ещё не создавалась.'
-                  : 'Напоминание: сделайте резервную копию — последний экспорт был $backupDays дн. назад.',
+                  ? l10n.journalBackupNever
+                  : l10n.journalBackupDays(backupDays),
             );
           }
           if (index == 2) {
@@ -2403,13 +2587,18 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              'Журнал',
-                              style: Theme.of(context).textTheme.titleLarge,
+                            // Flexible keeps the title from pushing the menu
+                            // button off the card at a large text scale.
+                            Flexible(
+                              child: Text(
+                                l10n.journalTitle,
+                                style: Theme.of(context).textTheme.titleLarge,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                             const SizedBox(width: AppTokens.space1),
                             IconButton(
-                              tooltip: 'Действия с журналом',
+                              tooltip: l10n.actionMore,
                               icon: const Icon(Icons.more_vert),
                               onPressed: _showJournalActions,
                             ),
@@ -2419,7 +2608,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                           spacing: 8,
                           children: [
                             AppPillButton(
-                              label: 'Экспорт JSON',
+                              label: l10n.journalExportJson,
                               mode: _glassMode,
                               quality: LiquidGlassTheme.maxQuality(
                                 _glassMode,
@@ -2428,7 +2617,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                               onPressed: _exportJson,
                             ),
                             AppPillButton(
-                              label: 'Экспорт CSV',
+                              label: l10n.journalExportCsv,
                               mode: _glassMode,
                               quality: LiquidGlassTheme.maxQuality(
                                 _glassMode,
@@ -2437,7 +2626,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                               onPressed: _exportCsv,
                             ),
                             AppPillButton(
-                              label: 'Импорт JSON',
+                              label: l10n.journalImportJson,
                               mode: _glassMode,
                               quality: LiquidGlassTheme.maxQuality(
                                 _glassMode,
@@ -2452,41 +2641,48 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                     const SizedBox(height: 10),
                     TextField(
                       controller: _journalSearchController,
-                      decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search),
-                        hintText: 'Поиск по модели, обращению, жалобе...',
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        hintText: l10n.journalSearchHint,
                       ),
                       onChanged: (value) =>
                           setState(() => _journalSearch = value),
                     ),
                     const SizedBox(height: 8),
                     AppSelectField(
-                      label: 'Статус',
+                      label: l10n.journalFilterStatus,
                       icon: Icons.filter_alt_outlined,
                       value: _journalStatus,
-                      options: const [
-                        OverlayOption(value: 'Все', label: 'Все'),
-                        OverlayOption(value: 'Открытые', label: 'Открытые'),
+                      options: [
                         OverlayOption(
-                          value: 'Подтверждённые',
-                          label: 'Подтверждённые',
+                          value: 'all',
+                          label: l10n.journalStatusAll,
+                        ),
+                        OverlayOption(
+                          value: 'open',
+                          label: l10n.journalStatusOpen,
+                        ),
+                        OverlayOption(
+                          value: 'confirmed',
+                          label: l10n.journalStatusConfirmed,
                         ),
                       ],
                       onChanged: (value) =>
-                          setState(() => _journalStatus = value ?? 'Все'),
+                          setState(() => _journalStatus = value ?? 'all'),
                     ),
                     const SizedBox(height: AppTokens.space2),
                     AppSelectField(
-                      label: 'Обращение',
+                      label: l10n.journalFilterComplaint,
                       icon: Icons.category_outlined,
                       value: _journalComplaint,
                       options: [
-                        const OverlayOption(
+                        OverlayOption(
                           value: '',
-                          label: 'Все обращения',
+                          label: l10n.journalAllComplaints,
                         ),
                         ...widget.dataset.scenarios.keys.map(
-                          (name) => OverlayOption(value: name, label: name),
+                          (name) =>
+                              OverlayOption(value: name, label: text(name)),
                         ),
                       ],
                       onChanged: (value) =>
@@ -2502,13 +2698,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                           children: [
                             Expanded(
                               child: Text(
-                                'Выбрано: ${_selectedCaseIds.length}',
+                                l10n.journalSelectedCount(
+                                  _selectedCaseIds.length,
+                                ),
                                 style: Theme.of(context).textTheme.titleSmall,
                               ),
                             ),
                             TextButton(
                               onPressed: _exitSelection,
-                              child: const Text('Отмена'),
+                              child: Text(l10n.actionCancel),
                             ),
                             const SizedBox(width: AppTokens.space2),
                             FilledButton.icon(
@@ -2535,7 +2733,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                                       await _deleteCases(selected);
                                     },
                               icon: const Icon(Icons.delete_outline),
-                              label: const Text('Удалить'),
+                              label: Text(l10n.actionDelete),
                             ),
                           ],
                         ),
@@ -2566,8 +2764,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       if (target != null) {
         Scrollable.ensureVisible(
           target,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeInOut,
+          duration: AppTokens.duration(context, AppTokens.motionSlow),
+          curve: AppTokens.easeMove,
           alignment: 0.35,
         );
       }
@@ -2576,6 +2774,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
 
   Widget _emptyJournal(BuildContext context, bool journalIsEmpty) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppTokens.space6),
       child: Column(
@@ -2589,17 +2788,16 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           const SizedBox(height: AppTokens.space3),
           Text(
             journalIsEmpty
-                ? 'Журнал пока пуст'
-                : 'По фильтрам ничего не найдено',
+                ? l10n.journalEmptyTitle
+                : l10n.journalFilteredEmptyTitle,
             style: theme.textTheme.titleMedium,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppTokens.space1),
           Text(
             journalIsEmpty
-                ? 'Заполните приёмку и нажмите «Сохранить в журнал» — записи '
-                      'появятся здесь, а статистика начнёт собираться.'
-                : 'Измените поиск или сбросьте фильтры, чтобы увидеть записи.',
+                ? l10n.journalEmptyBody
+                : l10n.journalFilteredEmptyBody,
             style: theme.textTheme.bodyMedium,
             textAlign: TextAlign.center,
           ),
@@ -2608,7 +2806,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             FilledButton.icon(
               onPressed: () => setState(() => _tab = 0),
               icon: const Icon(Icons.assignment_outlined),
-              label: const Text('Перейти к приёмке'),
+              label: Text(l10n.actionGoToIntake),
             ),
           ],
         ],
@@ -2619,18 +2817,19 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   Future<void> _showJournalActions() async {
     final context = _navigatorKey.currentContext;
     if (context == null) return;
+    final l10n = _l10n;
     final action = await showAppSelect(
       context: context,
-      title: 'Журнал',
-      options: const [
+      title: l10n.journalTitle,
+      options: [
         OverlayOption(
           value: 'select',
-          label: 'Выбрать записи',
+          label: l10n.journalSelectRecords,
           icon: Icons.checklist,
         ),
         OverlayOption(
           value: 'clear',
-          label: 'Очистить журнал',
+          label: l10n.journalClear,
           icon: Icons.delete_sweep_outlined,
         ),
       ],
@@ -2644,6 +2843,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   }
 
   Widget _journalItem(BuildContext context, IntakeCase item) {
+    final l10n = AppLocalizations.of(context);
+    final text = DatasetTextScope.of(context);
     final evaluation = _engine.evaluate(item.complaint, item.answers);
     final actText = _caseActText(item);
     final forecast =
@@ -2657,12 +2858,21 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     final panel = AppExpandablePanel(
       key: ValueKey('journal-expand-${item.id ?? item.date}-${item.model}'),
       title: Text(
-        '${item.date} · ${item.model.isEmpty ? '—' : item.model}',
+        '${_formatDate(context, item.date)} · '
+        '${item.model.isEmpty ? '—' : item.model}',
         style: theme.textTheme.titleSmall,
       ),
-      subtitle: Text('${item.complaint} · прогноз: $forecast'),
+      subtitle: Text(
+        l10n.journalForecast(text(item.complaint), text(forecast)),
+      ),
       trailing: Chip(
-        label: Text(item.confirmed.isEmpty ? 'открыт' : item.confirmed),
+        label: Text(
+          item.confirmed.isEmpty
+              ? l10n.journalStatusOpenBadge
+              : item.confirmed == _otherConfirmed
+              ? l10n.other
+              : text(item.confirmed),
+        ),
         backgroundColor: item.confirmed.isEmpty
             ? theme.colorScheme.tertiaryContainer
             : theme.colorScheme.secondaryContainer,
@@ -2678,23 +2888,23 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               OutlinedButton.icon(
                 onPressed: () => _copyAct(actText),
                 icon: const Icon(Icons.copy),
-                label: const Text('Копировать акт'),
+                label: Text(l10n.actionCopyActShort),
               ),
               OutlinedButton.icon(
                 onPressed: () => _printAct(actText),
                 icon: const Icon(Icons.print_outlined),
-                label: const Text('Печать акта'),
+                label: Text(l10n.actionPrintAct),
               ),
               OutlinedButton(
                 onPressed: () => _openCase(item),
-                child: const Text('Открыть'),
+                child: Text(l10n.actionOpen),
               ),
               OutlinedButton(
                 onPressed: () => _saveCase(existing: item),
-                child: const Text('Подтвердить'),
+                child: Text(l10n.actionConfirm),
               ),
               IconButton(
-                tooltip: 'Удалить запись',
+                tooltip: l10n.deleteRecordTooltip,
                 onPressed: () => _removeCase(item),
                 icon: const Icon(Icons.delete_outline),
               ),
@@ -2725,7 +2935,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             ),
             const SizedBox(width: AppTokens.space2),
             Text(
-              'Удалить',
+              l10n.actionDelete,
               style: TextStyle(
                 color: AppTokens.onColor(AppTokens.danger(theme.brightness)),
                 fontWeight: AppTokens.weightSemibold,
@@ -2749,7 +2959,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 padding: const EdgeInsets.only(top: AppTokens.space4),
                 child: Checkbox(
                   value: selected,
-                  semanticLabel: 'Выбрать запись ${item.date}',
+                  semanticLabel: l10n.selectRecordSemantics(
+                    _formatDate(context, item.date),
+                  ),
                   onChanged: (_) => _toggleSelection(item),
                 ),
               ),
@@ -2766,6 +2978,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   }
 
   Widget _statsScreen(BuildContext context, {required bool wide}) {
+    final l10n = AppLocalizations.of(context);
     final scenarios = widget.dataset.scenarios.values.toList(growable: false);
     final stats = _scenarioStatsCache ??= {
       for (final scenario in scenarios)
@@ -2796,20 +3009,20 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                     context,
                     columns: columns,
                     metrics: [
-                      ('Оценено случаев', '$evaluatedTotal'),
+                      (l10n.statsEvaluated, '$evaluatedTotal'),
                       (
-                        'Точность Топ-1',
+                        l10n.statsTop1,
                         evaluatedTotal == 0
                             ? '—'
                             : '${(topOneTotal / evaluatedTotal * 100).round()}%',
                       ),
                       (
-                        'Точность Топ-2',
+                        l10n.statsTop2,
                         evaluatedTotal == 0
                             ? '—'
                             : '${(topTwoTotal / evaluatedTotal * 100).round()}%',
                       ),
-                      ('Сценариев', '${widget.dataset.scenarios.length}'),
+                      (l10n.statsScenarios, '${widget.dataset.scenarios.length}'),
                     ],
                   );
                 },
@@ -2847,7 +3060,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     var evaluated = 0;
     var topOne = 0;
     var topTwo = 0;
-    final misses = <String>[];
+    final misses = <_Miss>[];
     for (final item in confirmedCases) {
       final result = _engine.evaluate(scenario.name, item.answers);
       if (result.answered < result.minimum) continue;
@@ -2858,8 +3071,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       }
       if (result.ranked.first.name != item.confirmed) {
         misses.add(
-          '${item.date} ${item.model}: тестер — ${result.ranked.first.name}, '
-          'подтверждено — ${item.confirmed}',
+          _Miss(
+            date: item.date,
+            model: item.model,
+            tester: result.ranked.first.name,
+            confirmed: item.confirmed,
+          ),
         );
       }
     }
@@ -2867,13 +3084,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       confirmedCount: confirmedCases.length,
       hypothesisRows: [
         for (final hypothesis in scenario.hypotheses)
-          (
-            hypothesis.name,
-            _hypothesisCalibrationText(
-              hypothesis: hypothesis,
-              totalPrior: totalPrior,
-              calibration: calibration,
-            ),
+          _HypothesisRow(
+            name: hypothesis.name,
+            prior: (hypothesis.prior / totalPrior * 100).round(),
+            observed: calibration.all[hypothesis.name] ?? 0,
+            current: (((widget.dataset.alpha * (hypothesis.prior / totalPrior)) +
+                        (calibration.all[hypothesis.name] ?? 0)) /
+                    (widget.dataset.alpha + calibration.count) *
+                    100)
+                .round(),
           ),
       ],
       evaluated: evaluated,
@@ -2883,27 +3102,16 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
   }
 
-  String _hypothesisCalibrationText({
-    required Hypothesis hypothesis,
-    required double totalPrior,
-    required Calibration calibration,
-  }) {
-    final prior = hypothesis.prior / totalPrior;
-    final observed = calibration.all[hypothesis.name] ?? 0;
-    final current = (widget.dataset.alpha * prior + observed) /
-        (widget.dataset.alpha + calibration.count);
-    return 'Старт ${(prior * 100).round()}% · '
-        'подтверждено $observed · '
-        'сейчас ${(current * 100).round()}%';
-  }
-
   Widget _statsScenarioCard(
     BuildContext context,
     DiagnosticScenario scenario,
     _ScenarioStats stats,
-  ) => AppExpandablePanel(
-    title: Text('${scenario.icon} ${scenario.name}'),
-    subtitle: Text('Подтверждено: ${stats.confirmedCount}'),
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final text = DatasetTextScope.of(context);
+    return AppExpandablePanel(
+    title: Text('${scenario.icon} ${text(scenario.name)}'),
+    subtitle: Text(l10n.statsConfirmedCount(stats.confirmedCount)),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -2911,33 +3119,47 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           ListTile(
             contentPadding: EdgeInsets.zero,
             dense: true,
-            title: Text(row.$1),
-            subtitle: Text(row.$2),
+            title: Text(text(row.name)),
+            subtitle: Text(
+              l10n.statsStartLine(row.prior, row.observed, row.current),
+            ),
           ),
         if (stats.evaluated > 0)
           Text(
-            'Попадание тестера: топ-1 — ${stats.topOne} из ${stats.evaluated} '
-            '(${(stats.topOne / stats.evaluated * 100).round()}%), '
-            'топ-2 — ${stats.topTwo} из ${stats.evaluated} '
-            '(${(stats.topTwo / stats.evaluated * 100).round()}%).',
+            l10n.statsHitRate(
+              stats.topOne,
+              stats.topTwo,
+              stats.evaluated,
+              (stats.topOne / stats.evaluated * 100).round(),
+              (stats.topTwo / stats.evaluated * 100).round(),
+            ),
           )
         else
-          const Text(
-            'Нет подтверждённых случаев с достаточным числом проверок.',
-          ),
+          Text(l10n.statsNoData),
         if (stats.misses.isNotEmpty)
           AppExpandablePanel(
-            title: Text('Промахи (${stats.misses.length})'),
+            title: Text(l10n.statsMisses(stats.misses.length)),
             child: Column(
               children: [
                 for (final item in stats.misses)
-                  ListTile(contentPadding: EdgeInsets.zero, title: Text(item)),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      l10n.statsMissLine(
+                        _formatDate(context, item.date),
+                        item.model,
+                        text(item.tester),
+                        text(item.confirmed),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
       ],
     ),
-  );
+    );
+  }
 
   String _refreshPolicyLabel(RefreshPolicy policy) => switch (policy) {
     RefreshPolicy.auto => 'Авто',
@@ -2973,7 +3195,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         ),
       );
 
-  Widget _aboutScreen(BuildContext context, {required bool wide}) => ListView(
+  Widget _aboutScreen(BuildContext context, {required bool wide}) {
+    final l10n = AppLocalizations.of(context);
+    final text = DatasetTextScope.of(context);
+    return ListView(
     padding: _screenScrollPadding(wide: wide),
     children: [
       _entrance(
@@ -2986,30 +3211,25 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Как это работает',
+                  l10n.aboutHowItWorks,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Это первичный осмотр при клиенте: только то, что видно и '
-                  'проверяется без вскрытия — внешний вид, функции, USB-тестер '
-                  'на зарядке клиента, сервисное меню, SIM в другом аппарате. '
-                  'Замеры ЛБП вне телефона и замена деталей на исправные '
-                  'вносятся при подтверждении причины в журнале.',
-                ),
+                Text(l10n.aboutIntro),
                 const SizedBox(height: 8),
                 Text(
-                  'Поправка за частоту в практике: ${_format(widget.dataset.k)} · '
-                  'ln(доля × число версий); доля = '
-                  '(${_format(widget.dataset.alpha)} · старт + подтверждённые) / '
-                  '(${_format(widget.dataset.alpha)} + всего подтверждённых). '
-                  'Случаи по той же модели весят ${_format(widget.dataset.modelWeight)}×. '
-                  'Версия выводится от 4 баллов, нужно минимум 4 отмеченные проверки.',
+                  l10n.aboutFormula(
+                    _format(widget.dataset.k),
+                    _format(widget.dataset.alpha),
+                    _format(widget.dataset.modelWeight),
+                  ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Замеры и журнал хранятся локально на этом устройстве. '
-                  'Регулярно сохраняйте резервную копию JSON.',
+                Text(l10n.aboutStorage),
+                const SizedBox(height: 8),
+                SelectableText(
+                  l10n.aboutVersion(UpdateBootstrap.versionString),
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
             ),
@@ -3026,34 +3246,34 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Экран и плавность',
+                  l10n.aboutDisplayTitle,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: AppTokens.space2),
                 _displayInfoRow(
                   context,
-                  'Текущая частота',
+                  l10n.displayCurrentRate,
                   _displayMode.currentHz == null
-                      ? 'по системе'
-                      : '${_displayMode.currentHz!.round()} Гц',
+                      ? l10n.displayBySystem
+                      : l10n.hzValue(_displayMode.currentHz!.round()),
                 ),
                 _displayInfoRow(
                   context,
-                  'Максимум экрана',
+                  l10n.displayMaxRate,
                   _displayMode.maxHz == null
-                      ? 'неизвестно'
-                      : '${_displayMode.maxHz!.round()} Гц',
+                      ? l10n.displayUnknown
+                      : l10n.hzValue(_displayMode.maxHz!.round()),
                 ),
                 _displayInfoRow(
                   context,
-                  'Энергосбережение',
-                  _displayMode.powerSave ? 'включено' : 'выключено',
+                  l10n.displayPowerSave,
+                  _displayMode.powerSave ? l10n.displayOn : l10n.displayOff,
                 ),
                 if (!_displayMode.isSupported)
                   Padding(
                     padding: const EdgeInsets.only(top: AppTokens.space1),
                     child: Text(
-                      'На этой платформе частота задаётся системой.',
+                      l10n.displayPlatformManaged,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -3094,8 +3314,39 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         ),
       ),
       _entrance(
-        'about-self-check',
+        'about-language',
         2,
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppTokens.space4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.languageTitle,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppTokens.space2),
+                AppSegmentedControl(
+                  options: [
+                    l10n.languageSystem,
+                    l10n.languageRussian,
+                    l10n.languageEnglish,
+                  ],
+                  selectedIndex: _locale.language.index,
+                  onSelected: (index) =>
+                      unawaited(_setLanguage(AppLanguage.values[index])),
+                  mode: _glassMode,
+                  quality: _glassQuality,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      _entrance(
+        'about-self-check',
+        3,
         _SelfCheckCard(dataset: widget.dataset, engine: _engine),
       ),
       ...widget.dataset.scenarios.values.toList().asMap().entries.map(
@@ -3104,11 +3355,13 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           entry.key + 2,
           AppExpandablePanel(
             leading: Text(entry.value.icon),
-            title: Text(entry.value.name),
+            title: Text(text(entry.value.name)),
             subtitle: Text(
-              '${entry.value.hypotheses.length} версий · '
-              '${entry.value.questions.length} проверок · '
-              '${entry.value.rules.length} правил',
+              l10n.scenarioSummary(
+                entry.value.hypotheses.length,
+                entry.value.questions.length,
+                entry.value.rules.length,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3116,10 +3369,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 ...entry.value.hypotheses.map(
                   (hypothesis) => ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(hypothesis.name),
+                    title: Text(text(hypothesis.name)),
                     subtitle: Text(
-                      'Старт: ${(hypothesis.prior * 100).round()}% · '
-                      'Что делать дальше: ${hypothesis.next}',
+                      l10n.hypothesisStart(
+                        (hypothesis.prior * 100).round(),
+                        text(hypothesis.next),
+                      ),
                     ),
                   ),
                 ),
@@ -3135,7 +3390,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                           )
                           .join(', '),
                     ),
-                    subtitle: Text('${rule.text}\nУсловие: ${rule.condition}'),
+                    subtitle: Text(
+                      l10n.ruleCondition(text(rule.text), rule.condition),
+                    ),
                   ),
                 ),
               ],
@@ -3144,15 +3401,22 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         ),
       ),
     ],
-  );
+    );
+  }
 
   /// Human-readable name for the glass quality tier that is actually in use.
-  String _glassQualityLabel(GlassQuality? quality) => switch (quality) {
-    null => 'определяется…',
-    GlassQuality.premium => 'полное',
-    GlassQuality.standard => 'упрощённое',
-    GlassQuality.minimal => 'минимальное',
-  };
+  String _glassQualityLabel(AppLocalizations l10n, GlassQuality? quality) =>
+      LiquidGlassTheme.qualityLabel(quality, l10n);
+
+  /// Formats an ISO date for the current locale.
+  ///
+  /// Unparsable values (imported records) are shown as they are.
+  static String _formatDate(BuildContext context, String isoDate) {
+    final date = DateTime.tryParse(isoDate);
+    if (date == null) return isoDate;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    return intl.DateFormat.yMMMd(locale).format(date);
+  }
 
   static String _format(num value) {
     final rounded = ((value * 10) + 0.5).floor() / 10;
@@ -3228,7 +3492,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     required String next,
     bool warning = false,
     bool hero = false,
-  }) => _resultCard(
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final text = DatasetTextScope.of(context);
+    return _resultCard(
     context,
     title: title,
     warning: warning,
@@ -3237,14 +3504,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${hypothesis.name} · ${_format(hypothesis.score)} б.',
+          '${text(hypothesis.name)} · '
+          '${l10n.pointsShort(_format(hypothesis.score))}',
           style: Theme.of(context).textTheme.titleSmall,
         ),
         ...hypothesis.reasons.map(
           (reason) => Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${reason.text}',
+              '${reason.points > 0 ? '+' : ''}${_format(reason.points)} · ${_reasonText(l10n, text, reason)}',
               style: TextStyle(
                 color: reason.points >= 0
                     ? Theme.of(context).colorScheme.primary
@@ -3254,10 +3522,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           ),
         ),
         const SizedBox(height: 8),
-        Text('Что делать дальше: $next'),
+        Text(l10n.resultNext(next)),
       ],
     ),
-  );
+    );
+  }
 
   /// Lays out the summary tiles.
   ///
@@ -3272,6 +3541,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     builder: (context, constraints) {
       const spacing = 10.0;
       final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+      // The tile holds two lines of text, so its height has to grow with the
+      // accessibility text scale; a fixed 104 px clipped the label at 1.5x.
+      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+      final height = 104 * scale.clamp(1.0, 1.8);
       return Wrap(
         spacing: spacing,
         runSpacing: spacing,
@@ -3281,7 +3554,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             .map(
               (entry) => SizedBox(
                 width: width,
-                height: 104,
+                height: height,
                 child: _metricCard(
                   context,
                   label: entry.value.$1,
@@ -3370,14 +3643,16 @@ class _CalculatorCardState extends State<_CalculatorCard> {
   }
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Card(
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Калькулятор тока и мощности',
+            l10n.calcTitle,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 10),
@@ -3385,8 +3660,8 @@ class _CalculatorCardState extends State<_CalculatorCard> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _numberField('Напряжение, В', _voltage, (_) => setState(() {})),
-              _numberField('Ток, А', _amps, (value) {
+              _numberField(l10n.calcVoltage, _voltage, (_) => setState(() {})),
+              _numberField(l10n.calcCurrentA, _amps, (value) {
                 setState(() {
                   final amps = _parseFiniteNumber(value);
                   _milliamps.text = amps == null
@@ -3394,7 +3669,7 @@ class _CalculatorCardState extends State<_CalculatorCard> {
                       : (amps * 1000).toStringAsFixed(3);
                 });
               }),
-              _numberField('Ток, мА', _milliamps, (value) {
+              _numberField(l10n.calcCurrentMa, _milliamps, (value) {
                 setState(() {
                   final milliamps = _parseFiniteNumber(value);
                   _amps.text = milliamps == null
@@ -3405,9 +3680,11 @@ class _CalculatorCardState extends State<_CalculatorCard> {
               SizedBox(
                 width: 135,
                 child: InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Мощность'),
+                  decoration: InputDecoration(labelText: l10n.calcPower),
                   child: Text(
-                    _watts == null ? '—' : '${_watts!.toStringAsFixed(3)} Вт',
+                    _watts == null
+                        ? '—'
+                        : l10n.calcWatts(_watts!.toStringAsFixed(3)),
                   ),
                 ),
               ),
@@ -3423,15 +3700,16 @@ class _CalculatorCardState extends State<_CalculatorCard> {
                   _parseFiniteNumber(_voltage.text),
                   _parseFiniteNumber(_amps.text),
                 ),
-                child: const Text('Подставить В и А в проверки'),
+                child: Text(l10n.calcPut),
               ),
-              const Text('Вводите ток в А или мА.'),
+              Text(l10n.calcHint),
             ],
           ),
         ],
       ),
     ),
-  );
+    );
+  }
 
   Widget _numberField(
     String label,
@@ -3462,14 +3740,17 @@ class _SelfCheckCardState extends State<_SelfCheckCard> {
   List<String>? _results;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = DatasetTextScope.of(context);
+    return Card(
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Самопроверка правил',
+            l10n.selfCheckTitle,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
@@ -3535,12 +3816,16 @@ class _SelfCheckCardState extends State<_SelfCheckCard> {
                       .ranked
                       .first
                       .name;
-                  return '${actual == example.$3 ? '✅' : '❌'} ${example.$1}: '
-                      'ожидалось «${example.$3}», получено «$actual»';
+                  return l10n.selfCheckLine(
+                    actual == example.$3 ? '✅' : '❌',
+                    text(example.$1),
+                    text(example.$3),
+                    text(actual),
+                  );
                 }).toList();
               });
             },
-            child: const Text('Запустить'),
+            child: Text(l10n.selfCheckRun),
           ),
           if (_results != null)
             ..._results!.map(
@@ -3550,13 +3835,44 @@ class _SelfCheckCardState extends State<_SelfCheckCard> {
               ),
             ),
           Text(
-            'Загружено сценариев: ${widget.dataset.scenarios.length}',
+            l10n.scenariosLoaded(widget.dataset.scenarios.length),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
       ),
     ),
-  );
+    );
+  }
+}
+
+/// Calibration numbers of one hypothesis.
+class _HypothesisRow {
+  const _HypothesisRow({
+    required this.name,
+    required this.prior,
+    required this.observed,
+    required this.current,
+  });
+
+  final String name;
+  final int prior;
+  final int observed;
+  final int current;
+}
+
+/// One case where the top guess did not match the confirmed cause.
+class _Miss {
+  const _Miss({
+    required this.date,
+    required this.model,
+    required this.tester,
+    required this.confirmed,
+  });
+
+  final String date;
+  final String model;
+  final String tester;
+  final String confirmed;
 }
 
 /// Cached hit-rate numbers for one scenario on the statistics tab.
@@ -3572,11 +3888,12 @@ class _ScenarioStats {
 
   final int confirmedCount;
 
-  /// `(hypothesis name, calibration line)` pairs.
-  final List<(String, String)> hypothesisRows;
+  /// Per-hypothesis calibration numbers, formatted at build time so a language
+  /// switch never leaves stale text in the cache.
+  final List<_HypothesisRow> hypothesisRows;
 
   final int evaluated;
   final int topOne;
   final int topTwo;
-  final List<String> misses;
+  final List<_Miss> misses;
 }

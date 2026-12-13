@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+#
+# Pre-flight checks for a release: run before uploading anything to the mirror.
+#
+# Usage:
+#   scripts/release-preflight.sh <artifacts-dir> [--published]
+#
+# It answers the question "will an installed app actually be able to update to
+# this release?" — the failure that shipped v1.1.0-beta.1 to a mirror where the
+# installed 1.0.1 client could not see it:
+#
+#   * the installed 1.0.x client only reads latest.json from
+#     releases/latest, and GitHub never serves a pre-release there;
+#   * the client matches assets by file name, so the APK must contain the
+#     `android` and `arm64` tokens;
+#   * versionCode must be strictly greater than the installed one, and the
+#     signing certificate must match, or Android refuses the install.
+#
+# `--published` additionally downloads the newest APK from the mirror and
+# compares versionCode with it (needs network and `gh`).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+DIR="${1:?artifacts dir is required (e.g. dist/android)}"
+CHECK_PUBLISHED=0
+[ "${2:-}" = "--published" ] && CHECK_PUBLISHED=1
+
+MIRROR="${RELEASE_REPO:-SCP073-Kain/diagnostics-app-releases}"
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+export PATH="$ANDROID_HOME/build-tools/36.0.0:$ANDROID_HOME/platform-tools:$PATH"
+JBR="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+if [ -x "$JBR/bin/java" ]; then export JAVA_HOME="$JBR"; export PATH="$JAVA_HOME/bin:$PATH"; fi
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+ok()   { echo "  ok: $*"; }
+
+[ -d "$DIR" ] || fail "$DIR not found"
+
+# --- version ---------------------------------------------------------------
+VERSION_LINE="$(grep -E '^version:' pubspec.yaml | head -1 | awk '{print $2}')"
+VERSION_NAME="${VERSION_LINE%%+*}"
+VERSION_CODE="${VERSION_LINE##*+}"
+[ "$VERSION_CODE" != "$VERSION_LINE" ] || fail "pubspec version must be X.Y.Z+N, got '$VERSION_LINE'"
+echo "== version $VERSION_NAME ($VERSION_CODE) =="
+
+if [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+  ok "semantic version"
+else
+  fail "'$VERSION_NAME' is not a semantic version"
+fi
+[[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || fail "versionCode must be an integer"
+
+IS_PRERELEASE=0
+[[ "$VERSION_NAME" == *-* ]] && IS_PRERELEASE=1
+
+# --- artifacts -------------------------------------------------------------
+APK="$DIR/diagnostics-$VERSION_NAME-android-arm64.apk"
+TARBALL="$DIR/diagnostics-$VERSION_NAME-macos.app.tar.gz"
+MANIFEST="$DIR/latest.json"
+
+[ -f "$APK" ] || fail "missing $APK (name must contain 'android' and 'arm64' — the client matches by name)"
+ok "APK name is matchable by assetFor('android-arm64')"
+
+if [ "$IS_PRERELEASE" -eq 0 ]; then
+  [ -f "$MANIFEST" ] || fail "a stable release needs latest.json: the installed 1.0.x client updates only through releases/latest/download/latest.json"
+  ok "latest.json present (stable release)"
+else
+  [ -f "$MANIFEST" ] && echo "  note: pre-release also ships latest.json (harmless, never served as latest)"
+fi
+
+# --- APK metadata and signature -------------------------------------------
+BADGING_ALL="$(aapt2 dump badging "$APK" 2>/dev/null || true)"
+BADGING="$(printf '%s\n' "$BADGING_ALL" | grep -m1 '^package:')"
+echo "$BADGING" | grep -q "versionName='$VERSION_NAME'" \
+  || fail "APK versionName does not match $VERSION_NAME ($BADGING)"
+echo "$BADGING" | grep -q "versionCode='$VERSION_CODE'" \
+  || fail "APK versionCode does not match $VERSION_CODE ($BADGING)"
+ok "APK reports $VERSION_NAME ($VERSION_CODE)"
+
+apksigner verify "$APK" >/dev/null 2>&1 || fail "APK signature is not valid"
+CERTS="$(apksigner verify --print-certs "$APK" 2>/dev/null || true)"
+CERT="$(printf '%s\n' "$CERTS" | grep -m1 'SHA-256 digest' | awk '{print $NF}')"
+ok "APK signed, cert $CERT"
+
+# The installed app must accept the update: same package, same cert, lower code.
+if adb get-state >/dev/null 2>&1; then
+  PKG="$(printf '%s\n' "$BADGING" | sed -E "s/.*package: name='([^']+)'.*/\1/")"
+  INSTALLED_CODE="$(adb shell dumpsys package "$PKG" 2>/dev/null | grep -m1 versionCode | sed -E 's/.*versionCode=([0-9]+).*/\1/' | tr -d '\r')"
+  if [ -n "${INSTALLED_CODE:-}" ]; then
+    [ "$VERSION_CODE" -gt "$INSTALLED_CODE" ] \
+      || fail "versionCode $VERSION_CODE must be greater than the installed $INSTALLED_CODE"
+    ok "versionCode $VERSION_CODE > installed $INSTALLED_CODE"
+    PATHS="$(adb shell pm path "$PKG" 2>/dev/null || true)"
+    P="$(printf '%s\n' "$PATHS" | grep -m1 '^package:' | sed 's/package://' | tr -d '\r')"
+    if [ -n "${P:-}" ]; then
+      adb pull "$P" /tmp/preflight-installed.apk >/dev/null 2>&1 || true
+      if [ -f /tmp/preflight-installed.apk ]; then
+        ICERTS="$(apksigner verify --print-certs /tmp/preflight-installed.apk 2>/dev/null || true)"
+        INSTALLED_CERT="$(printf '%s\n' "$ICERTS" | grep -m1 'SHA-256 digest' | awk '{print $NF}')"
+        [ "$INSTALLED_CERT" = "$CERT" ] \
+          || fail "signing key differs from the installed app ($INSTALLED_CERT) — Android will refuse the update"
+        ok "signing key matches the installed app"
+      fi
+    fi
+  else
+    echo "  note: $PKG is not installed on the device"
+  fi
+else
+  echo "  note: no adb device attached, skipped the installed-app comparison"
+fi
+
+# --- latest.json -----------------------------------------------------------
+if [ -f "$MANIFEST" ]; then
+  python3 - "$MANIFEST" "$VERSION_NAME" "$DIR" <<'PY'
+import hashlib, json, os, sys
+manifest_path, version, directory = sys.argv[1:4]
+data = json.load(open(manifest_path, encoding="utf-8"))
+errors = []
+if data.get("version") != version:
+    errors.append(f"latest.json version {data.get('version')!r} != {version!r}")
+platforms = data.get("platforms") or {}
+if "android-arm64" not in platforms:
+    errors.append("latest.json has no android-arm64 entry")
+for key, entry in platforms.items():
+    name = os.path.basename(entry.get("url", ""))
+    path = os.path.join(directory, name)
+    if not os.path.exists(path):
+        errors.append(f"{key}: artifact {name} is not in {directory}")
+        continue
+    digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+    if digest != entry.get("sha256"):
+        errors.append(f"{key}: sha256 mismatch for {name}")
+    if os.path.getsize(path) != entry.get("size"):
+        errors.append(f"{key}: size mismatch for {name}")
+if errors:
+    print("FAIL: " + "; ".join(errors), file=sys.stderr)
+    sys.exit(1)
+print(f"  ok: latest.json matches {len(platforms)} artifact(s) and their hashes")
+PY
+fi
+
+# --- published versionCode -------------------------------------------------
+if [ "$CHECK_PUBLISHED" -eq 1 ]; then
+  echo "== comparing with the published releases =="
+  TAG="$(gh release list --repo "$MIRROR" --limit 20 --json tagName,isPrerelease \
+    --jq '[.[] | select(.isPrerelease == false)][0].tagName' 2>/dev/null || true)"
+  if [ -n "${TAG:-}" ] && [ "$TAG" != "null" ]; then
+    ASSET="$(gh release view "$TAG" --repo "$MIRROR" --json assets \
+      --jq '[.assets[] | select(.name | test("android.*arm64.*\\.apk$"))][0].name' 2>/dev/null || true)"
+    if [ -z "${ASSET:-}" ] || [ "$ASSET" = "null" ]; then
+      # Legacy releases used an asset name without the platform tokens, which
+      # the client cannot match; still compare versionCode against them.
+      ASSET="$(gh release view "$TAG" --repo "$MIRROR" --json assets \
+        --jq '[.assets[] | select(.name | endswith(".apk"))][0].name' 2>/dev/null || true)"
+      if [ -n "${ASSET:-}" ] && [ "$ASSET" != "null" ]; then
+        echo "  note: $TAG ships '$ASSET' — a name the client cannot match by platform"
+      fi
+    fi
+    if [ -n "${ASSET:-}" ] && [ "$ASSET" != "null" ]; then
+      gh release download "$TAG" --repo "$MIRROR" --pattern "$ASSET" \
+        --dir /tmp/preflight-published --clobber >/dev/null 2>&1 || true
+      PUBLISHED_APK="/tmp/preflight-published/$ASSET"
+      if [ -f "$PUBLISHED_APK" ]; then
+        PUB_ALL="$(aapt2 dump badging "$PUBLISHED_APK" 2>/dev/null || true)"
+        PUBLISHED_CODE="$(printf '%s\n' "$PUB_ALL" | grep -m1 '^package:' \
+          | sed -E "s/.*versionCode='([0-9]+)'.*/\1/")"
+        if [ -n "${PUBLISHED_CODE:-}" ]; then
+          [ "$VERSION_CODE" -gt "$PUBLISHED_CODE" ] \
+            || fail "versionCode $VERSION_CODE must be greater than the published $PUBLISHED_CODE ($TAG)"
+          ok "versionCode $VERSION_CODE > published $PUBLISHED_CODE ($TAG)"
+        fi
+      fi
+    fi
+  fi
+fi
+
+echo "== preflight passed: an installed app can update to $VERSION_NAME ($VERSION_CODE) =="

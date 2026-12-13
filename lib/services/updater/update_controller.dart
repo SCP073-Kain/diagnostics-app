@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/app_logger.dart';
 import '../../core/semver.dart';
+import 'android_update_installer.dart';
 import 'github_update_service.dart';
 import 'update_service.dart';
 
@@ -23,14 +24,14 @@ enum UpdatePhase {
 
 /// Drives the updater and exposes it to the UI.
 ///
-/// Owns the six-hour background check, the download lifecycle and the
+/// Owns the twelve-hour background check, the download lifecycle and the
 /// user decisions (update now / later / skip). The UI listens to this object
 /// and never talks to HTTP or the filesystem directly.
 class UpdateController extends ChangeNotifier {
   UpdateController({
     required this.service,
     required this.logger,
-    this.checkInterval = const Duration(hours: 6),
+    this.checkInterval = const Duration(hours: 12),
     this.autoCheck = true,
   });
 
@@ -45,11 +46,19 @@ class UpdateController extends ChangeNotifier {
   /// Notified when the channel changes, so the caller can persist it.
   void Function(UpdateChannel channel)? onChannelChanged;
 
+  /// Latest stable version reported by the release repository.
+  ///
+  /// Used to warn that leaving the beta channel may be a downgrade.
+  AppVersion? latestStable;
+
   UpdatePhase phase = UpdatePhase.idle;
   UpdateInfo? info;
   DownloadProgress? progress;
   UpdateException? error;
   DateTime? lastChecked;
+
+  /// True once the platform installer took over (the macOS DMG is mounted).
+  bool installHandedOff = false;
 
   Timer? _timer;
   bool _downloading = false;
@@ -95,9 +104,38 @@ class UpdateController extends ChangeNotifier {
       _setPhase(UpdatePhase.available);
     } on UpdateException catch (exception) {
       error = exception;
-      await logger.warn('Проверка обновления: ${exception.userMessage}');
+      await logger.warn('Update check: ${exception.userMessage}');
       _setPhase(UpdatePhase.failed);
     }
+  }
+
+  /// Reads the latest stable version from the release repository.
+  ///
+  /// One request, cached for the session: the settings sheet calls it when the
+  /// user switches back to the stable channel.
+  Future<AppVersion?> resolveLatestStable() async {
+    final cached = latestStable;
+    if (cached != null) return cached;
+    final api = service.releases;
+    if (api == null) return null;
+    try {
+      final release = await api.latestStable();
+      latestStable = release?.version;
+      return latestStable;
+    } on Object catch (exception) {
+      await logger.warn('Could not read the latest stable version: $exception');
+      return null;
+    }
+  }
+
+  /// Whether installing the stable channel would be a downgrade.
+  ///
+  /// True when the running version is newer than the latest stable release,
+  /// which happens after beta builds of a future version.
+  Future<bool> isStableDowngrade() async {
+    final stable = await resolveLatestStable();
+    if (stable == null) return false;
+    return currentVersion.isNewerThan(stable);
   }
 
   /// Downloads and verifies the pending update.
@@ -125,7 +163,7 @@ class UpdateController extends ChangeNotifier {
       _setPhase(UpdatePhase.readyToInstall);
     } on UpdateException catch (exception) {
       error = exception;
-      await logger.error('Загрузка обновления', exception);
+      await logger.error('Update download', exception);
       _setPhase(UpdatePhase.failed);
     } finally {
       _downloading = false;
@@ -135,6 +173,14 @@ class UpdateController extends ChangeNotifier {
   /// Cancels an in-flight download; the partial file is kept for resuming.
   void cancelDownload() {
     _cancelRequested = true;
+  }
+
+  /// Opens the system screen where installs from this app are allowed.
+  Future<void> openInstallPermissionSettings() async {
+    final installer = service.installer;
+    if (installer is AndroidUpdateInstaller) {
+      await installer.openInstallPermissionSettings();
+    }
   }
 
   /// Installs the already verified update.
@@ -147,6 +193,8 @@ class UpdateController extends ChangeNotifier {
       final artifactName = Uri.parse(pending.artifact.url).pathSegments.last;
       final file = File('${directory.path}/$artifactName');
       await service.install(file, pending);
+      installHandedOff = true;
+      _notify();
     } on UpdateException catch (exception) {
       error = exception;
       _setPhase(UpdatePhase.failed);

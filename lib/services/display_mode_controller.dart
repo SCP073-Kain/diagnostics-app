@@ -109,6 +109,17 @@ class DisplayModeController extends ChangeNotifier {
     }
   }
 
+  /// Calls [onChanged] when the system toggles power saving while the app runs.
+  ///
+  /// Android delivers this through the lifecycle resume; iOS posts
+  /// `NSProcessInfoPowerStateDidChange`, forwarded by the runner.
+  static void observePowerStateChanges(VoidCallback onChanged) {
+    _powerChannel.setMethodCallHandler((call) async {
+      if (call.method == 'powerStateChanged') onChanged();
+      return null;
+    });
+  }
+
   /// Rate to request for [policy]; null means "let the system decide".
   static double? targetRate({
     required RefreshPolicy policy,

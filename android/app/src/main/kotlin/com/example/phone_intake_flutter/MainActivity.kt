@@ -60,11 +60,14 @@ class MainActivity : FlutterActivity() {
                             result.success(null)
                         } catch (error: SecurityException) {
                             result.error("signature_mismatch", error.message, null)
+                        } catch (error: IllegalStateException) {
+                            result.error("version_downgrade", error.message, null)
                         } catch (error: Exception) {
                             result.error("install_failed", error.message, null)
                         }
                     }
                     "installedSignature" -> result.success(installedSignature())
+                    "installedVersion" -> result.success(installedVersionInfo())
                     else -> result.notImplemented()
                 }
             }
@@ -159,6 +162,16 @@ class MainActivity : FlutterActivity() {
             )
         }
 
+        // Android rejects a lower versionCode with a generic "package is
+        // invalid" message, so report the real reason here instead.
+        val archiveCode = versionCodeOf(archive)
+        val installedCode = versionCodeOf(packageInfo())
+        if (archiveCode <= installedCode) {
+            throw IllegalStateException(
+                "APK versionCode $archiveCode is not newer than the installed $installedCode"
+            )
+        }
+
         val uri = FileProvider.getUriForFile(
             this,
             "$packageName.updateprovider",
@@ -173,18 +186,36 @@ class MainActivity : FlutterActivity() {
     }
 
     /** SHA-256 of the installed signing certificate, or null when unknown. */
-    private fun installedSignature(): String? {
-        val info: PackageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    private fun installedSignature(): String? =
+        signatureOf(packageInfo(PackageManager.GET_SIGNING_CERTIFICATES))
+
+    /** Version name and code the system reports for the installed app. */
+    private fun installedVersionInfo(): Map<String, Any> {
+        val info = packageInfo()
+        return mapOf(
+            "name" to (info.versionName ?: ""),
+            "code" to versionCodeOf(info),
+        )
+    }
+
+    private fun packageInfo(flags: Int = 0): PackageInfo =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             packageManager.getPackageInfo(
                 packageName,
-                PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
+                PackageManager.PackageInfoFlags.of(flags.toLong())
             )
         } else {
             @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            packageManager.getPackageInfo(packageName, flags)
         }
-        return signatureOf(info)
-    }
+
+    private fun versionCodeOf(info: PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
 
     private fun signatureOf(info: PackageInfo): String? {
         val signingInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

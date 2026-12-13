@@ -11,6 +11,7 @@ import 'desktop_update_installer.dart';
 import 'github_releases_client.dart';
 import 'github_update_service.dart';
 import 'update_controller.dart';
+import 'update_service.dart';
 
 /// SharedPreferences-backed [UpdateCacheStore] (ETag, skipped version).
 class PreferencesUpdateCacheStore implements UpdateCacheStore {
@@ -56,6 +57,9 @@ class UpdateBootstrap {
   );
 
   /// Version baked into the build by the release pipeline.
+  ///
+  /// Used only where the platform cannot report the installed version; Android
+  /// reads the real one from the package manager instead.
   static const String versionString = String.fromEnvironment(
     'APP_VERSION',
     defaultValue: '1.0.0',
@@ -99,29 +103,39 @@ class UpdateBootstrap {
     String? manifestUrlOverride,
     String? versionOverride,
   }) async {
-    final installer = Platform.isAndroid
-        ? AndroidUpdateInstaller()
-        : DesktopUpdateInstaller(
-            currentExecutablePath: Platform.resolvedExecutable,
-          );
+    final androidInstaller = Platform.isAndroid ? AndroidUpdateInstaller() : null;
+    final UpdateInstaller installer = androidInstaller ??
+        DesktopUpdateInstaller(
+          currentExecutablePath: Platform.resolvedExecutable,
+        );
 
     final downloadDirectory = await resolveDownloadDirectory();
     final logger = await resolveLogger();
 
+    // One store for the ETag, the skipped version and the cached release
+    // payload, so a `304 Not Modified` can be resolved without a second request.
+    final cache = PreferencesUpdateCacheStore(preferences);
+
+    // The installed version comes from the platform: a build produced without
+    // `--dart-define=APP_VERSION` would otherwise believe it is 1.0.0 and offer
+    // a downgrade, which Android rejects as a corrupted package.
+    final installedVersion = await androidInstaller?.installedVersion();
+
     final service = GithubUpdateService(
       manifestUrl: manifestUrlOverride ?? '',
-      currentVersion:
+      currentVersion: installedVersion ??
           AppVersion.tryParse(versionOverride ?? versionString) ??
           AppVersion.parse('0.0.0'),
       platformKey: platformKey(),
       installer: installer,
-      cache: PreferencesUpdateCacheStore(preferences),
+      cache: cache,
       logger: logger,
       downloadDirectory: downloadDirectory,
       releases: GithubReleasesClient(
         owner: releasesOwner,
         repo: releasesRepo,
         logger: logger,
+        cache: cache,
       ),
     );
 

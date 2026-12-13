@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:phone_intake_flutter/core/locale_controller.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
 import 'package:phone_intake_flutter/theme/app_dimens.dart';
 import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
@@ -24,11 +26,23 @@ void main() {
   bool hasGolden(String name) =>
       File('$goldensDir/$name.png').existsSync();
 
+  // Baselines are rasterized by the host engine, so they are only comparable
+  // on the machine that generated them. The build machine is macOS; CI runs
+  // Linux, where these would fail for font reasons rather than UI reasons.
+  final goldensSupported = Platform.isMacOS;
+
+  /// Skips a golden that has no baseline yet, unless baselines are being
+  /// generated right now (`--update-goldens`).
+  bool skipGolden(String name) =>
+      !goldensSupported || (!autoUpdateGoldenFiles && !hasGolden(name));
+
   Widget wrap(Widget child, {bool dark = false}) => LiquidGlassWidgets.wrap(
     brightnessResolver: Theme.maybeBrightnessOf,
     theme: const GlassThemeData.ios26(),
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: LocaleController.supportedLocales,
       theme: ThemeData(
         brightness: dark ? Brightness.dark : Brightness.light,
         useMaterial3: true,
@@ -49,7 +63,7 @@ void main() {
 
     testWidgets(
       'bottom bar matches golden — ${mode.name}',
-      skip: !hasGolden('bottom-bar-${mode.name}'),
+      skip: skipGolden('bottom-bar-${mode.name}'),
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(420, 160));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -73,7 +87,7 @@ void main() {
 
     testWidgets(
       'chips match golden — ${mode.name}',
-      skip: !hasGolden('chips-${mode.name}'),
+      skip: skipGolden('chips-${mode.name}'),
       (tester) async {
         await tester.pumpWidget(
           wrap(
@@ -110,7 +124,7 @@ void main() {
 
     testWidgets(
       'segments match golden — ${mode.name}',
-      skip: !hasGolden('segments-${mode.name}'),
+      skip: skipGolden('segments-${mode.name}'),
       (tester) async {
         await tester.pumpWidget(
           wrap(

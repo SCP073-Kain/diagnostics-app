@@ -97,6 +97,7 @@ adb install -r -t dist/android/diagnostics-1.0.1-release.apk
 | `Unable to locate a Java Runtime` | не задан `JAVA_HOME`; используйте JBR из Android Studio |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | установлена сборка с другой подписью (обычно debug). Удалите её: `adb uninstall <package>` (данные пропадут) |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | `versionCode` не вырос; увеличьте `+N` в `pubspec.yaml` |
+| «Пакет недействителен (например, повреждён)» | общее сообщение системы для любой неудачной установки, чаще всего это тот же `INSTALL_FAILED_VERSION_DOWNGRADE`; проверьте `adb install -r` и `versionCode` |
 | `sdkmanager` ругается на лицензии | `sdkmanager --licenses` |
 | Gradle падает по памяти | в `android/gradle.properties` уже стоит `-Xmx2g`; закройте эмулятор перед сборкой |
 | `apksigner` не найден | добавьте `$ANDROID_HOME/build-tools/36.0.0` в `PATH` |

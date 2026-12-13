@@ -295,7 +295,7 @@ void main() {
     await service().check();
     final log = File('${temp.path}/logs/updater.log');
     expect(await log.exists(), isTrue);
-    expect(await log.readAsString(), contains('Доступно обновление'));
+    expect(await log.readAsString(), contains('is available'));
   });
 
   test('reports an unconfigured manifest URL instead of a network error', () async {

@@ -6,6 +6,8 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/core/locale_controller.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
 import 'package:phone_intake_flutter/theme/app_dimens.dart';
 import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
@@ -21,6 +23,15 @@ void main() {
 
   setUpAll(() async {
     dataset = await DiagnosticDataset.load();
+    // The suite asserts Russian copy, so it pins the system language the way a
+    // Russian phone reports it; `AppLanguage.system` then resolves to `ru`.
+    TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue = const [
+      Locale('ru'),
+    ];
+  });
+
+  tearDownAll(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher.clearLocalesTestValue();
   });
 
   Widget app() => LiquidGlassWidgets.wrap(
@@ -157,12 +168,12 @@ void main() {
     await tester.tap(find.text('Отмена'));
     await tester.pump();
 
-    await tester.tap(find.text('Статистика'));
+    await tester.tap(find.byKey(const ValueKey('navigation-statistics')));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump();
     expect(find.text('Точность Топ-1'), findsOneWidget);
 
-    await tester.tap(find.text('О тестере'));
+    await tester.tap(find.byKey(const ValueKey('navigation-about')));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump();
     expect(find.text('Самопроверка правил'), findsOneWidget);
@@ -390,6 +401,8 @@ void main() {
           minQuality: GlassQuality.minimal,
           maxQuality: quality,
           child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: LocaleController.supportedLocales,
             theme: ThemeData(
               colorScheme: ColorScheme.fromSeed(
                 seedColor: const Color(0xff2563eb),
@@ -621,6 +634,8 @@ void main() {
     const controlKey = ValueKey('press-feedback-control');
 
     Widget harness({required bool reduceMotion}) => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: LocaleController.supportedLocales,
       home: MediaQuery(
         data: MediaQueryData(disableAnimations: reduceMotion),
         child: Scaffold(
@@ -670,6 +685,8 @@ void main() {
     const panelKey = ValueKey('expandable-panel');
 
     Widget harness({required bool reduceMotion}) => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: LocaleController.supportedLocales,
       home: MediaQuery(
         data: MediaQueryData(disableAnimations: reduceMotion),
         child: Scaffold(
@@ -768,7 +785,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.dark_mode));
     await tester.pump(const Duration(milliseconds: 300));
 
-    await tester.tap(find.byKey(const ValueKey('navigation-Журнал')));
+    await tester.tap(find.byKey(const ValueKey('navigation-journal')));
     await tester.pump(const Duration(milliseconds: 300));
     final journalMetric = find.byKey(
       const ValueKey('metric-card:Всего случаев'),
@@ -792,7 +809,7 @@ void main() {
     expect(find.text('В работе (открыто)'), findsNothing);
     expect(find.text('Выручка, ₽ / часов'), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('navigation-Статистика')));
+    await tester.tap(find.byKey(const ValueKey('navigation-statistics')));
     await tester.pump(const Duration(milliseconds: 300));
     final statsMetric = find.byKey(
       const ValueKey('metric-card:Оценено случаев'),
@@ -807,7 +824,7 @@ void main() {
       Theme.of(tester.element(statsValue)).colorScheme.onSurface,
     );
 
-    await tester.tap(find.byKey(const ValueKey('navigation-Приёмка')));
+    await tester.tap(find.byKey(const ValueKey('navigation-intake')));
     await tester.pump(const Duration(milliseconds: 300));
     final complaintChip = find.text('Не заряжается').first;
     await tester.ensureVisible(complaintChip);
@@ -887,7 +904,7 @@ void main() {
       if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
     }
 
-    await tester.tap(find.byKey(const ValueKey('navigation-Журнал')));
+    await tester.tap(find.byKey(const ValueKey('navigation-journal')));
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Всего случаев'), findsOneWidget);
@@ -902,7 +919,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byKey(const ValueKey('navigation-Статистика')));
+    await tester.tap(find.byKey(const ValueKey('navigation-statistics')));
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Оценено случаев'), findsOneWidget);
@@ -921,6 +938,8 @@ void main() {
       var selected = 0;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: LocaleController.supportedLocales,
           home: Scaffold(
             body: Align(
               alignment: Alignment.bottomCenter,
@@ -990,7 +1009,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
     }
-    await tester.tap(find.byKey(const ValueKey('navigation-Журнал')));
+    await tester.tap(find.byKey(const ValueKey('navigation-journal')));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('3'), findsWidgets);
 

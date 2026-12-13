@@ -51,8 +51,10 @@ RULES = [
 
 def platform_key(name: str):
     lower = name.lower()
-    if not any(token in lower for token in (".apk", ".tar.gz", ".exe", ".msi", ".appimage", ".deb")):
+    if not any(token in lower for token in (".apk", ".dmg", ".tar.gz", ".exe", ".msi", ".appimage", ".deb")):
         return None
+    if "macos" in lower and lower.endswith(".dmg"):
+        return "macos-aarch64"
     if "macos-x86_64" in lower and lower.endswith(".app.tar.gz"):
         return "macos-x86_64"
     if "macos" in lower and lower.endswith(".app.tar.gz"):
