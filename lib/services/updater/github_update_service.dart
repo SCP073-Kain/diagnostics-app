@@ -53,7 +53,13 @@ class GithubUpdateService implements UpdateService {
   /// Key inside `platforms`, e.g. `android-arm64` or `macos-aarch64`.
   final String platformKey;
 
-  final UpdateChannel channel;
+  /// Channel the checks follow.
+  ///
+  /// Mutable because the user switches channels in the settings: the
+  /// controller forwards every change here. It used to be final, so a user
+  /// on the beta channel still checked `releases/latest` — the beta channel
+  /// could never see beta releases.
+  UpdateChannel channel;
 
   /// When set, releases come from the GitHub REST API (channels: release and
   /// beta) instead of a single `latest.json` file.

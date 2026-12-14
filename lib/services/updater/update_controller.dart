@@ -43,7 +43,19 @@ class UpdateController extends ChangeNotifier {
 
   bool autoCheck;
   bool autoInstall = false;
-  UpdateChannel channel = UpdateChannel.stable;
+
+  UpdateChannel _channel = UpdateChannel.stable;
+
+  /// Channel the user follows.
+  ///
+  /// Assignments reach the service: the check itself runs there, and a
+  /// channel that exists only on the controller would keep checking the
+  /// stable endpoint while the settings say beta.
+  UpdateChannel get channel => _channel;
+  set channel(UpdateChannel value) {
+    _channel = value;
+    service.channel = value;
+  }
 
   /// Notified when the channel changes, so the caller can persist it.
   void Function(UpdateChannel channel)? onChannelChanged;
