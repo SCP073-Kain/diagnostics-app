@@ -170,6 +170,7 @@ class GlassSurfaceButton extends StatefulWidget {
     this.semanticLabel,
     this.alignment = Alignment.center,
     this.useOwnLayer = false,
+    this.borderOverride,
     super.key,
   });
   final LiquidGlassMode mode;
@@ -188,6 +189,10 @@ class GlassSurfaceButton extends StatefulWidget {
   final String? semanticLabel;
   final AlignmentGeometry alignment;
   final bool useOwnLayer;
+
+  /// Replaces the opaque surface outline (e.g. the solid-primary rim of a
+  /// selected pill). Ignored by glass modes.
+  final Color? borderOverride;
 
   @override
   State<GlassSurfaceButton> createState() => _GlassSurfaceButtonState();
@@ -301,9 +306,9 @@ class _GlassSurfaceButtonState extends State<GlassSurfaceButton> {
             borderRadius: widget.borderRadius,
             disabled: !enabled,
             tintColor: widget.tintColor ?? pressedFill ?? fill,
-            borderOverride: widget.selected
-                ? scheme.primary
-                : null,
+            borderOverride:
+                widget.borderOverride ??
+                (widget.selected ? scheme.primary : null),
             child: Material(
               type: MaterialType.transparency,
               child: InkWell(
