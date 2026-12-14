@@ -1,6 +1,7 @@
 package com.example.phone_intake_flutter
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -46,8 +47,15 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "canRequestPackageInstalls" -> result.success(canRequestPackageInstalls())
                     "openInstallPermissionSettings" -> {
-                        openInstallPermissionSettings()
-                        result.success(null)
+                        try {
+                            openInstallPermissionSettings()
+                            result.success(null)
+                        } catch (error: IllegalStateException) {
+                            // No resolver matched on this firmware; the Dart
+                            // dialog already carries the manual path, so the
+                            // failure must stay visible but never crash.
+                            result.error("no_settings_screen", error.message, null)
+                        }
                     }
                     "installApk" -> {
                         val path = call.argument<String>("path")
@@ -137,12 +145,38 @@ class MainActivity : FlutterActivity() {
         return packageManager.canRequestPackageInstalls()
     }
 
+    /**
+     * Opens the system screen where installs from this app are allowed.
+     *
+     * Vendor skins do not all ship a resolver for the standard Android 8+
+     * action: on Honor MagicOS 10 only the pre-O action name
+     * (`android.settings.MANAGE_UNKNOWN_APP_SOURCES`) resolves, and the
+     * standard one throws [ActivityNotFoundException], which used to crash
+     * the app right when the user tried to grant the permission. So walk the
+     * chain and stop at the first screen that opens; the app-details page is
+     * the last resort that exists on every build.
+     */
     private fun openInstallPermissionSettings() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
-            .setData(Uri.parse("package:$packageName"))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivity(intent)
+        val actions = listOf(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            "android.settings.MANAGE_UNKNOWN_APP_SOURCES",
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        )
+        val data = Uri.parse("package:$packageName")
+        for (action in actions) {
+            try {
+                startActivity(
+                    Intent(action).setData(data).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+                return
+            } catch (error: ActivityNotFoundException) {
+                continue
+            }
+        }
+        throw IllegalStateException(
+            "No settings screen handles install permission on this device"
+        )
     }
 
     /**
