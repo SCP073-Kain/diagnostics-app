@@ -18,6 +18,13 @@ void main() {
       expect(AppVersion.tryParse(null), isNull);
     });
 
+    test('extracts the build number from build metadata', () {
+      expect(AppVersion.parse('1.2.0-beta.2+12').buildNumber, 12);
+      expect(AppVersion.parse('1.1.6+13').buildNumber, 13);
+      expect(AppVersion.parse('1.2.0').buildNumber, isNull);
+      expect(AppVersion.parse('1.2.0+beta').buildNumber, isNull);
+    });
+
     test('orders by major, minor, patch', () {
       expect(AppVersion.parse('0.1.1').isNewerThan(AppVersion.parse('0.1.0')), isTrue);
       expect(AppVersion.parse('1.0.0').isNewerThan(AppVersion.parse('0.9.9')), isTrue);

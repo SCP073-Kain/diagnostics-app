@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/feature_flags.dart';
 import '../l10n/app_localizations.dart';
+import '../services/updater/channel_switch.dart';
 import '../services/updater/update_controller.dart';
 import '../services/updater/update_service.dart';
 import '../theme/design_tokens.dart';
@@ -408,7 +409,11 @@ class _UpdateSettingsTileState extends State<UpdateSettingsTile> {
       if (!confirmed) return;
     }
 
-    if (status.move == ChannelMove.rollbackNeeded) {
+    // The plan encodes the invariant: a rollback-needed channel never leads
+    // to an install attempt — the user decides between staying, switching
+    // the preference alone, or running the backup wizard.
+    final plan = planChannelSwitch(status);
+    if (plan == SwitchAction.wizard) {
       if (!context.mounted) return;
       final action = await _showRollbackNotice(context, status);
       if (action == _RollbackAction.stay || action == null) return;
