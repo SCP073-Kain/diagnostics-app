@@ -71,8 +71,9 @@ for REPO in "$MAIN_REPO" "$MIRROR"; do
   for TAG in $TAGS; do
     # Ensure the tag exists locally (mirror tags mirror the source history).
     git cat-file -e "$TAG":pubspec.yaml 2>/dev/null || git fetch -q origin "tag $TAG" 2>/dev/null || true
-    TAG_CODE="$(git show "$TAG":pubspec.yaml 2>/dev/null | grep -E '^version:' | head -1 | sed -E 's/.*\+([0-9]+).*/\1/')"
-    if [ -n "$TAG_CODE" ] && [ "$TAG_CODE" -gt "$PUBLISHED_MAX" ] 2>/dev/null; then
+    TAG_CODE="$(git show "$TAG":pubspec.yaml 2>/dev/null | grep -E '^version:' | head -1 | sed -E 's/.*\+([0-9]+).*/\1/' || true)"
+    [ -n "$TAG_CODE" ] || continue
+    if [ "$TAG_CODE" -gt "$PUBLISHED_MAX" ] 2>/dev/null; then
       PUBLISHED_MAX="$TAG_CODE"
       PUBLISHED_SOURCE="$TAG@$REPO"
     fi
