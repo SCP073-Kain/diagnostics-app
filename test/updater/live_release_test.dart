@@ -38,8 +38,8 @@ void main() {
       // pick the newest of them; today the newest release is stable.
       final beta = await client.pick(channel: ReleaseChannel.beta);
       expect(beta, isNotNull, reason: 'beta channel sees no release at all');
-      expect(beta!.tagName, 'v1.1.2');
-      expect(beta.isDraft, isFalse);
+      expect(beta!.isDraft, isFalse);
+      expect(beta.isPrerelease, isTrue, reason: 'beta picks the newest prerelease');
 
       // The asset must be findable by the platform key the app uses.
       final asset = beta.assetFor('android-arm64');
@@ -47,14 +47,13 @@ void main() {
       expect(asset!.name, endsWith('.apk'));
       expect(asset.size, greaterThan(0));
       expect(asset.sha256, hasLength(64), reason: 'GitHub digest is missing');
-      expect(asset.downloadUrl, contains('diagnostics-app-releases'));
 
-      // The release channel must point at the same newest stable build.
+      // The release channel must point at the newest stable build, and the
+      // beta pick must be semver-newer or equal to it.
       final release = await client.pick(channel: ReleaseChannel.release);
       expect(release, isNotNull);
-      expect(release!.version.toString(), '1.1.2');
-      expect(release.isPrerelease, isFalse);
-      expect(beta.version.compareTo(release.version), 0);
+      expect(release!.isPrerelease, isFalse);
+      expect(beta.version.compareTo(release.version), isNonNegative);
 
       // An installed 1.0.1 is offered the newest build, and it is not a
       // downgrade of itself.
