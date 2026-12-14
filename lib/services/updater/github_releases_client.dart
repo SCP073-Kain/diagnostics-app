@@ -225,6 +225,17 @@ class GithubReleasesClient {
     return releases;
   }
 
+  /// Fetches one release by tag, or null when it does not exist.
+  Future<GithubRelease?> byTag(String tag) async {
+    final url = '$_base/tags/$tag';
+    final response = await _readWithCache(url);
+    if (response.status == HttpStatus.notFound) return null;
+    _checkStatus(response.status);
+    final json = jsonDecode(response.body);
+    if (json is! Map) throw const FormatException('Unexpected release payload');
+    return GithubRelease.fromJson(Map<String, dynamic>.from(json));
+  }
+
   /// Picks the release to offer for [channel].
   Future<GithubRelease?> pick({
     required ReleaseChannel channel,

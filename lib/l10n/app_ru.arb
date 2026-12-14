@@ -398,13 +398,13 @@
         "type": "String"
       },
       "installedCode": {
-        "type": "int"
+        "type": "String"
       },
       "stable": {
         "type": "String"
       },
       "stableCode": {
-        "type": "int"
+        "type": "String"
       }
     }
   },

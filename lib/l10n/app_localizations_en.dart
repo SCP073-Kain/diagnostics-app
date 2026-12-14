@@ -590,9 +590,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String updatesRollbackBody(
     String installed,
-    int installedCode,
+    String installedCode,
     String stable,
-    int stableCode,
+    String stableCode,
   ) {
     return 'The latest stable $stable (build $stableCode) is below the installed $installed (build $installedCode). Android rejects a downgrade. When a rollback release with a higher build ships, the app offers it as a regular update; until then the manual wizard keeps your data.';
   }

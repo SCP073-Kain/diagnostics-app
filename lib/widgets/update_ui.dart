@@ -470,9 +470,9 @@ class _UpdateSettingsTileState extends State<UpdateSettingsTile> {
               Text(
                 l10n.updatesRollbackBody(
                   '${controller.currentVersion}',
-                  controller.installedBuildNumber ?? 0,
+                  controller.installedBuildNumber?.toString() ?? '—',
                   '${status.candidateVersion ?? '—'}',
-                  status.candidateBuildNumber ?? 0,
+                  status.candidateBuildNumber?.toString() ?? '—',
                 ),
               ),
               OverlayActions(

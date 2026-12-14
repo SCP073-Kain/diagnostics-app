@@ -592,9 +592,9 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String updatesRollbackBody(
     String installed,
-    int installedCode,
+    String installedCode,
     String stable,
-    int stableCode,
+    String stableCode,
   ) {
     return 'Последняя стабильная версия $stable (сборка $stableCode) ниже установленной $installed (сборка $installedCode). Android отклонит понижение версии. Когда выйдет релиз-откат с более высоким кодом, приложение предложит его как обычное обновление; пока его нет, доступен мастер с сохранением данных.';
   }
