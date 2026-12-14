@@ -359,6 +359,12 @@ abstract class AppLocalizations {
   /// **'Позже'**
   String get actionLater;
 
+  /// No description provided for @actionNext.
+  ///
+  /// In ru, this message translates to:
+  /// **'Далее'**
+  String get actionNext;
+
   /// No description provided for @actionUndo.
   ///
   /// In ru, this message translates to:
@@ -1061,29 +1067,172 @@ abstract class AppLocalizations {
   /// **'Включить бету'**
   String get updatesBetaConfirm;
 
-  /// No description provided for @updatesDowngradeTitle.
+  /// No description provided for @updatesChannelHint.
   ///
   /// In ru, this message translates to:
-  /// **'Откатиться на стабильную версию?'**
-  String get updatesDowngradeTitle;
+  /// **'Канал определяет, какие обновления предлагает приложение. Откат на стабильный канал выполняется релиз-откатом с более высоким кодом сборки.'**
+  String get updatesChannelHint;
 
-  /// No description provided for @updatesDowngradeBody.
+  /// No description provided for @updatesChannelLatest.
   ///
   /// In ru, this message translates to:
-  /// **'Установленная бета-версия {installed} новее последней стабильной {stable}. Установка будет понижением версии: Android может потребовать удалить приложение, и данные журнала будут потеряны.'**
-  String updatesDowngradeBody(String installed, String stable);
+  /// **'Последняя: {version}'**
+  String updatesChannelLatest(String version);
+
+  /// No description provided for @updatesBuild.
+  ///
+  /// In ru, this message translates to:
+  /// **'сборка {code}'**
+  String updatesBuild(int code);
+
+  /// No description provided for @updatesChannelStatusUnknown.
+  ///
+  /// In ru, this message translates to:
+  /// **'Статус: не проверен'**
+  String get updatesChannelStatusUnknown;
+
+  /// No description provided for @updatesChannelStatusUpdate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Доступно обновление'**
+  String get updatesChannelStatusUpdate;
+
+  /// No description provided for @updatesChannelStatusCurrent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Актуальная сборка'**
+  String get updatesChannelStatusCurrent;
+
+  /// No description provided for @updatesChannelStatusRollback.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прямая установка невозможна — нужен релиз-откат'**
+  String get updatesChannelStatusRollback;
+
+  /// No description provided for @updatesVersionWithCode.
+  ///
+  /// In ru, this message translates to:
+  /// **'{version} (сборка {code})'**
+  String updatesVersionWithCode(String version, int code);
+
+  /// No description provided for @updatesRollbackTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вернуться на стабильный канал?'**
+  String get updatesRollbackTitle;
+
+  /// No description provided for @updatesRollbackBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Последняя стабильная версия {stable} (сборка {stableCode}) ниже установленной {installed} (сборка {installedCode}). Android отклонит понижение версии. Когда выйдет релиз-откат с более высоким кодом, приложение предложит его как обычное обновление; пока его нет, доступен мастер с сохранением данных.'**
+  String updatesRollbackBody(
+    String installed,
+    String installedCode,
+    String stable,
+    String stableCode,
+  );
+
+  /// No description provided for @updatesRollbackSwitch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Переключиться канал'**
+  String get updatesRollbackSwitch;
+
+  /// No description provided for @updatesRollbackWizard.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мастер отката…'**
+  String get updatesRollbackWizard;
+
+  /// No description provided for @rollbackWizardTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возврат на стабильную версию'**
+  String get rollbackWizardTitle;
+
+  /// No description provided for @rollbackWizardIntroAndroid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Android не устанавливает понижение версии поверх: приложение придётся удалить. Мастер сохранит данные, скачает выбранный APK с проверкой суммы, поможет удалить приложение и подскажет шаги установки. Ничего не удаляется без вашего подтверждения.'**
+  String get rollbackWizardIntroAndroid;
+
+  /// No description provided for @rollbackWizardIntroMac.
+  ///
+  /// In ru, this message translates to:
+  /// **'Образ выбранной версии будет скачан и проверен, затем открыт. Перед заменой приложения мастер сохранит резервную копию данных: старые данные могут быть несовместимы с новой версией.'**
+  String get rollbackWizardIntroMac;
+
+  /// No description provided for @rollbackWizardStart.
+  ///
+  /// In ru, this message translates to:
+  /// **'Начать'**
+  String get rollbackWizardStart;
+
+  /// No description provided for @rollbackWizardDone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Готово'**
+  String get rollbackWizardDone;
+
+  /// No description provided for @rollbackWizardChooseBuild.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите версию для скачивания'**
+  String get rollbackWizardChooseBuild;
+
+  /// No description provided for @rollbackWizardBackupBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Резервная копия — это JSON-файл с журналом и настройками. Сохраните его в Загрузки: после переустановки он импортируется через «Журнал → Импорт JSON».'**
+  String get rollbackWizardBackupBody;
+
+  /// No description provided for @rollbackWizardBackupAction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить резервную копию'**
+  String get rollbackWizardBackupAction;
+
+  /// No description provided for @rollbackWizardBackupDone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранено: {path}'**
+  String rollbackWizardBackupDone(String path);
+
+  /// No description provided for @rollbackWizardDownloading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скачивание {version}…'**
+  String rollbackWizardDownloading(String version);
+
+  /// No description provided for @rollbackWizardSavedDownloads.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверенный APK сохранён в Загрузки.'**
+  String get rollbackWizardSavedDownloads;
+
+  /// No description provided for @rollbackWizardUninstallBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'При удалении будут потеряны журнал и настройки внутри приложения (резервная копия уже сохранена). Подтвердите удаление в системном диалоге, затем откройте скачанный APK из Загрузок, разрешите установку и при первом запуске импортируйте резервную копию.'**
+  String get rollbackWizardUninstallBody;
+
+  /// No description provided for @rollbackWizardUninstallAction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть системное удаление'**
+  String get rollbackWizardUninstallAction;
+
+  /// No description provided for @rollbackWizardDmgBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Образ открыт. Перетащите приложение в «Программы», заменив установленную версию. Резервная копия сохранена: если новая версия изменит данные, импортируйте её заново.'**
+  String get rollbackWizardDmgBody;
 
   /// No description provided for @updatesDowngradeStay.
   ///
   /// In ru, this message translates to:
   /// **'Остаться на бете'**
   String get updatesDowngradeStay;
-
-  /// No description provided for @updatesDowngradeConfirm.
-  ///
-  /// In ru, this message translates to:
-  /// **'Всё равно откатиться'**
-  String get updatesDowngradeConfirm;
 
   /// No description provided for @updatesLoadError.
   ///

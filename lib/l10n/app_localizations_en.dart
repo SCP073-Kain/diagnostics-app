@@ -144,6 +144,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionLater => 'Later';
 
   @override
+  String get actionNext => 'Next';
+
+  @override
   String get actionUndo => 'Undo';
 
   @override
@@ -550,18 +553,110 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updatesBetaConfirm => 'Enable beta';
 
   @override
-  String get updatesDowngradeTitle => 'Roll back to a stable version?';
+  String get updatesChannelHint =>
+      'The channel decides which updates the app offers. Returning to the stable channel goes through a rollback release with a higher build code.';
 
   @override
-  String updatesDowngradeBody(String installed, String stable) {
-    return 'The installed beta $installed is newer than the latest stable $stable. This install is a downgrade: Android may require removing the app, and journal data will be lost.';
+  String updatesChannelLatest(String version) {
+    return 'Latest: $version';
   }
 
   @override
-  String get updatesDowngradeStay => 'Stay on beta';
+  String updatesBuild(int code) {
+    return 'build $code';
+  }
 
   @override
-  String get updatesDowngradeConfirm => 'Downgrade anyway';
+  String get updatesChannelStatusUnknown => 'Status: not checked';
+
+  @override
+  String get updatesChannelStatusUpdate => 'Update available';
+
+  @override
+  String get updatesChannelStatusCurrent => 'Already on the newest build';
+
+  @override
+  String get updatesChannelStatusRollback =>
+      'Direct install impossible — needs a rollback release';
+
+  @override
+  String updatesVersionWithCode(String version, int code) {
+    return '$version (build $code)';
+  }
+
+  @override
+  String get updatesRollbackTitle => 'Return to the stable channel?';
+
+  @override
+  String updatesRollbackBody(
+    String installed,
+    String installedCode,
+    String stable,
+    String stableCode,
+  ) {
+    return 'The latest stable $stable (build $stableCode) is below the installed $installed (build $installedCode). Android rejects a downgrade. When a rollback release with a higher build ships, the app offers it as a regular update; until then the manual wizard keeps your data.';
+  }
+
+  @override
+  String get updatesRollbackSwitch => 'Switch channel';
+
+  @override
+  String get updatesRollbackWizard => 'Rollback wizard…';
+
+  @override
+  String get rollbackWizardTitle => 'Back to the stable version';
+
+  @override
+  String get rollbackWizardIntroAndroid =>
+      'Android never installs a downgrade in place: the app has to be removed. The wizard saves your data, downloads the chosen APK with a checksum check, helps with the uninstall and explains the install steps. Nothing is deleted without your confirmation.';
+
+  @override
+  String get rollbackWizardIntroMac =>
+      'The image of the chosen version is downloaded and verified, then opened. Before replacing the app the wizard saves a data backup: old data may be incompatible with the new version.';
+
+  @override
+  String get rollbackWizardStart => 'Start';
+
+  @override
+  String get rollbackWizardDone => 'Done';
+
+  @override
+  String get rollbackWizardChooseBuild => 'Pick the version to download';
+
+  @override
+  String get rollbackWizardBackupBody =>
+      'The backup is a JSON file with the journal and settings. Save it to Downloads: after reinstalling, import it via “Journal → Import JSON”.';
+
+  @override
+  String get rollbackWizardBackupAction => 'Save backup';
+
+  @override
+  String rollbackWizardBackupDone(String path) {
+    return 'Saved: $path';
+  }
+
+  @override
+  String rollbackWizardDownloading(String version) {
+    return 'Downloading $version…';
+  }
+
+  @override
+  String get rollbackWizardSavedDownloads =>
+      'The verified APK is saved to Downloads.';
+
+  @override
+  String get rollbackWizardUninstallBody =>
+      'Uninstalling removes the in-app journal and settings (the backup is already saved). Confirm the removal in the system dialog, then open the downloaded APK from Downloads, allow the install and import the backup on first launch.';
+
+  @override
+  String get rollbackWizardUninstallAction => 'Open system uninstall';
+
+  @override
+  String get rollbackWizardDmgBody =>
+      'The image is open. Drag the app into Applications, replacing the installed version. The backup is saved: if the new version changes the data, import it again.';
+
+  @override
+  String get updatesDowngradeStay => 'Stay on beta';
 
   @override
   String get updatesLoadError => 'Failed to download the update.';

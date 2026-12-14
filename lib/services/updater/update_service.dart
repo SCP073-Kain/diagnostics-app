@@ -3,6 +3,9 @@ import 'dart:io';
 import '../../core/semver.dart';
 import 'update_manifest.dart';
 
+/// Which update channel the user follows.
+enum UpdateChannel { stable, beta }
+
 /// Persistent bits the updater needs between runs (ETag, skipped version, and
 /// the last release payload so a `304 Not Modified` is not mistaken for
 /// "no releases").
@@ -117,6 +120,43 @@ class DownloadProgress {
     if (size == null || size <= 0) return null;
     return (received / size).clamp(0, 1);
   }
+}
+
+/// What switching to a channel means for the running build.
+///
+/// Decided by the monotonic build number (versionCode) when both the
+/// installed build and the channel candidate publish one; otherwise falls
+/// back to SemVer comparison.
+enum ChannelMove {
+  /// The channel has a build the system will accept over the running one.
+  updateAvailable,
+
+  /// The running build already matches or outranks the channel.
+  alreadyNewest,
+
+  /// The channel's newest build is older than the installed one: Android
+  /// would reject it as `INSTALL_FAILED_VERSION_DOWNGRADE`. Returning to this
+  /// channel requires a newer rollback release or the manual wizard.
+  rollbackNeeded,
+}
+
+/// Outcome of inspecting one channel for the settings screen.
+class ChannelStatus {
+  const ChannelStatus({
+    required this.channel,
+    required this.move,
+    this.candidateVersion,
+    this.candidateBuildNumber,
+  });
+
+  final UpdateChannel channel;
+  final ChannelMove move;
+
+  /// Newest version the channel currently offers, when known.
+  final AppVersion? candidateVersion;
+
+  /// Its published build number, when the release metadata carries one.
+  final int? candidateBuildNumber;
 }
 
 /// Platform-independent updater contract.

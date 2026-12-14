@@ -2,12 +2,14 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/feature_flags.dart';
 import '../l10n/app_localizations.dart';
-import '../services/updater/github_update_service.dart';
+import '../services/updater/channel_switch.dart';
 import '../services/updater/update_controller.dart';
+import '../services/updater/update_service.dart';
 import '../theme/design_tokens.dart';
 import 'overlays/overlay_library.dart';
-import '../services/updater/update_service.dart';
+import 'rollback_wizard.dart';
 
 /// Update prompt: version, notes, and the three user decisions.
 class UpdateDialog extends StatelessWidget {
@@ -235,122 +237,274 @@ class UpdateDialog extends StatelessWidget {
 }
 
 /// Settings section for updates, embedded in the app's settings sheet.
-class UpdateSettingsTile extends StatelessWidget {
-  const UpdateSettingsTile({required this.controller, super.key});
+class UpdateSettingsTile extends StatefulWidget {
+  const UpdateSettingsTile({
+    required this.controller,
+    required this.collectBackup,
+    super.key,
+  });
 
   final UpdateController controller;
+
+  /// Builds the full backup payload for the rollback wizard.
+  final Future<Map<String, Object?>?> Function() collectBackup;
+
+  @override
+  State<UpdateSettingsTile> createState() => _UpdateSettingsTileState();
+}
+
+class _UpdateSettingsTileState extends State<UpdateSettingsTile> {
+  bool _statusesLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshStatuses();
+  }
+
+  Future<void> _refreshStatuses() async {
+    if (widget.controller.channelStatuses != null) return;
+    setState(() => _statusesLoading = true);
+    await widget.controller.refreshChannelStatuses();
+    if (mounted) setState(() => _statusesLoading = false);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final controller = widget.controller;
     return ListenableBuilder(
-      listenable: controller,
+      listenable: widget.controller,
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SwitchListTile(
             title: Text(l10n.updatesAutoCheck),
             subtitle: Text(l10n.updatesAutoCheckSubtitle),
-            value: controller.autoCheck,
+            value: widget.controller.autoCheck,
             onChanged: (value) {
-              controller.autoCheck = value;
-              controller.restartSchedule();
-            },
-          ),
-          AppSelectField(
-            label: l10n.updatesChannel,
-            icon: Icons.alt_route,
-            value: controller.channel == UpdateChannel.beta
-                ? UpdateChannel.beta.name
-                : UpdateChannel.stable.name,
-            options: [
-              OverlayOption(
-                value: 'stable',
-                label: l10n.updatesChannelStable,
-                icon: Icons.verified_outlined,
-              ),
-              OverlayOption(
-                value: 'beta',
-                label: l10n.updatesChannelBeta,
-                icon: Icons.science_outlined,
-              ),
-            ],
-            onChanged: (value) async {
-              if (value == null) return;
-              final next = value == UpdateChannel.beta.name
-                  ? UpdateChannel.beta
-                  : UpdateChannel.stable;
-              if (next == controller.channel) return;
-              if (next == UpdateChannel.beta) {
-                final confirmed = await showAppConfirm(
-                  context: context,
-                  title: l10n.updatesBetaWarningTitle,
-                  message: l10n.updatesBetaWarningBody,
-                  confirmLabel: l10n.updatesBetaConfirm,
-                  icon: Icons.science_outlined,
-                );
-                if (!confirmed) return;
-              }
-              // Leaving the beta channel can be a downgrade: the running
-              // version may be newer than the latest stable release, and
-              // Android refuses a lower versionCode over the installed app.
-              if (next == UpdateChannel.stable) {
-                final stable = await controller.resolveLatestStable();
-                final current = controller.currentVersion;
-                if (stable != null && current.isNewerThan(stable)) {
-                  if (!context.mounted) return;
-                  final confirmed = await showAppConfirm(
-                    context: context,
-                    title: l10n.updatesDowngradeTitle,
-                    message: l10n.updatesDowngradeBody(
-                      '$current',
-                      '$stable',
-                    ),
-                    confirmLabel: l10n.updatesDowngradeConfirm,
-                    cancelLabel: l10n.updatesDowngradeStay,
-                    destructive: true,
-                    icon: Icons.warning_amber_rounded,
-                  );
-                  if (!confirmed) return;
-                }
-              }
-              controller.channel = next;
-              controller.onChannelChanged?.call(next);
-              controller.restartSchedule();
+              widget.controller.autoCheck = value;
+              widget.controller.restartSchedule();
             },
           ),
           ListTile(
+            title: Text(l10n.updatesChannel),
+            subtitle: Text(l10n.updatesChannelHint),
+          ),
+          RadioGroup<UpdateChannel>(
+            groupValue: controller.channel,
+            onChanged: (UpdateChannel? value) {
+              if (value == null) return;
+              if (controller.phase == UpdatePhase.checking ||
+                  controller.phase == UpdatePhase.downloading) {
+                return;
+              }
+              _switchChannel(context, value);
+            },
+            child: Column(
+              children: [
+                _channelRow(context, UpdateChannel.stable, l10n),
+                _channelRow(context, UpdateChannel.beta, l10n),
+              ],
+            ),
+          ),
+          if (_statusesLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: LinearProgressIndicator(minHeight: 2),
+            ),
+          ListTile(
             title: Text(l10n.updatesCurrentVersion),
-            subtitle: Text('${controller.currentVersion}'),
+            subtitle: Text(_currentVersionLabel(l10n, widget.controller)),
             trailing: TextButton(
-              onPressed: controller.phase == UpdatePhase.checking
+              onPressed: widget.controller.phase == UpdatePhase.checking
                   ? null
-                  : () => controller.check(force: true),
+                  : () => widget.controller.check(force: true),
               child: Text(
-                controller.phase == UpdatePhase.checking
+                widget.controller.phase == UpdatePhase.checking
                     ? l10n.updatesChecking
                     : l10n.actionCheckUpdates,
               ),
             ),
           ),
-          if (controller.phase == UpdatePhase.upToDate)
+          if (widget.controller.phase == UpdatePhase.upToDate)
             ListTile(
               leading: const Icon(Icons.check_circle_outline),
               title: Text(l10n.updatesUpToDate),
             ),
-          if (controller.error != null)
+          if (widget.controller.error != null)
             ListTile(
               leading: Icon(
                 Icons.error_outline,
                 color: Theme.of(context).colorScheme.error,
               ),
-              title: Text(updateErrorLabel(l10n, controller.error!.kind)),
+              title: Text(updateErrorLabel(l10n, widget.controller.error!.kind)),
             ),
         ],
       ),
     );
   }
+
+  /// `1.2.0-beta.2 (сборка 12)` — the code is what Android actually compares.
+  String _currentVersionLabel(AppLocalizations l10n, UpdateController c) {
+    final code = c.installedBuildNumber;
+    final version = '${c.currentVersion}';
+    return code == null ? version : l10n.updatesVersionWithCode(version, code);
+  }
+
+  Widget _channelRow(
+    BuildContext context,
+    UpdateChannel channel,
+    AppLocalizations l10n,
+  ) {
+    final controller = widget.controller;
+    final status = controller.channelStatuses
+        ?.where((item) => item.channel == channel)
+        .firstOrNull;
+    final candidate = status?.candidateVersion;
+    final subtitle = StringBuffer();
+    if (candidate != null) {
+      subtitle.write(l10n.updatesChannelLatest('$candidate'));
+      final code = status?.candidateBuildNumber;
+      if (code != null) subtitle.write(' · ${l10n.updatesBuild(code)}');
+      subtitle.write('\n');
+    }
+    subtitle.write(
+      status == null
+          ? l10n.updatesChannelStatusUnknown
+          : switch (status.move) {
+              ChannelMove.updateAvailable => l10n.updatesChannelStatusUpdate,
+              ChannelMove.alreadyNewest => l10n.updatesChannelStatusCurrent,
+              ChannelMove.rollbackNeeded => l10n.updatesChannelStatusRollback,
+            },
+    );
+    return RadioListTile<UpdateChannel>(
+      value: channel,
+      title: Text(
+        channel == UpdateChannel.stable
+            ? l10n.updatesChannelStable
+            : l10n.updatesChannelBeta,
+      ),
+      subtitle: Text(subtitle.toString()),
+    );
+  }
+
+  Future<void> _switchChannel(BuildContext context, UpdateChannel next) async {
+    final controller = widget.controller;
+    if (next == controller.channel) return;
+    final l10n = AppLocalizations.of(context);
+    final status = await controller.previewChannelSwitch(next);
+    if (!context.mounted) return;
+
+    // Joining beta is a deliberate choice regardless of what it offers.
+    if (next == UpdateChannel.beta &&
+        status.move == ChannelMove.updateAvailable) {
+      final confirmed = await showAppConfirm(
+        context: context,
+        title: l10n.updatesBetaWarningTitle,
+        message: l10n.updatesBetaWarningBody,
+        confirmLabel: l10n.updatesBetaConfirm,
+        icon: Icons.science_outlined,
+      );
+      if (!confirmed) return;
+    }
+
+    // The plan encodes the invariant: a rollback-needed channel never leads
+    // to an install attempt — the user decides between staying, switching
+    // the preference alone, or running the backup wizard.
+    final plan = planChannelSwitch(status);
+    if (plan == SwitchAction.wizard) {
+      if (!context.mounted) return;
+      final action = await _showRollbackNotice(context, status);
+      if (action == _RollbackAction.stay || action == null) return;
+      if (action == _RollbackAction.wizard) {
+        if (!context.mounted) return;
+        final switched = await showRollbackWizard(
+          context,
+          controller: controller,
+          target: next,
+          collectBackup: widget.collectBackup,
+        );
+        if (switched == true && context.mounted) {
+          controller.channel = next;
+          controller.onChannelChanged?.call(next);
+          controller.restartSchedule();
+        }
+        return;
+      }
+      // switchOnly: change the channel; the check will show "up to date"
+      // until a rollback release with a higher build appears.
+    }
+
+    controller.channel = next;
+    controller.onChannelChanged?.call(next);
+    controller.restartSchedule();
+    if (status.move == ChannelMove.updateAvailable) {
+      await controller.check(force: true);
+    }
+  }
+
+  Future<_RollbackAction?> _showRollbackNotice(
+    BuildContext context,
+    ChannelStatus status,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final controller = widget.controller;
+    final wizardAvailable = FeatureFlags.rollbackWizard;
+    return showAppModal<_RollbackAction>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.all(AppTokens.space5),
+        child: OverlaySurface(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OverlayHeader(
+                title: l10n.updatesRollbackTitle,
+                trailing: const Icon(Icons.warning_amber_rounded),
+              ),
+              const SizedBox(height: AppTokens.space3),
+              Text(
+                l10n.updatesRollbackBody(
+                  '${controller.currentVersion}',
+                  controller.installedBuildNumber?.toString() ?? '—',
+                  '${status.candidateVersion ?? '—'}',
+                  status.candidateBuildNumber?.toString() ?? '—',
+                ),
+              ),
+              OverlayActions(
+                actions: [
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.of(dialogContext).pop(_RollbackAction.stay),
+                    child: Text(l10n.updatesDowngradeStay),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.of(dialogContext).pop(_RollbackAction.switchOnly),
+                    child: Text(l10n.updatesRollbackSwitch),
+                  ),
+                  if (wizardAvailable)
+                    FilledButton(
+                      onPressed: () =>
+                          Navigator.of(dialogContext).pop(_RollbackAction.wizard),
+                      child: Text(l10n.updatesRollbackWizard),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
+
+/// What the user chose in the rollback notice.
+enum _RollbackAction { stay, switchOnly, wizard }
 
 /// User-facing text for an update error kind.
 ///

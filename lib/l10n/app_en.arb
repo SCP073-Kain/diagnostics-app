@@ -51,6 +51,7 @@
   "actionClose": "Close",
   "actionOpenSettings": "Open settings",
   "actionLater": "Later",
+  "actionNext": "Next",
   "actionUndo": "Undo",
   "actionRetry": "Retry",
   "actionSelect": "Select",
@@ -357,20 +358,87 @@
   "updatesBetaWarningTitle": "Switch to beta?",
   "updatesBetaWarningBody": "Beta builds ship earlier and may be unstable: expect bugs and possible data loss. You can return to the stable channel at any time.",
   "updatesBetaConfirm": "Enable beta",
-  "updatesDowngradeTitle": "Roll back to a stable version?",
-  "updatesDowngradeBody": "The installed beta {installed} is newer than the latest stable {stable}. This install is a downgrade: Android may require removing the app, and journal data will be lost.",
-  "@updatesDowngradeBody": {
+  "updatesChannelHint": "The channel decides which updates the app offers. Returning to the stable channel goes through a rollback release with a higher build code.",
+  "updatesChannelLatest": "Latest: {version}",
+  "@updatesChannelLatest": {
     "placeholders": {
-      "installed": {
-        "type": "String"
-      },
-      "stable": {
+      "version": {
         "type": "String"
       }
     }
   },
+  "updatesBuild": "build {code}",
+  "@updatesBuild": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "updatesChannelStatusUnknown": "Status: not checked",
+  "updatesChannelStatusUpdate": "Update available",
+  "updatesChannelStatusCurrent": "Already on the newest build",
+  "updatesChannelStatusRollback": "Direct install impossible — needs a rollback release",
+  "updatesVersionWithCode": "{version} (build {code})",
+  "@updatesVersionWithCode": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "updatesRollbackTitle": "Return to the stable channel?",
+  "updatesRollbackBody": "The latest stable {stable} (build {stableCode}) is below the installed {installed} (build {installedCode}). Android rejects a downgrade. When a rollback release with a higher build ships, the app offers it as a regular update; until then the manual wizard keeps your data.",
+  "@updatesRollbackBody": {
+    "placeholders": {
+      "installed": {
+        "type": "String"
+      },
+      "installedCode": {
+        "type": "String"
+      },
+      "stable": {
+        "type": "String"
+      },
+      "stableCode": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesRollbackSwitch": "Switch channel",
+  "updatesRollbackWizard": "Rollback wizard…",
+  "rollbackWizardTitle": "Back to the stable version",
+  "rollbackWizardIntroAndroid": "Android never installs a downgrade in place: the app has to be removed. The wizard saves your data, downloads the chosen APK with a checksum check, helps with the uninstall and explains the install steps. Nothing is deleted without your confirmation.",
+  "rollbackWizardIntroMac": "The image of the chosen version is downloaded and verified, then opened. Before replacing the app the wizard saves a data backup: old data may be incompatible with the new version.",
+  "rollbackWizardStart": "Start",
+  "rollbackWizardDone": "Done",
+  "rollbackWizardChooseBuild": "Pick the version to download",
+  "rollbackWizardBackupBody": "The backup is a JSON file with the journal and settings. Save it to Downloads: after reinstalling, import it via “Journal → Import JSON”.",
+  "rollbackWizardBackupAction": "Save backup",
+  "rollbackWizardBackupDone": "Saved: {path}",
+  "@rollbackWizardBackupDone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "rollbackWizardDownloading": "Downloading {version}…",
+  "@rollbackWizardDownloading": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "rollbackWizardSavedDownloads": "The verified APK is saved to Downloads.",
+  "rollbackWizardUninstallBody": "Uninstalling removes the in-app journal and settings (the backup is already saved). Confirm the removal in the system dialog, then open the downloaded APK from Downloads, allow the install and import the backup on first launch.",
+  "rollbackWizardUninstallAction": "Open system uninstall",
+  "rollbackWizardDmgBody": "The image is open. Drag the app into Applications, replacing the installed version. The backup is saved: if the new version changes the data, import it again.",
   "updatesDowngradeStay": "Stay on beta",
-  "updatesDowngradeConfirm": "Downgrade anyway",
   "updatesLoadError": "Failed to download the update.",
   "updatesSettingsLoading": "Update settings are still loading.",
   "screenLoading": "The screen is still loading. Please try again.",

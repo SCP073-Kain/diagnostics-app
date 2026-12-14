@@ -3,7 +3,7 @@
 # Generates latest.json for the updater from the artifacts in a release folder.
 #
 # Usage:
-#   scripts/generate-latest-json.sh <artifacts-dir> <version> [output] [notes-file]
+#   scripts/generate-latest-json.sh <artifacts-dir> <version> [output] [notes-file] [version-code]
 #
 # The artifact file names decide the platform key:
 #   *-android-*.apk            -> android-arm64
@@ -11,12 +11,25 @@
 #   *-macos-x86_64-*.app.tar.gz-> macos-x86_64 (legacy, not built anymore)
 #   *-windows-*.exe|*.msi      -> windows-x86_64
 #   *-linux-*.AppImage|*.deb   -> linux-x86_64
+#
+# The versionCode (the "+N" of pubspec.yaml) is written into version_code: it
+# is what the updater and release-preflight compare across channels.
 set -euo pipefail
 
 ARTIFACTS_DIR="${1:?artifacts dir is required}"
 VERSION="${2:?version is required}"
 OUT="${3:-latest.json}"
 NOTES_FILE="${4:-}"
+VERSION_CODE="${5:-}"
+
+# Fall back to the "+N" of pubspec.yaml when the code is not passed.
+if [ -z "$VERSION_CODE" ]; then
+  VERSION_CODE=$(grep -E '^version:' pubspec.yaml | head -1 | sed -E 's/.*\+([0-9]+).*/\1/')
+fi
+if [ -z "$VERSION_CODE" ]; then
+  echo "ERROR: no versionCode (pass it or use pubspec.yaml version: X.Y.Z+N)" >&2
+  exit 1
+fi
 
 if [ ! -d "$ARTIFACTS_DIR" ]; then
   echo "ERROR: $ARTIFACTS_DIR not found" >&2
@@ -26,14 +39,14 @@ fi
 # Repository that actually hosts the artifacts (the public mirror in CI).
 RELEASE_REPO="${RELEASE_REPO:-${GITHUB_REPOSITORY:-OWNER/diagnostics-app}}"
 
-python3 - "$ARTIFACTS_DIR" "$VERSION" "$OUT" "$NOTES_FILE" "$RELEASE_REPO" <<'PY'
+python3 - "$ARTIFACTS_DIR" "$VERSION" "$OUT" "$NOTES_FILE" "$RELEASE_REPO" "$VERSION_CODE" <<'PY'
 import hashlib
 import json
 import os
 import sys
 from datetime import datetime, timezone
 
-artifacts_dir, version, out_path, notes_file, release_repo = sys.argv[1:6]
+artifacts_dir, version, out_path, notes_file, release_repo, version_code = sys.argv[1:7]
 
 NOTES = ""
 if notes_file and os.path.exists(notes_file):
@@ -91,6 +104,7 @@ if not platforms:
 
 manifest = {
     "version": version,
+    "version_code": int(version_code),
     "pub_date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "notes": NOTES,
     "platforms": platforms,
@@ -101,7 +115,8 @@ with open(out_path, "w", encoding="utf-8") as handle:
     handle.write("\n")
 
 print(
-    f"latest.json written to {out_path} with {len(platforms)} platform(s) "
-    f"for {release_repo}: {', '.join(sorted(platforms))}"
+    f"latest.json written to {out_path} with {len(platforms)} platform(s), "
+    f"version_code={version_code} for {release_repo}: "
+    f"{', '.join(sorted(platforms))}"
 )
 PY

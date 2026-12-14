@@ -68,6 +68,20 @@ class MainActivity : FlutterActivity() {
                     }
                     "installedSignature" -> result.success(installedSignature())
                     "installedVersion" -> result.success(installedVersionInfo())
+                    "requestUninstall" -> {
+                        requestUninstall()
+                        result.success(null)
+                    }
+                    "copyToDownloads" -> {
+                        val path = call.argument<String>("path")
+                        val name = call.argument<String>("displayName")
+                        val mime = call.argument<String>("mimeType")
+                        if (path == null || name == null || mime == null) {
+                            result.error("bad_args", "path, displayName and mimeType are required", null)
+                            return@setMethodCallHandler
+                        }
+                        result.success(copyToDownloads(File(path), name, mime))
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -129,6 +143,45 @@ class MainActivity : FlutterActivity() {
             .setData(Uri.parse("package:$packageName"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent)
+    }
+
+    /**
+     * Opens the system uninstall confirmation for this app.
+     *
+     * Only used by the rollback wizard after the user confirmed; the system
+     * dialog is the single place where the deletion actually happens.
+     */
+    private fun requestUninstall() {
+        val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+    }
+
+    /**
+     * Copies [source] into the public Downloads folder via MediaStore.
+     *
+     * Returns the content URI on Android 10+, or null on older systems where
+     * the wizard falls back to the share sheet.
+     */
+    private fun copyToDownloads(source: File, displayName: String, mimeType: String): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        if (!source.exists()) return null
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.Downloads.DISPLAY_NAME, displayName)
+            put(android.provider.MediaStore.Downloads.MIME_TYPE, mimeType)
+        }
+        val resolver = contentResolver
+        val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: return null
+        try {
+            resolver.openOutputStream(uri)?.use { output ->
+                source.inputStream().use { input -> input.copyTo(output) }
+            } ?: return null
+        } catch (error: Exception) {
+            resolver.delete(uri, null, null)
+            return null
+        }
+        return uri.toString()
     }
 
     /**

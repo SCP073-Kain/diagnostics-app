@@ -145,6 +145,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get actionLater => 'Позже';
 
   @override
+  String get actionNext => 'Далее';
+
+  @override
   String get actionUndo => 'Отменить';
 
   @override
@@ -552,18 +555,110 @@ class AppLocalizationsRu extends AppLocalizations {
   String get updatesBetaConfirm => 'Включить бету';
 
   @override
-  String get updatesDowngradeTitle => 'Откатиться на стабильную версию?';
+  String get updatesChannelHint =>
+      'Канал определяет, какие обновления предлагает приложение. Откат на стабильный канал выполняется релиз-откатом с более высоким кодом сборки.';
 
   @override
-  String updatesDowngradeBody(String installed, String stable) {
-    return 'Установленная бета-версия $installed новее последней стабильной $stable. Установка будет понижением версии: Android может потребовать удалить приложение, и данные журнала будут потеряны.';
+  String updatesChannelLatest(String version) {
+    return 'Последняя: $version';
   }
 
   @override
-  String get updatesDowngradeStay => 'Остаться на бете';
+  String updatesBuild(int code) {
+    return 'сборка $code';
+  }
 
   @override
-  String get updatesDowngradeConfirm => 'Всё равно откатиться';
+  String get updatesChannelStatusUnknown => 'Статус: не проверен';
+
+  @override
+  String get updatesChannelStatusUpdate => 'Доступно обновление';
+
+  @override
+  String get updatesChannelStatusCurrent => 'Актуальная сборка';
+
+  @override
+  String get updatesChannelStatusRollback =>
+      'Прямая установка невозможна — нужен релиз-откат';
+
+  @override
+  String updatesVersionWithCode(String version, int code) {
+    return '$version (сборка $code)';
+  }
+
+  @override
+  String get updatesRollbackTitle => 'Вернуться на стабильный канал?';
+
+  @override
+  String updatesRollbackBody(
+    String installed,
+    String installedCode,
+    String stable,
+    String stableCode,
+  ) {
+    return 'Последняя стабильная версия $stable (сборка $stableCode) ниже установленной $installed (сборка $installedCode). Android отклонит понижение версии. Когда выйдет релиз-откат с более высоким кодом, приложение предложит его как обычное обновление; пока его нет, доступен мастер с сохранением данных.';
+  }
+
+  @override
+  String get updatesRollbackSwitch => 'Переключиться канал';
+
+  @override
+  String get updatesRollbackWizard => 'Мастер отката…';
+
+  @override
+  String get rollbackWizardTitle => 'Возврат на стабильную версию';
+
+  @override
+  String get rollbackWizardIntroAndroid =>
+      'Android не устанавливает понижение версии поверх: приложение придётся удалить. Мастер сохранит данные, скачает выбранный APK с проверкой суммы, поможет удалить приложение и подскажет шаги установки. Ничего не удаляется без вашего подтверждения.';
+
+  @override
+  String get rollbackWizardIntroMac =>
+      'Образ выбранной версии будет скачан и проверен, затем открыт. Перед заменой приложения мастер сохранит резервную копию данных: старые данные могут быть несовместимы с новой версией.';
+
+  @override
+  String get rollbackWizardStart => 'Начать';
+
+  @override
+  String get rollbackWizardDone => 'Готово';
+
+  @override
+  String get rollbackWizardChooseBuild => 'Выберите версию для скачивания';
+
+  @override
+  String get rollbackWizardBackupBody =>
+      'Резервная копия — это JSON-файл с журналом и настройками. Сохраните его в Загрузки: после переустановки он импортируется через «Журнал → Импорт JSON».';
+
+  @override
+  String get rollbackWizardBackupAction => 'Сохранить резервную копию';
+
+  @override
+  String rollbackWizardBackupDone(String path) {
+    return 'Сохранено: $path';
+  }
+
+  @override
+  String rollbackWizardDownloading(String version) {
+    return 'Скачивание $version…';
+  }
+
+  @override
+  String get rollbackWizardSavedDownloads =>
+      'Проверенный APK сохранён в Загрузки.';
+
+  @override
+  String get rollbackWizardUninstallBody =>
+      'При удалении будут потеряны журнал и настройки внутри приложения (резервная копия уже сохранена). Подтвердите удаление в системном диалоге, затем откройте скачанный APK из Загрузок, разрешите установку и при первом запуске импортируйте резервную копию.';
+
+  @override
+  String get rollbackWizardUninstallAction => 'Открыть системное удаление';
+
+  @override
+  String get rollbackWizardDmgBody =>
+      'Образ открыт. Перетащите приложение в «Программы», заменив установленную версию. Резервная копия сохранена: если новая версия изменит данные, импортируйте её заново.';
+
+  @override
+  String get updatesDowngradeStay => 'Остаться на бете';
 
   @override
   String get updatesLoadError => 'Не удалось загрузить обновление.';

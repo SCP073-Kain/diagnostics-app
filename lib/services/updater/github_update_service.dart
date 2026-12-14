@@ -12,7 +12,8 @@ import 'github_releases_client.dart';
 import 'update_manifest.dart';
 import 'update_service.dart';
 
-export 'update_service.dart' show MemoryUpdateCacheStore, UpdateCacheStore;
+export 'update_service.dart'
+    show ChannelMove, ChannelStatus, MemoryUpdateCacheStore, UpdateCacheStore;
 
 /// `latest.json` based updater used by every platform.
 ///
@@ -67,6 +68,7 @@ class GithubUpdateService implements UpdateService {
 
   static const _etagKey = 'updater.etag';
   static const _skippedKey = 'updater.skipped';
+  static const _buildPrefix = 'updater.build.';
 
   /// Maximum size accepted for a manifest, to reject a broken endpoint early.
   static const int _maxManifestBytes = 512 * 1024;
@@ -195,9 +197,11 @@ class GithubUpdateService implements UpdateService {
         await logger.info('No releases for the ${channel.name} channel.');
         return null;
       }
-      if (!picked.version.isNewerThan(currentVersion)) {
+      final move = await classifyCandidate(picked);
+      if (move != ChannelMove.updateAvailable) {
         await logger.info(
-          'Current version $currentVersion is not older than ${picked.version}.',
+          'Channel ${channel.name} candidate ${picked.version} is '
+          '$move for the running $currentVersion.',
         );
         return null;
       }
@@ -256,6 +260,63 @@ class GithubUpdateService implements UpdateService {
   /// Remembers that the user does not want this version.
   Future<void> skipVersion(AppVersion version) =>
       cache.write(_skippedKey, version.toString());
+
+  /// Resolves the monotonic build number (versionCode) published for a
+  /// release.
+  ///
+  /// Each release ships a `latest.json` asset; the pipeline writes the build
+  /// into its `version_code` field. The answer is cached per tag. Releases
+  /// published before the scheme (or manual uploads without the field) return
+  /// null and the caller falls back to SemVer comparison.
+  Future<int?> resolveBuildNumber(GithubRelease release) async {
+    final key = '$_buildPrefix${release.tagName}';
+    final cached = await cache.read(key);
+    if (cached != null) return int.tryParse(cached);
+    GithubAsset? manifestAsset;
+    for (final asset in release.assets) {
+      if (asset.name.toLowerCase() == 'latest.json') manifestAsset = asset;
+    }
+    if (manifestAsset == null) return null;
+    try {
+      final response = await _get(manifestAsset.downloadUrl);
+      if (response.statusCode != HttpStatus.ok) return null;
+      final body = await _readLimited(response, _maxManifestBytes);
+      final json = jsonDecode(body);
+      final code = json is Map ? json['version_code'] : null;
+      final value = code is num ? code.toInt() : int.tryParse('$code');
+      if (value == null) return null;
+      await cache.write(key, '$value');
+      return value;
+    } on Object catch (error) {
+      await logger.warn(
+        'Could not resolve the build number of ${release.tagName}: $error',
+      );
+      return null;
+    }
+  }
+
+  /// Whether [candidate] can be installed over the running build.
+  ///
+  /// Build numbers decide when both sides know them (the release scheme keeps
+  /// the versionCode monotonically growing across channels, so a stable
+  /// rollback release outranks an older-coded beta); otherwise the comparison
+  /// falls back to SemVer, where a stable version outranks its own betas.
+  Future<ChannelMove> classifyCandidate(GithubRelease candidate) async {
+    final installed = currentVersion.buildNumber;
+    final candidateBuild = await resolveBuildNumber(candidate);
+    if (installed != null && candidateBuild != null) {
+      if (candidateBuild > installed) return ChannelMove.updateAvailable;
+      if (candidateBuild == installed) return ChannelMove.alreadyNewest;
+      return ChannelMove.rollbackNeeded;
+    }
+    if (candidate.version.isNewerThan(currentVersion)) {
+      return ChannelMove.updateAvailable;
+    }
+    if (candidate.version == currentVersion) {
+      return ChannelMove.alreadyNewest;
+    }
+    return ChannelMove.rollbackNeeded;
+  }
 
   @override
   Future<File> download(
@@ -450,6 +511,3 @@ class GithubUpdateService implements UpdateService {
     return name;
   }
 }
-
-/// Release channel the user follows.
-enum UpdateChannel { stable, beta }
