@@ -109,6 +109,49 @@ class AppPillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (mode == LiquidGlassMode.off) {
+      // The opaque capsule goes through the shared press resolver: fill,
+      // outline and shadow live in one subtree that the pressed-scale wraps,
+      // exactly like the frosted mode. The package's own toggle would animate
+      // its surface separately and leave a foreground outline static.
+      return GlassSurfaceButton(
+        mode: mode,
+        quality: quality,
+        onPressed: onPressed,
+        height: AppDimens.controlHeight,
+        width: width,
+        borderRadius: GlassTokens.capsuleRadius,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        selected: selected,
+        // The selected pill keeps the package look: solid primary fill with
+        // on-primary content, rimmed by the same color like the glass modes.
+        solidColor: selected ? scheme.primary : null,
+        foregroundColor: selected ? scheme.onPrimary : scheme.onSurface,
+        borderOverride: selected ? scheme.primary : null,
+        semanticLabel: label,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (leading != null) ...[
+              leading!,
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              // The metrics of the package pill label, so the opaque capsule
+              // matches the glass ones pixel for pixel.
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w400,
+                letterSpacing: -0.41,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     // Reference call shape (796dbaf): icon + label params, not a custom child.
     // The package only applies `activeColor` to the icon/label layout.
     final pill = GlassToggle.button(
@@ -122,44 +165,20 @@ class AppPillButton extends StatelessWidget {
       activeColor: scheme.primary,
       activeForegroundColor: scheme.onPrimary,
       foregroundColor: scheme.onSurface,
-      color: mode == LiquidGlassMode.off
-          ? GlassTokens.offFill(scheme, Theme.of(context).brightness)
-          : null,
-      surfaceStyle: mode == LiquidGlassMode.off
-          ? GlassSurfaceStyle.solid
-          : GlassSurfaceStyle.glass,
+      surfaceStyle: GlassSurfaceStyle.glass,
       shape: const LiquidRoundedSuperellipse(
         borderRadius: GlassTokens.capsuleRadius,
       ),
       // Reference quality: chips sit inside scrolling content, where the
       // lightweight shader is both cheaper and renders the active tint
       // correctly.
-      quality: mode == LiquidGlassMode.off
-          ? null
-          : mode == LiquidGlassMode.frosted
+      quality: mode == LiquidGlassMode.frosted
           ? GlassQuality.minimal
           : quality,
       semanticLabel: label,
       semanticsInMutuallyExclusiveGroup: true,
     );
-
-    if (mode != LiquidGlassMode.off) return pill;
-    // "Off" keeps the same capsule: the package paints the token fill, and a
-    // ≥3:1 outline is drawn on top of it (selected pills get the primary
-    // rim), because the package's own surface would cover a background
-    // border's inner half.
-    return DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(GlassTokens.capsuleRadius),
-        border: Border.all(
-          color: selected
-              ? scheme.primary
-              : GlassTokens.offOutline(scheme, disabled: onPressed == null),
-        ),
-      ),
-      child: pill,
-    );
+    return pill;
   }
 }
 
@@ -187,6 +206,20 @@ class AppHeaderIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (mode == LiquidGlassMode.off) {
+      // Same reasoning as the pill: one shared subtree so the pressed-scale
+      // moves fill, outline and shadow together.
+      return GlassSurfaceButton(
+        mode: mode,
+        quality: quality,
+        onPressed: onPressed,
+        height: GlassTokens.iconButtonSize,
+        width: GlassTokens.iconButtonSize,
+        borderRadius: GlassTokens.iconButtonRadius,
+        semanticLabel: label,
+        child: Center(child: Icon(icon, size: 22)),
+      );
+    }
     final button = GlassIconButton(
       icon: Icon(icon, color: scheme.onSurface),
       onPressed: onPressed,
@@ -194,25 +227,14 @@ class AppHeaderIconButton extends StatelessWidget {
       size: GlassTokens.iconButtonSize,
       shape: GlassIconButtonShape.roundedSquare,
       borderRadius: GlassTokens.iconButtonRadius,
-      color: mode == LiquidGlassMode.off ? scheme.surfaceContainerLow : null,
-      surfaceStyle: mode == LiquidGlassMode.off
+      surfaceStyle: mode == LiquidGlassMode.frosted
           ? GlassSurfaceStyle.solid
           : GlassSurfaceStyle.glass,
-      quality: mode == LiquidGlassMode.off
-          ? null
-          : mode == LiquidGlassMode.frosted
+      quality: mode == LiquidGlassMode.frosted
           ? GlassQuality.minimal
           : quality,
     );
-    if (mode != LiquidGlassMode.off) return button;
-    return DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(GlassTokens.iconButtonRadius),
-        border: Border.all(color: GlassTokens.offOutline(scheme)),
-      ),
-      child: button,
-    );
+    return button;
   }
 }
 
