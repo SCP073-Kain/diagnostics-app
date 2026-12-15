@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "Intake diagnostics",
+  "appTitle": "Diagnostics",
   "tabIntake": "Intake",
   "tabJournal": "Journal",
   "tabStatistics": "Statistics",
@@ -450,7 +450,7 @@
   "errorSignature": "The file signature is invalid. Installation cancelled.",
   "errorDowngrade": "The published version is not newer than the installed one.",
   "errorNoSpace": "Not enough free space to download the update.",
-  "errorPermission": "Allow installs from this app: Settings → Apps → Intake diagnostics → Install unknown apps.",
+  "errorPermission": "Allow installs from this app: Settings → Apps → Diagnostics → Install unknown apps.",
   "errorInstall": "Could not install the update.",
   "errorCancelled": "Download cancelled.",
   "errorUnknown": "Unknown update error.",

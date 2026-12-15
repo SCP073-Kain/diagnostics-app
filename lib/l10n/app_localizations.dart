@@ -98,7 +98,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In ru, this message translates to:
-  /// **'Диагностика приёмки'**
+  /// **'Диагностика'**
   String get appTitle;
 
   /// No description provided for @tabIntake.
@@ -1303,7 +1303,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorPermission.
   ///
   /// In ru, this message translates to:
-  /// **'Разрешите установку из этого приложения: Настройки → Приложения → Диагностика приёмки → Установка неизвестных приложений.'**
+  /// **'Разрешите установку из этого приложения: Настройки → Приложения → Диагностика → Установка неизвестных приложений.'**
   String get errorPermission;
 
   /// No description provided for @errorInstall.
