@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Intake diagnostics';
+  String get appTitle => 'Diagnostics';
 
   @override
   String get tabIntake => 'Intake';
@@ -699,7 +699,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorPermission =>
-      'Allow installs from this app: Settings → Apps → Intake diagnostics → Install unknown apps.';
+      'Allow installs from this app: Settings → Apps → Diagnostics → Install unknown apps.';
 
   @override
   String get errorInstall => 'Could not install the update.';

@@ -10,7 +10,7 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
-  String get appTitle => 'Диагностика приёмки';
+  String get appTitle => 'Диагностика';
 
   @override
   String get tabIntake => 'Приёмка';
@@ -703,7 +703,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get errorPermission =>
-      'Разрешите установку из этого приложения: Настройки → Приложения → Диагностика приёмки → Установка неизвестных приложений.';
+      'Разрешите установку из этого приложения: Настройки → Приложения → Диагностика → Установка неизвестных приложений.';
 
   @override
   String get errorInstall => 'Не удалось установить обновление.';

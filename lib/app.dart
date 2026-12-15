@@ -1372,6 +1372,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
     // The case counter duplicates the journal metrics and squeezed the three
     // header actions on phones; it lives on the journal screen only now.
+    // Update settings live in «О тестере», so the header keeps two actions.
     final actions = <Widget>[
       _barAction(
         icon: _dark ? Icons.light_mode : Icons.dark_mode,
@@ -1383,14 +1384,19 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         label: l10n.glassSettings,
         onPressed: _showGlassSettings,
       ),
-      _barAction(
-        icon: Icons.system_update,
-        label: l10n.updates,
-        onPressed: _showUpdateSettings,
-      ),
     ];
     if (_glassMode == LiquidGlassMode.off) {
-      return AppBar(title: title, actions: actions, toolbarHeight: 56);
+      // Match the glass bar geometry: centered title, the same 8 px gutter at
+      // the edges and the same 8 px gaps between the squares.
+      return AppBar(
+        title: title,
+        centerTitle: true,
+        actions: [
+          Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: actions),
+        ],
+        actionsPadding: const EdgeInsets.symmetric(horizontal: 8),
+        toolbarHeight: 56,
+      );
     }
     return GlassAppBar(
       title: title,
@@ -3441,14 +3447,38 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         ),
       ),
       _entrance(
-        'about-self-check',
+        'about-updates',
         3,
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppTokens.space4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.updates,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppTokens.space2),
+                FilledButton.icon(
+                  onPressed: _showUpdateSettings,
+                  icon: const Icon(Icons.system_update),
+                  label: Text(l10n.actionCheckUpdates),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      _entrance(
+        'about-self-check',
+        4,
         _SelfCheckCard(dataset: widget.dataset, engine: _engine),
       ),
       ...widget.dataset.scenarios.values.toList().asMap().entries.map(
         (entry) => _entrance(
           'about-scenario-${entry.value.name}',
-          entry.key + 2,
+          entry.key + 3,
           AppExpandablePanel(
             leading: Text(entry.value.icon),
             title: Text(text(entry.value.name)),
