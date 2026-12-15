@@ -67,6 +67,16 @@ flutter drive -d macos --driver=test_driver/perf_driver.dart \
   --target=integration_test/screenshots_test.dart
 ```
 
+Одной командой — скриншоты по режимам, таблица контраста и сводный отчёт:
+
+```sh
+scripts/visual-regression.sh            # скриншоты + контраст + REPORT.md
+scripts/visual-regression.sh --contrast # только контраст и отчёт
+```
+
+Пошаговая процедура — навык `glass-visual-regression` (`.dsh/skills/`),
+артефакты регрессии — `docs/regression/` и `docs/regression/current/REPORT.md`.
+
 ## Чего не делать
 
 * `git reset --hard`, force-push, удаление файлов без подтверждения;

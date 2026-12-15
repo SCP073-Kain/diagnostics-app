@@ -175,6 +175,12 @@ class AppPillButton extends StatelessWidget {
       quality: mode == LiquidGlassMode.frosted
           ? GlassQuality.minimal
           : quality,
+      // In the grouped shader tier the active tint flood is dropped and the
+      // selected pill renders washed out (white label on light glass). An own
+      // layer only for the one selected pill restores the saturated primary
+      // flood the sidebar pill shows; unselected pills stay in the shared
+      // layer.
+      useOwnLayer: selected,
       semanticLabel: label,
       semanticsInMutuallyExclusiveGroup: true,
     );
@@ -526,14 +532,23 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
     if (reduceMotion) {
       _position.value = clamped;
     } else {
-      _position.animateWith(
-        SpringSimulation(
-          AppTokens.springIndicator,
-          _position.value,
-          clamped,
-          velocity,
-        ),
-      );
+      // The spring controller stops with a tolerance, leaving the indicator a
+      // fraction of a pixel off the tab; pin the exact resting value when the
+      // simulation completes so the settled capsule aligns with the icon.
+      // A canceled run never completes the future, so this only fires after a
+      // finished settle.
+      _position
+          .animateWith(
+            SpringSimulation(
+              AppTokens.springIndicator,
+              _position.value,
+              clamped,
+              velocity,
+            ),
+          )
+          .whenComplete(() {
+            if (mounted && !_dragging) _position.value = clamped;
+          });
     }
     _notifySelection(clamped.round());
   }
@@ -559,11 +574,14 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
         ),
         child: SizedBox(
           height: GlassTokens.barHeight,
+          // Panel treatment: the bar carries its own dense fill, so page
+          // content underneath stays a blurred texture, not readable text.
           child: GlassSurface(
             mode: widget.mode,
             quality: widget.quality,
             borderRadius: GlassTokens.barRadius,
             shadow: true,
+            panel: true,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final slotWidth = constraints.maxWidth / _tabCount;
@@ -610,13 +628,20 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
                             height: GlassTokens.barHeight -
                                 GlassTokens.barIndicatorInset * 2,
                             child: IgnorePointer(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: scheme.primary.withValues(alpha: 0.16),
-                                  borderRadius: BorderRadius.circular(
-                                    GlassTokens.barRadius,
-                                  ),
+                              // The indicator is real liquid glass in every
+                              // mode: refractive shader glass in `full`,
+                              // sheen + rim in `simplified`, dense translucent
+                              // fill in `frosted`, outlined fill in `off`.
+                              child: GlassSurface(
+                                mode: widget.mode,
+                                quality: widget.quality,
+                                borderRadius: GlassTokens.barRadius,
+                                tintColor: scheme.primary.withValues(
+                                  alpha: GlassTokens.styleOf(
+                                    widget.mode,
+                                  ).indicatorTintOpacity,
                                 ),
+                                child: const SizedBox.expand(),
                               ),
                             ),
                           );

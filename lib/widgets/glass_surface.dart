@@ -2,7 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' hide GlassStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_dimens.dart';
@@ -36,6 +36,7 @@ class GlassSurface extends StatelessWidget {
     this.tintColor,
     this.clipBehavior = Clip.antiAlias,
     this.shadow = false,
+    this.panel = false,
     this.disabled = false,
     this.borderOverride,
     super.key,
@@ -49,6 +50,11 @@ class GlassSurface extends StatelessWidget {
   final Color? tintColor;
   final Clip clipBehavior;
   final bool shadow;
+
+  /// Large panel surfaces (dialogs, sheets, sidebar, bottom bar): text sits
+  /// directly on the fill, so panels use the denser panel fill and blur from
+  /// [GlassStyle]. Small controls pass `false`.
+  final bool panel;
 
   /// Renders the opaque `off` surface with muted fill and outline, matching
   /// disabled Material buttons.
@@ -67,20 +73,42 @@ class GlassSurface extends StatelessWidget {
     final fill =
         tintColor ??
         (style.shader || style.blurSigma > 0
-            ? GlassTokens.fill(scheme, brightness, style)
+            ? GlassTokens.fill(scheme, brightness, style, panel: panel)
             : GlassTokens.offFill(scheme, brightness));
+    final settings = panel
+        ? LiquidGlassSettings(
+            thickness: style.thickness,
+            blur: style.panelBlurSigmaOf(),
+            refractiveIndex: style.refraction,
+            chromaticAberration: style.chromatic,
+            lightIntensity: style.light,
+          )
+        : GlassTokens.shaderSettings(style);
 
     if (style.shader) {
+      // The package ignores `color` on glass surfaces, so a dense panel fill
+      // or an explicit tint never reaches the shader body through it. Paint
+      // the fill in-tree instead: above the glass face (which keeps the
+      // backdrop blur, refraction and specular rim), below the content, so
+      // the page behind a dialog stays a blurred texture while dialog text
+      // and tinted indicators keep full contrast.
+      final denseFill =
+          (panel || tintColor != null) && fill.a > 0
+          ? DecoratedBox(
+              decoration: BoxDecoration(color: fill),
+              child: child,
+            )
+          : child;
       return GlassContainer(
         padding: padding,
         shape: LiquidRoundedSuperellipse(borderRadius: borderRadius),
         useOwnLayer: true,
         quality: quality,
         color: fill,
-        settings: GlassTokens.shaderSettings(style),
+        settings: settings,
         clipBehavior: clipBehavior,
         allowElevation: shadow,
-        child: child,
+        child: denseFill,
       );
     }
 
@@ -98,21 +126,17 @@ class GlassSurface extends StatelessWidget {
           borderRadius: radius,
           child: BackdropFilter(
             filter: ImageFilter.blur(
-              sigmaX: style.blurSigma,
-              sigmaY: style.blurSigma,
+              sigmaX: panel ? style.panelBlurSigmaOf() : style.blurSigma,
+              sigmaY: panel ? style.panelBlurSigmaOf() : style.blurSigma,
             ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: fill,
-                borderRadius: radius,
-                border: Border.all(
-                  color: GlassTokens.rim(brightness, style),
-                  width: GlassTokens.rimWidth,
-                ),
-                gradient: style.sheen
-                    ? GlassTokens.frostedSheen(brightness)
-                    : null,
-              ),
+            child: _RimmedFill(
+              brightness: brightness,
+              style: style,
+              radius: radius,
+              fill: fill,
+              // The top-left sheen belongs to neutral glass; over a saturated
+              // tint (selected pill, indicator) it washes the colour out.
+              sheen: tintColor == null,
               child: Padding(padding: padding, child: child),
             ),
           ),
@@ -142,6 +166,53 @@ class GlassSurface extends StatelessWidget {
           ),
           child: Padding(padding: padding, child: child),
         ),
+      ),
+    );
+  }
+}
+
+/// The filled inner layer of a blurred glass surface with the composite rim:
+/// a dark outer hairline (light theme) plus the bright inner highlight, so
+/// the edge reads as a boundary on any backdrop.
+class _RimmedFill extends StatelessWidget {
+  const _RimmedFill({
+    required this.brightness,
+    required this.style,
+    required this.radius,
+    required this.fill,
+    required this.sheen,
+    required this.child,
+  });
+
+  final Brightness brightness;
+  final GlassStyle style;
+  final BorderRadius radius;
+  final Color fill;
+  /// Whether the neutral glass sheen is painted; suppressed over saturated
+  /// tints so a selected pill keeps its colour.
+  final bool sheen;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final rim = GlassTokens.rim(brightness, style);
+    final inner = GlassTokens.rimInner(brightness, style);
+    final outer = brightness == Brightness.light
+        ? Border.all(color: inner, width: GlassTokens.rimWidth)
+        : Border.all(color: rim, width: GlassTokens.rimWidth);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: radius,
+        border: Border.fromBorderSide(
+          BorderSide(color: rim, width: GlassTokens.rimWidth),
+        ),
+        gradient:
+            sheen && style.sheen ? GlassTokens.frostedSheen(brightness) : null,
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(borderRadius: radius, border: outer),
+        child: child,
       ),
     );
   }
@@ -214,16 +285,21 @@ class _GlassSurfaceButtonState extends State<GlassSurfaceButton> {
     final scheme = theme.colorScheme;
     final brightness = theme.brightness;
     final radius = BorderRadius.circular(widget.borderRadius);
+    // Fallback fill: opaque for `off`, the Material selected container for a
+    // selected control without an explicit tint, and null for unselected
+    // glass controls — null lets [GlassSurface] resolve the per-mode glass
+    // fill so every mode shares one structure.
     final fill =
         widget.solidColor ??
-        (widget.selected
-            ? scheme.secondaryContainer
-            : widget.mode == LiquidGlassMode.off
-            ? GlassTokens.offFill(scheme, brightness)
-            : scheme.surfaceContainerHigh);
+        switch (widget.mode) {
+          LiquidGlassMode.off => GlassTokens.offFill(scheme, brightness),
+          _ => widget.selected ? scheme.secondaryContainer : null,
+        };
     final foreground =
         widget.foregroundColor ??
-        (widget.selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant);
+        (widget.selected
+            ? scheme.onSecondaryContainer
+            : scheme.onSurfaceVariant);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     final content = Padding(
@@ -254,9 +330,7 @@ class _GlassSurfaceButtonState extends State<GlassSurfaceButton> {
           enabled: widget.onPressed != null,
           width: widget.width,
           height: widget.height,
-          shape: LiquidRoundedSuperellipse(
-            borderRadius: widget.borderRadius,
-          ),
+          shape: LiquidRoundedSuperellipse(borderRadius: widget.borderRadius),
           style: widget.selected
               ? GlassButtonStyle.prominent
               : GlassButtonStyle.filled,
