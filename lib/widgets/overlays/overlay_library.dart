@@ -13,6 +13,10 @@ import '../glass_surface.dart';
 /// All dialogs, sheets, menus and toasts are built on this widget, so they
 /// share one radius, material, rim, shadow, padding and type scale. The
 /// material follows the active glass mode, but the look stays the same.
+///
+/// Overlays are [GlassSurface.panel]s: dialog text sits on the dense panel
+/// fill, and the page behind the barrier stays blurred texture, not readable
+/// content.
 class OverlaySurface extends StatelessWidget {
   const OverlaySurface({
     required this.child,
@@ -46,6 +50,7 @@ class OverlaySurface extends StatelessWidget {
         quality: LiquidGlassTheme.maxQuality(mode, defaultTargetPlatform),
         borderRadius: borderRadius,
         shadow: true,
+        panel: true,
         child: Material(
           type: MaterialType.transparency,
           child: Padding(padding: padding, child: child),
@@ -94,6 +99,42 @@ class OverlayHeader extends StatelessWidget {
           trailing!,
         ],
       ],
+    );
+  }
+}
+
+/// Soft fade at the top and bottom of a scrollable area inside an overlay.
+///
+/// Clipped content dissolves instead of stopping at a hard line (the cut-off
+/// word bug in the updates dialog). The mask is destination-out, so the panel
+/// fill stays untouched behind the content.
+class OverlayScrollFade extends StatelessWidget {
+  const OverlayScrollFade({required this.child, super.key});
+
+  final Widget child;
+
+  /// Height of each fade band.
+  static const double fadeHeight = 24;
+
+  @override
+  Widget build(BuildContext context) {
+    return ShaderMask(
+      shaderCallback: (bounds) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        stops: [0, 0.06, 0.94, 1],
+        colors: [
+          Colors.transparent,
+          Colors.white,
+          Colors.white,
+          Colors.transparent,
+        ],
+      ).createShader(bounds),
+      blendMode: BlendMode.dstIn,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: fadeHeight / 2),
+        child: child,
+      ),
     );
   }
 }
@@ -362,30 +403,32 @@ class _SelectSheet extends StatelessWidget {
         OverlayHeader(title: title),
         const SizedBox(height: AppTokens.space3),
         Flexible(
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: options.length,
-            itemBuilder: (context, index) {
-              final option = options[index];
-              return Semantics(
-                selected: option.selected,
-                button: true,
-                child: ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          child: OverlayScrollFade(
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: options.length,
+              itemBuilder: (context, index) {
+                final option = options[index];
+                return Semantics(
+                  selected: option.selected,
+                  button: true,
+                  child: ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space3,
+                    ),
+                    leading: option.icon == null ? null : Icon(option.icon),
+                    title: Text(option.label),
+                    trailing: option.selected
+                        ? Icon(Icons.check, color: scheme.primary)
+                        : null,
+                    onTap: () => Navigator.of(context).pop(option.value),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space3,
-                  ),
-                  leading: option.icon == null ? null : Icon(option.icon),
-                  title: Text(option.label),
-                  trailing: option.selected
-                      ? Icon(Icons.check, color: scheme.primary)
-                      : null,
-                  onTap: () => Navigator.of(context).pop(option.value),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
         const SizedBox(height: AppTokens.space2),

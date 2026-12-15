@@ -58,6 +58,10 @@ class GlassSidebarDestination extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final foreground = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
+    // One structure for every mode: the selected pill carries the same primary
+    // tint (and onPrimary content), unselected pills stay glass through the
+    // shared surface. Only the glass treatment differs — never the layout,
+    // sizes, icon/label colors or the pill shape.
     return Padding(
       padding: AppDimens.sidebarItemMargin,
       child: AppSurfaceButton(
@@ -69,7 +73,7 @@ class GlassSidebarDestination extends StatelessWidget {
         padding: EdgeInsets.zero,
         onPressed: onPressed,
         selected: selected,
-        solidColor: selected ? scheme.primary : scheme.surfaceContainerLow,
+        solidColor: selected ? scheme.primary : null,
         tintColor: selected ? scheme.primary.withValues(alpha: 0.82) : null,
         foregroundColor: foreground,
         useOwnLayer: true,

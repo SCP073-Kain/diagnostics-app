@@ -345,10 +345,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               OverlayHeader(title: l10n.updates),
               const SizedBox(height: AppTokens.space3),
               Flexible(
-                child: SingleChildScrollView(
-                  child: UpdateSettingsTile(
-                    controller: controller,
-                    collectBackup: _collectBackupPayload,
+                child: OverlayScrollFade(
+                  child: SingleChildScrollView(
+                    child: UpdateSettingsTile(
+                      controller: controller,
+                      collectBackup: _collectBackupPayload,
+                    ),
                   ),
                 ),
               ),
@@ -564,7 +566,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               OverlayHeader(title: l10n.glassModeTitle),
               const SizedBox(height: AppTokens.space2),
               Flexible(
-                child: SingleChildScrollView(child: choices(dialogContext)),
+                child: OverlayScrollFade(
+                  child: SingleChildScrollView(child: choices(dialogContext)),
+                ),
               ),
               OverlayActions(
                 actions: [
@@ -723,76 +727,79 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 OverlayHeader(title: l10n.saveCaseTitle),
                 const SizedBox(height: AppTokens.space3),
                 Flexible(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '${target.model.isEmpty ? l10n.noModel : target.model} · '
-                      '${text(target.complaint)}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  AppSelectField(
-                    label: l10n.confirmedCause,
-                    value: confirmed,
-                    options: [
-                      OverlayOption(
-                        value: '',
-                        label: l10n.notConfirmedYet,
-                      ),
-                      ...hypothesisNames.map(
-                        (name) =>
-                            OverlayOption(value: name, label: text(name)),
-                      ),
-                      OverlayOption(
-                        value: _otherConfirmed,
-                        label: l10n.other,
-                      ),
-                    ],
-                    onChanged: (value) => updateDialog(() {
-                      confirmed = value ?? '';
-                      confirmedController.text = confirmed;
-                    }),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: basisController,
-                    decoration: InputDecoration(
-                      labelText: l10n.basisLabel,
-                      hintText: l10n.basisHint,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: costController,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            labelText: l10n.costLabel,
+                  child: OverlayScrollFade(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '${target.model.isEmpty ? l10n.noModel : target.model} · '
+                              '${text(target.complaint)}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: hoursController,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
+                          const SizedBox(height: 12),
+                          AppSelectField(
+                            label: l10n.confirmedCause,
+                            value: confirmed,
+                            options: [
+                              OverlayOption(
+                                value: '',
+                                label: l10n.notConfirmedYet,
+                              ),
+                              ...hypothesisNames.map(
+                                (name) =>
+                                    OverlayOption(value: name, label: text(name)),
+                              ),
+                              OverlayOption(
+                                value: _otherConfirmed,
+                                label: l10n.other,
+                              ),
+                            ],
+                            onChanged: (value) => updateDialog(() {
+                              confirmed = value ?? '';
+                              confirmedController.text = confirmed;
+                            }),
                           ),
-                          decoration: InputDecoration(
-                            labelText: l10n.hoursLabel,
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: basisController,
+                            decoration: InputDecoration(
+                              labelText: l10n.basisLabel,
+                              hintText: l10n.basisHint,
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: costController,
+                                  keyboardType: TextInputType.number,
+                                  decoration: InputDecoration(
+                                    labelText: l10n.costLabel,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: TextField(
+                                  controller: hoursController,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  decoration: InputDecoration(
+                                    labelText: l10n.hoursLabel,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                      ],
                     ),
                   ),
                 ),

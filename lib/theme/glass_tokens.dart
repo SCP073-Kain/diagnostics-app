@@ -15,6 +15,9 @@ class GlassStyle {
     this.light = 0,
     this.rimOpacity = 1,
     this.sheen = false,
+    this.panelFillOpacity,
+    this.panelBlurSigma,
+    this.indicatorTintOpacity = 0.30,
   });
 
   /// Whether the package's refractive shader glass is drawn.
@@ -38,6 +41,25 @@ class GlassStyle {
 
   /// Whether the top-left highlight is painted.
   final bool sheen;
+
+  /// Fill alpha for large panels (dialogs, sheets, the sidebar, the bottom
+  /// bar): text sits directly on this fill, so panels are denser than small
+  /// controls. Falls back to [fillOpacity] when unset.
+  final double? panelFillOpacity;
+
+  /// Backdrop blur radius for panels. Falls back to [blurSigma] when unset.
+  final double? panelBlurSigma;
+
+  /// Fill alpha of a panel surface built from this style.
+  double panelFillOpacityOf() => panelFillOpacity ?? fillOpacity;
+
+  /// Blur radius of a panel surface built from this style.
+  double panelBlurSigmaOf() => panelBlurSigma ?? blurSigma;
+
+  /// Alpha of the primary tint on the active tab indicator. The opaque `off`
+  /// pill needs slightly less tint than the glass modes to keep its label at
+  /// the same contrast.
+  final double indicatorTintOpacity;
 }
 
 /// Shared geometry and material parameters for every glass surface.
@@ -78,8 +100,7 @@ class GlassTokens {
   static const double barIndicatorInset = 6;
 
   /// Vertical space the bar reserves, including its outer padding.
-  static const double barTotalHeight =
-      barHeight + barVerticalPadding * 2;
+  static const double barTotalHeight = barHeight + barVerticalPadding * 2;
 
   // ── Selection ────────────────────────────────────────────────────────────
   /// Rim drawn around the selected answer segment / active element.
@@ -103,6 +124,10 @@ class GlassTokens {
     chromatic: 0.06,
     light: 0.9,
     sheen: true,
+    // Panels: text sits on the fill, so the base is dense and the blur is
+    // stronger, while the lens keeps its refraction and specular rim.
+    panelFillOpacity: 0.62,
+    panelBlurSigma: 18,
   );
 
   /// Light blur and highlight without the refractive shader.
@@ -111,6 +136,8 @@ class GlassTokens {
     fillOpacity: 0.45,
     rimOpacity: 0.9,
     sheen: true,
+    panelFillOpacity: 0.74,
+    panelBlurSigma: 14,
   );
 
   /// Strong blur under a dense translucent fill, no highlight.
@@ -118,10 +145,12 @@ class GlassTokens {
     blurSigma: 16,
     fillOpacity: 0.82,
     rimOpacity: 0.8,
+    panelFillOpacity: 0.9,
+    panelBlurSigma: 24,
   );
 
   /// Plain theme panel: no blur, no glass.
-  static const GlassStyle offStyle = GlassStyle();
+  static const GlassStyle offStyle = GlassStyle(indicatorTintOpacity: 0.28);
 
   static GlassStyle styleOf(LiquidGlassMode mode) => switch (mode) {
     LiquidGlassMode.full => fullStyle,
@@ -142,28 +171,47 @@ class GlassTokens {
 
   // ── Per-mode colour helpers ──────────────────────────────────────────────
   /// Translucent fill painted over the blurred backdrop.
-  static Color fill(ColorScheme scheme, Brightness brightness, GlassStyle style) =>
+  static Color fill(
+    ColorScheme scheme,
+    Brightness brightness,
+    GlassStyle style, {
+    bool panel = false,
+  }) =>
       (brightness == Brightness.dark
               ? scheme.surfaceContainerHigh
               : scheme.surfaceContainerLowest)
-          .withValues(alpha: style.fillOpacity);
+          .withValues(
+            alpha: panel ? style.panelFillOpacityOf() : style.fillOpacity,
+          );
 
   /// Top-to-bottom sheen that keeps glass surfaces from looking flat.
+  ///
+  /// Soft enough that a saturated selected tint under it stays saturated —
+  /// the earlier 0x8C white washed the selected sidebar pill out.
   static LinearGradient frostedSheen(Brightness brightness) => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: brightness == Brightness.dark
-        ? const [Color(0x1FFFFFFF), Color(0x08FFFFFF)]
-        : const [Color(0x8CFFFFFF), Color(0x1FFFFFFF)],
+        ? const [Color(0x14FFFFFF), Color(0x05FFFFFF)]
+        : const [Color(0x4DFFFFFF), Color(0x14FFFFFF)],
   );
 
   /// Rim colour for a glass surface, scaled by [GlassStyle.rimOpacity].
-  static Color rim(Brightness brightness, GlassStyle style) => Color.fromRGBO(
-    255,
-    255,
-    255,
-    (brightness == Brightness.dark ? 0.20 : 0.70) * style.rimOpacity,
-  );
+  ///
+  /// The hairline must read as a boundary (≥3:1 against the panel fill), so
+  /// the light theme uses a dark graphite line — a white line on a light
+  /// panel measured 1.4:1 — while the dark theme raises the white line.
+  static Color rim(Brightness brightness, GlassStyle style) =>
+      brightness == Brightness.dark
+      ? Color.fromRGBO(255, 255, 255, 0.55 * style.rimOpacity)
+      : Color.fromRGBO(31, 31, 36, 0.60 * style.rimOpacity);
+
+  /// Inner highlight drawn just inside the rim on light panels: the pair of
+  /// the dark outer line and this bright inner line reads as glass edge.
+  static Color rimInner(Brightness brightness, GlassStyle style) =>
+      brightness == Brightness.dark
+      ? Color.fromRGBO(255, 255, 255, 0.12 * style.rimOpacity)
+      : Color.fromRGBO(255, 255, 255, 0.85 * style.rimOpacity);
 
   // ── Off mode (opaque surfaces, no glass) ─────────────────────────────────
   /// Resting fill of an opaque surface.

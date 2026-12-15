@@ -142,8 +142,7 @@ class AppTokens {
 
   // ── Semantic colours ─────────────────────────────────────────────────────
   /// Text/icon colour that reaches at least 4.5:1 on [background].
-  static Color onColor(Color background) =>
-      background.computeLuminance() > 0.45
+  static Color onColor(Color background) => background.computeLuminance() > 0.45
       ? const Color(0xff1c1c1e)
       : const Color(0xffffffff);
 
@@ -216,9 +215,13 @@ class AppTokens {
   ];
 
   /// Scrim behind modal overlays.
+  ///
+  /// Kept light enough that selected elements under a dialog stay readable
+  /// (≥3:1) — the dialogs themselves carry a dense fill, so the scrim does
+  /// not need to do the contrast work.
   static Color scrim(Brightness brightness) => brightness == Brightness.dark
-      ? const Color(0xCC000000)
-      : const Color(0x66000000);
+      ? const Color(0x59000000)
+      : const Color(0x33000000);
 
   // ── Motion ───────────────────────────────────────────────────────────────
   /// Response to a touch: press, highlight (≤120 ms).
