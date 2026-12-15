@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -1387,7 +1388,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     ];
     if (_glassMode == LiquidGlassMode.off) {
       // Match the glass bar geometry: centered title, the same 8 px gutter at
-      // the edges and the same 8 px gaps between the squares.
+      // the edges and the same 8 px gaps between the squares. The title style
+      // comes from the same source GlassAppBar uses (Cupertino nav title), so
+      // the lettering is identical in every mode.
       return AppBar(
         title: title,
         centerTitle: true,
@@ -1396,6 +1399,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         ],
         actionsPadding: const EdgeInsets.symmetric(horizontal: 8),
         toolbarHeight: 56,
+        titleTextStyle: CupertinoTheme.of(context).textTheme.navTitleTextStyle
+            .copyWith(
+              color: LiquidGlassTheme.foreground(
+                _dark ? Brightness.dark : Brightness.light,
+              ),
+            ),
       );
     }
     return GlassAppBar(
