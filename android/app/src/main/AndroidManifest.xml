@@ -30,6 +30,14 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Impeller hangs the raster thread on Mali GPUs when the liquid
+             glass fragment shader compiles (the launch intro freezes on the
+             first frame; verified on Honor LNA-NX1, Android 16). The Skia
+             fallback renders every glass mode correctly, so the GPU renderer
+             is disabled until the driver bug is fixed. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
         <!-- Exposes downloaded APKs to the system package installer. -->
         <provider
             android:name="androidx.core.content.FileProvider"
