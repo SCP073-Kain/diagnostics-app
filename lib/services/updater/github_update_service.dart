@@ -387,6 +387,18 @@ class GithubUpdateService implements UpdateService {
           DownloadProgress(received: received, total: total, bytesPerSecond: speed),
         );
       }
+    } on UpdateException {
+      rethrow;
+    } on Object catch (error) {
+      // A connection drop mid-stream surfaces here as a raw socket/HTTP
+      // error; report it like every other network failure and keep the
+      // partial file so the next attempt resumes instead of restarting.
+      await logger.error('Download failed mid-stream', error);
+      throw UpdateException(
+        UpdateErrorKind.network,
+        'Download interrupted: $error',
+        error,
+      );
     } finally {
       await sink.close();
     }
