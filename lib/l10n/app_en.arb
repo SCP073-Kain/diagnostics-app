@@ -9,8 +9,10 @@
   "themeDark": "Dark theme",
   "glassSettings": "Liquid glass settings",
   "updates": "Updates",
-  "sectionDevice": "1. Device and complaint",
-  "sectionClient": "Client and device",
+  "deviceInfoTitle": "About device",
+  "clientInfoTitle": "Customer information",
+  "clientInfoOptional": "optional",
+  "clientInfoFilled": "filled",
   "sectionChecks": "3. Checks: {complaint}",
   "@sectionChecks": {
     "placeholders": {
@@ -585,6 +587,34 @@
   "journalStatusConfirmedFilter": "Confirmed",
   "statsStartLine": "Start {percent}% · confirmed {observed} · now {current}%",
   "statsMissLine": "{date} {model}: tester — {tester}, confirmed — {confirmed}",
+  "faultsTitle": "Faults",
+  "faultsGroupsCount": "{count, plural, one{{count} group} other{{count} groups}}",
+  "@faultsGroupsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "faultsHypothesesCount": "{count, plural, one{{count} hypothesis} other{{count} hypotheses}}",
+  "@faultsHypothesesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "faultsSummary": "{evaluated} evaluated · {confirmed} confirmed",
+  "@faultsSummary": {
+    "placeholders": {
+      "evaluated": {
+        "type": "int"
+      },
+      "confirmed": {
+        "type": "int"
+      }
+    }
+  },
   "aboutIntro": "This is a primary inspection in front of the client: only what can be seen and checked without opening the device — appearance, functions, a USB tester on the client's charger, the service menu, the SIM in another phone. Bench power supply measurements outside the phone and part swaps are recorded when the cause is confirmed in the journal.",
   "aboutFormula": "Practice-frequency correction: {k} · ln(share × number of hypotheses); share = ({alpha} · prior + confirmed) / ({alpha} + all confirmed). Cases for the same model weigh {weight}×. A hypothesis is produced from 4 points; at least 4 marked checks are required.",
   "aboutStorage": "Measurements and the journal are stored locally on this device. Save a JSON backup regularly.",

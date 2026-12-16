@@ -29,7 +29,6 @@ class LiquidGlassTheme {
   static const double sidebarWidth = 104;
   static const double sidebarInset = 12;
   static const double sidebarContentGap = 16;
-  static const double bottomBarScrollInset = 112;
   static const Color lightForeground = Color(0xff1c1c1e);
   static const Color lightMutedForeground = Color(0xd93c3c43);
   static const Color answerYesAccent = Color(0xff9a3412);

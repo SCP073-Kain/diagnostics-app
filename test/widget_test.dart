@@ -10,6 +10,7 @@ import 'package:phone_intake_flutter/core/locale_controller.dart';
 import 'package:phone_intake_flutter/l10n/app_localizations.dart';
 import 'package:phone_intake_flutter/theme/app_dimens.dart';
 import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
+import 'package:phone_intake_flutter/theme/glass_tokens.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
 import 'package:phone_intake_flutter/widgets/app_motion.dart';
 import 'package:phone_intake_flutter/widgets/launch_intro.dart';
@@ -26,13 +27,13 @@ void main() {
     dataset = await DiagnosticDataset.load();
     // The suite asserts Russian copy, so it pins the system language the way a
     // Russian phone reports it; `AppLanguage.system` then resolves to `ru`.
-    TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue = const [
-      Locale('ru'),
-    ];
+    TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue =
+        const [Locale('ru')];
   });
 
   tearDownAll(() {
-    TestWidgetsFlutterBinding.instance.platformDispatcher.clearLocalesTestValue();
+    TestWidgetsFlutterBinding.instance.platformDispatcher
+        .clearLocalesTestValue();
   });
 
   Widget app() {
@@ -40,9 +41,9 @@ void main() {
     // tests pump; these tests exercise the screens themselves.
     LaunchIntro.enabled = false;
     return LiquidGlassWidgets.wrap(
-    brightnessResolver: Theme.maybeBrightnessOf,
-    theme: const GlassThemeData.ios26(),
-    child: DiagnosticApp(dataset: dataset),
+      brightnessResolver: Theme.maybeBrightnessOf,
+      theme: const GlassThemeData.ios26(),
+      child: DiagnosticApp(dataset: dataset),
     );
   }
 
@@ -54,10 +55,10 @@ void main() {
     await tester.pumpWidget(app());
     for (var frame = 0; frame < 10; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
-      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+      if (find.text('Об устройстве').evaluate().isNotEmpty) break;
     }
 
-    expect(find.text('1. Аппарат и обращение'), findsOneWidget);
+    expect(find.text('Об устройстве'), findsOneWidget);
     expect(find.text('2. Осмотр при клиенте'), findsOneWidget);
     expect(find.byType(GlassSidebar), findsOneWidget);
     expect(find.byType(GlassSidebarDestination), findsNWidgets(4));
@@ -193,7 +194,7 @@ void main() {
     await tester.pumpWidget(app());
     for (var frame = 0; frame < 10; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
-      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+      if (find.text('Об устройстве').evaluate().isNotEmpty) break;
     }
 
     await tester.tap(find.byIcon(Icons.blur_on));
@@ -223,7 +224,7 @@ void main() {
       await tester.pumpWidget(app());
       for (var frame = 0; frame < 10; frame++) {
         await tester.pump(const Duration(milliseconds: 100));
-        if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+        if (find.text('Об устройстве').evaluate().isNotEmpty) break;
       }
 
       if (size.width >= 820) {
@@ -231,7 +232,7 @@ void main() {
         expect(sidebar.mode, isNot(LiquidGlassMode.off));
         expect(sidebar.vertical, isTrue);
         final sidebarRect = tester.getRect(find.byType(GlassSidebar));
-        final contentRect = tester.getRect(find.text('1. Аппарат и обращение'));
+        final contentRect = tester.getRect(find.text('Об устройстве'));
         final glass = tester.widget<GlassContainer>(
           find.byType(GlassContainer),
         );
@@ -319,9 +320,12 @@ void main() {
         final intakeScroll = tester.widget<SingleChildScrollView>(
           find.byKey(const ValueKey('intake-screen-scroll')),
         );
+        // Narrow layout: content clears the floating bottom bar (plus the
+        // peek room added by ScrollAffordance), instead of the old fixed
+        // 112 px inset.
         expect(
           intakeScroll.padding?.resolve(TextDirection.ltr).bottom,
-          LiquidGlassTheme.bottomBarScrollInset,
+          greaterThanOrEqualTo(GlassTokens.barTotalHeight),
         );
         await tester.tap(find.byIcon(Icons.dark_mode));
         await tester.pumpAndSettle();
@@ -349,7 +353,7 @@ void main() {
     await tester.pumpWidget(app());
     for (var frame = 0; frame < 10; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
-      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+      if (find.text('Об устройстве').evaluate().isNotEmpty) break;
     }
 
     expect(find.byType(AppBottomNavigationBar), findsOneWidget);
@@ -730,18 +734,16 @@ void main() {
     await tester.tap(find.text('toggle'));
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 250));
-    final halfwayHeight = tester
-        .getSize(
-          find.descendant(
-            of: find.byKey(collapseKey),
-            matching: find.byType(AnimatedSize),
-          ),
-        )
-        .height;
+    // The collapse height is driven by a standard spring; halfway through
+    // it is neither collapsed nor fully expanded.
+    final halfwayHeight = tester.getSize(find.byKey(collapseKey)).height;
     expect(halfwayHeight, greaterThan(0));
     expect(halfwayHeight, lessThan(120));
     await tester.pumpAndSettle();
-    expect(tester.getSize(find.byKey(collapseKey)).height, 120);
+    expect(
+      tester.getSize(find.byKey(collapseKey)).height,
+      moreOrLessEquals(120, epsilon: 0.5),
+    );
 
     await tester.tap(find.text('Expandable'));
     await tester.pumpAndSettle();
@@ -751,24 +753,38 @@ void main() {
     await tester.pumpWidget(harness(reduceMotion: true));
     await tester.pumpAndSettle();
     await tester.tap(find.text('toggle'));
+    // First pump applies the retarget, the second drives the motionFast
+    // crossfade to completion; the standard spring would still be far
+    // from settled after this time.
     await tester.pump();
-    expect(tester.getSize(find.byKey(collapseKey)).height, 120);
+    await tester.pump(const Duration(milliseconds: 170));
+    expect(
+      tester.getSize(find.byKey(collapseKey)).height,
+      moreOrLessEquals(120, epsilon: 0.5),
+    );
   });
 
   testWidgets('shared moisture check does not duplicate scroll keys', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    // The intake hint flag is pre-set so the one-time scroll nudge does not
+    // shift the form while this test taps a complaint chip.
+    SharedPreferences.setMockInitialValues({'diag_scroll_hint_intake_v1': true});
     await tester.binding.setSurfaceSize(const Size(1024, 960));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(app());
     for (var frame = 0; frame < 10; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
-      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+      if (find.text('Об устройстве').evaluate().isNotEmpty) break;
     }
 
-    await tester.tap(find.text('Залитие').first);
+    // The "about device" block is taller now (platform row moved in), so the
+    // complaint pills can sit below the fold.
+    final floodChip = find.text('Залитие').first;
+    await tester.ensureVisible(floodChip);
+    await tester.pump();
+    await tester.tap(floodChip);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump();
 
@@ -786,7 +802,7 @@ void main() {
     await tester.pumpWidget(app());
     for (var frame = 0; frame < 10; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
-      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+      if (find.text('Об устройстве').evaluate().isNotEmpty) break;
     }
     await tester.tap(find.byIcon(Icons.dark_mode));
     await tester.pump(const Duration(milliseconds: 300));
@@ -907,7 +923,7 @@ void main() {
     await tester.pumpWidget(app());
     for (var frame = 0; frame < 10; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
-      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+      if (find.text('Об устройстве').evaluate().isNotEmpty) break;
     }
 
     await tester.tap(find.byKey(const ValueKey('navigation-journal')));
@@ -930,7 +946,10 @@ void main() {
 
     expect(find.text('Оценено случаев'), findsOneWidget);
     expect(find.text('Точность Топ-1'), findsOneWidget);
-    expect(tester.widgetList(find.byType(AppExpandablePanel)).length, lessThan(20));
+    expect(
+      tester.widgetList(find.byType(AppExpandablePanel)).length,
+      lessThan(20),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -1013,7 +1032,7 @@ void main() {
     await tester.pumpWidget(app());
     for (var frame = 0; frame < 10; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
-      if (find.text('1. Аппарат и обращение').evaluate().isNotEmpty) break;
+      if (find.text('Об устройстве').evaluate().isNotEmpty) break;
     }
     await tester.tap(find.byKey(const ValueKey('navigation-journal')));
     await tester.pump(const Duration(milliseconds: 500));

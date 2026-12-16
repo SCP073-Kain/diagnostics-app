@@ -149,17 +149,29 @@ abstract class AppLocalizations {
   /// **'Обновления'**
   String get updates;
 
-  /// No description provided for @sectionDevice.
+  /// No description provided for @deviceInfoTitle.
   ///
   /// In ru, this message translates to:
-  /// **'1. Аппарат и обращение'**
-  String get sectionDevice;
+  /// **'Об устройстве'**
+  String get deviceInfoTitle;
 
-  /// No description provided for @sectionClient.
+  /// No description provided for @clientInfoTitle.
   ///
   /// In ru, this message translates to:
-  /// **'Клиент и аппарат'**
-  String get sectionClient;
+  /// **'Информация о клиенте'**
+  String get clientInfoTitle;
+
+  /// No description provided for @clientInfoOptional.
+  ///
+  /// In ru, this message translates to:
+  /// **'необязательно'**
+  String get clientInfoOptional;
+
+  /// No description provided for @clientInfoFilled.
+  ///
+  /// In ru, this message translates to:
+  /// **'заполнено'**
+  String get clientInfoFilled;
 
   /// No description provided for @sectionChecks.
   ///
@@ -2072,6 +2084,30 @@ abstract class AppLocalizations {
     String tester,
     String confirmed,
   );
+
+  /// No description provided for @faultsTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неисправности'**
+  String get faultsTitle;
+
+  /// No description provided for @faultsGroupsCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} группа} few{{count} группы} many{{count} групп} other{{count} группы}}'**
+  String faultsGroupsCount(int count);
+
+  /// No description provided for @faultsHypothesesCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} версия} few{{count} версии} many{{count} версий} other{{count} версии}}'**
+  String faultsHypothesesCount(int count);
+
+  /// No description provided for @faultsSummary.
+  ///
+  /// In ru, this message translates to:
+  /// **'{evaluated} оценено · {confirmed} подтверждено'**
+  String faultsSummary(int evaluated, int confirmed);
 
   /// No description provided for @aboutIntro.
   ///

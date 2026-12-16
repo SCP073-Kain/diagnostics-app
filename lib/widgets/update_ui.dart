@@ -8,6 +8,7 @@ import '../services/updater/channel_switch.dart';
 import '../services/updater/update_controller.dart';
 import '../services/updater/update_service.dart';
 import '../theme/design_tokens.dart';
+import '../ui/scroll_affordance.dart';
 import 'overlays/overlay_library.dart';
 import 'rollback_wizard.dart';
 
@@ -42,83 +43,87 @@ class UpdateDialog extends StatelessWidget {
                 OverlayHeader(title: l10n.updatesAvailable(version)),
                 const SizedBox(height: AppTokens.space3),
                 Flexible(
-                  child: OverlayScrollFade(
+                  child: ScrollAffordance(
+                    hintKey: null,
                     child: SingleChildScrollView(
-                    // Canon rule 10: phase changes crossfade instead of
-                    // popping the content; reduce-motion collapses the fade.
-                    child: AnimatedSwitcher(
-                      duration: AppTokens.duration(
-                        context,
-                        AppTokens.motionFast,
-                      ),
-                      child: Column(
-                        key: ValueKey(
-                          '${phase.name}-${error?.kind.name ?? 'ok'}-'
-                          '${controller.installHandedOff}',
+                      primary: true,
+                      // Canon rule 10: phase changes crossfade instead of
+                      // popping the content; reduce-motion collapses the fade.
+                      child: AnimatedSwitcher(
+                        duration: AppTokens.duration(
+                          context,
+                          AppTokens.motionFast,
                         ),
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                  if (phase == UpdatePhase.downloading) ...[
-                    LinearProgressIndicator(
-                      value: progress?.fraction,
-                      minHeight: 6,
-                      borderRadius: BorderRadius.circular(3),
-                      color: scheme.primary,
-                      backgroundColor: scheme.primary.withValues(alpha: 0.16),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(_progressLabel(l10n, progress)),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: controller.cancelDownload,
-                        child: Text(l10n.actionCancel),
-                      ),
-                    ),
-                  ] else if (phase == UpdatePhase.verifying)
-                    Text(l10n.updatesVerifying)
-                  else if (controller.installHandedOff &&
-                      defaultTargetPlatform == TargetPlatform.macOS)
-                    Text(l10n.updatesInstallFromDmg)
-                  else if (phase == UpdatePhase.installing)
-                    Text(l10n.updatesInstalling)
-                  else if (error != null) ...[
-                    Text(
-                      updateErrorLabel(l10n, error.kind),
-                      style: TextStyle(color: scheme.error),
-                    ),
-                    if (error.message.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        error.message,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                        child: Column(
+                          key: ValueKey(
+                            '${phase.name}-${error?.kind.name ?? 'ok'}-'
+                            '${controller.installHandedOff}',
+                          ),
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (phase == UpdatePhase.downloading) ...[
+                              LinearProgressIndicator(
+                                value: progress?.fraction,
+                                minHeight: 6,
+                                borderRadius: BorderRadius.circular(3),
+                                color: scheme.primary,
+                                backgroundColor: scheme.primary.withValues(
+                                  alpha: 0.16,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(_progressLabel(l10n, progress)),
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: controller.cancelDownload,
+                                  child: Text(l10n.actionCancel),
+                                ),
+                              ),
+                            ] else if (phase == UpdatePhase.verifying)
+                              Text(l10n.updatesVerifying)
+                            else if (controller.installHandedOff &&
+                                defaultTargetPlatform == TargetPlatform.macOS)
+                              Text(l10n.updatesInstallFromDmg)
+                            else if (phase == UpdatePhase.installing)
+                              Text(l10n.updatesInstalling)
+                            else if (error != null) ...[
+                              Text(
+                                updateErrorLabel(l10n, error.kind),
+                                style: TextStyle(color: scheme.error),
+                              ),
+                              if (error.message.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  error.message,
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                ),
+                              ],
+                            ] else ...[
+                              if (info != null && info.notes.isNotEmpty)
+                                Text(_plainNotes(info.notes)),
+                              if (info != null) ...[
+                                const SizedBox(height: AppTokens.space2),
+                                Text(
+                                  _metaLine(context, l10n, info),
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                              const SizedBox(height: AppTokens.space3),
+                              Text(
+                                l10n.updatesCurrentVersionLine(
+                                  '${controller.currentVersion}',
+                                ),
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ],
                         ),
-                      ),
-                    ],
-                  ]
-                  else ...[
-                    if (info != null && info.notes.isNotEmpty)
-                      Text(_plainNotes(info.notes)),
-                    if (info != null) ...[
-                      const SizedBox(height: AppTokens.space2),
-                      Text(
-                        _metaLine(context, l10n, info),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                    const SizedBox(height: AppTokens.space3),
-                    Text(
-                      l10n.updatesCurrentVersionLine(
-                        '${controller.currentVersion}',
-                      ),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                        ],
-                      ),
                       ),
                     ),
                   ),
@@ -352,7 +357,9 @@ class _UpdateSettingsTileState extends State<UpdateSettingsTile> {
                 Icons.error_outline,
                 color: Theme.of(context).colorScheme.error,
               ),
-              title: Text(updateErrorLabel(l10n, widget.controller.error!.kind)),
+              title: Text(
+                updateErrorLabel(l10n, widget.controller.error!.kind),
+              ),
             ),
         ],
       ),
@@ -498,13 +505,15 @@ class _UpdateSettingsTileState extends State<UpdateSettingsTile> {
                   ),
                   TextButton(
                     onPressed: () =>
-                        Navigator.of(dialogContext).pop(_RollbackAction.switchOnly),
+                        Navigator.of(dialogContext)
+                            .pop(_RollbackAction.switchOnly),
                     child: Text(l10n.updatesRollbackSwitch),
                   ),
                   if (wizardAvailable)
                     FilledButton(
                       onPressed: () =>
-                          Navigator.of(dialogContext).pop(_RollbackAction.wizard),
+                          Navigator.of(dialogContext)
+                              .pop(_RollbackAction.wizard),
                       child: Text(l10n.updatesRollbackWizard),
                     ),
                 ],

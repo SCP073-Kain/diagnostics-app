@@ -9,8 +9,10 @@
   "themeDark": "Тёмная тема",
   "glassSettings": "Настройки жидкого стекла",
   "updates": "Обновления",
-  "sectionDevice": "1. Аппарат и обращение",
-  "sectionClient": "Клиент и аппарат",
+  "deviceInfoTitle": "Об устройстве",
+  "clientInfoTitle": "Информация о клиенте",
+  "clientInfoOptional": "необязательно",
+  "clientInfoFilled": "заполнено",
   "sectionChecks": "3. Проверки: {complaint}",
   "@sectionChecks": {
     "placeholders": {
@@ -669,6 +671,34 @@
       },
       "confirmed": {
         "type": "String"
+      }
+    }
+  },
+  "faultsTitle": "Неисправности",
+  "faultsGroupsCount": "{count, plural, one{{count} группа} few{{count} группы} many{{count} групп} other{{count} группы}}",
+  "@faultsGroupsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "faultsHypothesesCount": "{count, plural, one{{count} версия} few{{count} версии} many{{count} версий} other{{count} версии}}",
+  "@faultsHypothesesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "faultsSummary": "{evaluated} оценено · {confirmed} подтверждено",
+  "@faultsSummary": {
+    "placeholders": {
+      "evaluated": {
+        "type": "int"
+      },
+      "confirmed": {
+        "type": "int"
       }
     }
   },

@@ -37,10 +37,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updates => 'Updates';
 
   @override
-  String get sectionDevice => '1. Device and complaint';
+  String get deviceInfoTitle => 'About device';
 
   @override
-  String get sectionClient => 'Client and device';
+  String get clientInfoTitle => 'Customer information';
+
+  @override
+  String get clientInfoOptional => 'optional';
+
+  @override
+  String get clientInfoFilled => 'filled';
 
   @override
   String sectionChecks(String complaint) {
@@ -1125,6 +1131,36 @@ class AppLocalizationsEn extends AppLocalizations {
     String confirmed,
   ) {
     return '$date $model: tester — $tester, confirmed — $confirmed';
+  }
+
+  @override
+  String get faultsTitle => 'Faults';
+
+  @override
+  String faultsGroupsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count groups',
+      one: '$count group',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String faultsHypothesesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hypotheses',
+      one: '$count hypothesis',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String faultsSummary(int evaluated, int confirmed) {
+    return '$evaluated evaluated · $confirmed confirmed';
   }
 
   @override

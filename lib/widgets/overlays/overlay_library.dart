@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/physics.dart';
 import 'package:intl/intl.dart' as intl;
@@ -8,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/liquid_glass_theme.dart';
 import '../../ui/motion/motion.dart';
+import '../../ui/scroll_affordance.dart';
 import '../glass_surface.dart';
 
 /// Shared container for every overlay in the app.
@@ -105,42 +107,6 @@ class OverlayHeader extends StatelessWidget {
   }
 }
 
-/// Soft fade at the top and bottom of a scrollable area inside an overlay.
-///
-/// Clipped content dissolves instead of stopping at a hard line (the cut-off
-/// word bug in the updates dialog). The mask is destination-out, so the panel
-/// fill stays untouched behind the content.
-class OverlayScrollFade extends StatelessWidget {
-  const OverlayScrollFade({required this.child, super.key});
-
-  final Widget child;
-
-  /// Height of each fade band.
-  static const double fadeHeight = 24;
-
-  @override
-  Widget build(BuildContext context) {
-    return ShaderMask(
-      shaderCallback: (bounds) => const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        stops: [0, 0.06, 0.94, 1],
-        colors: [
-          Colors.transparent,
-          Colors.white,
-          Colors.white,
-          Colors.transparent,
-        ],
-      ).createShader(bounds),
-      blendMode: BlendMode.dstIn,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: fadeHeight / 2),
-        child: child,
-      ),
-    );
-  }
-}
-
 /// Action row for dialogs: secondary actions first, primary last.
 class OverlayActions extends StatelessWidget {
   const OverlayActions({required this.actions, super.key});
@@ -170,8 +136,7 @@ Future<T?> showAppModal<T>({
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
-    barrierLabel:
-        MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: AppTokens.scrim(Theme.of(context).brightness),
     transitionDuration: AppTokens.duration(context, AppTokens.motionNormal),
     pageBuilder: (dialogContext, _, _) => builder(dialogContext),
@@ -251,9 +216,7 @@ class _ConfirmDialog extends StatelessWidget {
                   ? null
                   : Icon(
                       icon,
-                      color: destructive
-                          ? AppTokens.danger(brightness)
-                          : null,
+                      color: destructive ? AppTokens.danger(brightness) : null,
                     ),
             ),
             const SizedBox(height: AppTokens.space3),
@@ -310,7 +273,8 @@ Future<T?> showAppSheet<T>({
       final media = MediaQuery.of(sheetContext);
       // Keep the sheet inside the visible area above the keyboard and the
       // system navigation bar.
-      final available = media.size.height -
+      final available =
+          media.size.height -
           media.viewInsets.bottom -
           media.padding.top -
           AppTokens.space6;
@@ -441,7 +405,8 @@ class _DraggableSheetState extends State<_DraggableSheet>
     // Dismiss when inertia projects past mid-sheet, or when a slow drag
     // carried the sheet a third of the way down; otherwise settle back.
     final dismiss =
-        projected > _sheetHeight * 0.5 || (_offset > _sheetHeight * 0.3 && v >= 0);
+        projected > _sheetHeight * 0.5 ||
+        (_offset > _sheetHeight * 0.3 && v >= 0);
     if (dismiss) {
       _dismissing = true;
       // Spring fully off-screen first, then close the route: at pop time the
@@ -530,11 +495,8 @@ Future<String?> showAppSelect({
 }) {
   return showAppSheet<String>(
     context: context,
-    builder: (sheetContext) => _SelectSheet(
-      title: title,
-      options: options,
-      cancelLabel: cancelLabel,
-    ),
+    builder: (sheetContext) =>
+        _SelectSheet(title: title, options: options, cancelLabel: cancelLabel),
   );
 }
 
@@ -559,9 +521,11 @@ class _SelectSheet extends StatelessWidget {
         OverlayHeader(title: title),
         const SizedBox(height: AppTokens.space3),
         Flexible(
-          child: OverlayScrollFade(
+          child: ScrollAffordance(
+            hintKey: null,
             child: ListView.builder(
               shrinkWrap: true,
+              primary: true,
               itemCount: options.length,
               itemBuilder: (context, index) {
                 final option = options[index];
@@ -628,9 +592,7 @@ class AppSelectField<T> extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final selected = options.where((option) => option.value == value);
-    final display = selected.isEmpty
-        ? (hint ?? label)
-        : selected.first.label;
+    final display = selected.isEmpty ? (hint ?? label) : selected.first.label;
 
     return Semantics(
       button: true,
@@ -791,7 +753,8 @@ class AppToast {
     _current?.remove();
     // The navigator context sits above its own Overlay, so resolve the
     // overlay through the navigator instead of Overlay.maybeOf.
-    final overlay = Navigator.maybeOf(context, rootNavigator: true)?.overlay ??
+    final overlay =
+        Navigator.maybeOf(context, rootNavigator: true)?.overlay ??
         Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
     final brightness = Theme.of(context).brightness;
@@ -884,12 +847,10 @@ class _ToastCardState extends State<_ToastCard>
     return FadeTransition(
       opacity: _controller,
       child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, 0.2),
-          end: Offset.zero,
-        ).animate(
-          CurvedAnimation(parent: _controller, curve: AppTokens.easeEnter),
-        ),
+        position: Tween<Offset>(begin: const Offset(0, 0.2), end: Offset.zero)
+            .animate(
+              CurvedAnimation(parent: _controller, curve: AppTokens.easeEnter),
+            ),
         child: Material(
           color: Colors.transparent,
           child: Container(
@@ -1019,10 +980,12 @@ class _CalendarState extends State<_Calendar> {
     final date = DateTime(day.year, day.month, day.day);
     final first = widget.firstDate;
     final last = widget.lastDate;
-    if (first != null && date.isBefore(DateTime(first.year, first.month, first.day))) {
+    if (first != null &&
+        date.isBefore(DateTime(first.year, first.month, first.day))) {
       return false;
     }
-    if (last != null && date.isAfter(DateTime(last.year, last.month, last.day))) {
+    if (last != null &&
+        date.isAfter(DateTime(last.year, last.month, last.day))) {
       return false;
     }
     return true;
@@ -1030,10 +993,7 @@ class _CalendarState extends State<_Calendar> {
 
   void _shiftMonth(int delta) {
     setState(() {
-      _visibleMonth = DateTime(
-        _visibleMonth.year,
-        _visibleMonth.month + delta,
-      );
+      _visibleMonth = DateTime(_visibleMonth.year, _visibleMonth.month + delta);
     });
   }
 
@@ -1132,10 +1092,7 @@ class _CalendarState extends State<_Calendar> {
             for (final label in _weekdayLabels(context))
               Expanded(
                 child: Center(
-                  child: Text(
-                    label,
-                    style: theme.textTheme.labelSmall,
-                  ),
+                  child: Text(label, style: theme.textTheme.labelSmall),
                 ),
               ),
           ],

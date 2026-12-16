@@ -2,8 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, Uint8List;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, Uint8List;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +12,7 @@ import '../services/updater/github_releases_client.dart';
 import '../services/updater/update_controller.dart';
 import '../services/updater/update_service.dart';
 import '../theme/design_tokens.dart';
+import '../ui/scroll_affordance.dart';
 import 'overlays/overlay_library.dart';
 import 'update_ui.dart' show updateErrorLabel;
 
@@ -109,12 +109,16 @@ class _RollbackWizardState extends State<_RollbackWizard> {
             Flexible(
               // Canon rule 10: step changes crossfade instead of popping;
               // reduce-motion collapses the fade.
-              child: SingleChildScrollView(
-                child: AnimatedSwitcher(
-                  duration: AppTokens.duration(context, AppTokens.motionFast),
-                  child: KeyedSubtree(
-                    key: ValueKey(_step),
-                    child: _body(context, l10n),
+              child: ScrollAffordance(
+                hintKey: null,
+                child: SingleChildScrollView(
+                  primary: true,
+                  child: AnimatedSwitcher(
+                    duration: AppTokens.duration(context, AppTokens.motionFast),
+                    child: KeyedSubtree(
+                      key: ValueKey(_step),
+                      child: _body(context, l10n),
+                    ),
                   ),
                 ),
               ),
@@ -257,29 +261,30 @@ class _RollbackWizardState extends State<_RollbackWizard> {
 
   List<Widget> _actions(BuildContext context, AppLocalizations l10n) {
     final close = TextButton(
-      onPressed: _working
-          ? null
-          : () => Navigator.of(context).pop(false),
-      child: Text(_step == _Step.finish ? l10n.rollbackWizardDone : l10n.actionCancel),
+      onPressed: _working ? null : () => Navigator.of(context).pop(false),
+      child: Text(
+        _step == _Step.finish ? l10n.rollbackWizardDone : l10n.actionCancel,
+      ),
     );
     return switch (_step) {
       _Step.explain => [
         close,
         FilledButton(
-          onPressed: _working ? null : () => setState(() => _step = _Step.chooseBuild),
+          onPressed: _working
+              ? null
+              : () => setState(() => _step = _Step.chooseBuild),
           child: Text(l10n.rollbackWizardStart),
         ),
       ],
       _Step.chooseBuild => [
         close,
         FilledButton(
-          onPressed:
-              _selected == null || _working
-                  ? null
-                  : () {
-                      setState(() => _step = _Step.download);
-                      _startDownload();
-                    },
+          onPressed: _selected == null || _working
+              ? null
+              : () {
+                  setState(() => _step = _Step.download);
+                  _startDownload();
+                },
           child: Text(l10n.actionNext),
         ),
       ],
@@ -312,7 +317,8 @@ class _RollbackWizardState extends State<_RollbackWizard> {
         });
         return;
       }
-      final fileName = 'diagnostics-backup-'
+      final fileName =
+          'diagnostics-backup-'
           '${widget.controller.currentVersion}.json';
       final path = await FilePicker.saveFile(
         dialogTitle: l10n.rollbackWizardBackupAction,
@@ -330,7 +336,10 @@ class _RollbackWizardState extends State<_RollbackWizard> {
       if (!mounted) return;
       setState(() {
         _working = false;
-        _error = UpdateException(UpdateErrorKind.unknown, 'Could not save the backup');
+        _error = UpdateException(
+          UpdateErrorKind.unknown,
+          'Could not save the backup',
+        );
       });
     }
   }

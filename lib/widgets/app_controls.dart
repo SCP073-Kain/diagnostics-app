@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/physics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -132,10 +134,7 @@ class AppPillButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (leading != null) ...[
-              leading!,
-              const SizedBox(width: 6),
-            ],
+            if (leading != null) ...[leading!, const SizedBox(width: 6)],
             Text(
               label,
               maxLines: 1,
@@ -172,9 +171,7 @@ class AppPillButton extends StatelessWidget {
       // Reference quality: chips sit inside scrolling content, where the
       // lightweight shader is both cheaper and renders the active tint
       // correctly.
-      quality: mode == LiquidGlassMode.frosted
-          ? GlassQuality.minimal
-          : quality,
+      quality: mode == LiquidGlassMode.frosted ? GlassQuality.minimal : quality,
       // In the grouped shader tier the active tint flood is dropped and the
       // selected pill renders washed out (white label on light glass). An own
       // layer only for the one selected pill restores the saturated primary
@@ -236,9 +233,7 @@ class AppHeaderIconButton extends StatelessWidget {
       surfaceStyle: mode == LiquidGlassMode.frosted
           ? GlassSurfaceStyle.solid
           : GlassSurfaceStyle.glass,
-      quality: mode == LiquidGlassMode.frosted
-          ? GlassQuality.minimal
-          : quality,
+      quality: mode == LiquidGlassMode.frosted ? GlassQuality.minimal : quality,
     );
     return button;
   }
@@ -488,7 +483,11 @@ class _PlainSegmentedState extends State<_PlainSegmented>
                   ),
                   Row(
                     children: [
-                      for (var index = 0; index < widget.options.length; index++)
+                      for (
+                        var index = 0;
+                        index < widget.options.length;
+                        index++
+                      )
                         Expanded(
                           child: Semantics(
                             button: true,
@@ -643,8 +642,8 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
       // A canceled run never completes the future, so this only fires after a
       // finished settle.
       _position.animateWith(sim).whenComplete(() {
-            if (mounted && !_dragging) _position.value = clamped;
-          });
+        if (mounted && !_dragging) _position.value = clamped;
+      });
     }
     _notifySelection(clamped.round());
   }
@@ -685,9 +684,11 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
                   behavior: HitTestBehavior.opaque,
                   onHorizontalDragStart: (_) => _dragging = true,
                   onHorizontalDragUpdate: (details) {
-                    _position.value = (_position.value +
-                            details.delta.dx / slotWidth)
-                        .clamp(0.0, (_tabCount - 1).toDouble());
+                    _position.value =
+                        (_position.value + details.delta.dx / slotWidth).clamp(
+                          0.0,
+                          (_tabCount - 1).toDouble(),
+                        );
                   },
                   onHorizontalDragEnd: (details) {
                     // The gesture moves at most one tab: the direction comes
@@ -716,12 +717,14 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
                         animation: _position,
                         builder: (context, _) {
                           return Positioned(
-                            left: _position.value * slotWidth +
+                            left:
+                                _position.value * slotWidth +
                                 GlassTokens.barIndicatorInset,
                             top: GlassTokens.barIndicatorInset,
-                            width: slotWidth -
-                                GlassTokens.barIndicatorInset * 2,
-                            height: GlassTokens.barHeight -
+                            width:
+                                slotWidth - GlassTokens.barIndicatorInset * 2,
+                            height:
+                                GlassTokens.barHeight -
                                 GlassTokens.barIndicatorInset * 2,
                             child: IgnorePointer(
                               // The indicator is real liquid glass in every
@@ -733,9 +736,8 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
                                 quality: widget.quality,
                                 borderRadius: GlassTokens.barRadius,
                                 tintColor: scheme.primary.withValues(
-                                  alpha: GlassTokens.styleOf(
-                                    widget.mode,
-                                  ).indicatorTintOpacity,
+                                  alpha: GlassTokens.styleOf(widget.mode)
+                                      .indicatorTintOpacity,
                                 ),
                                 child: const SizedBox.expand(),
                               ),
@@ -745,9 +747,7 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
                       ),
                       Row(
                         children: [
-                          for (var index = 0;
-                              index < _tabCount;
-                              index++)
+                          for (var index = 0; index < _tabCount; index++)
                             Expanded(
                               child: Semantics(
                                 button: true,
@@ -767,10 +767,7 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
                                     // A swipe ends with a tap event on the
                                     // widget under the finger; ignore it.
                                     if (_dragging) return;
-                                    _settleTo(
-                                      index.toDouble(),
-                                      velocity: 0,
-                                    );
+                                    _settleTo(index.toDouble(), velocity: 0);
                                   },
                                   child: _TabItem(
                                     icon: index == widget.selectedIndex
@@ -786,8 +783,8 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
                                     ),
                                     selected: index == widget.selectedIndex,
                                     selectedColor: scheme.primary,
-                                    unselectedColor: brightness ==
-                                            Brightness.dark
+                                    unselectedColor:
+                                        brightness == Brightness.dark
                                         ? scheme.onSurface
                                         : scheme.onSurfaceVariant,
                                   ),
@@ -852,6 +849,239 @@ class _TabItem extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Answer choice row for free-form (non yes/no) questions.
+///
+/// Replaces a horizontally scrolled [SegmentedButton]: every choice stays
+/// fully visible because the options wrap onto as many rows as needed inside
+/// one closed frame, and nothing is ever cut mid-segment. Rows share one
+/// height, segments spread across the row width like a segmented control, and
+/// hairline dividers separate neighbours the way [SegmentedButton] does.
+///
+/// The frame resolves through [GlassSurface], so the look follows the active
+/// glass mode; selection commits on release (the tap), matching the previous
+/// behaviour.
+class AppAnswerChoices extends StatelessWidget {
+  const AppAnswerChoices({
+    required this.values,
+    required this.labels,
+    required this.selectedValue,
+    required this.onSelected,
+    required this.mode,
+    required this.quality,
+    super.key,
+  });
+
+  /// Canonical stored answers (`да` / `не замерено` / dataset values).
+  final List<String> values;
+
+  /// Display labels, aligned with [values].
+  final List<String> labels;
+
+  /// Canonical value of the selected choice, used to tint the capsule by
+  /// meaning (`да` red, `нет` green, `не проверено` graphite).
+  final String selectedValue;
+
+  final ValueChanged<String> onSelected;
+  final LiquidGlassMode mode;
+  final GlassQuality quality;
+
+  static const double _dividerWidth = 1;
+
+  /// Full span of the divider block between two segments.
+  static double get _dividerSpan => AppDimens.segmentedGap * 2 + _dividerWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    if (values.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    final scheme = theme.colorScheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    const labelStyle = TextStyle(
+      fontSize: AppDimens.segmentedFontSize,
+      fontWeight: AppDimens.controlFontWeight,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final inner = constraints.maxWidth - AppDimens.segmentedPadding * 2;
+        final contentWidth = inner - AppDimens.controlPadding.horizontal;
+
+        // Measure every label (up to two lines) so the rows can be packed
+        // deterministically and no segment is ever clipped mid-way, even at
+        // large text scales.
+        final widths = <double>[];
+        var maxTextHeight = 0.0;
+        for (final label in labels) {
+          final painter = TextPainter(
+            text: TextSpan(text: label, style: labelStyle),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+            maxLines: 2,
+          )..layout(maxWidth: contentWidth);
+          widths.add(painter.width + AppDimens.controlPadding.horizontal);
+          maxTextHeight = math.max(maxTextHeight, painter.height);
+          painter.dispose();
+        }
+
+        // Greedy row packing: a segment moves to the next row only when it
+        // would not fit with the dividers between its neighbours.
+        final rows = <List<int>>[[]];
+        var lineWidth = 0.0;
+        for (var index = 0; index < values.length; index++) {
+          final row = rows.last;
+          final extra = row.isEmpty ? 0.0 : _dividerSpan;
+          if (row.isNotEmpty && lineWidth + extra + widths[index] > inner) {
+            rows.add([index]);
+            lineWidth = widths[index];
+          } else {
+            row.add(index);
+            lineWidth += extra + widths[index];
+          }
+        }
+
+        // Every row gets one shared height: enough for two-line labels when
+        // any of them wraps, otherwise the standard segmented height.
+        final rowHeight = math.max(
+          maxTextHeight + AppDimens.segmentedPadding * 2,
+          AppDimens.segmentedHeight,
+        );
+
+        return GlassSurface(
+          mode: mode,
+          quality: quality,
+          borderRadius: AppDimens.segmentedRadius,
+          child: Padding(
+            padding: const EdgeInsets.all(AppDimens.segmentedPadding),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final row in rows)
+                  SizedBox(
+                    height: rowHeight,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (position, index) in row.indexed) ...[
+                          if (position > 0) ...[
+                            const SizedBox(width: AppDimens.segmentedGap),
+                            Container(
+                              width: _dividerWidth,
+                              color: scheme.outlineVariant,
+                            ),
+                            const SizedBox(width: AppDimens.segmentedGap),
+                          ],
+                          Expanded(
+                            flex: (widths[index] * 10).round(),
+                            child: _AnswerSegment(
+                              value: values[index],
+                              label: labels[index],
+                              selected: values[index] == selectedValue,
+                              onSelected: onSelected,
+                              brightness: brightness,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// One choice inside [AppAnswerChoices]: reacts on touch-down (pressed tint,
+/// canon rule 1) while the selection itself still commits on release.
+class _AnswerSegment extends StatefulWidget {
+  const _AnswerSegment({
+    required this.value,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+    required this.brightness,
+  });
+
+  final String value;
+  final String label;
+  final bool selected;
+  final ValueChanged<String> onSelected;
+  final Brightness brightness;
+
+  @override
+  State<_AnswerSegment> createState() => _AnswerSegmentState();
+}
+
+class _AnswerSegmentState extends State<_AnswerSegment> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = widget.selected;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: widget.label,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppDimens.segmentedRadius),
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapCancel: () => setState(() => _pressed = false),
+          onTapUp: (_) => setState(() => _pressed = false),
+          onTap: () => widget.onSelected(widget.value),
+          child: Container(
+            alignment: Alignment.center,
+            decoration: selected
+                ? BoxDecoration(
+                    color: LiquidGlassTheme.answerBackground(
+                      widget.selected ? widget.value : '',
+                      widget.brightness,
+                    ),
+                    borderRadius: BorderRadius.circular(
+                      AppDimens.segmentedRadius,
+                    ),
+                  )
+                : (_pressed
+                    ? BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest
+                            .withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(
+                          AppDimens.segmentedRadius,
+                        ),
+                      )
+                    : null),
+            child: Text(
+              widget.label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: selected
+                    ? LiquidGlassTheme.answerForeground(
+                        widget.value,
+                        widget.brightness,
+                      )
+                    : LiquidGlassTheme.mutedForeground(widget.brightness),
+                fontSize: AppDimens.segmentedFontSize,
+                fontWeight: selected
+                    ? FontWeight.w700
+                    : AppDimens.controlFontWeight,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

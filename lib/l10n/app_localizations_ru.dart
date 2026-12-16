@@ -37,10 +37,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get updates => 'Обновления';
 
   @override
-  String get sectionDevice => '1. Аппарат и обращение';
+  String get deviceInfoTitle => 'Об устройстве';
 
   @override
-  String get sectionClient => 'Клиент и аппарат';
+  String get clientInfoTitle => 'Информация о клиенте';
+
+  @override
+  String get clientInfoOptional => 'необязательно';
+
+  @override
+  String get clientInfoFilled => 'заполнено';
 
   @override
   String sectionChecks(String complaint) {
@@ -1130,6 +1136,40 @@ class AppLocalizationsRu extends AppLocalizations {
     String confirmed,
   ) {
     return '$date $model: тестер — $tester, подтверждено — $confirmed';
+  }
+
+  @override
+  String get faultsTitle => 'Неисправности';
+
+  @override
+  String faultsGroupsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count группы',
+      many: '$count групп',
+      few: '$count группы',
+      one: '$count группа',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String faultsHypothesesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count версии',
+      many: '$count версий',
+      few: '$count версии',
+      one: '$count версия',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String faultsSummary(int evaluated, int confirmed) {
+    return '$evaluated оценено · $confirmed подтверждено';
   }
 
   @override
