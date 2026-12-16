@@ -31,6 +31,7 @@ import 'services/display_mode_controller.dart';
 import 'services/updater/update_bootstrap.dart';
 import 'services/updater/update_controller.dart';
 import 'theme/design_tokens.dart';
+import 'theme/app_accessibility.dart';
 import 'theme/liquid_glass_theme.dart';
 import 'widgets/app_controls.dart';
 import 'widgets/app_motion.dart';
@@ -60,6 +61,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   static const _storeKey = 'diag_tester_v5';
   static const _themeKey = 'diag_theme_v6';
   static const _glassModeKey = 'diag_liquid_glass_mode_v1';
+  static const _reduceMotionKey = 'diag_reduce_motion_v1';
+  static const _reduceTransparencyKey = 'diag_reduce_transparency_v1';
   static const _refreshKey = 'display.refresh';
 
   late final ScoringEngine _engine = ScoringEngine(widget.dataset);
@@ -72,6 +75,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   int? _lastExport;
   bool _dark = false;
   LiquidGlassMode _glassMode = LiquidGlassMode.full;
+  bool _reduceMotion = false;
+  bool _reduceTransparency = false;
   bool _ready = false;
   String? _pendingMessage;
   int _tab = 0;
@@ -251,6 +256,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           preferences.getString(_glassModeKey),
           platform: defaultTargetPlatform,
         );
+        _reduceMotion = preferences.getBool(_reduceMotionKey) ?? false;
+        _reduceTransparency =
+            preferences.getBool(_reduceTransparencyKey) ?? false;
         _ready = true;
       });
       await _startUpdater(preferences);
@@ -479,6 +487,35 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     }
   }
 
+  /// Applies and stores the accessibility toggles.
+  Future<void> _setReduceMotion(bool value) async {
+    setState(() => _reduceMotion = value);
+    try {
+      final saved = await _preferences?.setBool(_reduceMotionKey, value);
+      if (saved == false) {
+        _showMessage(_l10n.glassSaveFailed);
+      }
+    } on PlatformException {
+      _showMessage(_l10n.glassSaveError);
+    } on MissingPluginException {
+      _showMessage(_l10n.storageUnavailable);
+    }
+  }
+
+  Future<void> _setReduceTransparency(bool value) async {
+    setState(() => _reduceTransparency = value);
+    try {
+      final saved = await _preferences?.setBool(_reduceTransparencyKey, value);
+      if (saved == false) {
+        _showMessage(_l10n.glassSaveFailed);
+      }
+    } on PlatformException {
+      _showMessage(_l10n.glassSaveError);
+    } on MissingPluginException {
+      _showMessage(_l10n.storageUnavailable);
+    }
+  }
+
   /// Applies and stores the refresh-rate policy.
   Future<void> _setRefreshPolicy(RefreshPolicy policy) async {
     if (_displayMode.policy == policy) return;
@@ -503,7 +540,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       _showMessage(_l10n.screenLoading);
       return;
     }
-    Widget choices(BuildContext context) => Column(
+    Widget choices(
+      BuildContext context,
+      void Function(VoidCallback) setSheetState,
+    ) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         ...LiquidGlassMode.values.map(
@@ -529,6 +569,33 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               ],
             ),
             onTap: () => Navigator.pop(context, mode),
+          ),
+        ),
+        // Accessibility toggles: reduce motion combines with the system
+        // flag; reduce transparency densifies the glass fills. Both persist
+        // immediately; the sheet mirrors the parent state via setSheetState.
+        SwitchListTile(
+          value: _reduceMotion,
+          onChanged: (value) {
+            setSheetState(() {});
+            _setReduceMotion(value);
+          },
+          title: Text(l10n.accessibilityReduceMotion),
+          subtitle: Text(
+            l10n.accessibilityReduceMotionHint,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        SwitchListTile(
+          value: _reduceTransparency,
+          onChanged: (value) {
+            setSheetState(() {});
+            _setReduceTransparency(value);
+          },
+          title: Text(l10n.accessibilityReduceTransparency),
+          subtitle: Text(
+            l10n.accessibilityReduceTransparencyHint,
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
         if (!LiquidGlassTheme.supportsFullGlass(defaultTargetPlatform))
@@ -569,7 +636,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               const SizedBox(height: AppTokens.space2),
               Flexible(
                 child: OverlayScrollFade(
-                  child: SingleChildScrollView(child: choices(dialogContext)),
+                  child: SingleChildScrollView(
+                    child: StatefulBuilder(
+                      builder: (sheetContext, setSheetState) =>
+                          choices(sheetContext, setSheetState),
+                    ),
+                  ),
                 ),
               ),
               OverlayActions(
@@ -1595,13 +1667,17 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       debugShowCheckedModeBanner: false,
       builder: (context, child) {
         final english = Localizations.localeOf(context).languageCode == 'en';
-        return DatasetTextScope(
-          text: english
-              ? DatasetText.cachedEnglish ?? DatasetText.russian
-              : DatasetText.russian,
-          child: GlassModeScope(
-            mode: _glassMode,
-            child: _ambientBackground(child),
+        return AppAccessibility(
+          reduceMotion: _reduceMotion,
+          reduceTransparency: _reduceTransparency,
+          child: DatasetTextScope(
+            text: english
+                ? DatasetText.cachedEnglish ?? DatasetText.russian
+                : DatasetText.russian,
+            child: GlassModeScope(
+              mode: _glassMode,
+              child: _ambientBackground(child),
+            ),
           ),
         );
       },

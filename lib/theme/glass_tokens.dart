@@ -60,6 +60,30 @@ class GlassStyle {
   /// pill needs slightly less tint than the glass modes to keep its label at
   /// the same contrast.
   final double indicatorTintOpacity;
+
+  /// Dense variant for the "reduce transparency" accessibility setting: the
+  /// fills thicken so text keeps its contrast over the backdrop, while the
+  /// blur and the shader parameters stay untouched.
+  GlassStyle densified() {
+    double densify(double opacity) =>
+        opacity >= 1 ? opacity : 1 - (1 - opacity) / 2;
+    return GlassStyle(
+      shader: shader,
+      blurSigma: blurSigma,
+      fillOpacity: densify(fillOpacity),
+      thickness: thickness,
+      refraction: refraction,
+      chromatic: chromatic,
+      light: light,
+      rimOpacity: rimOpacity,
+      sheen: sheen,
+      panelFillOpacity: panelFillOpacity == null
+          ? null
+          : densify(panelFillOpacity!),
+      panelBlurSigma: panelBlurSigma,
+      indicatorTintOpacity: indicatorTintOpacity,
+    );
+  }
 }
 
 /// Shared geometry and material parameters for every glass surface.

@@ -6,6 +6,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' hide GlassStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_dimens.dart';
+import '../theme/app_accessibility.dart';
 import '../theme/glass_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
 import '../ui/motion/motion.dart';
@@ -70,7 +71,9 @@ class GlassSurface extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final scheme = Theme.of(context).colorScheme;
     final radius = BorderRadius.circular(borderRadius);
-    final style = GlassTokens.styleOf(mode);
+    final style = AppAccessibility.reduceTransparencyOf(context)
+        ? GlassTokens.styleOf(mode).densified()
+        : GlassTokens.styleOf(mode);
     final fill =
         tintColor ??
         (style.shader || style.blurSigma > 0

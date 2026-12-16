@@ -413,6 +413,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get glassModeTitle => 'Жидкое стекло';
 
   @override
+  String get accessibilityReduceMotion => 'Уменьшить движение';
+
+  @override
+  String get accessibilityReduceMotionHint =>
+      'Короткие кроссфейды вместо пружин и сдвигов. Системная настройка «Уменьшить движение» тоже учитывается.';
+
+  @override
+  String get accessibilityReduceTransparency => 'Уменьшить прозрачность';
+
+  @override
+  String get accessibilityReduceTransparencyHint =>
+      'Стекло становится плотнее, чтобы текст читался контрастнее; размытие сохраняется.';
+
+  @override
   String get glassModeFull => 'Полное';
 
   @override

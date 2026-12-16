@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../ui/motion/motion.dart';
+import 'app_accessibility.dart';
 
 /// Design tokens for the whole app.
 ///
@@ -230,11 +231,18 @@ class AppTokens {
   /// Reduce-motion fallback duration.
   static const Duration motionReduced = MotionDurations.reduced;
 
-  /// Picks a duration that respects the reduce-motion setting.
+  /// Picks a duration that respects reduce-motion: the system flag or the
+  /// in-app "reduce motion" setting.
   static Duration duration(BuildContext context, Duration value) =>
-      MediaQuery.disableAnimationsOf(context) ? motionReduced : value;
+      MediaQuery.disableAnimationsOf(context) ||
+          AppAccessibility.reduceMotionOf(context)
+      ? motionReduced
+      : value;
 
-  /// Picks a curve that respects the reduce-motion setting.
+  /// Picks a curve that respects reduce-motion.
   static Curve curve(BuildContext context, Curve value) =>
-      MediaQuery.disableAnimationsOf(context) ? MotionCurves.reduced : value;
+      MediaQuery.disableAnimationsOf(context) ||
+          AppAccessibility.reduceMotionOf(context)
+      ? MotionCurves.reduced
+      : value;
 }

@@ -411,6 +411,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get glassModeTitle => 'Liquid glass';
 
   @override
+  String get accessibilityReduceMotion => 'Reduce motion';
+
+  @override
+  String get accessibilityReduceMotionHint =>
+      'Short crossfades instead of springs and slides. The system \"reduce motion\" setting is honoured too.';
+
+  @override
+  String get accessibilityReduceTransparency => 'Reduce transparency';
+
+  @override
+  String get accessibilityReduceTransparencyHint =>
+      'Glass fills get denser so text reads with more contrast; the blur stays in place.';
+
+  @override
   String get glassModeFull => 'Full';
 
   @override

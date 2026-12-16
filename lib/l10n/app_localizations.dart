@@ -827,6 +827,30 @@ abstract class AppLocalizations {
   /// **'Жидкое стекло'**
   String get glassModeTitle;
 
+  /// No description provided for @accessibilityReduceMotion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Уменьшить движение'**
+  String get accessibilityReduceMotion;
+
+  /// No description provided for @accessibilityReduceMotionHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Короткие кроссфейды вместо пружин и сдвигов. Системная настройка «Уменьшить движение» тоже учитывается.'**
+  String get accessibilityReduceMotionHint;
+
+  /// No description provided for @accessibilityReduceTransparency.
+  ///
+  /// In ru, this message translates to:
+  /// **'Уменьшить прозрачность'**
+  String get accessibilityReduceTransparency;
+
+  /// No description provided for @accessibilityReduceTransparencyHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Стекло становится плотнее, чтобы текст читался контрастнее; размытие сохраняется.'**
+  String get accessibilityReduceTransparencyHint;
+
   /// No description provided for @glassModeFull.
   ///
   /// In ru, this message translates to:
