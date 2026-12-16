@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../l10n/app_localizations.dart';
+import '../ui/motion/motion.dart';
 
 enum LiquidGlassMode { full, simplified, frosted, off }
 
@@ -64,7 +65,8 @@ class LiquidGlassTheme {
   static const Color lightSuccess = Color(0xff166534);
   static const Color darkSuccess = Color(0xff86efac);
   static const GlassQuality scrollingContentQuality = GlassQuality.standard;
-  static const Duration screenTransitionDuration = Duration(milliseconds: 280);
+  static const Duration screenTransitionDuration =
+      MotionDurations.screenTransition;
 
   /// Display name of a glass mode in the current interface language.
   static String modeLabel(LiquidGlassMode mode, AppLocalizations l10n) =>

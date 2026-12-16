@@ -1,10 +1,9 @@
 import 'dart:async';
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_dimens.dart';
 import '../theme/design_tokens.dart';
+import '../ui/motion/motion.dart';
 
 class AppPressScale extends StatefulWidget {
   const AppPressScale({required this.child, this.enabled = true, super.key});
@@ -35,7 +34,7 @@ class _AppPressScaleState extends State<AppPressScale> {
           : _pressed
           ? AppDimens.pressDuration
           : AppDimens.releaseDuration,
-      curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
+      curve: _pressed ? MotionCurves.press : MotionCurves.pressRelease,
       child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: widget.enabled ? (_) => _setPressed(true) : null,
@@ -68,17 +67,14 @@ class _AppEntranceState extends State<AppEntrance>
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, duration: _duration);
-    _opacity = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+    _opacity = CurvedAnimation(parent: _controller, curve: MotionCurves.enter);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _controller.isCompleted) return;
-      final delayMs = math.min(
-        widget.index * AppDimens.entranceStagger.inMilliseconds,
-        AppDimens.entranceMaxDelay.inMilliseconds,
-      );
-      if (delayMs == 0) {
+      final delay = MotionDurations.staggerDelay(widget.index);
+      if (delay == Duration.zero) {
         _controller.forward();
       } else {
-        _delay = Timer(Duration(milliseconds: delayMs), () {
+        _delay = Timer(delay, () {
           if (mounted) _controller.forward();
         });
       }

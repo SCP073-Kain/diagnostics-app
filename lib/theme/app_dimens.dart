@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/motion/motion.dart';
+
 class AppDimens {
   const AppDimens._();
 
@@ -20,13 +22,14 @@ class AppDimens {
   static const double selectionGlowBlur = 12;
   static const double answerIconSize = 15;
   static const double pressedScale = 0.96;
-  static const Duration pressDuration = Duration(milliseconds: 110);
-  static const Duration releaseDuration = Duration(milliseconds: 320);
-  static const Duration collapseDuration = Duration(milliseconds: 500);
-  static const Duration collapseFadeDuration = Duration(milliseconds: 260);
-  static const Duration rotationDuration = Duration(milliseconds: 250);
-  static const Duration entranceStagger = Duration(milliseconds: 55);
-  static const Duration entranceMaxDelay = Duration(milliseconds: 240);
+  // Motion timing lives in lib/ui/motion/motion.dart; geometry stays here.
+  static const Duration pressDuration = MotionDurations.press;
+  static const Duration releaseDuration = MotionDurations.release;
+  static const Duration collapseDuration = MotionDurations.collapse;
+  static const Duration collapseFadeDuration = MotionDurations.collapseFade;
+  static const Duration rotationDuration = MotionDurations.rotation;
+  static const Duration entranceStagger = MotionDurations.stagger;
+  static const Duration entranceMaxDelay = MotionDurations.entranceMaxDelay;
 
   static const double headerActionSize = 44;
   static const double headerActionRadius = 16;

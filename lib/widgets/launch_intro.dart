@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/liquid_glass_theme.dart';
+import '../ui/motion/motion.dart';
 
 /// Cold-start intro: a scan line sweeps down the outline of a neutral device
 /// glyph, a check mark completes inside the screen, and the overlay fades to
@@ -32,7 +33,7 @@ class LaunchIntro extends StatefulWidget {
 
 class _LaunchIntroState extends State<LaunchIntro>
     with SingleTickerProviderStateMixin {
-  static const _total = Duration(milliseconds: 1300);
+  static const _total = MotionDurations.introSequence;
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -71,7 +72,7 @@ class _LaunchIntroState extends State<LaunchIntro>
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     _controller.animateTo(
       0.86,
-      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 60),
+      duration: reduceMotion ? Duration.zero : MotionDurations.introSkip,
     );
   }
 
@@ -97,7 +98,7 @@ class _LaunchIntroState extends State<LaunchIntro>
                     opacity: Tween<double>(begin: 1, end: 0).animate(
                       CurvedAnimation(
                         parent: _controller,
-                        curve: const Interval(0.86, 1, curve: Curves.easeOutCubic),
+                        curve: const Interval(0.86, 1, curve: MotionCurves.enter),
                       ),
                     ),
                     child: ColoredBox(
@@ -198,7 +199,7 @@ class _GlyphPainter extends CustomPainter {
 
     // Scan line travels the screen height during the sweep phase.
     if (progress < _sweepEnd) {
-      final t = Curves.easeInOut.transform(progress / _sweepEnd);
+      final t = MotionCurves.move.transform(progress / _sweepEnd);
       final y = body.top + body.height * (0.14 + 0.72 * t);
       final glow = Paint()
         ..strokeWidth = stroke * 2.2
@@ -222,7 +223,7 @@ class _GlyphPainter extends CustomPainter {
 
     // The check mark draws itself once the sweep reaches the bottom.
     if (progress > _sweepEnd) {
-      final t = Curves.easeOutCubic
+      final t = MotionCurves.enter
           .transform(((progress - _sweepEnd) / (_checkEnd - _sweepEnd))
               .clamp(0.0, 1.0));
       final check = Path()

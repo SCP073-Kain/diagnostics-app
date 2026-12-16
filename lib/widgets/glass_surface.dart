@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_dimens.dart';
 import '../theme/glass_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
+import '../ui/motion/motion.dart';
 
 /// Single entry point for every glass-looking surface.
 ///
@@ -365,7 +366,7 @@ class _GlassSurfaceButtonState extends State<GlassSurfaceButton> {
           : _pressed
           ? AppDimens.pressDuration
           : AppDimens.releaseDuration,
-      curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
+      curve: _pressed ? MotionCurves.press : MotionCurves.pressRelease,
       child: Listener(
         onPointerDown: enabled ? (_) => _setPressed(true) : null,
         onPointerUp: enabled ? (_) => _setPressed(false) : null,

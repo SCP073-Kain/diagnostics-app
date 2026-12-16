@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/motion/motion.dart';
+
 /// Design tokens for the whole app.
 ///
 /// Every component reads its colours, type, spacing, radii, strokes, shadows,
@@ -224,49 +226,43 @@ class AppTokens {
       : const Color(0x33000000);
 
   // ── Motion ───────────────────────────────────────────────────────────────
+  // Canonical values live in lib/ui/motion/motion.dart; these aliases keep
+  // the existing call sites stable.
   /// Response to a touch: press, highlight (≤120 ms).
-  static const Duration motionInstant = Duration(milliseconds: 90);
+  static const Duration motionInstant = MotionDurations.instant;
 
   /// Fast transition: small state changes, chips (150–200 ms).
-  static const Duration motionFast = Duration(milliseconds: 160);
+  static const Duration motionFast = MotionDurations.fast;
 
   /// Standard transition: tabs, overlays, panels (200–300 ms).
-  static const Duration motionNormal = Duration(milliseconds: 260);
+  static const Duration motionNormal = MotionDurations.normal;
 
   /// Large transition: screens, sheets (300–350 ms).
-  static const Duration motionSlow = Duration(milliseconds: 340);
+  static const Duration motionSlow = MotionDurations.slow;
 
   /// How long the undo toast stays on screen.
-  static const Duration undoWindow = Duration(seconds: 5);
+  static const Duration undoWindow = MotionDurations.undoWindow;
 
   /// Enter easing: decelerate, never linear.
-  static const Curve easeEnter = Curves.easeOutCubic;
+  static const Curve easeEnter = MotionCurves.enter;
 
   /// Exit easing.
-  static const Curve easeExit = Curves.easeInCubic;
+  static const Curve easeExit = MotionCurves.exit;
 
   /// For elements that move between two resting positions.
-  static const Curve easeMove = Curves.easeInOutCubic;
+  static const Curve easeMove = MotionCurves.move;
 
   /// Emphasised easing for large surfaces.
-  static const Curve easeEmphasised = Curves.easeInOutCubicEmphasized;
+  static const Curve easeEmphasised = MotionCurves.emphasised;
 
   /// Spring for the tab indicator: follows the finger, then settles.
-  static const SpringDescription springIndicator = SpringDescription(
-    mass: 1,
-    stiffness: 420,
-    damping: 34,
-  );
+  static const SpringDescription springIndicator = Motion.indicator;
 
   /// Softer spring for sheets and dialogs.
-  static const SpringDescription springOverlay = SpringDescription(
-    mass: 1,
-    stiffness: 300,
-    damping: 32,
-  );
+  static const SpringDescription springOverlay = Motion.overlay;
 
   /// Reduce-motion fallback duration.
-  static const Duration motionReduced = Duration.zero;
+  static const Duration motionReduced = MotionDurations.reduced;
 
   /// Picks a duration that respects the reduce-motion setting.
   static Duration duration(BuildContext context, Duration value) =>
@@ -274,5 +270,5 @@ class AppTokens {
 
   /// Picks a curve that respects the reduce-motion setting.
   static Curve curve(BuildContext context, Curve value) =>
-      MediaQuery.disableAnimationsOf(context) ? Curves.linear : value;
+      MediaQuery.disableAnimationsOf(context) ? MotionCurves.reduced : value;
 }
