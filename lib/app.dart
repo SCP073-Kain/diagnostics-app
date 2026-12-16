@@ -1331,6 +1331,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
     return ThemeData(
       colorScheme: scheme,
+      textTheme: AppTokens.textTheme(scheme),
       fontFamily: LiquidGlassTheme.fontFamily,
       useMaterial3: true,
       visualDensity: VisualDensity.standard,

@@ -85,12 +85,15 @@ class AppTokens {
       fontSize: fontDisplay,
       fontWeight: weightBold,
       height: lineHeightTight,
+      // Large headings track tighter (canon: negative letter spacing).
+      letterSpacing: -0.5,
       color: scheme.onSurface,
     ),
     headlineSmall: TextStyle(
       fontSize: fontHeadline,
       fontWeight: weightSemibold,
       height: lineHeightTight,
+      letterSpacing: -0.4,
       color: scheme.onSurface,
     ),
     titleLarge: TextStyle(

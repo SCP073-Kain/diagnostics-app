@@ -18,6 +18,10 @@ class AppDimens {
   static const double segmentedGap = 2;
   static const double segmentedPadding = 4;
   static const double segmentedFontSize = 13;
+  // Package pill label metrics, so the opaque capsule matches the glass
+  // ones pixel for pixel (Cupertino nav title parity).
+  static const double capsuleFontSize = 17;
+  static const double capsuleLetterSpacing = -0.41;
   static const double selectedBorderWidth = 1.75;
   static const double selectionGlowBlur = 12;
   static const double answerIconSize = 15;

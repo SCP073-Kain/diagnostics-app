@@ -143,9 +143,9 @@ class AppPillButton extends StatelessWidget {
               // The metrics of the package pill label, so the opaque capsule
               // matches the glass ones pixel for pixel.
               style: const TextStyle(
-                fontSize: 17,
+                fontSize: AppDimens.capsuleFontSize,
                 fontWeight: FontWeight.w400,
-                letterSpacing: -0.41,
+                letterSpacing: AppDimens.capsuleLetterSpacing,
               ),
             ),
           ],
