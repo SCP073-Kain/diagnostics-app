@@ -167,43 +167,9 @@ class AppTokens {
       ? const Color(0xff86efac)
       : const Color(0xff166534);
 
-  // ── Glass materials ──────────────────────────────────────────────────────
-  /// Blur radius for the frosted material. Measured cheaper than 4 on Impeller
-  /// while still reading as frosted glass.
-  static const double frostedSigma = 10;
-
-  /// Translucent fill of the frosted material.
-  static Color frostedFill(ColorScheme scheme, Brightness brightness) =>
-      (brightness == Brightness.dark
-              ? scheme.surfaceContainerHigh
-              : scheme.surfaceContainerLowest)
-          .withValues(alpha: brightness == Brightness.dark ? 0.62 : 0.72);
-
-  /// Hairline rim that makes a frosted edge readable on any backdrop.
-  static Color frostedRim(Brightness brightness) =>
-      brightness == Brightness.dark
-      ? const Color(0x33FFFFFF)
-      : const Color(0xB3FFFFFF);
-
-  /// Top-left sheen so frosted surfaces are not flat.
-  static LinearGradient frostedSheen(Brightness brightness) => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: brightness == Brightness.dark
-        ? const [Color(0x1FFFFFFF), Color(0x08FFFFFF)]
-        : const [Color(0x8CFFFFFF), Color(0x1FFFFFFF)],
-  );
-
-  /// Elevation shadow for floating panels.
-  static List<BoxShadow> shadowPanel(Brightness brightness) => [
-    BoxShadow(
-      color: brightness == Brightness.dark
-          ? const Color(0x66000000)
-          : const Color(0x1F0D1B36),
-      blurRadius: space6,
-      offset: const Offset(0, space2),
-    ),
-  ];
+  // Glass materials live in lib/theme/glass_tokens.dart (GlassTokens) — the
+  // single source for the frosted/sheen/rim values the surfaces actually
+  // render.
 
   /// Elevation shadow for overlays (dialogs, sheets, menus).
   static List<BoxShadow> shadowOverlay(Brightness brightness) => [
