@@ -21,9 +21,11 @@ class AppDimens {
   static const double selectedBorderWidth = 1.75;
   static const double selectionGlowBlur = 12;
   static const double answerIconSize = 15;
-  static const double pressedScale = 0.96;
+  // Press feedback follows the canon: scale 0.97 over ~100 ms; both values
+  // are owned by Motion. Geometry stays here.
+  static const double pressedScale = Motion.pressScale;
   // Motion timing lives in lib/ui/motion/motion.dart; geometry stays here.
-  static const Duration pressDuration = MotionDurations.press;
+  static const Duration pressDuration = Motion.pressDuration;
   static const Duration releaseDuration = MotionDurations.release;
   static const Duration collapseDuration = MotionDurations.collapse;
   static const Duration collapseFadeDuration = MotionDurations.collapseFade;

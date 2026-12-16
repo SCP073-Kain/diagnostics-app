@@ -34,6 +34,7 @@ import 'theme/design_tokens.dart';
 import 'theme/liquid_glass_theme.dart';
 import 'widgets/app_controls.dart';
 import 'widgets/app_motion.dart';
+import 'ui/motion/motion.dart';
 import 'widgets/glass_surface.dart';
 import 'widgets/launch_intro.dart';
 import 'widgets/overlays/overlay_library.dart';
@@ -960,7 +961,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       _selectionMode = true;
       _selectedCaseIds.add(_caseKey(item));
     });
-    HapticFeedback.mediumImpact();
+    hapticMediumImpact();
   }
 
   void _exitSelection() {
@@ -3077,9 +3078,14 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 ),
               ),
             Expanded(
-              child: GestureDetector(
-                onTap: _selectionMode ? () => _toggleSelection(item) : null,
-                child: panel,
+              // Selection toggles answer to the touch itself (canon rule 1);
+              // outside selection mode the card has no tap action.
+              child: AppPressScale(
+                enabled: _selectionMode,
+                child: GestureDetector(
+                  onTap: _selectionMode ? () => _toggleSelection(item) : null,
+                  child: panel,
+                ),
               ),
             ),
           ],

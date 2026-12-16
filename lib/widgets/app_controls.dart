@@ -1,10 +1,10 @@
 import 'package:flutter/physics.dart';
-import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_dimens.dart';
 import '../l10n/app_localizations.dart';
+import '../ui/motion/motion.dart';
 import '../theme/design_tokens.dart';
 import '../theme/glass_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
@@ -556,7 +556,7 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
   void _notifySelection(int index) {
     if (index == _lastNotified) return;
     _lastNotified = index;
-    HapticFeedback.selectionClick();
+    hapticSelectionClick();
     widget.onSelected(index);
   }
 

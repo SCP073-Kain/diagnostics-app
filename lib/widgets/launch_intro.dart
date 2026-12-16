@@ -93,6 +93,8 @@ class _LaunchIntroState extends State<LaunchIntro>
               Positioned.fill(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
+                  // Canon: respond to the touch itself, not the release.
+                  onTapDown: (_) => _skip(),
                   onTap: _skip,
                   child: FadeTransition(
                     opacity: Tween<double>(begin: 1, end: 0).animate(

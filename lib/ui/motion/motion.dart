@@ -7,8 +7,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/animation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 
 /// Apple's spring parameters: dampingRatio (1.0 — critically damped, <1
 /// bounces) and response in seconds (not a duration).
@@ -94,9 +96,6 @@ abstract final class MotionDurations {
 
   /// Screen-level tab transition.
   static const Duration screenTransition = Duration(milliseconds: 280);
-
-  /// Press feedback.
-  static const Duration press = Duration(milliseconds: 110);
 
   /// Release feedback (longer, so the bounce reads).
   static const Duration release = Duration(milliseconds: 320);
@@ -230,3 +229,19 @@ double controllerVelocity(
 
 /// Frames — only through Ticker/Simulation.
 typedef MotionClock = Ticker;
+
+/// Haptic feedback, canon rule: multimodal response on mobile platforms
+/// only (desktop builds have no meaningful vibrator and must not call it).
+bool _isMobilePlatform() =>
+    defaultTargetPlatform == TargetPlatform.android ||
+    defaultTargetPlatform == TargetPlatform.iOS;
+
+/// Light tick for selection/tab changes, paired with the visual change.
+void hapticSelectionClick() {
+  if (_isMobilePlatform()) HapticFeedback.selectionClick();
+}
+
+/// Medium impact for entering a distinct mode or a key action.
+void hapticMediumImpact() {
+  if (_isMobilePlatform()) HapticFeedback.mediumImpact();
+}

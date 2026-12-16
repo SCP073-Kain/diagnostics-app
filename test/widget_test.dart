@@ -667,7 +667,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 120));
     expect(
       tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale,
-      0.96,
+      AppDimens.pressedScale,
     );
     expect(tester.getSize(find.byKey(controlKey)), controlSize);
     await gesture.up();
