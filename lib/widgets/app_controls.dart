@@ -352,32 +352,107 @@ class _PlainSegmented extends StatefulWidget {
   State<_PlainSegmented> createState() => _PlainSegmentedState();
 }
 
-class _PlainSegmentedState extends State<_PlainSegmented> {
-  void _selectFromDx(double dx, double width) {
-    if (widget.options.isEmpty) return;
-    final slot = width / widget.options.length;
-    final index = (dx / slot).floor().clamp(0, widget.options.length - 1);
-    if (index != widget.selectedIndex) widget.onSelected(index);
+class _PlainSegmentedState extends State<_PlainSegmented>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _position = AnimationController.unbounded(
+    vsync: this,
+    value: widget.selectedIndex.toDouble(),
+  );
+  int _lastNotified = 0;
+
+  /// True between drag start and end, so the tap that the InkWell reports
+  /// after a swipe does not move the indicator a second time.
+  bool _dragging = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastNotified = widget.selectedIndex;
+  }
+
+  @override
+  void didUpdateWidget(_PlainSegmented oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex &&
+        _position.value.round() != widget.selectedIndex) {
+      _settleTo(widget.selectedIndex.toDouble(), velocity: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _position.dispose();
+    super.dispose();
+  }
+
+  /// Animates the indicator to [target] (a fractional segment position),
+  /// inheriting the finger's velocity on release.
+  void _settleTo(double target, {required double velocity}) {
+    final clamped = target.clamp(0.0, (widget.options.length - 1).toDouble());
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      _position.value = clamped;
+    } else {
+      // Same pattern as AppBottomNavigationBar: the spring controller stops
+      // with a tolerance, so pin the exact resting value when the simulation
+      // completes; a canceled run never completes the future.
+      _position
+          .animateWith(
+            SpringSimulation(
+              AppTokens.springIndicator,
+              _position.value,
+              clamped,
+              velocity,
+            ),
+          )
+          .whenComplete(() {
+            if (mounted && !_dragging) _position.value = clamped;
+          });
+    }
+    _notifySelection(clamped.round());
+  }
+
+  void _notifySelection(int index) {
+    if (index == _lastNotified) return;
+    _lastNotified = index;
+    hapticSelectionClick();
+    widget.onSelected(index);
   }
 
   @override
   Widget build(BuildContext context) {
-    final duration = AppTokens.duration(context, AppTokens.motionNormal);
     return LayoutBuilder(
       builder: (context, constraints) {
         final slotWidth = constraints.maxWidth / widget.options.length;
-        final alignment = widget.options.length == 1
-            ? Alignment.centerLeft
-            : Alignment(
-                -1 + 2 * widget.selectedIndex / (widget.options.length - 1),
-                0,
-              );
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onHorizontalDragUpdate: (details) => _selectFromDx(
-            details.localPosition.dx,
-            constraints.maxWidth,
-          ),
+          onHorizontalDragStart: (_) => _dragging = true,
+          onHorizontalDragUpdate: (details) {
+            // The capsule follows the finger 1:1, exactly like the bottom
+            // navigation bar; the selection commits on release.
+            _position.value = (_position.value + details.delta.dx / slotWidth)
+                .clamp(0.0, (widget.options.length - 1).toDouble());
+          },
+          onHorizontalDragEnd: (details) {
+            // A flick moves one segment; a slow drag settles to the nearest
+            // one; velocity hands off into the spring.
+            final segmentsPerSecond =
+                details.velocity.pixelsPerSecond.dx / slotWidth;
+            final displacement = _position.value - _lastNotified;
+            var target = _lastNotified.toDouble();
+            if (segmentsPerSecond.abs() > 1.5) {
+              target += segmentsPerSecond > 0 ? 1 : -1;
+            } else if (displacement.abs() > 0.5) {
+              target += displacement > 0 ? 1 : -1;
+            }
+            target = target.clamp(0.0, (widget.options.length - 1).toDouble());
+            _settleTo(target, velocity: segmentsPerSecond * 0.5);
+            _dragging = false;
+          },
+          onHorizontalDragCancel: () {
+            _settleTo(_position.value, velocity: 0);
+            _dragging = false;
+          },
           child: GlassSurface(
             mode: widget.mode,
             quality: widget.quality,
@@ -386,13 +461,13 @@ class _PlainSegmentedState extends State<_PlainSegmented> {
               padding: const EdgeInsets.all(2),
               child: Stack(
                 children: [
-                  AnimatedAlign(
-                    alignment: alignment,
-                    duration: duration,
-                    curve: AppTokens.easeEnter,
-                    child: SizedBox(
+                  AnimatedBuilder(
+                    animation: _position,
+                    builder: (context, _) => Positioned(
+                      left: _position.value * slotWidth,
+                      top: 0,
+                      bottom: 0,
                       width: slotWidth - 4,
-                      height: double.infinity,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: widget.selectedFill,
@@ -418,7 +493,12 @@ class _PlainSegmentedState extends State<_PlainSegmented> {
                               borderRadius: BorderRadius.circular(
                                 GlassTokens.capsuleRadius,
                               ),
-                              onTap: () => widget.onSelected(index),
+                              onTap: () {
+                                // A swipe ends with a tap event under the
+                                // finger; ignore it and let the settle commit.
+                                if (_dragging) return;
+                                _settleTo(index.toDouble(), velocity: 0);
+                              },
                               child: Center(
                                 child: Text(
                                   widget.options[index],

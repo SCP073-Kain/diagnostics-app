@@ -10,6 +10,7 @@ import 'package:phone_intake_flutter/models/diagnostics.dart';
 import 'package:phone_intake_flutter/models/intake_case.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
 import 'package:phone_intake_flutter/widgets/app_motion.dart';
+import 'package:phone_intake_flutter/widgets/overlays/overlay_library.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const String _storeKey = 'diag_tester_v5';
@@ -87,6 +88,64 @@ void main() {
       await tester.drag(list, const Offset(0, 320));
       await _settle(tester);
       await tester.drag(list, const Offset(0, -320));
+      await _settle(tester);
+    });
+
+    // Sheet drag-to-dismiss: open the journal actions sheet, drag it down
+    // so the spring carries it off-screen, then reopen and drag back up to
+    // exercise the rubber-band settle.
+    await measure('sheet_drag', () async {
+      await _tapNavigation(tester, 'journal');
+      await _settle(tester);
+      final menu = find.byIcon(Icons.more_vert).first;
+      // The journal header scrolls with the list; bring it back on screen.
+      await tester.ensureVisible(menu);
+      await _settle(tester);
+
+      Future<bool> openSheet() async {
+        await tester.tap(menu, warnIfMissed: false);
+        await _settle(tester, 500);
+        return find.byType(OverlaySurface).evaluate().isNotEmpty;
+      }
+
+      if (!await openSheet()) return;
+      // Drag from the sheet's top edge: the content area belongs to the
+      // inner list, the chrome belongs to the sheet.
+      Future<void> dragSheet(double dy) async {
+        final rect = tester.getRect(find.byType(OverlaySurface).first);
+        final gesture = await tester.startGesture(
+          rect.topCenter + const Offset(0, 16),
+        );
+        await gesture.moveBy(Offset(0, dy));
+        await gesture.up();
+      }
+
+      await dragSheet(480);
+      await _settle(tester, 1500);
+      if (find.byType(OverlaySurface).evaluate().isNotEmpty) {
+        debugPrint('PERF_DEBUG dismiss drag did not close the sheet');
+        await tester.tapAt(const Offset(20, 100));
+        await _settle(tester, 500);
+      }
+      await tester.ensureVisible(menu);
+      await _settle(tester);
+      if (!await openSheet()) return;
+      // Rubber-band: an upward pull meets resistance and settles back.
+      await dragSheet(-60);
+      await _settle(tester, 1200);
+      // Close the sheet through the barrier so the phase ends clean.
+      await tester.tapAt(const Offset(20, 100));
+      await _settle(tester);
+    });
+
+    // Bottom navigation drag: the indicator follows the finger 1:1 and the
+    // release hands the velocity into the settle spring.
+    await measure('navbar_drag', () async {
+      await tester.drag(find.byType(AppBottomNavigationBar), const Offset(160, 0));
+      await _settle(tester);
+      await tester.drag(find.byType(AppBottomNavigationBar), const Offset(-160, 0));
+      await _settle(tester);
+      await tester.drag(find.byType(AppBottomNavigationBar), const Offset(80, 0));
       await _settle(tester);
     });
 

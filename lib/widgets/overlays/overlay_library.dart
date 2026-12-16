@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/physics.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/liquid_glass_theme.dart';
+import '../../ui/motion/motion.dart';
 import '../glass_surface.dart';
 
 /// Shared container for every overlay in the app.
@@ -286,6 +288,14 @@ class _ConfirmDialog extends StatelessWidget {
 }
 
 /// Bottom sheet built on the shared surface.
+///
+/// The surface supports grab-and-throw dismissal: it follows the finger 1:1
+/// from the grab point, an upward pull meets rubber-band resistance, and on
+/// release the finger's velocity hands off into a spring that either settles
+/// the sheet back or carries it off-screen and closes the route. Inner
+/// scrollables keep winning the gesture arena while they can scroll, so
+/// dragging the content scrolls the list and dragging the chrome moves the
+/// sheet.
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -320,10 +330,13 @@ Future<T?> showAppSheet<T>({
                 maxWidth: 520,
                 maxHeight: available.clamp(200.0, media.size.height),
               ),
-              child: OverlaySurface(
-                borderRadius: AppTokens.radiusXl,
-                maxHeightFactor: 1,
-                child: builder(sheetContext),
+              child: _DraggableSheet(
+                onDismiss: () => Navigator.of(sheetContext).pop(),
+                child: OverlaySurface(
+                  borderRadius: AppTokens.radiusXl,
+                  maxHeightFactor: 1,
+                  child: builder(sheetContext),
+                ),
               ),
             ),
           ),
@@ -348,6 +361,147 @@ Future<T?> showAppSheet<T>({
       );
     },
   );
+}
+
+/// Grab-and-throw dismissal for a bottom sheet.
+///
+/// Canon: the sheet follows the finger 1:1 (the grab point never jumps), a
+/// release always resolves to a meaningful outcome (dismiss or settle back)
+/// chosen by inertia projection, and the finger's velocity hands off into
+/// the spring. Regrabbing a settling or closing sheet stops the spring and
+/// continues from the current offset, so the motion is fully interruptible.
+class _DraggableSheet extends StatefulWidget {
+  const _DraggableSheet({required this.onDismiss, required this.child});
+
+  final VoidCallback onDismiss;
+  final Widget child;
+
+  @override
+  State<_DraggableSheet> createState() => _DraggableSheetState();
+}
+
+class _DraggableSheetState extends State<_DraggableSheet>
+    with SingleTickerProviderStateMixin {
+  /// Unbounded: the dismissal spring drives the offset beyond the screen.
+  late final AnimationController _settle = AnimationController.unbounded(
+    vsync: this,
+  );
+  double _offset = 0;
+  double _offsetAtGrab = 0;
+  double _grabDy = 0;
+  bool _dismissing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _settle.addListener(() {
+      if (mounted) setState(() => _offset = _settle.value);
+    });
+  }
+
+  @override
+  void dispose() {
+    _settle.dispose();
+    super.dispose();
+  }
+
+  double get _sheetHeight => context.size?.height ?? 1;
+
+  void _grab(Offset localPosition) {
+    // Interrupt any running settle (including a closing sheet): the finger
+    // takes over from the current offset and velocity is discarded.
+    _settle.stop();
+    _dismissing = false;
+    _offsetAtGrab = _offset;
+    _grabDy = localPosition.dy;
+  }
+
+  void _update(Offset localPosition) {
+    final raw = _offsetAtGrab + (localPosition.dy - _grabDy);
+    // 1:1 downward (heading to dismissal); rubber-band resistance upward,
+    // since the sheet cannot grow past its top edge.
+    setState(() {
+      _offset = raw < 0 ? -rubberBand(-raw, _sheetHeight) : raw;
+    });
+  }
+
+  void _release(DragEndDetails details) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      if (_offset > _sheetHeight * 0.3) {
+        widget.onDismiss();
+      } else {
+        setState(() => _offset = 0);
+      }
+      return;
+    }
+    final v = details.velocity.pixelsPerSecond.dy;
+    final projected = _offset + project(v);
+    // Dismiss when inertia projects past mid-sheet, or when a slow drag
+    // carried the sheet a third of the way down; otherwise settle back.
+    final dismiss =
+        projected > _sheetHeight * 0.5 || (_offset > _sheetHeight * 0.3 && v >= 0);
+    if (dismiss) {
+      _dismissing = true;
+      // Spring fully off-screen first, then close the route: at pop time the
+      // sheet is already outside the viewport, so the route's reverse
+      // transition reads as the scrim fading away, and the exit path stays
+      // symmetric with the grab.
+      _settle
+          .animateWith(
+            SpringSimulation(
+              Motion.sheet,
+              _offset,
+              _sheetHeight + MediaQuery.paddingOf(context).bottom + 120,
+              v,
+            ),
+          )
+          .whenComplete(() {
+            if (mounted && _dismissing) widget.onDismiss();
+          });
+    } else {
+      // Bounce is appropriate here: the release carries the finger's
+      // inertia.
+      settleWithSpring(
+        controller: _settle,
+        spring: Motion.sheet,
+        target: 0,
+        velocity: v,
+      );
+    }
+  }
+
+  void _cancel() {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      setState(() => _offset = 0);
+    } else {
+      settleWithSpring(
+        controller: _settle,
+        spring: Motion.standard,
+        target: 0,
+        velocity: 0,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return widget.child;
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.deferToChild,
+      onVerticalDragStart: (details) => _grab(details.localPosition),
+      onVerticalDragUpdate: (details) => _update(details.localPosition),
+      onVerticalDragEnd: _release,
+      onVerticalDragCancel: _cancel,
+      child: AnimatedBuilder(
+        animation: _settle,
+        builder: (context, child) =>
+            Transform.translate(offset: Offset(0, _offset), child: child),
+        child: widget.child,
+      ),
+    );
+  }
 }
 
 /// One row inside a select sheet or menu.
