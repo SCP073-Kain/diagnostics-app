@@ -233,8 +233,15 @@ void main() {
         expect(sidebar.vertical, isTrue);
         final sidebarRect = tester.getRect(find.byType(GlassSidebar));
         final contentRect = tester.getRect(find.text('Об устройстве'));
+        // The answer choices' indicators also render GlassContainers; the
+        // assert targets the sidebar's own surface.
         final glass = tester.widget<GlassContainer>(
-          find.byType(GlassContainer),
+          find
+              .descendant(
+                of: find.byType(GlassSidebar),
+                matching: find.byType(GlassContainer),
+              )
+              .first,
         );
         expect(glass.useOwnLayer, isTrue);
         expect(

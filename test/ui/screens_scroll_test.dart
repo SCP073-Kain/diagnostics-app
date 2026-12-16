@@ -93,9 +93,14 @@ void main() {
     final frameRect = tester.getRect(choices);
     expect(withinHorizontally(frameRect, 360), isTrue);
 
-    // Every choice is fully visible — the old horizontally scrolled
-    // SegmentedButton could cut a segment at the viewport edge.
-    for (final label in ['—', 'тока нет', 'стабильный', 'скачет']) {
+    // «—» (не проверено) is the empty state and is never rendered as a
+    // choice; every real choice is fully visible — the old horizontally
+    // scrolled SegmentedButton could cut a segment at the viewport edge.
+    expect(
+      find.descendant(of: choices, matching: find.text('—')),
+      findsNothing,
+    );
+    for (final label in ['тока нет', 'стабильный', 'скачет']) {
       final segment = find.descendant(of: choices, matching: find.text(label));
       expect(segment, findsOneWidget, reason: label);
       final rect = tester.getRect(segment);
@@ -118,6 +123,14 @@ void main() {
       ),
     );
     expect(selectedSemantics, findsOneWidget);
+
+    // A repeated tap on the selected choice clears the answer back to the
+    // empty state («не замерено»): nothing stays selected.
+    await tester.tap(
+      find.descendant(of: choices, matching: find.text('скачет')),
+    );
+    await tester.pumpAndSettle();
+    expect(selectedSemantics, findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -142,7 +155,11 @@ void main() {
 
     final frameRect = tester.getRect(choices);
     expect(withinHorizontally(frameRect, 740), isTrue);
-    for (final label in ['—', 'тока нет', 'стабильный', 'скачет']) {
+    expect(
+      find.descendant(of: choices, matching: find.text('—')),
+      findsNothing,
+    );
+    for (final label in ['тока нет', 'стабильный', 'скачет']) {
       final segment = find.descendant(of: choices, matching: find.text(label));
       final rect = tester.getRect(segment);
       expect(withinHorizontally(rect, 740), isTrue, reason: label);

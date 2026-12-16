@@ -96,8 +96,7 @@ class GlassSurface extends StatelessWidget {
       // backdrop blur, refraction and specular rim), below the content, so
       // the page behind a dialog stays a blurred texture while dialog text
       // and tinted indicators keep full contrast.
-      final denseFill =
-          (panel || tintColor != null) && fill.a > 0
+      final denseFill = (panel || tintColor != null) && fill.a > 0
           ? DecoratedBox(
               decoration: BoxDecoration(color: fill),
               child: child,
@@ -192,6 +191,7 @@ class _RimmedFill extends StatelessWidget {
   final GlassStyle style;
   final BorderRadius radius;
   final Color fill;
+
   /// Whether the neutral glass sheen is painted; suppressed over saturated
   /// tints so a selected pill keeps its colour.
   final bool sheen;
@@ -211,8 +211,9 @@ class _RimmedFill extends StatelessWidget {
         border: Border.fromBorderSide(
           BorderSide(color: rim, width: GlassTokens.rimWidth),
         ),
-        gradient:
-            sheen && style.sheen ? GlassTokens.frostedSheen(brightness) : null,
+        gradient: sheen && style.sheen
+            ? GlassTokens.frostedSheen(brightness)
+            : null,
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(borderRadius: radius, border: outer),
@@ -241,6 +242,7 @@ class GlassSurfaceButton extends StatefulWidget {
     this.tintColor,
     this.foregroundColor,
     this.selected = false,
+    this.scaleFeedback = true,
     this.showBorder = true,
     this.semanticLabel,
     this.alignment = Alignment.center,
@@ -269,6 +271,11 @@ class GlassSurfaceButton extends StatefulWidget {
   /// selected pill). Ignored by glass modes.
   final Color? borderOverride;
 
+  /// Whether the built-in press scale (the frosted/off fallback, canon
+  /// 0.97) applies. Controls that bring their own press feedback — e.g. the
+  /// answer rows with their 0.96 scale — opt out to avoid a double squeeze.
+  final bool scaleFeedback;
+
   @override
   State<GlassSurfaceButton> createState() => _GlassSurfaceButtonState();
 }
@@ -276,7 +283,8 @@ class GlassSurfaceButton extends StatefulWidget {
 class _GlassSurfaceButtonState extends State<GlassSurfaceButton> {
   bool _pressed = false;
 
-  bool get _usesScaleFeedback => !widget.mode.usesShader;
+  bool get _usesScaleFeedback =>
+      widget.scaleFeedback && !widget.mode.usesShader;
 
   void _setPressed(bool value) {
     if (!_usesScaleFeedback) return;

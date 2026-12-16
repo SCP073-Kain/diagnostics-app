@@ -4,6 +4,7 @@ import 'package:flutter/physics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_accessibility.dart';
 import '../theme/app_dimens.dart';
 import '../l10n/app_localizations.dart';
 import '../ui/motion/motion.dart';
@@ -853,18 +854,36 @@ class _TabItem extends StatelessWidget {
   }
 }
 
-/// Answer choice row for free-form (non yes/no) questions.
+/// Answer choice row for free-form (non yes/no) questions, «лаконично»:
+/// fewer lines, separation by space instead of hairlines.
 ///
-/// Replaces a horizontally scrolled [SegmentedButton]: every choice stays
-/// fully visible because the options wrap onto as many rows as needed inside
-/// one closed frame, and nothing is ever cut mid-segment. Rows share one
-/// height, segments spread across the row width like a segmented control, and
-/// hairline dividers separate neighbours the way [SegmentedButton] does.
+/// Two layouts, decided by measurement at build time ([TextPainter] with the
+/// current text scaler):
 ///
-/// The frame resolves through [GlassSurface], so the look follows the active
-/// glass mode; selection commits on release (the tap), matching the previous
-/// behaviour.
-class AppAnswerChoices extends StatelessWidget {
+/// * compact — every label fits an equal cell (one line, or two lines without
+///   ellipsis): one glass capsule of [AppDimens.segmentedHeight] with equal
+///   cells and no dividers. The selected answer is a sliding indicator
+///   capsule — the same spring pattern as `_PlainSegmented` and
+///   [AppBottomNavigationBar] ([AppTokens.springIndicator], retargeting
+///   inherits the current velocity), tinted by the active glass mode.
+/// * stacked — some label does not fit an equal cell: full-width glass
+///   buttons in a vertical column, label on the left, an outline circle
+///   (empty) or a check mark (selected) on the right. No outer surface wraps
+///   the stack — each row is its own glass layer, so a [BackdropFilter] never
+///   nests inside another one.
+///
+/// A value whose label is [emptyLabel] (`не проверено` / `не замерено` /
+/// `не замерялся`) is the empty state: it is never rendered as a choice, and
+/// when the current answer is such a value no choice is selected. Tapping the
+/// selected choice again clears the answer through [onDeselected]; without
+/// the hook the old contract holds and the same value is re-reported through
+/// [onSelected]. Selection commits on release (the tap), press feedback is a
+/// 0.96 scale on touch-down.
+///
+/// Under reduce motion nothing slides: the indicator crossfades — a short
+/// opacity dip hides the jump to the new slot — and the press scale lands
+/// instantly.
+class AppAnswerChoices extends StatefulWidget {
   const AppAnswerChoices({
     required this.values,
     required this.labels,
@@ -872,6 +891,7 @@ class AppAnswerChoices extends StatelessWidget {
     required this.onSelected,
     required this.mode,
     required this.quality,
+    this.onDeselected,
     super.key,
   });
 
@@ -881,25 +901,206 @@ class AppAnswerChoices extends StatelessWidget {
   /// Display labels, aligned with [values].
   final List<String> labels;
 
-  /// Canonical value of the selected choice, used to tint the capsule by
-  /// meaning (`да` red, `нет` green, `не проверено` graphite).
-  final String selectedValue;
+  /// Canonical value of the stored answer; `null` (or a value whose label is
+  /// [emptyLabel]) means that no choice is selected.
+  final String? selectedValue;
 
+  /// Called with the canonical value when an unselected choice is tapped.
   final ValueChanged<String> onSelected;
+
+  /// Called when the selected choice is tapped again: the answer returns to
+  /// the empty state (`не замерено`). When null, the repeated tap keeps the
+  /// old contract and re-reports the value through [onSelected].
+  final VoidCallback? onDeselected;
+
   final LiquidGlassMode mode;
   final GlassQuality quality;
 
-  static const double _dividerWidth = 1;
+  /// Label standing for the empty state (`не проверено` / `не замерено` /
+  /// `не замерялся` are displayed as `—` by the call site).
+  static const String emptyLabel = '—';
 
-  /// Full span of the divider block between two segments.
-  static double get _dividerSpan => AppDimens.segmentedGap * 2 + _dividerWidth;
+  /// Indices of the choices that are actually rendered.
+  static List<int> visibleIndices(List<String> values, List<String> labels) => [
+    for (var index = 0; index < values.length; index++)
+      if (labels[index] != emptyLabel) index,
+  ];
+
+  @override
+  State<AppAnswerChoices> createState() => _AppAnswerChoicesState();
+}
+
+class _AppAnswerChoicesState extends State<AppAnswerChoices>
+    with TickerProviderStateMixin {
+  late final AnimationController _position;
+
+  /// Current velocity of the indicator's flight, so a retarget started
+  /// mid-flight inherits it instead of dropping the speed (canon rule 3).
+  SpringSimulation? _sim;
+
+  /// Reduce-motion crossfade driver: instead of the spring the indicator
+  /// dips out, jumps to the target while invisible and dips back in —
+  /// short fades, no sliding (canon rule 14, same pattern as the
+  /// collapsible crossfade in app_motion.dart).
+  late final AnimationController _crossfade = AnimationController(
+    vsync: this,
+    duration: MotionDurations.fast,
+    value: 1,
+  );
+
+  /// The 1 → 0 → 1 opacity dip over one [_crossfade] run; the resting
+  /// value (1) maps back to full opacity.
+  late final Animatable<double> _crossfadeOpacity = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 1,
+        end: 0,
+      ).chain(CurveTween(curve: Curves.easeIn)),
+      weight: 1,
+    ),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 0,
+        end: 1,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 1,
+    ),
+  ]);
+
+  /// Slot the indicator jumps to at the invisible midpoint of a reduce-motion
+  /// crossfade; null when no crossfade is in flight.
+  double? _crossfadeTarget;
+
+  @override
+  void initState() {
+    super.initState();
+    final slot = _slotOf(widget.selectedValue);
+    _position = AnimationController.unbounded(
+      vsync: this,
+      value: slot >= 0 ? slot.toDouble() : 0,
+    );
+    _crossfade.addListener(_jumpWhenHidden);
+  }
+
+  @override
+  void didUpdateWidget(AppAnswerChoices oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final slot = _slotOf(widget.selectedValue);
+    if (slot != _slotOf(oldWidget.selectedValue) &&
+        slot >= 0 &&
+        _position.value.round() != slot) {
+      _settleTo(slot.toDouble(), velocity: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _crossfade.dispose();
+    _position.dispose();
+    super.dispose();
+  }
+
+  /// Jumps the indicator to [_crossfadeTarget] once the crossfade reaches its
+  /// invisible midpoint, so the position change itself is never seen.
+  void _jumpWhenHidden() {
+    final target = _crossfadeTarget;
+    if (target != null && _crossfade.value >= 0.5) {
+      _crossfadeTarget = null;
+      _position.stop();
+      _position.value = target;
+    }
+  }
+
+  /// Slot of [value] among the rendered choices, `-1` when the answer is the
+  /// empty state (nothing selected).
+  int _slotOf(String? value) {
+    if (value == null) return -1;
+    final index = widget.values.indexOf(value);
+    if (index < 0 || widget.labels[index] == AppAnswerChoices.emptyLabel) {
+      return -1;
+    }
+    return AppAnswerChoices.visibleIndices(
+      widget.values,
+      widget.labels,
+    ).indexOf(index);
+  }
+
+  double _currentVelocity() {
+    final sim = _sim;
+    final elapsed = _position.lastElapsedDuration;
+    if (sim == null || elapsed == null || !_position.isAnimating) return 0;
+    return sim.dx(elapsed.inMicroseconds / Duration.microsecondsPerSecond);
+  }
+
+  /// Animates the indicator to [target] (a fractional slot position) on the
+  /// no-bounce indicator spring, starting from the current position and
+  /// velocity so mid-flight retargets stay interruptible (canon rule 3).
+  void _settleTo(double target, {required double velocity}) {
+    final visible = AppAnswerChoices.visibleIndices(
+      widget.values,
+      widget.labels,
+    );
+    if (visible.isEmpty) return;
+    final clamped = target.clamp(0.0, (visible.length - 1).toDouble());
+    final reduceMotion =
+        AppAccessibility.reduceMotionOf(context) ||
+        MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      _sim = null;
+      // Reduce motion: no spring slide — a short crossfade instead (canon
+      // rule 14). The indicator dips out, jumps to the target while it is
+      // invisible and dips back in; the jump itself is never seen.
+      _crossfadeTarget = clamped;
+      _crossfade.forward(from: 0);
+      return;
+    }
+    // A spring retarget cancels a crossfade still in flight.
+    _crossfadeTarget = null;
+    _crossfade.value = 1;
+    final sim = SpringSimulation(
+      AppTokens.springIndicator,
+      _position.value,
+      clamped,
+      velocity != 0 ? velocity : _currentVelocity(),
+    );
+    _sim = sim;
+    // The spring controller stops with a tolerance, so pin the exact resting
+    // value when the simulation completes; a run canceled by a newer settle
+    // never completes the future.
+    _position.animateWith(sim).whenComplete(() {
+      if (mounted) _position.value = clamped;
+    });
+  }
+
+  void _handleTap(int index) {
+    final value = widget.values[index];
+    if (value == widget.selectedValue) {
+      // Repeated tap: the answer returns to the empty state.
+      if (widget.onDeselected != null) {
+        hapticSelectionClick();
+        widget.onDeselected!();
+      } else {
+        // No deselect hook: keep the old contract and re-report the value.
+        widget.onSelected(value);
+      }
+      return;
+    }
+    hapticSelectionClick();
+    final slot = AppAnswerChoices.visibleIndices(
+      widget.values,
+      widget.labels,
+    ).indexOf(index);
+    _settleTo(slot.toDouble(), velocity: 0);
+    widget.onSelected(value);
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (values.isEmpty) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    final brightness = theme.brightness;
-    final scheme = theme.colorScheme;
+    final visible = AppAnswerChoices.visibleIndices(
+      widget.values,
+      widget.labels,
+    );
+    if (visible.isEmpty) return const SizedBox.shrink();
     final scaler = MediaQuery.textScalerOf(context);
     const labelStyle = TextStyle(
       fontSize: AppDimens.segmentedFontSize,
@@ -908,180 +1109,417 @@ class AppAnswerChoices extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final inner = constraints.maxWidth - AppDimens.segmentedPadding * 2;
-        final contentWidth = inner - AppDimens.controlPadding.horizontal;
+        final width = constraints.maxWidth;
+        // Compact layout: every label must fit its equal cell (with the cell
+        // padding) on one line or on two lines without ellipsis.
+        final cellTextWidth =
+            (width - AppDimens.segmentedPadding * 2) / visible.length -
+            AppDimens.segmentedPadding * 2;
+        // Stacked layout: what remains of a full-width row after its padding
+        // and the trailing check indicator.
+        final rowTextWidth =
+            width -
+            AppDimens.controlPadding.horizontal * 2 -
+            AppDimens.answerIconSize -
+            AppDimens.buttonGap;
 
-        // Measure every label (up to two lines) so the rows can be packed
-        // deterministically and no segment is ever clipped mid-way, even at
-        // large text scales.
-        final widths = <double>[];
-        var maxTextHeight = 0.0;
-        for (final label in labels) {
-          final painter = TextPainter(
+        var maxCellTextHeight = 0.0;
+        var compactFits = true;
+        final rowHeights = List<double>.filled(
+          visible.length,
+          AppTokens.touchTarget,
+        );
+        final rowMaxLines = List<int?>.filled(visible.length, 2);
+        for (var slot = 0; slot < visible.length; slot++) {
+          final label = widget.labels[visible[slot]];
+
+          final cellPainter = TextPainter(
             text: TextSpan(text: label, style: labelStyle),
             textDirection: TextDirection.ltr,
             textScaler: scaler,
             maxLines: 2,
-          )..layout(maxWidth: contentWidth);
-          widths.add(painter.width + AppDimens.controlPadding.horizontal);
-          maxTextHeight = math.max(maxTextHeight, painter.height);
-          painter.dispose();
-        }
+          )..layout(maxWidth: cellTextWidth);
+          maxCellTextHeight = math.max(maxCellTextHeight, cellPainter.height);
+          if (cellPainter.didExceedMaxLines) compactFits = false;
+          cellPainter.dispose();
 
-        // Greedy row packing: a segment moves to the next row only when it
-        // would not fit with the dividers between its neighbours.
-        final rows = <List<int>>[[]];
-        var lineWidth = 0.0;
-        for (var index = 0; index < values.length; index++) {
-          final row = rows.last;
-          final extra = row.isEmpty ? 0.0 : _dividerSpan;
-          if (row.isNotEmpty && lineWidth + extra + widths[index] > inner) {
-            rows.add([index]);
-            lineWidth = widths[index];
+          final rowPainter = TextPainter(
+            text: TextSpan(text: label, style: labelStyle),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+            maxLines: 2,
+          )..layout(maxWidth: rowTextWidth);
+          if (rowPainter.didExceedMaxLines) {
+            // No ellipsis ever: let the row grow and the label wrap further.
+            final tallPainter = TextPainter(
+              text: TextSpan(text: label, style: labelStyle),
+              textDirection: TextDirection.ltr,
+              textScaler: scaler,
+            )..layout(maxWidth: rowTextWidth);
+            rowHeights[slot] = math.max(
+              AppTokens.touchTarget,
+              tallPainter.height + AppDimens.answerRowVerticalPadding * 2,
+            );
+            rowMaxLines[slot] = null;
+            tallPainter.dispose();
           } else {
-            row.add(index);
-            lineWidth += extra + widths[index];
+            rowHeights[slot] = math.max(
+              AppTokens.touchTarget,
+              rowPainter.height + AppDimens.answerRowVerticalPadding * 2,
+            );
           }
+          rowPainter.dispose();
         }
 
-        // Every row gets one shared height: enough for two-line labels when
-        // any of them wraps, otherwise the standard segmented height.
-        final rowHeight = math.max(
-          maxTextHeight + AppDimens.segmentedPadding * 2,
-          AppDimens.segmentedHeight,
-        );
+        if (compactFits) {
+          return _buildCapsule(context, visible, width, maxCellTextHeight);
+        }
+        return _buildStack(context, visible, rowHeights, rowMaxLines);
+      },
+    );
+  }
 
-        return GlassSurface(
-          mode: mode,
-          quality: quality,
-          borderRadius: AppDimens.segmentedRadius,
-          child: Padding(
-            padding: const EdgeInsets.all(AppDimens.segmentedPadding),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final row in rows)
-                  SizedBox(
-                    height: rowHeight,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final (position, index) in row.indexed) ...[
-                          if (position > 0) ...[
-                            const SizedBox(width: AppDimens.segmentedGap),
-                            Container(
-                              width: _dividerWidth,
-                              color: scheme.outlineVariant,
-                            ),
-                            const SizedBox(width: AppDimens.segmentedGap),
-                          ],
-                          Expanded(
-                            flex: (widths[index] * 10).round(),
-                            child: _AnswerSegment(
-                              value: values[index],
-                              label: labels[index],
-                              selected: values[index] == selectedValue,
-                              onSelected: onSelected,
-                              brightness: brightness,
+  /// Compact layout: one capsule, equal cells, no dividers, one sliding
+  /// indicator behind the labels.
+  Widget _buildCapsule(
+    BuildContext context,
+    List<int> visible,
+    double width,
+    double maxTextHeight,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final reduceMotion =
+        AppAccessibility.reduceMotionOf(context) ||
+        MediaQuery.disableAnimationsOf(context);
+    final cellCount = visible.length;
+    final cellWidth = (width - AppDimens.segmentedPadding * 2) / cellCount;
+    final innerHeight = math.max(
+      maxTextHeight,
+      AppDimens.segmentedHeight - AppDimens.segmentedPadding * 2,
+    );
+    return GlassSurface(
+      mode: widget.mode,
+      quality: widget.quality,
+      borderRadius: AppDimens.segmentedRadius,
+      child: Padding(
+        padding: const EdgeInsets.all(AppDimens.segmentedPadding),
+        child: SizedBox(
+          height: innerHeight,
+          child: Stack(
+            children: [
+              // Sliding indicator capsule: spring physics as in
+              // _PlainSegmented / AppBottomNavigationBar, tint and rim from
+              // the active glass mode, identical in all four modes.
+              AnimatedBuilder(
+                animation: _position,
+                builder: (context, _) {
+                  return Positioned(
+                    left: _position.value * cellWidth,
+                    top: 0,
+                    bottom: 0,
+                    width: cellWidth,
+                    child: RepaintBoundary(
+                      child: AnimatedOpacity(
+                        opacity: _slotOf(widget.selectedValue) >= 0 ? 1 : 0,
+                        // Reduce motion keeps a short crossfade instead of
+                        // an instant cut, but never a spring slide.
+                        duration: reduceMotion
+                            ? MotionDurations.fast
+                            : AppTokens.duration(context, AppTokens.motionFast),
+                        child: FadeTransition(
+                          opacity: _crossfadeOpacity.animate(_crossfade),
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(
+                                  AppDimens.segmentedRadius,
+                                ),
+                                border: Border.all(
+                                  color: scheme.primary,
+                                  width: AppDimens.selectedBorderWidth,
+                                ),
+                              ),
+                              child: GlassSurface(
+                                mode: widget.mode,
+                                quality: widget.quality,
+                                borderRadius: AppDimens.segmentedRadius,
+                                tintColor: scheme.primary.withValues(
+                                  alpha: GlassTokens.styleOf(widget.mode)
+                                      .indicatorTintOpacity,
+                                ),
+                                child: const SizedBox.expand(),
+                              ),
                             ),
                           ),
-                        ],
-                      ],
+                        ),
+                      ),
                     ),
-                  ),
-              ],
-            ),
+                  );
+                },
+              ),
+              Row(
+                children: [
+                  for (final (slot, index) in visible.indexed)
+                    Expanded(
+                      child: _AnswerCell(
+                        label: widget.labels[index],
+                        selected: slot == _slotOf(widget.selectedValue),
+                        onTap: () => _handleTap(index),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
+    );
+  }
+
+  /// Stacked layout: full-width glass buttons with an 8 px gap, no outer
+  /// surface and no dividers.
+  Widget _buildStack(
+    BuildContext context,
+    List<int> visible,
+    List<double> rowHeights,
+    List<int?> rowMaxLines,
+  ) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (slot, index) in visible.indexed) ...[
+          if (slot > 0) const SizedBox(height: AppDimens.buttonGap),
+          _AnswerRow(
+            label: widget.labels[index],
+            selected: widget.values[index] == widget.selectedValue,
+            height: rowHeights[slot],
+            maxLines: rowMaxLines[slot],
+            mode: widget.mode,
+            quality: widget.quality,
+            onTap: () => _handleTap(index),
+          ),
+        ],
+      ],
     );
   }
 }
 
-/// One choice inside [AppAnswerChoices]: reacts on touch-down (pressed tint,
-/// canon rule 1) while the selection itself still commits on release.
-class _AnswerSegment extends StatefulWidget {
-  const _AnswerSegment({
-    required this.value,
-    required this.label,
-    required this.selected,
-    required this.onSelected,
-    required this.brightness,
-  });
+/// Press feedback shared by both layouts: a 0.96 scale on touch-down (canon
+/// rule 1), reverted on up/cancel; instant under reduce motion. The selection
+/// itself still commits on release (the tap).
+class _PressScale extends StatefulWidget {
+  const _PressScale({required this.child});
 
-  final String value;
-  final String label;
-  final bool selected;
-  final ValueChanged<String> onSelected;
-  final Brightness brightness;
+  final Widget child;
 
   @override
-  State<_AnswerSegment> createState() => _AnswerSegmentState();
+  State<_PressScale> createState() => _PressScaleState();
 }
 
-class _AnswerSegmentState extends State<_AnswerSegment> {
+class _PressScaleState extends State<_PressScale> {
   bool _pressed = false;
+
+  void _setPressed(bool value) {
+    // A pointer-up/cancel can arrive after the row scrolled out of the lazy
+    // list and was disposed; a defunct state must not rebuild.
+    if (!mounted) return;
+    if (_pressed != value) setState(() => _pressed = value);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final selected = widget.selected;
+    final reduceMotion =
+        AppAccessibility.reduceMotionOf(context) ||
+        MediaQuery.disableAnimationsOf(context);
+    return AnimatedScale(
+      scale: _pressed && !reduceMotion ? AppDimens.answerPressScale : 1,
+      duration: reduceMotion
+          ? Duration.zero
+          : _pressed
+          ? AppDimens.pressDuration
+          : AppDimens.releaseDuration,
+      curve: _pressed ? MotionCurves.press : MotionCurves.pressRelease,
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => _setPressed(true),
+        onPointerUp: (_) => _setPressed(false),
+        onPointerCancel: (_) => _setPressed(false),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// One equal cell of the compact capsule.
+class _AnswerCell extends StatelessWidget {
+  const _AnswerCell({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     return Semantics(
       button: true,
       selected: selected,
-      label: widget.label,
-      child: Material(
-        type: MaterialType.transparency,
+      label: label,
+      child: _PressScale(
         child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(AppDimens.segmentedRadius),
-          onTapDown: (_) => setState(() => _pressed = true),
-          onTapCancel: () => setState(() => _pressed = false),
-          onTapUp: (_) => setState(() => _pressed = false),
-          onTap: () => widget.onSelected(widget.value),
-          child: Container(
-            alignment: Alignment.center,
-            decoration: selected
-                ? BoxDecoration(
-                    color: LiquidGlassTheme.answerBackground(
-                      widget.selected ? widget.value : '',
-                      widget.brightness,
-                    ),
-                    borderRadius: BorderRadius.circular(
-                      AppDimens.segmentedRadius,
-                    ),
-                  )
-                : (_pressed
-                    ? BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .surfaceContainerHighest
-                            .withValues(alpha: 0.45),
-                        borderRadius: BorderRadius.circular(
-                          AppDimens.segmentedRadius,
-                        ),
-                      )
-                    : null),
-            child: Text(
-              widget.label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: selected
-                    ? LiquidGlassTheme.answerForeground(
-                        widget.value,
-                        widget.brightness,
-                      )
-                    : LiquidGlassTheme.mutedForeground(widget.brightness),
-                fontSize: AppDimens.segmentedFontSize,
-                fontWeight: selected
-                    ? FontWeight.w700
-                    : AppDimens.controlFontWeight,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimens.segmentedPadding,
+            ),
+            child: Center(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.visible,
+                style: TextStyle(
+                  color: selected
+                      ? scheme.primary
+                      : LiquidGlassTheme.mutedForeground(brightness),
+                  fontSize: AppDimens.segmentedFontSize,
+                  fontWeight: selected
+                      ? FontWeight.w700
+                      : AppDimens.controlFontWeight,
+                ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// One full-width choice of the stacked layout: a glass button with the label
+/// on the left and the empty-circle/check indicator on the right. No outer
+/// surface wraps the stack — each row is its own glass layer, so a blur never
+/// nests inside another one.
+class _AnswerRow extends StatelessWidget {
+  const _AnswerRow({
+    required this.label,
+    required this.selected,
+    required this.height,
+    required this.maxLines,
+    required this.mode,
+    required this.quality,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final double height;
+  final int? maxLines;
+  final LiquidGlassMode mode;
+  final GlassQuality quality;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    return _PressScale(
+      child: GlassSurfaceButton(
+        mode: mode,
+        quality: quality,
+        onPressed: onTap,
+        // The row carries its own 0.96 press scale (_PressScale); the
+        // button's built-in 0.97 fallback would squeeze it twice in
+        // frosted/off.
+        scaleFeedback: false,
+        height: height,
+        borderRadius: AppDimens.controlRadius,
+        padding: EdgeInsets.symmetric(
+          horizontal: AppDimens.controlPadding.horizontal,
+          vertical: AppDimens.answerRowVerticalPadding,
+        ),
+        selected: selected,
+        tintColor: selected
+            ? scheme.primary.withValues(
+                alpha: GlassTokens.styleOf(mode).indicatorTintOpacity,
+              )
+            : null,
+        foregroundColor: selected
+            ? scheme.primary
+            : LiquidGlassTheme.mutedForeground(brightness),
+        semanticLabel: label,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                maxLines: maxLines,
+                softWrap: true,
+                overflow: TextOverflow.visible,
+                style: TextStyle(
+                  fontSize: AppDimens.segmentedFontSize,
+                  fontWeight: selected
+                      ? FontWeight.w700
+                      : AppDimens.controlFontWeight,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppDimens.buttonGap),
+            _AnswerCheck(selected: selected),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Empty outline circle ↔ check mark of the stacked layout: a short
+/// crossfade with scale, instant under reduce motion.
+class _AnswerCheck extends StatelessWidget {
+  const _AnswerCheck({required this.selected});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AnimatedSwitcher(
+      duration: AppTokens.duration(context, AppTokens.motionFast),
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.6, end: 1).animate(animation),
+          child: child,
+        ),
+      ),
+      child: selected
+          ? Icon(
+              Icons.check,
+              key: const ValueKey('answer-check'),
+              size: AppDimens.answerIconSize,
+              color: scheme.primary,
+            )
+          : Container(
+              key: const ValueKey('answer-circle'),
+              width: AppDimens.answerIconSize,
+              height: AppDimens.answerIconSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: scheme.outline,
+                  width: AppTokens.strokeMedium,
+                ),
+              ),
+            ),
     );
   }
 }

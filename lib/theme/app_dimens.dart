@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'design_tokens.dart';
 import '../ui/motion/motion.dart';
 
 class AppDimens {
@@ -12,6 +13,23 @@ class AppDimens {
   static const FontWeight controlFontWeight = FontWeight.w600;
   static const double iconSize = 18;
   static const double buttonGap = 8;
+  // Intake screen spacing scale ("lean layout": sections are separated by
+  // space, not lines). All values sit on the 4 pt grid of AppTokens.
+  /// Gap between a field caption and the field itself.
+  static const double labelFieldGap = AppTokens.space2;
+
+  /// Vertical rhythm between two question rows.
+  static const double questionGap = AppTokens.space4;
+
+  /// Gap between two major sections of a screen.
+  static const double sectionGap = AppTokens.space6;
+
+  /// Height of the primary full-width action ("Сохранить в журнал"):
+  /// the standard control height plus one grid step.
+  static const double primaryActionHeight = controlHeight + AppTokens.space2;
+
+  /// Height (and stroke width) of the thin rounded progress line.
+  static const double progressLineHeight = AppTokens.space1;
 
   static const double segmentedHeight = controlHeight;
   static const double segmentedRadius = controlRadius;
@@ -25,6 +43,10 @@ class AppDimens {
   static const double selectedBorderWidth = 1.75;
   static const double selectionGlowBlur = 12;
   static const double answerIconSize = 15;
+  // Answer choices («лаконично»): press scale of a choice and the vertical
+  // breathing room of a stacked full-width row. Press timing stays in Motion.
+  static const double answerPressScale = 0.96;
+  static const double answerRowVerticalPadding = 10;
   // Press feedback follows the canon: scale 0.97 over ~100 ms; both values
   // are owned by Motion. Geometry stays here.
   static const double pressedScale = Motion.pressScale;

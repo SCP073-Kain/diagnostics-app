@@ -796,10 +796,6 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       _showMessage(_l10n.screenLoading);
       return;
     }
-    final confirmedController = TextEditingController(text: target.confirmed);
-    final basisController = TextEditingController(text: target.basis);
-    final costController = TextEditingController(text: target.cost);
-    final hoursController = TextEditingController(text: target.hours);
     final hypothesisNames = widget
         .dataset
         .scenarios[target.complaint]!
@@ -812,6 +808,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         !hypothesisNames.contains(confirmed)) {
       confirmed = '';
     }
+    // Plain captured values instead of dialog controllers: the controllers
+    // used to be disposed while the exit animation still rebuilt the fields.
+    var basis = target.basis;
     final saved = await showAppModal<bool>(
       context: navigatorContext,
       builder: (context) => StatefulBuilder(
@@ -840,10 +839,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                             child: Text(
                               '${target.model.isEmpty ? l10n.noModel : target.model} · '
                               '${text(target.complaint)}',
-                              style: Theme.of(context).textTheme.bodySmall,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppTokens.space3),
                           AppSelectField(
                             label: l10n.confirmedCause,
                             value: confirmed,
@@ -865,43 +869,27 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                             ],
                             onChanged: (value) => updateDialog(() {
                               confirmed = value ?? '';
-                              confirmedController.text = confirmed;
                             }),
                           ),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: basisController,
+                          // The gap to the last field follows the agreed
+                          // 16–20 step, so the confirmation field breathes
+                          // apart from the cause field above it.
+                          const SizedBox(height: AppTokens.space4),
+                          TextFormField(
+                            key: const ValueKey('save-dialog-basis'),
+                            initialValue: target.basis,
                             decoration: InputDecoration(
                               labelText: l10n.basisLabel,
                               hintText: l10n.basisHint,
+                              // Same control geometry as the rest of the
+                              // forms; the floating label keeps inside the
+                              // field instead of sitting on the border.
+                              constraints: const BoxConstraints(
+                                minWidth: double.infinity,
+                                minHeight: AppDimens.controlHeight,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: costController,
-                                  keyboardType: TextInputType.number,
-                                  decoration: InputDecoration(
-                                    labelText: l10n.costLabel,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: TextField(
-                                  controller: hoursController,
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                        decimal: true,
-                                      ),
-                                  decoration: InputDecoration(
-                                    labelText: l10n.hoursLabel,
-                                  ),
-                                ),
-                              ),
-                            ],
+                            onChanged: (value) => basis = value,
                           ),
                         ],
                       ),
@@ -926,16 +914,14 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         ),
       ),
     );
-    final basis = basisController.text;
-    final cost = costController.text;
-    final hours = hoursController.text;
+    // Cost and hours left the dialog (lean intake form). The model keys
+    // stay, so older records keep round-tripping and the CSV export keeps
+    // its columns; new records simply store empty values.
+    const cost = '';
+    const hours = '';
     final actText = existing == null
         ? _actController.text
         : _caseActText(target);
-    confirmedController.dispose();
-    basisController.dispose();
-    costController.dispose();
-    hoursController.dispose();
     if (saved != true) return;
     _edit(() {
       target
@@ -1847,180 +1833,244 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         _entrance(
           'intake-actions',
           5,
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              FilledButton.icon(
+              // One obvious primary action, full width and taller than the
+              // regular controls; the secondary commands split the row below.
+              _intakeAction(
+                context,
+                label: l10n.actionSaveToJournal,
                 onPressed: () => _saveCase(),
-                icon: const Icon(Icons.save_outlined),
-                label: Text(l10n.actionSaveToJournal),
+                primary: true,
               ),
-              OutlinedButton(
-                onPressed: _loadExample,
-                child: Text(l10n.actionExample),
-              ),
-              OutlinedButton.icon(
-                onPressed: _clearDraft,
-                icon: const Icon(Icons.delete_outline),
-                label: Text(l10n.actionClear),
+              const SizedBox(height: AppDimens.buttonGap),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _intakeAction(
+                      context,
+                      label: l10n.actionExample,
+                      onPressed: _loadExample,
+                    ),
+                  ),
+                  const SizedBox(width: AppDimens.buttonGap),
+                  Expanded(
+                    child: _intakeAction(
+                      context,
+                      label: l10n.actionClear,
+                      onPressed: _clearDraft,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppDimens.sectionGap),
       ],
+    );
+  }
+
+  /// Glass action button of the intake screen.
+  ///
+  /// The height grows with the accessibility text scale so the label wraps
+  /// instead of clipping at large font sizes.
+  Widget _intakeAction(
+    BuildContext context, {
+    required String label,
+    required VoidCallback onPressed,
+    bool primary = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    final scale =
+        (scaler.scale(AppDimens.controlFontSize) / AppDimens.controlFontSize)
+            .clamp(1.0, 2.0);
+    final base = primary
+        ? AppDimens.primaryActionHeight
+        : AppDimens.controlHeight;
+    return GlassSurfaceButton(
+      mode: _glassMode,
+      quality: _glassQuality,
+      onPressed: onPressed,
+      height: base * scale,
+      // Same treatment as the selected pill: a saturated primary flood in the
+      // grouped shader tier needs an own layer.
+      selected: primary,
+      tintColor: primary ? scheme.primary : null,
+      foregroundColor: primary ? scheme.onPrimary : null,
+      useOwnLayer: primary,
+      semanticLabel: label,
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        style: const TextStyle(
+          fontSize: AppDimens.controlFontSize,
+          fontWeight: AppDimens.controlFontWeight,
+        ),
+      ),
     );
   }
 
   Widget _deviceCard(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = DatasetTextScope.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.deviceInfoTitle,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 10),
-            // One "about device" block: model, platform, date and complaint
-            // as plain rows separated by thin dividers, no nested cards.
-            Autocomplete<String>(
-              key: ValueKey(_formRevision),
-              initialValue: TextEditingValue(text: _draft.model),
-              optionsBuilder: (value) {
-                if (value.text.isEmpty) {
-                  return widget.dataset.models;
-                }
-                return widget.dataset.models.where(
-                  (model) => model.toLowerCase().contains(
-                    value.text.toLowerCase(),
-                  ),
-                );
-              },
-              onSelected: (value) => _edit(() {
-                _draft.model = value;
-                _autoPlatform();
-              }),
-              fieldViewBuilder:
-                  (context, controller, focusNode, onFieldSubmitted) =>
-                      TextField(
-                        controller: controller,
-                        focusNode: focusNode,
-                        minLines: 1,
-                        decoration: InputDecoration(
-                          labelText: l10n.fieldModel,
-                          hintText: l10n.fieldModelHint,
-                        ),
-                        onChanged: (value) => _edit(() {
-                          _draft.model = value;
-                          _autoPlatform();
-                        }),
-                      ),
-            ),
-            _deviceDivider(),
-            AppSelectField(
-              label: l10n.fieldPlatform,
-              icon: Icons.devices_outlined,
-              value:
-                  const {
-                    '',
-                    'iOS',
-                    'Android',
-                    'Другое',
-                  }.contains(_draft.platform)
-                  ? _draft.platform
-                  : '',
-              options: [
-                OverlayOption(value: '', label: l10n.platformNone),
-                const OverlayOption(value: 'iOS', label: 'iOS'),
-                const OverlayOption(value: 'Android', label: 'Android'),
-                OverlayOption(value: _otherConfirmed, label: l10n.other),
-              ],
-              onChanged: (value) => _edit(() => _draft.platform = value ?? ''),
-            ),
-            _deviceDivider(),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: () async {
-                  final current =
-                      DateTime.tryParse(_draft.date) ?? DateTime.now();
-                  final navigatorContext = _navigatorKey.currentContext;
-                  if (navigatorContext == null) {
-                    _showMessage(_l10n.screenLoading);
-                    return;
-                  }
-                  final selected = await showAppDatePicker(
-                    context: navigatorContext,
-                    initialDate: current,
-                    firstDate: DateTime(2000),
-                    lastDate: DateTime(2100),
-                    title: l10n.dateIntake,
-                  );
-                  if (selected != null) {
-                    _edit(
-                      () => _draft.date =
-                          '${selected.year.toString().padLeft(4, '0')}-'
-                          '${selected.month.toString().padLeft(2, '0')}-'
-                          '${selected.day.toString().padLeft(2, '0')}',
+    // Deliberate deviation from the 796dbaf reference (agreed in the task):
+    // the block is a glass card, not an opaque Material card, and its rows
+    // follow the intake order — date first, then model, platform, complaint.
+    return Padding(
+      // Keeps the shared card rhythm (theme cards carry a bottom margin).
+      padding: const EdgeInsets.only(bottom: AppTokens.space4),
+      child: GlassSurfaceCard(
+        mode: _glassMode,
+        quality: LiquidGlassTheme.scrollingContentQuality,
+        child: Padding(
+          padding: const EdgeInsets.all(AppTokens.space4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.deviceInfoTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppTokens.space2),
+              // One "about device" block: date, model, platform and complaint
+              // as plain rows separated by thin dividers, no nested cards.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final current =
+                        DateTime.tryParse(_draft.date) ?? DateTime.now();
+                    final navigatorContext = _navigatorKey.currentContext;
+                    if (navigatorContext == null) {
+                      _showMessage(_l10n.screenLoading);
+                      return;
+                    }
+                    final selected = await showAppDatePicker(
+                      context: navigatorContext,
+                      initialDate: current,
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100),
+                      title: l10n.dateIntake,
                     );
+                    if (selected != null) {
+                      _edit(
+                        () => _draft.date =
+                            '${selected.year.toString().padLeft(4, '0')}-'
+                            '${selected.month.toString().padLeft(2, '0')}-'
+                            '${selected.day.toString().padLeft(2, '0')}',
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.calendar_today_outlined),
+                  label: Text(_draft.date),
+                ),
+              ),
+              _deviceDivider(),
+              Autocomplete<String>(
+                key: ValueKey(_formRevision),
+                initialValue: TextEditingValue(text: _draft.model),
+                optionsBuilder: (value) {
+                  if (value.text.isEmpty) {
+                    return widget.dataset.models;
                   }
+                  return widget.dataset.models.where(
+                    (model) =>
+                        model.toLowerCase().contains(value.text.toLowerCase()),
+                  );
                 },
-                icon: const Icon(Icons.calendar_today_outlined),
-                label: Text(_draft.date),
+                onSelected: (value) => _edit(() {
+                  _draft.model = value;
+                  _autoPlatform();
+                }),
+                fieldViewBuilder:
+                    (context, controller, focusNode, onFieldSubmitted) =>
+                        TextField(
+                          controller: controller,
+                          focusNode: focusNode,
+                          minLines: 1,
+                          decoration: InputDecoration(
+                            labelText: l10n.fieldModel,
+                            hintText: l10n.fieldModelHint,
+                          ),
+                          onChanged: (value) => _edit(() {
+                            _draft.model = value;
+                            _autoPlatform();
+                          }),
+                        ),
               ),
-            ),
-            _deviceDivider(),
-            TextFormField(
-              key: ValueKey('desc-$_formRevision'),
-              initialValue: _draft.description,
-              decoration: InputDecoration(
-                labelText: l10n.fieldComplaint,
-                hintText: l10n.fieldComplaintHint,
+              _deviceDivider(),
+              AppSelectField(
+                label: l10n.fieldPlatform,
+                icon: Icons.devices_outlined,
+                value:
+                    const {
+                      '',
+                      'iOS',
+                      'Android',
+                      'Другое',
+                    }.contains(_draft.platform)
+                    ? _draft.platform
+                    : '',
+                options: [
+                  OverlayOption(value: '', label: l10n.platformNone),
+                  const OverlayOption(value: 'iOS', label: 'iOS'),
+                  const OverlayOption(value: 'Android', label: 'Android'),
+                  OverlayOption(value: _otherConfirmed, label: l10n.other),
+                ],
+                onChanged: (value) =>
+                    _edit(() => _draft.platform = value ?? ''),
               ),
-              onChanged: (value) => _edit(() => _draft.description = value),
-            ),
-            _deviceDivider(),
-            const SizedBox(height: 10),
-            Text(
-              l10n.complaintsTitle,
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: widget.dataset.scenarios.values.map((scenario) {
-                final selected = _draft.complaint == scenario.name;
-                return AppPillButton(
-                  label: text(scenario.name),
-                  leading: Text(scenario.icon),
-                  mode: _glassMode,
-                  quality: LiquidGlassTheme.maxQuality(
-                    _glassMode,
-                    defaultTargetPlatform,
-                  ),
-                  selected: selected,
-                  onPressed: () => _selectComplaint(scenario.name),
-                );
-              }).toList(),
-            ),
-          ],
+              _deviceDivider(),
+              TextFormField(
+                key: ValueKey('desc-$_formRevision'),
+                initialValue: _draft.description,
+                decoration: InputDecoration(
+                  labelText: l10n.fieldComplaint,
+                  hintText: l10n.fieldComplaintHint,
+                ),
+                onChanged: (value) => _edit(() => _draft.description = value),
+              ),
+              // Dividers only separate the rows above; the complaint chooser
+              // keeps its own breathing room without a trailing divider.
+              const SizedBox(height: AppTokens.space4),
+              Text(
+                l10n.complaintsTitle,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(height: AppDimens.labelFieldGap),
+              Wrap(
+                spacing: AppDimens.buttonGap,
+                runSpacing: AppDimens.buttonGap,
+                children: widget.dataset.scenarios.values.map((scenario) {
+                  final selected = _draft.complaint == scenario.name;
+                  return AppPillButton(
+                    label: text(scenario.name),
+                    leading: Text(scenario.icon),
+                    mode: _glassMode,
+                    quality: LiquidGlassTheme.maxQuality(
+                      _glassMode,
+                      defaultTargetPlatform,
+                    ),
+                    selected: selected,
+                    onPressed: () => _selectComplaint(scenario.name),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   /// Thin separator between the rows of the "about device" block.
-  Widget _deviceDivider() => const Divider(
-    height: AppTokens.space5,
-    thickness: AppTokens.strokeThin,
-  );
+  Widget _deviceDivider() =>
+      const Divider(height: AppTokens.space5, thickness: AppTokens.strokeThin);
 
   /// Label of an extra client field; the stored keys stay canonical.
   String _extraFieldLabel(AppLocalizations l10n, String key) => switch (key) {
@@ -2122,7 +2172,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         .length;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppTokens.space4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -2210,7 +2260,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     }).toList();
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppTokens.space4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -2225,7 +2275,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 Chip(label: Text('$answered / ${questions.length}')),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppTokens.space2),
             AppSegmentedControl(
               key: const ValueKey('question-filter'),
               options: [
@@ -2241,10 +2291,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 defaultTargetPlatform,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppDimens.questionGap),
             if (filtered.isEmpty)
               Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppTokens.space3),
                 child: Text(l10n.noChecksForFilter),
               ),
             ...filtered.map((question) {
@@ -2272,7 +2322,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       key: scrollTarget
           ? _questionKeys.putIfAbsent(label, () => GlobalKey())
           : null,
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      // Questions are separated by space only: one even gap per row.
+      padding: const EdgeInsets.only(bottom: AppDimens.questionGap),
       child: LayoutBuilder(
         // The scope lives under MaterialApp, so it must be read from the
         // builder's context rather than the State's (which is above it).
@@ -2282,15 +2333,23 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(text(label)),
-                    const SizedBox(height: 6),
+                    Text(
+                      text(label),
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: AppDimens.labelFieldGap),
                     _questionControl(context, label, choices),
                   ],
                 )
               : Row(
                   children: [
-                    Expanded(child: Text(text(label))),
-                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        text(label),
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                    ),
+                    const SizedBox(width: AppDimens.labelFieldGap),
                     Flexible(child: _questionControl(context, label, choices)),
                   ],
                 );
@@ -2348,16 +2407,20 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         choices.contains('да') &&
         choices.contains('нет');
     if (!isYesNo) {
-      // Free-form answers never scroll horizontally: the choices wrap onto
-      // rows inside one closed frame, so every option stays fully visible
-      // (ПРАВКА 1). Stored values and the commit-on-release behaviour of the
-      // previous SegmentedButton are unchanged.
+      // Free-form answers never scroll horizontally (ПРАВКА 1). «Лаконично»:
+      // equal cells with one sliding indicator, no dividers; «не проверено» /
+      // «не замерено» is the empty state — nothing is rendered for it and
+      // nothing counts as selected; a repeated tap on the selected choice
+      // clears the stored answer back to the empty state.
       return AppAnswerChoices(
         key: ValueKey('answer-$label'),
         values: choices,
         labels: [for (final value in choices) _answerLabel(l10n, value)],
-        selectedValue: selected,
+        selectedValue: storedValue != null && choices.contains(storedValue)
+            ? storedValue
+            : null,
         onSelected: (value) => _setAnswer(label, value),
+        onDeselected: () => _setAnswer(label, null),
         mode: _glassMode,
         quality: _glassQuality,
       );
@@ -2499,8 +2562,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                   target: (evaluation.answered / evaluation.minimum)
                       .clamp(0, 1)
                       .toDouble(),
-                  builder: (context, value) =>
-                      LinearProgressIndicator(value: value),
+                  builder: (context, value) => _ProgressLine(
+                    value: value,
+                    color: theme.colorScheme.primary,
+                    trackColor: theme.colorScheme.surfaceContainerHighest,
+                  ),
                 ),
               ],
             ),
@@ -2628,9 +2694,13 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                           Row(
                             children: [
                               Expanded(child: Text(text(item.name))),
-                              Text(
-                                '${l10n.pointsShort(_format(item.score))} · ~${(share * 100).round()}%',
-                                style: Theme.of(context).textTheme.bodySmall,
+                              // The share note wraps instead of pushing the
+                              // row past the edge at large text scales.
+                              Flexible(
+                                child: Text(
+                                  '${l10n.pointsShort(_format(item.score))} · ~${(share * 100).round()}%',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
                               ),
                             ],
                           ),
@@ -2639,16 +2709,14 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                             target: (item.score / barMax)
                                 .clamp(0, 1)
                                 .toDouble(),
-                            builder: (context, value) =>
-                                LinearProgressIndicator(
-                                  value: value,
-                                  minHeight: 8,
-                                  color: item == top && item.score >= 4
-                                      ? LiquidGlassTheme.success(
-                                          theme.brightness,
-                                        )
-                                      : null,
-                                ),
+                            builder: (context, value) => _ProgressLine(
+                              value: value,
+                              color: item == top && item.score >= 4
+                                  ? LiquidGlassTheme.success(theme.brightness)
+                                  : theme.colorScheme.primary,
+                              trackColor:
+                                  theme.colorScheme.surfaceContainerHighest,
+                            ),
                           ),
                           AppExpansionSection(
                             title: l10n.resultWhyScore,
@@ -4266,4 +4334,66 @@ class _ScenarioStats {
   final int topOne;
   final int topTwo;
   final List<_Miss> misses;
+}
+
+/// Thin rounded progress line of the result block.
+///
+/// A 4 pt stroke with rounded caps instead of the chunky default bar: the
+/// result block reads quieter and the ends never look cut off.
+class _ProgressLine extends StatelessWidget {
+  const _ProgressLine({
+    required this.value,
+    required this.color,
+    required this.trackColor,
+  });
+
+  /// Completion from 0 to 1.
+  final double value;
+
+  final Color color;
+  final Color trackColor;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size(double.infinity, AppDimens.progressLineHeight),
+    painter: _ProgressLinePainter(
+      value: value.clamp(0.0, 1.0),
+      color: color,
+      trackColor: trackColor,
+    ),
+  );
+}
+
+class _ProgressLinePainter extends CustomPainter {
+  const _ProgressLinePainter({
+    required this.value,
+    required this.color,
+    required this.trackColor,
+  });
+
+  final double value;
+  final Color color;
+  final Color trackColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final midY = size.height / 2;
+    final track = Paint()
+      ..color = trackColor
+      ..strokeWidth = size.height
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(0, midY), Offset(size.width, midY), track);
+    if (value <= 0) return;
+    final fill = Paint()
+      ..color = color
+      ..strokeWidth = size.height
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(0, midY), Offset(size.width * value, midY), fill);
+  }
+
+  @override
+  bool shouldRepaint(_ProgressLinePainter oldDelegate) =>
+      oldDelegate.value != value ||
+      oldDelegate.color != color ||
+      oldDelegate.trackColor != trackColor;
 }

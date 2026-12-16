@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
 import 'package:phone_intake_flutter/l10n/app_localizations.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/widgets/glass_surface.dart';
 import 'package:phone_intake_flutter/widgets/launch_intro.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -65,10 +66,14 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     await pumpApp(tester);
 
-    final deviceCard = find.ancestor(
-      of: find.text('Об устройстве'),
-      matching: find.byType(Card),
-    ).first;
+    // The block is a glass card now (deliberate deviation from the 796dbaf
+    // reference, agreed in the lean-layout task).
+    final deviceCard = find
+        .ancestor(
+          of: find.text('Об устройстве'),
+          matching: find.byType(GlassSurfaceCard),
+        )
+        .first;
     expect(
       find.descendant(of: deviceCard, matching: find.text('Модель')),
       findsOneWidget,
@@ -81,14 +86,54 @@ void main() {
     // longer contains the platform selector.
     final clientHeader = find.text('Информация о клиенте');
     expect(clientHeader, findsOneWidget);
-    final clientCard = find.ancestor(
-      of: clientHeader,
-      matching: find.byType(Card),
-    ).first;
+    final clientCard = find
+        .ancestor(of: clientHeader, matching: find.byType(Card))
+        .first;
     expect(
       find.descendant(of: clientCard, matching: find.text('Платформа')),
       findsNothing,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('"about device" rows follow the date-first intake order', (
+    tester,
+  ) async {
+    await seedPreferences({});
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await pumpApp(tester);
+
+    final deviceCard = find
+        .ancestor(
+          of: find.text('Об устройстве'),
+          matching: find.byType(GlassSurfaceCard),
+        )
+        .first;
+    // Date pill, model field, platform field, complaint field: the stored
+    // keyboard/Semantics order matches this visual order.
+    final rows = [
+      find.descendant(
+        of: deviceCard,
+        matching: find.byIcon(Icons.calendar_today_outlined),
+      ),
+      find.descendant(of: deviceCard, matching: find.text('Модель')),
+      find.descendant(of: deviceCard, matching: find.text('Платформа')),
+      find.descendant(
+        of: deviceCard,
+        matching: find.text('Жалоба клиента своими словами'),
+      ),
+    ];
+    // The rows keep a strict top-to-bottom order. Their layout positions are
+    // measured directly: an ensureVisible per row would pin every row to the
+    // viewport top and erase the very order being asserted.
+    final tops = <double>[];
+    for (final row in rows) {
+      tops.add(tester.getTopLeft(row.first).dy);
+    }
+    for (var index = 1; index < tops.length; index++) {
+      expect(tops[index], greaterThan(tops[index - 1]), reason: 'row order');
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -152,9 +197,10 @@ void main() {
     await tester.tap(header);
     await tester.pumpAndSettle();
     expect(
-      tester.widget<TextField>(
-        find.widgetWithText(TextField, 'Клиент'),
-      ).controller!.text,
+      tester
+          .widget<TextField>(find.widgetWithText(TextField, 'Клиент'))
+          .controller!
+          .text,
       'Иван',
     );
     expect(tester.takeException(), isNull);
@@ -192,9 +238,7 @@ void main() {
     // Anything already filled opens the block on entry, with the client
     // name as the header summary.
     expect(
-      tester.getSize(
-        find.byKey(const ValueKey('client-info-collapse')),
-      ).height,
+      tester.getSize(find.byKey(const ValueKey('client-info-collapse'))).height,
       greaterThan(0),
     );
     expect(find.text('Пётр'), findsWidgets);
