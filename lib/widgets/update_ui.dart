@@ -44,7 +44,18 @@ class UpdateDialog extends StatelessWidget {
                 Flexible(
                   child: OverlayScrollFade(
                     child: SingleChildScrollView(
+                    // Canon rule 10: phase changes crossfade instead of
+                    // popping the content; reduce-motion collapses the fade.
+                    child: AnimatedSwitcher(
+                      duration: AppTokens.duration(
+                        context,
+                        AppTokens.motionFast,
+                      ),
                       child: Column(
+                        key: ValueKey(
+                          '${phase.name}-${error?.kind.name ?? 'ok'}-'
+                          '${controller.installHandedOff}',
+                        ),
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -107,6 +118,7 @@ class UpdateDialog extends StatelessWidget {
                     ),
                   ],
                         ],
+                      ),
                       ),
                     ),
                   ),

@@ -352,8 +352,10 @@ Future<T?> showAppSheet<T>({
       return FadeTransition(
         opacity: curved,
         child: SlideTransition(
+          // Canon rule 7: the sheet enters from the bottom edge of the
+          // screen — the same path the grab-and-throw dismissal uses.
           position: Tween<Offset>(
-            begin: const Offset(0, 0.12),
+            begin: const Offset(0, 1),
             end: Offset.zero,
           ).animate(curved),
           child: child,

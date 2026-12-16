@@ -107,7 +107,17 @@ class _RollbackWizardState extends State<_RollbackWizard> {
             OverlayHeader(title: l10n.rollbackWizardTitle),
             const SizedBox(height: AppTokens.space3),
             Flexible(
-              child: SingleChildScrollView(child: _body(context, l10n)),
+              // Canon rule 10: step changes crossfade instead of popping;
+              // reduce-motion collapses the fade.
+              child: SingleChildScrollView(
+                child: AnimatedSwitcher(
+                  duration: AppTokens.duration(context, AppTokens.motionFast),
+                  child: KeyedSubtree(
+                    key: ValueKey(_step),
+                    child: _body(context, l10n),
+                  ),
+                ),
+              ),
             ),
             OverlayActions(actions: _actions(context, l10n)),
           ],

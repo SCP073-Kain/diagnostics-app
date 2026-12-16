@@ -2993,7 +2993,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       ),
     );
 
-    // Long press starts multi-selection; a swipe deletes with confirmation.
+    // Long press starts multi-selection; a completed swipe deletes with an
+    // undo toast instead of a confirm dialog.
     return Dismissible(
       key: ValueKey('journal-row-$key'),
       direction: DismissDirection.endToStart,
@@ -3024,7 +3025,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         ),
       ),
       confirmDismiss: (_) async {
-        await _removeCase(item);
+        // A completed swipe deletes right away; the undo toast from
+        // _deleteCases is the safety net, replacing the confirm dialog.
+        await _deleteCases([item]);
         // The list already changed; never let Dismissible remove the row.
         return false;
       },
