@@ -1640,35 +1640,14 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   );
 
   Widget _currentScreen(BuildContext context, {required bool wide}) {
-    final Widget page = switch (_tab) {
-      0 => _intakeScreen(wide: wide),
-      1 => _journalScreen(context, wide: wide),
-      2 => _statsScreen(context, wide: wide),
-      _ => _aboutScreen(context, wide: wide),
-    };
-    return AnimatedSwitcher(
-      duration: AppTokens.duration(
-        context,
-        LiquidGlassTheme.screenTransitionDuration,
-      ),
-      transitionBuilder: (child, animation) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: AppTokens.easeEnter,
-          reverseCurve: AppTokens.easeExit,
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.025),
-              end: Offset.zero,
-            ).animate(curved),
-            child: child,
-          ),
-        );
+    return AppMotionSwitcher(
+      index: _tab,
+      builder: (context, index) => switch (index) {
+        0 => _intakeScreen(wide: wide),
+        1 => _journalScreen(context, wide: wide),
+        2 => _statsScreen(context, wide: wide),
+        _ => _aboutScreen(context, wide: wide),
       },
-      child: KeyedSubtree(key: ValueKey(_tab), child: page),
     );
   }
 
@@ -2366,16 +2345,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                   ),
                 ),
                 const SizedBox(height: 8),
-                TweenAnimationBuilder<double>(
-                  tween: Tween(
-                    begin: 0,
-                    end: (evaluation.answered / evaluation.minimum)
-                        .clamp(0, 1)
-                        .toDouble(),
-                  ),
-                  duration: AppTokens.duration(context, AppTokens.motionSlow),
-                  curve: AppTokens.easeEnter,
-                  builder: (context, value, _) =>
+                AppSpringValue(
+                  target: (evaluation.answered / evaluation.minimum)
+                      .clamp(0, 1)
+                      .toDouble(),
+                  builder: (context, value) =>
                       LinearProgressIndicator(value: value),
                 ),
               ],
@@ -2511,16 +2485,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                             ],
                           ),
                           const SizedBox(height: 4),
-                          TweenAnimationBuilder<double>(
-                            tween: Tween(
-                              begin: 0,
-                              end: (item.score / barMax).clamp(0, 1).toDouble(),
-                            ),
-                            duration: AppTokens.duration(
-                              context,
-                              AppTokens.motionSlow,
-                            ),
-                            builder: (context, value, _) =>
+                          AppSpringValue(
+                            target: (item.score / barMax).clamp(0, 1).toDouble(),
+                            builder: (context, value) =>
                                 LinearProgressIndicator(
                                   value: value,
                                   minHeight: 8,

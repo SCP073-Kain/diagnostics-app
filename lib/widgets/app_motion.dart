@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_dimens.dart';
@@ -46,9 +47,178 @@ class _AppPressScaleState extends State<AppPressScale> {
   }
 }
 
+/// Tab/screen switcher that interrupts cleanly (canon rule 3): a new
+/// switch starts from the current opacity and velocity-free spring state,
+/// never discarding the visible page, and the slide direction follows the
+/// tab order (canon rule 7).
+class AppMotionSwitcher extends StatefulWidget {
+  const AppMotionSwitcher({
+    required this.index,
+    required this.builder,
+    super.key,
+  });
+
+  final int index;
+  final Widget Function(BuildContext context, int index) builder;
+
+  @override
+  State<AppMotionSwitcher> createState() => _AppMotionSwitcherState();
+}
+
+class _AppMotionSwitcherState extends State<AppMotionSwitcher>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _progress = AnimationController.unbounded(
+    vsync: this,
+    value: 1,
+  );
+  late Widget _currentPage = widget.builder(context, widget.index);
+  Widget? _outgoing;
+  double _direction = 0;
+
+  @override
+  void didUpdateWidget(AppMotionSwitcher oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final previous = _currentPage;
+    _currentPage = widget.builder(context, widget.index);
+    if (widget.index == oldWidget.index) return;
+    _direction = (widget.index - oldWidget.index).sign.toDouble();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _outgoing = null;
+      _progress.value = 1;
+    } else {
+      _outgoing = previous;
+      _progress
+          .animateWith(
+            SpringSimulation(Motion.standard, _progress.value, 1, 0),
+          )
+          .whenComplete(() {
+            if (mounted) setState(() => _outgoing = null);
+          });
+    }
+  }
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _outgoing = null;
+      _progress.value = 1;
+      return _currentPage;
+    }
+    return AnimatedBuilder(
+      animation: _progress,
+      builder: (context, _) {
+        final v = _progress.value.clamp(0.0, 1.0);
+        final out = _outgoing;
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            if (out != null && v < 1)
+              ExcludeSemantics(
+                child: Opacity(
+                  opacity: 1 - v,
+                  child: Transform.translate(
+                    offset: Offset(0, v * 0.025 * _direction),
+                    child: out,
+                  ),
+                ),
+              ),
+            Opacity(
+              opacity: v,
+              child: Transform.translate(
+                offset: Offset(0, (1 - v) * 0.025 * _direction),
+                child: _currentPage,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Spring-driven numeric value for progress fills: retargeting starts from
+/// the current value and inherits the current velocity (canon rule 3).
+class AppSpringValue extends StatefulWidget {
+  const AppSpringValue({
+    required this.target,
+    required this.builder,
+    super.key,
+  });
+
+  final double target;
+  final Widget Function(BuildContext context, double value) builder;
+
+  @override
+  State<AppSpringValue> createState() => _AppSpringValueState();
+}
+
+class _AppSpringValueState extends State<AppSpringValue>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _value = AnimationController.unbounded(
+    vsync: this,
+  );
+  SpringSimulation? _sim;
+
+  @override
+  void initState() {
+    super.initState();
+    // On mount the fill plays from zero, matching the previous
+    // TweenAnimationBuilder entrance.
+    _value.value = 0;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _retarget(widget.target);
+    });
+  }
+
+  @override
+  void didUpdateWidget(AppSpringValue oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.target != oldWidget.target) _retarget(widget.target);
+  }
+
+  void _retarget(double target) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sim = null;
+      _value.value = target;
+      return;
+    }
+    _sim = SpringSimulation(
+      Motion.standard,
+      _value.value,
+      target,
+      _currentVelocity(),
+    );
+    _value.animateWith(_sim!);
+  }
+
+  double _currentVelocity() {
+    final sim = _sim;
+    final elapsed = _value.lastElapsedDuration;
+    if (sim == null || elapsed == null || !_value.isAnimating) return 0;
+    return sim.dx(elapsed.inMicroseconds / Duration.microsecondsPerSecond);
+  }
+
+  @override
+  void dispose() {
+    _value.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _value,
+    builder: (context, _) => widget.builder(context, _value.value),
+  );
+}
+
 class AppEntrance extends StatefulWidget {
   const AppEntrance({required this.child, this.index = 0, super.key});
-
   final Widget child;
   final int index;
 

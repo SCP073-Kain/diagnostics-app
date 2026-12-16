@@ -358,11 +358,21 @@ class _PlainSegmentedState extends State<_PlainSegmented>
     vsync: this,
     value: widget.selectedIndex.toDouble(),
   );
+  SpringSimulation? _sim;
   int _lastNotified = 0;
 
   /// True between drag start and end, so the tap that the InkWell reports
   /// after a swipe does not move the indicator a second time.
   bool _dragging = false;
+
+  /// Current velocity of the indicator's flight, so a new settle started
+  /// mid-flight inherits it instead of dropping the speed (canon rule 3).
+  double _currentVelocity() {
+    final sim = _sim;
+    final elapsed = _position.lastElapsedDuration;
+    if (sim == null || elapsed == null || !_position.isAnimating) return 0;
+    return sim.dx(elapsed.inMicroseconds / Duration.microsecondsPerSecond);
+  }
 
   @override
   void initState() {
@@ -396,18 +406,16 @@ class _PlainSegmentedState extends State<_PlainSegmented>
       // Same pattern as AppBottomNavigationBar: the spring controller stops
       // with a tolerance, so pin the exact resting value when the simulation
       // completes; a canceled run never completes the future.
-      _position
-          .animateWith(
-            SpringSimulation(
-              AppTokens.springIndicator,
-              _position.value,
-              clamped,
-              velocity,
-            ),
-          )
-          .whenComplete(() {
-            if (mounted && !_dragging) _position.value = clamped;
-          });
+      final sim = SpringSimulation(
+        AppTokens.springIndicator,
+        _position.value,
+        clamped,
+        velocity != 0 ? velocity : _currentVelocity(),
+      );
+      _sim = sim;
+      _position.animateWith(sim).whenComplete(() {
+        if (mounted && !_dragging) _position.value = clamped;
+      });
     }
     _notifySelection(clamped.round());
   }
@@ -578,11 +586,21 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
     vsync: this,
     value: widget.selectedIndex.toDouble(),
   );
+  SpringSimulation? _sim;
   int _lastNotified = 0;
 
   /// True between drag start and end, so the tap that the InkWell reports
   /// after a swipe does not move the indicator a second time.
   bool _dragging = false;
+
+  /// Current velocity of the indicator's flight, so a new settle started
+  /// mid-flight inherits it instead of dropping the speed (canon rule 3).
+  double _currentVelocity() {
+    final sim = _sim;
+    final elapsed = _position.lastElapsedDuration;
+    if (sim == null || elapsed == null || !_position.isAnimating) return 0;
+    return sim.dx(elapsed.inMicroseconds / Duration.microsecondsPerSecond);
+  }
 
   @override
   void initState() {
@@ -612,21 +630,19 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
     if (reduceMotion) {
       _position.value = clamped;
     } else {
+      final sim = SpringSimulation(
+        AppTokens.springIndicator,
+        _position.value,
+        clamped,
+        velocity != 0 ? velocity : _currentVelocity(),
+      );
+      _sim = sim;
       // The spring controller stops with a tolerance, leaving the indicator a
       // fraction of a pixel off the tab; pin the exact resting value when the
       // simulation completes so the settled capsule aligns with the icon.
       // A canceled run never completes the future, so this only fires after a
       // finished settle.
-      _position
-          .animateWith(
-            SpringSimulation(
-              AppTokens.springIndicator,
-              _position.value,
-              clamped,
-              velocity,
-            ),
-          )
-          .whenComplete(() {
+      _position.animateWith(sim).whenComplete(() {
             if (mounted && !_dragging) _position.value = clamped;
           });
     }
@@ -839,4 +855,3 @@ class _TabItem extends StatelessWidget {
     );
   }
 }
-
