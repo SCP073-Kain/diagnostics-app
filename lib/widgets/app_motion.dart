@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_accessibility.dart';
 import '../theme/app_dimens.dart';
 import '../theme/design_tokens.dart';
 import '../ui/motion/motion.dart';
@@ -20,12 +22,17 @@ class _AppPressScaleState extends State<AppPressScale> {
   bool _pressed = false;
 
   void _setPressed(bool pressed) {
+    // A pointer-up/cancel can arrive after the card was scrolled out of the
+    // lazy list and disposed; a defunct state must not rebuild.
+    if (!mounted) return;
     if (_pressed != pressed) setState(() => _pressed = pressed);
   }
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final reduceMotion =
+        AppAccessibility.reduceMotionOf(context) ||
+        MediaQuery.disableAnimationsOf(context);
     return AnimatedScale(
       scale: _pressed && widget.enabled && !reduceMotion
           ? AppDimens.pressedScale
@@ -88,9 +95,7 @@ class _AppMotionSwitcherState extends State<AppMotionSwitcher>
     } else {
       _outgoing = previous;
       _progress
-          .animateWith(
-            SpringSimulation(Motion.standard, _progress.value, 1, 0),
-          )
+          .animateWith(SpringSimulation(Motion.standard, _progress.value, 1, 0))
           .whenComplete(() {
             if (mounted) setState(() => _outgoing = null);
           });
@@ -300,51 +305,99 @@ class AppAnimatedCollapse extends StatefulWidget {
   State<AppAnimatedCollapse> createState() => _AppAnimatedCollapseState();
 }
 
-class _AppAnimatedCollapseState extends State<AppAnimatedCollapse> {
+class _AppAnimatedCollapseState extends State<AppAnimatedCollapse>
+    with SingleTickerProviderStateMixin {
+  /// Height factor driven by a spring (canon rule 3): a new target starts
+  /// from the current value and velocity, so retargeting mid-animation is
+  /// interruptible.
+  late final AnimationController _heightFactor = AnimationController.unbounded(
+    vsync: this,
+    value: widget.expanded ? 1 : 0,
+  );
+  SpringSimulation? _sim;
   Widget? _lastExpandedChild;
+
+  bool _reduceMotion(BuildContext context) =>
+      AppAccessibility.reduceMotionOf(context) ||
+      MediaQuery.disableAnimationsOf(context);
+
+  double _currentVelocity() {
+    final sim = _sim;
+    final elapsed = _heightFactor.lastElapsedDuration;
+    if (sim == null || elapsed == null || !_heightFactor.isAnimating) return 0;
+    return sim.dx(elapsed.inMicroseconds / Duration.microsecondsPerSecond);
+  }
+
+  void _retarget() {
+    final target = widget.expanded ? 1.0 : 0.0;
+    if (_reduceMotion(context)) {
+      // Short crossfade, no spring: quick non-bouncy collapse/expand.
+      _sim = null;
+      _heightFactor.animateTo(
+        target,
+        duration: MotionDurations.fast,
+        curve: MotionCurves.reduced,
+      );
+      return;
+    }
+    _sim = SpringSimulation(
+      Motion.standard,
+      _heightFactor.value,
+      target,
+      _currentVelocity(),
+    );
+    _heightFactor.animateWith(_sim!);
+  }
+
+  @override
+  void didUpdateWidget(AppAnimatedCollapse oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.expanded != oldWidget.expanded) _retarget();
+  }
+
+  @override
+  void dispose() {
+    _heightFactor.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final duration = reduceMotion ? Duration.zero : AppDimens.collapseDuration;
+    final reduceMotion = _reduceMotion(context);
     if (widget.expanded) _lastExpandedChild = widget.child;
     final visibleChild = widget.expanded
         ? widget.child
         : _lastExpandedChild ?? widget.child;
 
-    final animatedChild = Align(
-      alignment: Alignment.topCenter,
-      heightFactor: widget.expanded ? 1 : 0,
-      child: IgnorePointer(
-        ignoring: !widget.expanded,
-        child: ExcludeSemantics(
-          excluding: !widget.expanded,
-          child: AnimatedOpacity(
-            opacity: widget.expanded ? 1 : 0,
-            duration: AppTokens.duration(
-              context,
-              AppDimens.collapseFadeDuration,
-            ),
-            curve: AppTokens.easeMove,
-            child: Transform.scale(
-              alignment: Alignment.topCenter,
-              scaleY: widget.expanded ? 1 : 0.985,
-              child: visibleChild,
+    return ClipRect(
+      child: AnimatedBuilder(
+        animation: _heightFactor,
+        child: IgnorePointer(
+          ignoring: !widget.expanded,
+          child: ExcludeSemantics(
+            excluding: !widget.expanded,
+            child: AnimatedOpacity(
+              opacity: widget.expanded ? 1 : 0,
+              // Reduce motion keeps a short crossfade instead of an instant
+              // cut, but never a spring.
+              duration: reduceMotion
+                  ? MotionDurations.fast
+                  : AppTokens.duration(context, AppDimens.collapseFadeDuration),
+              curve: AppTokens.easeMove,
+              child: Transform.scale(
+                alignment: Alignment.topCenter,
+                scaleY: widget.expanded ? 1 : 0.985,
+                child: visibleChild,
+              ),
             ),
           ),
         ),
+        builder: (context, child) => Align(
+          alignment: Alignment.topCenter,
+          heightFactor: _heightFactor.value.clamp(0.0, 1.0),
+          child: child,
+        ),
       ),
-    );
-
-    return ClipRect(
-      child: reduceMotion
-          ? animatedChild
-          : AnimatedSize(
-              alignment: Alignment.topCenter,
-              duration: duration,
-              curve: AppTokens.easeEmphasised,
-              child: animatedChild,
-            ),
     );
   }
 }
@@ -354,18 +407,40 @@ class AppExpandablePanel extends StatefulWidget {
     required this.title,
     required this.child,
     this.subtitle,
+    this.summary,
     this.leading,
     this.trailing,
     this.initiallyExpanded = false,
+    this.expanded,
+    this.onChanged,
+    this.panelKey,
     super.key,
   });
 
   final Widget title;
   final Widget? subtitle;
+
+  /// Optional summary widget shown in the header under the title (and the
+  /// subtitle); the panel renders it as secondary text.
+  final Widget? summary;
   final Widget? leading;
   final Widget? trailing;
   final Widget child;
   final bool initiallyExpanded;
+
+  /// Controlled mode: when non-null the panel shows exactly this state and
+  /// keeps none of its own; taps request the next state through [onChanged].
+  /// When null the panel stays uncontrolled (internal state, see
+  /// [initiallyExpanded]).
+  final bool? expanded;
+
+  /// Called on every header tap with the requested next state, in both
+  /// controlled and uncontrolled mode.
+  final ValueChanged<bool>? onChanged;
+
+  /// Key for the collapsible area, e.g. a ValueKey by group id, so content
+  /// stays addressable when the panel sits inside a keyed list.
+  final Key? panelKey;
 
   @override
   State<AppExpandablePanel> createState() => _AppExpandablePanelState();
@@ -374,68 +449,94 @@ class AppExpandablePanel extends StatefulWidget {
 class _AppExpandablePanelState extends State<AppExpandablePanel> {
   late bool _expanded = widget.initiallyExpanded;
 
+  bool get _isExpanded => widget.expanded ?? _expanded;
+
+  void _toggle() {
+    final next = !_isExpanded;
+    hapticSelectionClickAndroid();
+    if (widget.expanded == null) setState(() => _expanded = next);
+    widget.onChanged?.call(next);
+  }
+
   @override
-  Widget build(BuildContext context) => Card(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          button: true,
-          expanded: _expanded,
-          child: InkWell(
-            onTap: () => setState(() => _expanded = !_expanded),
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  if (widget.leading != null) ...[
-                    widget.leading!,
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final bodySmall =
+        Theme.of(context).textTheme.bodySmall ?? const TextStyle();
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            expanded: _isExpanded,
+            child: AppPressScale(
+              child: InkWell(
+                onTap: _toggle,
+                borderRadius: BorderRadius.circular(12),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppTokens.touchTarget,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
                       children: [
-                        widget.title,
-                        if (widget.subtitle != null) ...[
-                          const SizedBox(height: 4),
-                          DefaultTextStyle(
-                            style:
-                                Theme.of(context).textTheme.bodySmall ??
-                                const TextStyle(),
-                            child: widget.subtitle!,
-                          ),
+                        if (widget.leading != null) ...[
+                          widget.leading!,
+                          const SizedBox(width: 12),
                         ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              widget.title,
+                              if (widget.subtitle != null) ...[
+                                const SizedBox(height: 4),
+                                DefaultTextStyle(
+                                  style: bodySmall,
+                                  child: widget.subtitle!,
+                                ),
+                              ],
+                              if (widget.summary != null) ...[
+                                const SizedBox(height: 4),
+                                DefaultTextStyle(
+                                  style: bodySmall,
+                                  child: widget.summary!,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (widget.trailing != null) ...[
+                          const SizedBox(width: 8),
+                          widget.trailing!,
+                        ],
+                        const SizedBox(width: 8),
+                        AnimatedRotation(
+                          turns: _isExpanded ? 0.5 : 0,
+                          duration: AppTokens.duration(
+                            context,
+                            AppDimens.rotationDuration,
+                          ),
+                          child: const Icon(Icons.expand_more),
+                        ),
                       ],
                     ),
                   ),
-                  if (widget.trailing != null) ...[
-                    const SizedBox(width: 8),
-                    widget.trailing!,
-                  ],
-                  const SizedBox(width: 8),
-                  AnimatedRotation(
-                    turns: _expanded ? 0.5 : 0,
-                    duration: AppTokens.duration(
-                      context,
-                      AppDimens.rotationDuration,
-                    ),
-                    child: const Icon(Icons.expand_more),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
-        AppAnimatedCollapse(
-          expanded: _expanded,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: widget.child,
+          AppAnimatedCollapse(
+            key: widget.panelKey,
+            expanded: _isExpanded,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: widget.child,
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

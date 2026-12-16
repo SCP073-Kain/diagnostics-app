@@ -222,9 +222,7 @@ double controllerVelocity(
 ) {
   final elapsed = controller.lastElapsedDuration;
   if (elapsed == null || elapsed <= Duration.zero) return 0;
-  return simulation.dx(
-    elapsed.inMicroseconds / Duration.microsecondsPerSecond,
-  );
+  return simulation.dx(elapsed.inMicroseconds / Duration.microsecondsPerSecond);
 }
 
 /// Frames — only through Ticker/Simulation.
@@ -239,6 +237,15 @@ bool _isMobilePlatform() =>
 /// Light tick for selection/tab changes, paired with the visual change.
 void hapticSelectionClick() {
   if (_isMobilePlatform()) HapticFeedback.selectionClick();
+}
+
+/// Selection tick for Android only. iOS keeps its own system feedback
+/// (and [hapticSelectionClick] keeps its android+iOS gate for existing call
+/// sites); desktop builds stay silent.
+void hapticSelectionClickAndroid() {
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    HapticFeedback.selectionClick();
+  }
 }
 
 /// Medium impact for entering a distinct mode or a key action.
