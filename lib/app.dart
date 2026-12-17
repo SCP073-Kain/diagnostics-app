@@ -66,6 +66,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     with WidgetsBindingObserver {
   static const _storeKey = 'diag_tester_v5';
   static const _themeKey = 'diag_theme_v6';
+  static const _themeModeKey = 'diag_theme_mode_v7';
   static const _glassModeKey = 'diag_liquid_glass_mode_v1';
   static const _accentKey = 'diag_accent_seed_v1';
   static const _reduceMotionKey = 'diag_reduce_motion_v1';
@@ -80,7 +81,18 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   IntakeCase _draft = IntakeCase();
   final List<IntakeCase> _cases = [];
   int? _lastExport;
+  /// Theme mode: `system`, `light` or `dark`. [_dark] mirrors the *effective*
+  /// brightness — the platform one while `system` — so every reader of the
+  /// old boolean (header materials, launch intro) keeps its meaning.
+  String _themeMode = 'light';
   bool _dark = false;
+
+  /// Effective dark flag for the current theme mode.
+  bool get _effectiveDark =>
+      _themeMode == 'system'
+      ? WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+          Brightness.dark
+      : _themeMode == 'dark';
   LiquidGlassMode _glassMode = LiquidGlassMode.full;
   /// Id of the accent palette from [AppTokens.accents]; `default` reproduces
   /// the pre-customization look bit for bit.
@@ -241,6 +253,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     if (state == AppLifecycleState.resumed) unawaited(_applyDisplayMode());
   }
 
+  @override
+  void didChangePlatformBrightness() {
+    super.didChangePlatformBrightness();
+    // «Система»: the platform switched light/dark under us — refresh the
+    // effective flag so the header materials and the summary follow without
+    // a restart.
+    if (_themeMode == 'system') setState(() => _dark = _effectiveDark);
+  }
+
   /// Applies the refresh-rate policy and refreshes the diagnostics.
   Future<void> _applyDisplayMode() async {
     final powerSave = await DisplayModeController.readPowerSave();
@@ -306,7 +327,17 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           await UpdateBootstrap.installedBuildNumber();
       setState(() {
         _preferences = preferences;
-        _dark = preferences.getBool(_themeKey) ?? false;
+        // Defensive fallback for a store the migration has not touched yet:
+        // an explicit legacy choice wins, absence keeps the light default.
+        final storedMode = preferences.getString(_themeModeKey) ??
+            () {
+              final legacy = preferences.getBool(_themeKey);
+              return legacy == null
+                  ? 'light'
+                  : (legacy ? 'dark' : 'light');
+            }();
+        _themeMode = storedMode;
+        _dark = _effectiveDark;
         _locale.language = LocaleController.read(preferences);
         _displayMode.policy = RefreshPolicy.fromName(
           preferences.getString(_refreshKey),
@@ -501,16 +532,27 @@ class _DiagnosticAppState extends State<DiagnosticApp>
 
   Future<void> _toggleTheme() => _setDarkTheme(!_dark);
 
-  /// Applies and stores the light/dark choice.
+  /// Switches to the explicit light/dark choice; from «Система» the tap
+  /// leaves the system-following mode at the opposite of the brightness the
+  /// user currently sees.
+  Future<void> _setDarkTheme(bool dark) =>
+      _setThemeMode(dark ? 'dark' : 'light');
+
+  /// Applies and stores the theme mode (`system`, `light`, `dark`).
   ///
   /// Single source of truth: the header button and the «Кастомизация»
   /// switch are both thin callers over this method, so the two controls can
-  /// never diverge.
-  Future<void> _setDarkTheme(bool dark) async {
-    if (_dark == dark) return;
-    setState(() => _dark = dark);
+  /// never diverge. The mode lives in `diag_theme_mode_v7` (same
+  /// SharedPreferences store); [DataSchema] migrates the legacy boolean
+  /// forward, and unknown ids fall back to light on read.
+  Future<void> _setThemeMode(String mode) async {
+    if (_themeMode == mode) return;
+    setState(() {
+      _themeMode = mode;
+      _dark = _effectiveDark;
+    });
     try {
-      final saved = await _preferences?.setBool(_themeKey, dark);
+      final saved = await _preferences?.setString(_themeModeKey, mode);
       if (saved == false) _showMessage(_l10n.themeSaveFailed);
     } on PlatformException {
       _showMessage(_l10n.themeSaveError);
@@ -1899,7 +1941,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       },
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
-      themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
+      themeMode: switch (_themeMode) {
+        'system' => ThemeMode.system,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.light,
+      },
       home: LaunchIntro(
         dark: _dark,
         // The intro overlays the starting UI: while the preferences load the
@@ -3830,11 +3876,26 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           // and the long forms («Светлая тема») overflow the narrow phone
           // at large text scales. The semantics («Тёмная тема») live on the
           // header button, which keeps its long label.
-          options: [l10n.themeNameLight, l10n.themeNameDark],
-          selectedIndex: _dark ? 1 : 0,
-          onSelected: (index) => unawaited(_setDarkTheme(index == 1)),
+          options: [
+            l10n.customizationThemeSystem,
+            l10n.themeNameLight,
+            l10n.themeNameDark,
+          ],
+          selectedIndex: switch (_themeMode) {
+            'system' => 0,
+            'dark' => 2,
+            _ => 1,
+          },
+          onSelected: (index) => unawaited(
+            _setThemeMode(const ['system', 'light', 'dark'][index]),
+          ),
           mode: _glassMode,
           quality: _glassQuality,
+        ),
+        const SizedBox(height: AppTokens.space1),
+        Text(
+          l10n.customizationThemeSystemHint,
+          style: theme.textTheme.bodySmall,
         ),
         AppSection.rowDivider,
         // ── Цвета ──
@@ -3856,6 +3917,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               LiquidGlassTheme.modeLabel(mode, l10n),
           ],
           selectedValue: _glassMode.name,
+          // 2×2 grid: every label stays on one line inside its cell
+          // («Полное · Упрощённое» over «Матовое · Выключено»).
+          columns: 2,
           onSelected: (name) =>
               unawaited(_setGlassMode(LiquidGlassMode.values.byName(name))),
           mode: _glassMode,

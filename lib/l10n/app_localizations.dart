@@ -167,6 +167,18 @@ abstract class AppLocalizations {
   /// **'Тема'**
   String get customizationThemeGroup;
 
+  /// No description provided for @customizationThemeSystem.
+  ///
+  /// In ru, this message translates to:
+  /// **'Система'**
+  String get customizationThemeSystem;
+
+  /// No description provided for @customizationThemeSystemHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'«Система» — тема следует настройке телефона.'**
+  String get customizationThemeSystemHint;
+
   /// No description provided for @customizationColorsGroup.
   ///
   /// In ru, this message translates to:

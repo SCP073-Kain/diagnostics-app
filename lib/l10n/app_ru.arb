@@ -19,6 +19,8 @@
   "themeNameLight": "Светлая",
   "themeNameDark": "Тёмная",
   "customizationThemeGroup": "Тема",
+  "customizationThemeSystem": "Система",
+  "customizationThemeSystemHint": "«Система» — тема следует настройке телефона.",
   "customizationColorsGroup": "Цвета",
   "accentDefault": "По умолчанию",
   "accentViolet": "Фиолетовый",

@@ -182,11 +182,34 @@ void main() {
     await tester.tap(find.byIcon(Icons.dark_mode));
     await tester.pumpAndSettle();
     final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getBool('diag_theme_v6'), isTrue);
+    expect(preferences.getString('diag_theme_mode_v7'), 'dark');
     await pumpApp(tester);
     expect(find.byIcon(Icons.light_mode), findsOneWidget);
     final stored = await SharedPreferences.getInstance();
-    expect(stored.getBool('diag_theme_v6'), isTrue);
+    expect(stored.getString('diag_theme_mode_v7'), 'dark');
+  });
+
+  testWidgets('«Система» follows the platform brightness; the header tap '
+      'switches to an explicit value', (tester) async {
+    await seedPreferences({'diag_theme_mode_v7': 'system'});
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(434, 940));
+    await pumpApp(tester);
+
+    // The test platform is light: the header shows the dark toggle, and the
+    // segment sits on «Система».
+    expect(find.byIcon(Icons.dark_mode), findsOneWidget);
+    await openCustomization(tester);
+    expect(find.text('Система'), findsOneWidget);
+
+    // Tapping the header leaves the system-following mode at an explicit
+    // dark value — what the dark_mode icon advertises.
+    await revealHeader(tester);
+    await tester.tap(find.byIcon(Icons.dark_mode));
+    await tester.pumpAndSettle();
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getString('diag_theme_mode_v7'), 'dark');
+    expect(find.byIcon(Icons.light_mode), findsOneWidget);
   });
 
   testWidgets('accent choice persists and the default reproduces the '

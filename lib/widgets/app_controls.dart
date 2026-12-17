@@ -891,6 +891,7 @@ class AppAnswerChoices extends StatefulWidget {
     required this.onSelected,
     required this.mode,
     required this.quality,
+    this.columns,
     this.onDeselected,
     super.key,
   });
@@ -915,6 +916,13 @@ class AppAnswerChoices extends StatefulWidget {
 
   final LiquidGlassMode mode;
   final GlassQuality quality;
+
+  /// Forces the grid layout: [columns] equal glass cells per row, the
+  /// selection drawn on the cell itself (tint, rim, bold primary label —
+  /// the stacked layout's style). Null keeps the automatic one-row/stacked
+  /// choice; use it for settings pickers whose labels must stay on one
+  /// line in every cell.
+  final int? columns;
 
   /// Label standing for the empty state (`не проверено` / `не замерено` /
   /// `не замерялся` are displayed as `—` by the call site).
@@ -1110,6 +1118,10 @@ class _AppAnswerChoicesState extends State<AppAnswerChoices>
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
+        // Forced grid: no measuring fallbacks, labels wrap inside their cell.
+        if (widget.columns != null) {
+          return _buildGrid(context, visible, widget.columns!, width);
+        }
         // Compact layout: every label must fit its equal cell (with the cell
         // padding) on one line or on two lines without ellipsis.
         final cellTextWidth =
@@ -1176,6 +1188,106 @@ class _AppAnswerChoicesState extends State<AppAnswerChoices>
         }
         return _buildStack(context, visible, rowHeights, rowMaxLines);
       },
+    );
+  }
+
+  /// Grid layout: [columns] equal glass cells per row, one static selection
+  /// style per cell (the stacked layout's tint, rim and bold primary label),
+  /// no moving indicator and no ellipsis — labels wrap to fit their cell.
+  Widget _buildGrid(
+    BuildContext context,
+    List<int> visible,
+    int columns,
+    double width,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final scaler = MediaQuery.textScalerOf(context);
+    final rowCount = (visible.length + columns - 1) ~/ columns;
+    const labelStyle = TextStyle(
+      fontSize: AppDimens.segmentedFontSize,
+      fontWeight: AppDimens.controlFontWeight,
+    );
+    // Cell text width mirrors the compact measurement: the full width minus
+    // the outer padding, split over the columns, minus each cell's padding.
+    final cellTextWidth =
+        (width - AppDimens.segmentedPadding * 2) / columns -
+        AppDimens.segmentedPadding * 2;
+    final cellHeights = <int, double>{
+      for (final index in visible)
+        index: math.max(
+          AppTokens.touchTarget,
+          (TextPainter(
+            text: TextSpan(text: widget.labels[index], style: labelStyle),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+          )..layout(maxWidth: cellTextWidth)).height +
+              AppDimens.answerRowVerticalPadding * 2,
+        ),
+    };
+    Widget cell(int index) {
+      if (index >= visible.length) return const Expanded(child: SizedBox());
+      final valueIndex = visible[index];
+      final selected = widget.values[valueIndex] == widget.selectedValue;
+      return Expanded(
+        child: _PressScale(
+          child: GlassSurfaceButton(
+            mode: widget.mode,
+            quality: widget.quality,
+            onPressed: () => _handleTap(valueIndex),
+            scaleFeedback: false,
+            height: cellHeights[valueIndex]!,
+            borderRadius: AppDimens.controlRadius,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimens.segmentedPadding,
+              vertical: AppDimens.answerRowVerticalPadding,
+            ),
+            selected: selected,
+            tintColor: selected
+                ? scheme.primary.withValues(
+                    alpha: GlassTokens.styleOf(widget.mode)
+                        .indicatorTintOpacity,
+                  )
+                : null,
+            foregroundColor: selected
+                ? scheme.primary
+                : LiquidGlassTheme.mutedForeground(brightness),
+            semanticLabel: widget.labels[valueIndex],
+            alignment: Alignment.center,
+            child: Text(
+              widget.labels[valueIndex],
+              textAlign: TextAlign.center,
+              softWrap: true,
+              maxLines: 2,
+              overflow: TextOverflow.visible,
+              style: TextStyle(
+                fontSize: AppDimens.segmentedFontSize,
+                fontWeight: selected
+                    ? FontWeight.w700
+                    : AppDimens.controlFontWeight,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var row = 0; row < rowCount; row++)
+          Padding(
+            // The row gap matches the stacked layout's 8 px.
+            padding: EdgeInsets.only(top: row == 0 ? 0 : AppDimens.buttonGap),
+            child: Row(
+              children: [
+                for (var col = 0; col < columns; col++)
+                  cell(row * columns + col),
+              ],
+            ),
+          ),
+      ],
     );
   }
 

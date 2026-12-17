@@ -10,7 +10,7 @@ class DataSchema {
   DataSchema._();
 
   /// Current schema version.
-  static const int current = 2;
+  static const int current = 3;
 
   static const String _versionKey = 'data.schema_version';
 
@@ -22,12 +22,33 @@ class DataSchema {
   /// Migrates stored data forward to [current].
   static Future<void> migrate(SharedPreferences preferences) async {
     var version = read(preferences);
-    if (version < 2) {
-      // 1 → 2: first schema-aware build. Nothing to transform — every store
-      // key keeps its format — the marker only tells later migrations which
-      // steps this data has already passed.
-      version = 2;
+    if (version < 3) {
+      // 2 → 3: the theme gains the system-following mode. An explicit
+      // light/dark choice moves to the new key regardless of the schema the
+      // data was written under; data without an explicit choice keeps the
+      // light default it always rendered with (fresh installs switch to the
+      // system-following default).
+      if (preferences.getString(_themeModeKey) == null) {
+        final legacy = preferences.getBool(_legacyThemeKey);
+        if (legacy != null) {
+          await preferences.setString(
+            _themeModeKey,
+            legacy ? _themeModeDark : _themeModeLight,
+          );
+        } else if (version < 2) {
+          // Fresh install (no schema marker, no explicit choice).
+          await preferences.setString(_themeModeKey, _themeModeSystem);
+        }
+      }
+      version = 3;
     }
     await preferences.setInt(_versionKey, current);
   }
+
+  // Theme mode values shared with the app state (same storage semantics).
+  static const String _themeModeKey = 'diag_theme_mode_v7';
+  static const String _legacyThemeKey = 'diag_theme_v6';
+  static const String _themeModeSystem = 'system';
+  static const String _themeModeLight = 'light';
+  static const String _themeModeDark = 'dark';
 }

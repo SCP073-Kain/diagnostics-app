@@ -48,6 +48,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customizationThemeGroup => 'Theme';
 
   @override
+  String get customizationThemeSystem => 'System';
+
+  @override
+  String get customizationThemeSystemHint =>
+      '“System” — the theme follows the device setting.';
+
+  @override
   String get customizationColorsGroup => 'Colors';
 
   @override

@@ -19,6 +19,8 @@
   "themeNameLight": "Light",
   "themeNameDark": "Dark",
   "customizationThemeGroup": "Theme",
+  "customizationThemeSystem": "System",
+  "customizationThemeSystemHint": "“System” — the theme follows the device setting.",
   "customizationColorsGroup": "Colors",
   "accentDefault": "Default",
   "accentViolet": "Violet",

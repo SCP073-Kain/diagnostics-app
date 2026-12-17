@@ -48,6 +48,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get customizationThemeGroup => 'Тема';
 
   @override
+  String get customizationThemeSystem => 'Система';
+
+  @override
+  String get customizationThemeSystemHint =>
+      '«Система» — тема следует настройке телефона.';
+
+  @override
   String get customizationColorsGroup => 'Цвета';
 
   @override
