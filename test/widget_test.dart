@@ -13,6 +13,7 @@ import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
 import 'package:phone_intake_flutter/theme/glass_tokens.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
 import 'package:phone_intake_flutter/widgets/app_motion.dart';
+import 'package:phone_intake_flutter/widgets/app_section.dart';
 import 'package:phone_intake_flutter/widgets/launch_intro.dart';
 import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
 import 'package:phone_intake_flutter/widgets/glass_surface.dart';
@@ -776,7 +777,9 @@ void main() {
   ) async {
     // The intake hint flag is pre-set so the one-time scroll nudge does not
     // shift the form while this test taps a complaint chip.
-    SharedPreferences.setMockInitialValues({'diag_scroll_hint_intake_v1': true});
+    SharedPreferences.setMockInitialValues({
+      'diag_scroll_hint_intake_v1': true,
+    });
     await tester.binding.setSurfaceSize(const Size(1024, 960));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -866,20 +869,13 @@ void main() {
     );
     final nextChecksTitle = find.text('Что проверить следующим для уточнения:');
     expect(nextChecksTitle, findsOneWidget);
-    final nextChecksCard = tester.widget<Card>(
-      find.ancestor(of: nextChecksTitle, matching: find.byType(Card)).first,
-    );
-    expect(
-      nextChecksCard.color,
-      Theme.of(tester.element(nextChecksTitle)).colorScheme.secondaryContainer,
-    );
+    // The shell is a shared AppSection now, not a tinted Material card.
+    final nextChecksSection = find
+        .ancestor(of: nextChecksTitle, matching: find.byType(AppSection))
+        .first;
+    expect(nextChecksSection, findsOneWidget);
     final nextChecksChips = tester.widgetList<ActionChip>(
-      find.descendant(
-        of: find
-            .ancestor(of: nextChecksTitle, matching: find.byType(Card))
-            .first,
-        matching: find.byType(ActionChip),
-      ),
+      find.descendant(of: nextChecksSection, matching: find.byType(ActionChip)),
     );
     final nextChecksScheme = Theme.of(tester.element(nextChecksTitle))
         .colorScheme;
@@ -942,10 +938,7 @@ void main() {
     expect(find.text('В работе (открыто)'), findsNothing);
     expect(find.text('Выручка, ₽ / часов'), findsNothing);
     // The list is lazy: only the cards that fit on screen are built.
-    expect(
-      tester.widgetList(find.byType(AppExpandablePanel)).length,
-      lessThan(30),
-    );
+    expect(tester.widgetList(find.byType(AppSection)).length, lessThan(30));
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.byKey(const ValueKey('navigation-statistics')));
@@ -953,10 +946,7 @@ void main() {
 
     expect(find.text('Оценено случаев'), findsOneWidget);
     expect(find.text('Точность Топ-1'), findsOneWidget);
-    expect(
-      tester.widgetList(find.byType(AppExpandablePanel)).length,
-      lessThan(20),
-    );
+    expect(tester.widgetList(find.byType(AppSection)).length, lessThan(20));
     expect(tester.takeException(), isNull);
   });
 

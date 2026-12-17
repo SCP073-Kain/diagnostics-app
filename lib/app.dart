@@ -5,6 +5,8 @@ import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' as intl;
@@ -35,6 +37,7 @@ import 'theme/app_accessibility.dart';
 import 'theme/liquid_glass_theme.dart';
 import 'widgets/app_controls.dart';
 import 'widgets/app_motion.dart';
+import 'widgets/app_section.dart';
 import 'widgets/faults_section.dart';
 import 'ui/motion/motion.dart';
 import 'widgets/glass_surface.dart';
@@ -99,6 +102,22 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   final ScrollController _journalScroll = ScrollController();
   final ScrollController _statsScroll = ScrollController();
   final ScrollController _aboutScroll = ScrollController();
+
+  /// Whether the user scroll wants the floating header capsule hidden
+  /// (narrow layout). The always-visible states — list edges, overscroll,
+  /// open keyboard, TalkBack (`accessibleNavigation`), reduce motion and a
+  /// tab switch — resolve on top of this flag inside the header widget, so
+  /// this notifier only carries the raw gesture intent and never triggers a
+  /// `setState` per frame.
+  final ValueNotifier<bool> _headerVisible = ValueNotifier<bool>(true);
+
+  /// Accumulated user-scroll delta for the header hide threshold; reset on
+  /// every direction change, scroll end, overscroll and tab switch.
+  double _headerDeltaAccum = 0;
+
+  /// Tab the header state was last aligned with; a switch resets the gesture
+  /// accumulator and reveals the header.
+  int _headerShownTab = 0;
 
   /// Cached act text for the current draft.
   ///
@@ -170,6 +189,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// the initial state follows the draft: any already filled field opens it.
   bool? _clientExpanded;
 
+  /// Expansion state of the collapsible [AppSection] shells, keyed by the
+  /// section id. The screen lists are lazy: a scrolled-out section's own
+  /// State is disposed, so the controlled state lives here instead.
+  final Map<String, bool> _sectionExpanded = {};
+
+  /// Expanded journal case cards, keyed by the stable case key
+  /// (see [_caseKey]); same lazy-list reason as [_sectionExpanded].
+  final Set<String> _journalExpanded = {};
+
   /// Expansion of the two-level faults sections. Hoisted here because both
   /// sections live in lazy lists: a scrolled-out section's own State would
   /// be disposed, and the expansion must survive scrolling. Deliberately not
@@ -227,6 +255,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     _journalScroll.dispose();
     _statsScroll.dispose();
     _aboutScroll.dispose();
+    _headerVisible.dispose();
     super.dispose();
   }
 
@@ -841,9 +870,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                               '${text(target.complaint)}',
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                   ),
                             ),
                           ),
@@ -1521,6 +1550,278 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
   }
 
+  /// User-scroll intent behind the floating header capsule.
+  ///
+  /// The header hides only after a continuous downward drag accumulates
+  /// [AppDimens.headerHideThreshold] px ([ScrollUpdateNotification] deltas
+  /// carry the real travel; a direction change alone never hides it, so
+  /// jitter cannot make it flicker). An upward drag reveals it immediately
+  /// anywhere in the list; the list edges, overscroll, an open keyboard,
+  /// TalkBack (`accessibleNavigation`) and reduce motion are handled by the
+  /// header widget itself, which forces the visible state on top of this.
+  bool _onHeaderScrollNotification(Notification notification) {
+    if (notification is ScrollUpdateNotification) {
+      final metrics = notification.metrics;
+      if (notification.dragDetails != null &&
+          metrics.axis == Axis.vertical) {
+        // Away from both edges the accumulated travel decides: finger up the
+        // list hides after the jitter threshold; finger down reveals
+        // immediately — including at the top edge, where the pixel-gated
+        // check used to swallow every update and the header stayed hidden
+        // forever after a drag back to the top. At the edges overscroll
+        // notifications keep the header visible.
+        final delta = notification.scrollDelta ?? 0;
+        if (delta < 0) {
+          _headerDeltaAccum = 0;
+          _headerVisible.value = true;
+        } else if (delta > 0) {
+          _headerDeltaAccum += delta;
+          if (_headerDeltaAccum >= AppDimens.headerHideThreshold) {
+            _headerDeltaAccum = 0;
+            _headerVisible.value = false;
+          }
+        }
+      }
+    } else if (notification is UserScrollNotification) {
+      _headerDeltaAccum = 0;
+      // During a drag the framework reports the finger's direction: finger
+      // moving down pulls the content back up — the reveal direction. The
+      // opposite (finger up, travelling down the list) only hides through
+      // the accumulated delta above, so jitter never flickers the header.
+      if (notification.direction == ScrollDirection.forward) {
+        _headerVisible.value = true;
+      }
+    } else if (notification is OverscrollNotification) {
+      // Bouncing past an edge never hides the header and drops the stale
+      // accumulation of a half-done gesture.
+      _headerDeltaAccum = 0;
+      _headerVisible.value = true;
+    } else if (notification is ScrollEndNotification) {
+      // Lifting the finger drops the accumulation; the hidden state stays —
+      // the header comes back on the next upward drag, not on settle.
+      _headerDeltaAccum = 0;
+    }
+    return false;
+  }
+
+  /// Icon of the current tab, mirroring the bottom bar's selected icons.
+  IconData _headerTabIcon() => switch (_tab) {
+    0 => Icons.assignment,
+    1 => Icons.history,
+    2 => Icons.bar_chart,
+    _ => Icons.info,
+  };
+
+  /// One-line context of the current tab under the title. The numbers reuse
+  /// the counters the screens already show (checks summary, journal metrics,
+  /// scenario count, app version); a future pluralised wording belongs to
+  /// the ARB catalogue, which is out of scope for this change. The strings
+  /// are composed so they never duplicate an on-screen label verbatim.
+  String _headerSubtitle(AppLocalizations l10n) => switch (_tab) {
+    0 => _intakeHeaderSubtitle(),
+    1 => '${l10n.statsTotalCases}: ${_cases.length}',
+    2 => '${l10n.statsScenarios}: ${widget.dataset.scenarios.length}',
+    _ => l10n.aboutVersion(UpdateBootstrap.versionString),
+  };
+
+  /// Known answers across the current scenario's questions, or across the
+  /// always-present observation questions before a complaint is picked —
+  /// the same counting rule as the checks section summary.
+  String _intakeHeaderSubtitle() {
+    final Iterable<String> questions;
+    if (_draft.complaint.isNotEmpty) {
+      questions = widget.dataset.scenarios[_draft.complaint]!.questions.map(
+        (question) => question.label,
+      );
+    } else {
+      questions = widget.dataset.shared;
+    }
+    final answered = questions
+        .where((label) => _engine.isKnown(_draft.answers[label]))
+        .length;
+    return '$answered / ${questions.length}';
+  }
+
+  /// The floating «Диагностика» header capsule (narrow layout only): the
+  /// tab icon, the title with the tab context subtitle and the two header
+  /// actions, drawn as one floating glass pill with the same rim, fill and
+  /// shadow as the bottom bar ([GlassSurface] resolves the mode, `off`
+  /// included, so the geometry is identical in all four modes).
+  ///
+  /// [keyboardOpen] comes from the root context: the Scaffold strips the
+  /// bottom view insets from the body's MediaQuery, so the header cannot
+  /// read the keyboard state on its own.
+  Widget _headerCapsule(BuildContext context, {required bool keyboardOpen}) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final quality = LiquidGlassTheme.maxQuality(
+      _glassMode,
+      defaultTargetPlatform,
+    );
+    return ValueListenableBuilder<bool>(
+      valueListenable: _headerVisible,
+      builder: (context, userVisible, _) {
+        final media = MediaQuery.of(context);
+        // The header never hides while the keyboard is open, while an
+        // accessibility service navigates element by element, or while
+        // motion is reduced — the reveal would fight the input or the
+        // reader.
+        final forced =
+            keyboardOpen ||
+            media.accessibleNavigation ||
+            AppAccessibility.reduceMotionOf(context) ||
+            MediaQuery.disableAnimationsOf(context);
+        return _HeaderReveal(
+          visible: userVisible || forced,
+          travel:
+              media.padding.top +
+              AppDimens.headerCapsuleTopGap +
+              AppDimens.headerCapsuleHeight,
+          topPadding: media.padding.top,
+          child: Semantics(
+            header: true,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppDimens.headerCapsuleHorizontalInset,
+                AppDimens.headerCapsuleTopGap,
+                AppDimens.headerCapsuleHorizontalInset,
+                0,
+              ),
+              child: GlassSurface(
+                key: const ValueKey('header-capsule'),
+                mode: GlassModeScope.of(context),
+                quality: quality,
+                borderRadius: GlassTokens.capsuleRadius,
+                shadow: true,
+                panel: true,
+                child: ConstrainedBox(
+                  // A minimum, not a fixed height: at large accessibility
+                  // text scales the two title lines grow the capsule instead
+                  // of overflowing it; the resting height stays 64.
+                  constraints: const BoxConstraints(
+                    minHeight: AppDimens.headerCapsuleHeight,
+                  ),
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space3,
+                      ),
+                      child: Row(
+                        children: [
+                          GlassSurface(
+                            mode: GlassModeScope.of(context),
+                            quality: quality,
+                            borderRadius: GlassTokens.capsuleRadius,
+                            child: SizedBox(
+                              width: AppDimens.headerActionSize,
+                              height: AppDimens.headerActionSize,
+                              child: Icon(
+                                _headerTabIcon(),
+                                size: AppTokens.iconLg,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppTokens.space3),
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n.appTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _headerSubtitle(l10n),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontSize: AppTokens.fontLabel,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: AppTokens.space2),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: AppDimens.buttonGap,
+                            children: [
+                              _barAction(
+                                icon: _dark
+                                    ? Icons.light_mode
+                                    : Icons.dark_mode,
+                                label: _dark ? l10n.themeLight : l10n.themeDark,
+                                onPressed: _toggleTheme,
+                              ),
+                              _barAction(
+                                icon: Icons.blur_on,
+                                label: l10n.glassSettings,
+                                onPressed: _showGlassSettings,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Narrow-layout body: the scrolling content fills the whole body (its top
+  /// padding clears the capsule, see [_screenScrollPadding]) and the capsule
+  /// floats above it, so scrolled content passes under the glass while the
+  /// top edge fade of [ScrollAffordance] stays in charge.
+  Widget _narrowBody(BuildContext context, {required bool keyboardOpen}) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        NotificationListener<Notification>(
+          onNotification: _onHeaderScrollNotification,
+          child: _currentScreen(context, wide: false),
+        ),
+        // A tap on the top strip returns a hidden header; it sits below the
+        // capsule in the stack, so it is only reachable while the capsule is
+        // actually gone (TalkBack never meets it: the header is forced
+        // visible there).
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: AppDimens.headerActionSize,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _headerVisible,
+            builder: (context, visible, _) => visible
+                ? const SizedBox.shrink()
+                : GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _headerVisible.value = true,
+                  ),
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: RepaintBoundary(
+            child: _headerCapsule(context, keyboardOpen: keyboardOpen),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _mobileNavigationBar() {
     return AppBottomNavigationBar(
       selectedIndex: _tab,
@@ -1719,13 +2020,25 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             : LayoutBuilder(
                 builder: (context, constraints) {
                   final wide = constraints.maxWidth >= 820;
+                  // The keyboard state is read above the Scaffold: the body's
+                  // MediaQuery has the bottom view insets stripped.
+                  final keyboardOpen =
+                      MediaQuery.viewInsetsOf(context).bottom > 0;
+                  if (_headerShownTab != _tab) {
+                    // A tab switch resets the hide gesture and brings the
+                    // header back, so every screen opens with its context
+                    // line.
+                    _headerShownTab = _tab;
+                    _headerDeltaAccum = 0;
+                    _headerVisible.value = true;
+                  }
                   return Scaffold(
                     backgroundColor: Colors.transparent,
                     extendBody: !wide,
-                    appBar: _appBar(wide: wide),
+                    appBar: wide ? _appBar(wide: true) : null,
                     body: wide
                         ? _wideNavigationBody(context)
-                        : _currentScreen(context, wide: false),
+                        : _narrowBody(context, keyboardOpen: keyboardOpen),
                     bottomNavigationBar: wide ? null : _mobileNavigationBar(),
                   );
                 },
@@ -1750,6 +2063,14 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   Widget _entrance(String id, int index, Widget child) =>
       AppEntrance(key: ValueKey('entrance-$id'), index: index, child: child);
 
+  /// Controlled expansion of a collapsible [AppSection]; [byDefault] applies
+  /// until the user toggles the section.
+  bool _sectionOpen(String id, {required bool byDefault}) =>
+      _sectionExpanded[id] ?? byDefault;
+
+  void _setSectionExpanded(String id, bool value) =>
+      setState(() => _sectionExpanded[id] = value);
+
   /// Padding of the scrolling screen content.
   ///
   /// On a narrow layout the Scaffold (`extendBody`) reports the floating
@@ -1760,6 +2081,16 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// partially visible at the edge while scrolling. On wide layouts the
   /// sidebar sits beside the content, so plain page padding stays.
   EdgeInsets _screenScrollPadding(BuildContext context, {required bool wide}) {
+    // Narrow: the content clears the floating header capsule once (system
+    // top inset + gap + capsule height + page padding). The inset is
+    // constant while scrolling — the capsule slides out behind it without
+    // the layout jumping. The system top inset used to be consumed by the
+    // removed AppBar.
+    final topInset =
+        MediaQuery.paddingOf(context).top +
+        AppDimens.headerCapsuleTopGap +
+        AppDimens.headerCapsuleHeight +
+        AppTokens.space4;
     return ScrollAffordance.peekPadding(
       padding: EdgeInsets.fromLTRB(
         wide
@@ -1767,7 +2098,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                   LiquidGlassTheme.sidebarWidth +
                   LiquidGlassTheme.sidebarContentGap
             : 16,
-        16,
+        wide ? AppTokens.space4 : topInset,
         16,
         wide ? 16 : MediaQuery.paddingOf(context).bottom,
       ),
@@ -1924,153 +2255,141 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     return Padding(
       // Keeps the shared card rhythm (theme cards carry a bottom margin).
       padding: const EdgeInsets.only(bottom: AppTokens.space4),
-      child: GlassSurfaceCard(
-        mode: _glassMode,
-        quality: LiquidGlassTheme.scrollingContentQuality,
-        child: Padding(
-          padding: const EdgeInsets.all(AppTokens.space4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l10n.deviceInfoTitle,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: AppTokens.space2),
-              // One "about device" block: date, model, platform and complaint
-              // as plain rows separated by thin dividers, no nested cards.
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    final current =
-                        DateTime.tryParse(_draft.date) ?? DateTime.now();
-                    final navigatorContext = _navigatorKey.currentContext;
-                    if (navigatorContext == null) {
-                      _showMessage(_l10n.screenLoading);
-                      return;
-                    }
-                    final selected = await showAppDatePicker(
-                      context: navigatorContext,
-                      initialDate: current,
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime(2100),
-                      title: l10n.dateIntake,
-                    );
-                    if (selected != null) {
-                      _edit(
-                        () => _draft.date =
-                            '${selected.year.toString().padLeft(4, '0')}-'
-                            '${selected.month.toString().padLeft(2, '0')}-'
-                            '${selected.day.toString().padLeft(2, '0')}',
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.calendar_today_outlined),
-                  label: Text(_draft.date),
-                ),
-              ),
-              _deviceDivider(),
-              Autocomplete<String>(
-                key: ValueKey(_formRevision),
-                initialValue: TextEditingValue(text: _draft.model),
-                optionsBuilder: (value) {
-                  if (value.text.isEmpty) {
-                    return widget.dataset.models;
+      child: AppSection(
+        id: 'device',
+        // Mandatory block: always mounted, not collapsible.
+        title: l10n.deviceInfoTitle,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // One "about device" block: date, model, platform and complaint
+            // as plain rows separated by thin dividers, no nested cards.
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  final current =
+                      DateTime.tryParse(_draft.date) ?? DateTime.now();
+                  final navigatorContext = _navigatorKey.currentContext;
+                  if (navigatorContext == null) {
+                    _showMessage(_l10n.screenLoading);
+                    return;
                   }
-                  return widget.dataset.models.where(
-                    (model) =>
-                        model.toLowerCase().contains(value.text.toLowerCase()),
+                  final selected = await showAppDatePicker(
+                    context: navigatorContext,
+                    initialDate: current,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                    title: l10n.dateIntake,
                   );
+                  if (selected != null) {
+                    _edit(
+                      () => _draft.date =
+                          '${selected.year.toString().padLeft(4, '0')}-'
+                          '${selected.month.toString().padLeft(2, '0')}-'
+                          '${selected.day.toString().padLeft(2, '0')}',
+                    );
+                  }
                 },
-                onSelected: (value) => _edit(() {
-                  _draft.model = value;
-                  _autoPlatform();
-                }),
-                fieldViewBuilder:
-                    (context, controller, focusNode, onFieldSubmitted) =>
-                        TextField(
-                          controller: controller,
-                          focusNode: focusNode,
-                          minLines: 1,
-                          decoration: InputDecoration(
-                            labelText: l10n.fieldModel,
-                            hintText: l10n.fieldModelHint,
-                          ),
-                          onChanged: (value) => _edit(() {
-                            _draft.model = value;
-                            _autoPlatform();
-                          }),
+                icon: const Icon(Icons.calendar_today_outlined),
+                label: Text(_draft.date),
+              ),
+            ),
+            AppSection.rowDivider,
+            Autocomplete<String>(
+              key: ValueKey(_formRevision),
+              initialValue: TextEditingValue(text: _draft.model),
+              optionsBuilder: (value) {
+                if (value.text.isEmpty) {
+                  return widget.dataset.models;
+                }
+                return widget.dataset.models.where(
+                  (model) =>
+                      model.toLowerCase().contains(value.text.toLowerCase()),
+                );
+              },
+              onSelected: (value) => _edit(() {
+                _draft.model = value;
+                _autoPlatform();
+              }),
+              fieldViewBuilder:
+                  (context, controller, focusNode, onFieldSubmitted) =>
+                      TextField(
+                        controller: controller,
+                        focusNode: focusNode,
+                        minLines: 1,
+                        decoration: InputDecoration(
+                          labelText: l10n.fieldModel,
+                          hintText: l10n.fieldModelHint,
                         ),
+                        onChanged: (value) => _edit(() {
+                          _draft.model = value;
+                          _autoPlatform();
+                        }),
+                      ),
+            ),
+            AppSection.rowDivider,
+            AppSelectField(
+              label: l10n.fieldPlatform,
+              icon: Icons.devices_outlined,
+              value:
+                  const {
+                    '',
+                    'iOS',
+                    'Android',
+                    'Другое',
+                  }.contains(_draft.platform)
+                  ? _draft.platform
+                  : '',
+              options: [
+                OverlayOption(value: '', label: l10n.platformNone),
+                const OverlayOption(value: 'iOS', label: 'iOS'),
+                const OverlayOption(value: 'Android', label: 'Android'),
+                OverlayOption(value: _otherConfirmed, label: l10n.other),
+              ],
+              onChanged: (value) => _edit(() => _draft.platform = value ?? ''),
+            ),
+            AppSection.rowDivider,
+            TextFormField(
+              key: ValueKey('desc-$_formRevision'),
+              initialValue: _draft.description,
+              decoration: InputDecoration(
+                labelText: l10n.fieldComplaint,
+                hintText: l10n.fieldComplaintHint,
               ),
-              _deviceDivider(),
-              AppSelectField(
-                label: l10n.fieldPlatform,
-                icon: Icons.devices_outlined,
-                value:
-                    const {
-                      '',
-                      'iOS',
-                      'Android',
-                      'Другое',
-                    }.contains(_draft.platform)
-                    ? _draft.platform
-                    : '',
-                options: [
-                  OverlayOption(value: '', label: l10n.platformNone),
-                  const OverlayOption(value: 'iOS', label: 'iOS'),
-                  const OverlayOption(value: 'Android', label: 'Android'),
-                  OverlayOption(value: _otherConfirmed, label: l10n.other),
-                ],
-                onChanged: (value) =>
-                    _edit(() => _draft.platform = value ?? ''),
-              ),
-              _deviceDivider(),
-              TextFormField(
-                key: ValueKey('desc-$_formRevision'),
-                initialValue: _draft.description,
-                decoration: InputDecoration(
-                  labelText: l10n.fieldComplaint,
-                  hintText: l10n.fieldComplaintHint,
-                ),
-                onChanged: (value) => _edit(() => _draft.description = value),
-              ),
-              // Dividers only separate the rows above; the complaint chooser
-              // keeps its own breathing room without a trailing divider.
-              const SizedBox(height: AppTokens.space4),
-              Text(
-                l10n.complaintsTitle,
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-              const SizedBox(height: AppDimens.labelFieldGap),
-              Wrap(
-                spacing: AppDimens.buttonGap,
-                runSpacing: AppDimens.buttonGap,
-                children: widget.dataset.scenarios.values.map((scenario) {
-                  final selected = _draft.complaint == scenario.name;
-                  return AppPillButton(
-                    label: text(scenario.name),
-                    leading: Text(scenario.icon),
-                    mode: _glassMode,
-                    quality: LiquidGlassTheme.maxQuality(
-                      _glassMode,
-                      defaultTargetPlatform,
-                    ),
-                    selected: selected,
-                    onPressed: () => _selectComplaint(scenario.name),
-                  );
-                }).toList(),
-              ),
-            ],
-          ),
+              onChanged: (value) => _edit(() => _draft.description = value),
+            ),
+            // Dividers only separate the rows above; the complaint chooser
+            // keeps its own breathing room without a trailing divider.
+            const SizedBox(height: AppTokens.space4),
+            Text(
+              l10n.complaintsTitle,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: AppDimens.labelFieldGap),
+            Wrap(
+              spacing: AppDimens.buttonGap,
+              runSpacing: AppDimens.buttonGap,
+              children: widget.dataset.scenarios.values.map((scenario) {
+                final selected = _draft.complaint == scenario.name;
+                return AppPillButton(
+                  label: text(scenario.name),
+                  leading: Text(scenario.icon),
+                  mode: _glassMode,
+                  quality: LiquidGlassTheme.maxQuality(
+                    _glassMode,
+                    defaultTargetPlatform,
+                  ),
+                  selected: selected,
+                  onPressed: () => _selectComplaint(scenario.name),
+                );
+              }).toList(),
+            ),
+          ],
         ),
       ),
     );
   }
-
-  /// Thin separator between the rows of the "about device" block.
-  Widget _deviceDivider() =>
-      const Divider(height: AppTokens.space5, thickness: AppTokens.strokeThin);
 
   /// Label of an extra client field; the stored keys stay canonical.
   String _extraFieldLabel(AppLocalizations l10n, String key) => switch (key) {
@@ -2094,73 +2413,85 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       (field) => (_draft.extra[field] ?? '').trim().isNotEmpty,
     );
     final clientName = (_draft.extra['client'] ?? '').trim();
-    return AppExpandablePanel(
-      expanded: _clientExpanded ?? filled,
-      onChanged: (value) => setState(() => _clientExpanded = value),
-      panelKey: const ValueKey('client-info-collapse'),
-      title: Text(
-        l10n.clientInfoTitle,
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      subtitle: Text(l10n.clientInfoOptional),
-      // Short header summary, refreshed on every draft change: the client
-      // name when given, otherwise just "filled".
-      summary: filled
-          ? Text(clientName.isEmpty ? l10n.clientInfoFilled : clientName)
-          : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ..._extraFields.map((field) {
-            if (field == 'consent') {
+    return Padding(
+      // Keeps the shared card rhythm (theme cards carry a bottom margin).
+      padding: const EdgeInsets.only(bottom: AppTokens.space4),
+      child: AppSection(
+        id: 'client',
+        title: l10n.clientInfoTitle,
+        // Short header summary, refreshed on every draft change: the client
+        // name when given, otherwise just "filled"; without any data the
+        // header carries the "optional" mark. Flexible keeps the text
+        // wrappable (the header row would otherwise give it unbounded
+        // width and overflow at large text scales).
+        summary: Flexible(
+          child: Text(
+            filled
+                ? (clientName.isEmpty ? l10n.clientInfoFilled : clientName)
+                : l10n.clientInfoOptional,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        collapsible: true,
+        // Controlled mode: the existing _clientExpanded state (null until
+        // the user toggles) stays the single source of truth.
+        expanded: _clientExpanded ?? filled,
+        onToggle: (value) => setState(() => _clientExpanded = value),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ..._extraFields.map((field) {
+              if (field == 'consent') {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AppSelectField(
+                    label: _extraFieldLabel(l10n, field),
+                    value:
+                        const {
+                          '',
+                          'Согласие на вскрытие получено',
+                          'Клиент отказался от вскрытия',
+                        }.contains(_draft.extra[field])
+                        ? _draft.extra[field] ?? ''
+                        : '',
+                    options: [
+                      OverlayOption(value: '', label: l10n.platformNone),
+                      OverlayOption(
+                        value: 'Согласие на вскрытие получено',
+                        label: l10n.consentGranted,
+                      ),
+                      OverlayOption(
+                        value: 'Клиент отказался от вскрытия',
+                        label: l10n.consentRefused,
+                      ),
+                    ],
+                    onChanged: (value) => _edit(() {
+                      // Typing is a user choice too: never auto-collapse the
+                      // block under the user's hands.
+                      _clientExpanded ??= true;
+                      _draft.extra[field] = value ?? '';
+                    }),
+                  ),
+                );
+              }
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: AppSelectField(
-                  label: _extraFieldLabel(l10n, field),
-                  value:
-                      const {
-                        '',
-                        'Согласие на вскрытие получено',
-                        'Клиент отказался от вскрытия',
-                      }.contains(_draft.extra[field])
-                      ? _draft.extra[field] ?? ''
-                      : '',
-                  options: [
-                    OverlayOption(value: '', label: l10n.platformNone),
-                    OverlayOption(
-                      value: 'Согласие на вскрытие получено',
-                      label: l10n.consentGranted,
-                    ),
-                    OverlayOption(
-                      value: 'Клиент отказался от вскрытия',
-                      label: l10n.consentRefused,
-                    ),
-                  ],
+                child: TextFormField(
+                  key: ValueKey('$field-$_formRevision'),
+                  initialValue: _draft.extra[field],
+                  decoration: InputDecoration(
+                    labelText: _extraFieldLabel(l10n, field),
+                  ),
                   onChanged: (value) => _edit(() {
-                    // Typing is a user choice too: never auto-collapse the
-                    // block under the user's hands.
                     _clientExpanded ??= true;
-                    _draft.extra[field] = value ?? '';
+                    _draft.extra[field] = value;
                   }),
                 ),
               );
-            }
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: TextFormField(
-                key: ValueKey('$field-$_formRevision'),
-                initialValue: _draft.extra[field],
-                decoration: InputDecoration(
-                  labelText: _extraFieldLabel(l10n, field),
-                ),
-                onChanged: (value) => _edit(() {
-                  _clientExpanded ??= true;
-                  _draft.extra[field] = value;
-                }),
-              ),
-            );
-          }),
-        ],
+            }),
+          ],
+        ),
       ),
     );
   }
@@ -2170,23 +2501,17 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     final done = widget.dataset.shared
         .where((key) => _engine.isKnown(_draft.answers[key]))
         .length;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppTokens.space4),
+    return Padding(
+      // Keeps the shared card rhythm (theme cards carry a bottom margin).
+      padding: const EdgeInsets.only(bottom: AppTokens.space4),
+      child: AppSection(
+        id: 'shared',
+        // Mandatory intake step: always mounted, not collapsible.
+        title: l10n.observationSection,
+        summary: Flexible(child: Text('$done / 8')),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.observationSection,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                Chip(label: Text('$done / 8')),
-              ],
-            ),
             Text(l10n.observationHint),
             Align(
               alignment: Alignment.centerLeft,
@@ -2258,23 +2583,21 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           (_questionFilter == 1 && !known) ||
           (_questionFilter == 2 && known);
     }).toList();
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppTokens.space4),
+    return Padding(
+      // Keeps the shared card rhythm (theme cards carry a bottom margin).
+      padding: const EdgeInsets.only(bottom: AppTokens.space4),
+      child: AppSection(
+        id: 'checks',
+        // Mandatory measurement input: expanded until the user collapses it;
+        // the controlled state lives in _sectionExpanded by the section id.
+        title: l10n.sectionChecks(text(_draft.complaint)),
+        summary: Flexible(child: Text('$answered / ${questions.length}')),
+        collapsible: true,
+        expanded: _sectionOpen('checks', byDefault: true),
+        onToggle: (value) => _setSectionExpanded('checks', value),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.sectionChecks(text(_draft.complaint)),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                Chip(label: Text('$answered / ${questions.length}')),
-              ],
-            ),
             const SizedBox(height: AppTokens.space2),
             AppSegmentedControl(
               key: const ValueKey('question-filter'),
@@ -2473,9 +2796,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       return _entrance(
         'empty-result',
         0,
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppTokens.space4),
+        Padding(
+          // Keeps the shared card rhythm (theme cards carry a bottom margin).
+          padding: const EdgeInsets.only(bottom: AppTokens.space4),
+          child: AppSection(
+            id: 'result-empty',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -2623,10 +2948,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           _entrance(
             'result-next-checks',
             3,
-            Card(
-              color: theme.colorScheme.secondaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(14),
+            Padding(
+              // Keeps the shared card rhythm (theme cards carry a bottom
+              // margin).
+              padding: const EdgeInsets.only(bottom: AppTokens.space4),
+              child: AppSection(
+                id: 'result-next-checks',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -2658,9 +2985,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         _entrance(
           'result-all-hypotheses',
           4,
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+          Padding(
+            // Keeps the shared card rhythm (theme cards carry a bottom
+            // margin).
+            padding: const EdgeInsets.only(bottom: AppTokens.space4),
+            child: AppSection(
+              id: 'result-all-hypotheses',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -2757,17 +3087,21 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         _entrance(
           'result-act',
           5,
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+          Padding(
+            // Keeps the shared card rhythm (theme cards carry a bottom
+            // margin).
+            padding: const EdgeInsets.only(bottom: AppTokens.space4),
+            child: AppSection(
+              id: 'act',
+              // Collapsible; the act text lives in the external
+              // _actController, so unloading the content keeps it.
+              title: l10n.actBlockTitle,
+              collapsible: true,
+              expanded: _sectionOpen('act', byDefault: true),
+              onToggle: (value) => _setSectionExpanded('act', value),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    l10n.actBlockTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
                   TextField(
                     controller: _actController,
                     focusNode: _actFocus,
@@ -2863,19 +3197,27 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           itemCount: headerItems + filtered.length,
           itemBuilder: (context, index) {
             if (index == 0) {
-              return LayoutBuilder(
-                builder: (context, constraints) {
-                  // Three journal metrics get their own column count instead of
-                  // leaving an empty fourth slot on wide screens.
-                  final columns = constraints.maxWidth < 680
-                      ? 2
-                      : metrics.length.clamp(2, 4);
-                  return _metricGrid(
-                    context,
-                    columns: columns,
-                    metrics: metrics,
-                  );
-                },
+              return Padding(
+                // Keeps the shared card rhythm (theme cards carry a bottom
+                // margin).
+                padding: const EdgeInsets.only(bottom: AppTokens.space4),
+                child: AppSection(
+                  id: 'journal-metrics',
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      // Three journal metrics get their own column count instead of
+                      // leaving an empty fourth slot on wide screens.
+                      final columns = constraints.maxWidth < 680
+                          ? 2
+                          : metrics.length.clamp(2, 4);
+                      return _metricGrid(
+                        context,
+                        columns: columns,
+                        metrics: metrics,
+                      );
+                    },
+                  ),
+                ),
               );
             }
             if (index == 1) {
@@ -2888,9 +3230,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               );
             }
             if (index == 2) {
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
+              return Padding(
+                // Keeps the shared card rhythm (theme cards carry a bottom
+                // margin).
+                padding: const EdgeInsets.only(bottom: AppTokens.space4),
+                child: AppSection(
+                  id: 'journal-filters',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -3158,62 +3503,80 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     final theme = Theme.of(context);
     final key = _caseKey(item);
     final selected = _selectedCaseIds.contains(key);
-    final panel = AppExpandablePanel(
-      key: ValueKey('journal-expand-${item.id ?? item.date}-${item.model}'),
-      title: Text(
-        '${_formatDate(context, item.date)} · '
-        '${item.model.isEmpty ? '—' : item.model}',
-        style: theme.textTheme.titleSmall,
-      ),
-      subtitle: Text(
-        l10n.journalForecast(text(item.complaint), text(forecast)),
-      ),
-      trailing: Chip(
-        label: Text(
-          item.confirmed.isEmpty
-              ? l10n.journalStatusOpenBadge
-              : item.confirmed == _otherConfirmed
-              ? l10n.other
-              : text(item.confirmed),
-        ),
-        backgroundColor: item.confirmed.isEmpty
-            ? theme.colorScheme.tertiaryContainer
-            : theme.colorScheme.secondaryContainer,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SelectableText(actText),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed: () => _copyAct(actText),
-                icon: const Icon(Icons.copy),
-                label: Text(l10n.actionCopyActShort),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => _printAct(actText),
-                icon: const Icon(Icons.print_outlined),
-                label: Text(l10n.actionPrintAct),
-              ),
-              OutlinedButton(
-                onPressed: () => _openCase(item),
-                child: Text(l10n.actionOpen),
-              ),
-              OutlinedButton(
-                onPressed: () => _saveCase(existing: item),
-                child: Text(l10n.actionConfirm),
-              ),
-              IconButton(
-                tooltip: l10n.deleteRecordTooltip,
-                onPressed: () => _removeCase(item),
-                icon: const Icon(Icons.delete_outline),
-              ),
-            ],
+    final panel = Padding(
+      // Keeps the shared card rhythm (theme cards carry a bottom margin).
+      padding: const EdgeInsets.only(bottom: AppTokens.space4),
+      child: AppSection(
+        id: 'case-$key',
+        title:
+            '${_formatDate(context, item.date)} · '
+            '${item.model.isEmpty ? '—' : item.model}',
+        // Header summary: the confirm status; the forecast line moved into
+        // the content (the shell header is a single row). Flexible keeps
+        // the text wrappable at large text scales.
+        summary: Flexible(
+          child: Text(
+            item.confirmed.isEmpty
+                ? l10n.journalStatusOpenBadge
+                : item.confirmed == _otherConfirmed
+                ? l10n.other
+                : text(item.confirmed),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
-        ],
+        ),
+        collapsible: true,
+        // The list is lazy: the expansion lives in the app State keyed by
+        // the stable case key, so it survives scrolling. Collapsed by
+        // default.
+        expanded: _journalExpanded.contains(key),
+        onToggle: (value) => setState(() {
+          if (value) {
+            _journalExpanded.add(key);
+          } else {
+            _journalExpanded.remove(key);
+          }
+        }),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.journalForecast(text(item.complaint), text(forecast)),
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            SelectableText(actText),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => _copyAct(actText),
+                  icon: const Icon(Icons.copy),
+                  label: Text(l10n.actionCopyActShort),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _printAct(actText),
+                  icon: const Icon(Icons.print_outlined),
+                  label: Text(l10n.actionPrintAct),
+                ),
+                OutlinedButton(
+                  onPressed: () => _openCase(item),
+                  child: Text(l10n.actionOpen),
+                ),
+                OutlinedButton(
+                  onPressed: () => _saveCase(existing: item),
+                  child: Text(l10n.actionConfirm),
+                ),
+                IconButton(
+                  tooltip: l10n.deleteRecordTooltip,
+                  onPressed: () => _removeCase(item),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
 
@@ -3371,34 +3734,39 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           itemBuilder: (context, index) {
             if (index == 0) {
               return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final columns = constraints.maxWidth < 680 ? 2 : 4;
-                    return _metricGrid(
-                      context,
-                      columns: columns,
-                      metrics: [
-                        (l10n.statsEvaluated, '$evaluatedTotal'),
-                        (
-                          l10n.statsTop1,
-                          evaluatedTotal == 0
-                              ? '—'
-                              : '${(topOneTotal / evaluatedTotal * 100).round()}%',
-                        ),
-                        (
-                          l10n.statsTop2,
-                          evaluatedTotal == 0
-                              ? '—'
-                              : '${(topTwoTotal / evaluatedTotal * 100).round()}%',
-                        ),
-                        (
-                          l10n.statsScenarios,
-                          '${widget.dataset.scenarios.length}',
-                        ),
-                      ],
-                    );
-                  },
+                // Keeps the shared card rhythm (theme cards carry a bottom
+                // margin).
+                padding: const EdgeInsets.only(bottom: AppTokens.space4),
+                child: AppSection(
+                  id: 'stats-metrics',
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = constraints.maxWidth < 680 ? 2 : 4;
+                      return _metricGrid(
+                        context,
+                        columns: columns,
+                        metrics: [
+                          (l10n.statsEvaluated, '$evaluatedTotal'),
+                          (
+                            l10n.statsTop1,
+                            evaluatedTotal == 0
+                                ? '—'
+                                : '${(topOneTotal / evaluatedTotal * 100).round()}%',
+                          ),
+                          (
+                            l10n.statsTop2,
+                            evaluatedTotal == 0
+                                ? '—'
+                                : '${(topTwoTotal / evaluatedTotal * 100).round()}%',
+                          ),
+                          (
+                            l10n.statsScenarios,
+                            '${widget.dataset.scenarios.length}',
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               );
             }
@@ -3540,9 +3908,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           _entrance(
             'about-overview',
             0,
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
+            Padding(
+              // Keeps the shared card rhythm (theme cards carry a bottom
+              // margin).
+              padding: const EdgeInsets.only(bottom: AppTokens.space4),
+              child: AppSection(
+                id: 'about-overview',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -3575,17 +3946,21 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           _entrance(
             'about-display',
             1,
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppTokens.space4),
+            Padding(
+              // Keeps the shared card rhythm (theme cards carry a bottom
+              // margin).
+              padding: const EdgeInsets.only(bottom: AppTokens.space4),
+              child: AppSection(
+                id: 'about-display',
+                title: l10n.aboutDisplayTitle,
+                collapsible: true,
+                // Compact informational block: expanded by default.
+                expanded: _sectionOpen('about-display', byDefault: true),
+                onToggle: (value) =>
+                    _setSectionExpanded('about-display', value),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      l10n.aboutDisplayTitle,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: AppTokens.space2),
                     _displayInfoRow(
                       context,
                       l10n.displayCurrentRate,
@@ -3651,17 +4026,21 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           _entrance(
             'about-language',
             2,
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppTokens.space4),
+            Padding(
+              // Keeps the shared card rhythm (theme cards carry a bottom
+              // margin).
+              padding: const EdgeInsets.only(bottom: AppTokens.space4),
+              child: AppSection(
+                id: 'about-language',
+                title: l10n.languageTitle,
+                collapsible: true,
+                // Auxiliary block: collapsed until the user opens it.
+                expanded: _sectionOpen('about-language', byDefault: false),
+                onToggle: (value) =>
+                    _setSectionExpanded('about-language', value),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      l10n.languageTitle,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: AppTokens.space2),
                     AppSegmentedControl(
                       options: [
                         l10n.languageSystem,
@@ -3682,17 +4061,21 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           _entrance(
             'about-updates',
             3,
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppTokens.space4),
+            Padding(
+              // Keeps the shared card rhythm (theme cards carry a bottom
+              // margin).
+              padding: const EdgeInsets.only(bottom: AppTokens.space4),
+              child: AppSection(
+                id: 'about-updates',
+                title: l10n.updates,
+                collapsible: true,
+                // Auxiliary block: collapsed until the user opens it.
+                expanded: _sectionOpen('about-updates', byDefault: false),
+                onToggle: (value) =>
+                    _setSectionExpanded('about-updates', value),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      l10n.updates,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: AppTokens.space2),
                     FilledButton.icon(
                       onPressed: _showUpdateSettings,
                       icon: const Icon(Icons.system_update),
@@ -3706,7 +4089,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           _entrance(
             'about-self-check',
             4,
-            _SelfCheckCard(dataset: widget.dataset, engine: _engine),
+            _SelfCheckCard(
+              dataset: widget.dataset,
+              engine: _engine,
+              // The about list is lazy: the controlled expansion lives in
+              // the app State keyed by the section id.
+              expanded: _sectionOpen('about-selfcheck', byDefault: false),
+              onToggle: (value) =>
+                  _setSectionExpanded('about-selfcheck', value),
+            ),
           ),
           _entrance(
             'about-faults',
@@ -3827,52 +4218,39 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         : hero
         ? Icons.check_circle_outline
         : null;
-    final cardContent = Padding(
-      padding: const EdgeInsets.all(AppTokens.space4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    // One shared shell instead of the old double implementation (glass in
+    // the shader modes, a Material card otherwise): [AppSection] resolves
+    // the mode itself. The accent now lives in the icon only — the tinted
+    // `off`-mode fill/rim of the hero/warning cards is gone with the shell.
+    return _entrance(
+      'result-$title',
+      0,
+      Padding(
+        // Keeps the shared card rhythm (theme cards carry a bottom margin).
+        padding: const EdgeInsets.only(bottom: AppTokens.space4),
+        child: AppSection(
+          id: 'result',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (icon != null) ...[
-                Icon(icon, size: AppTokens.iconLg, color: accent),
-                const SizedBox(width: AppTokens.space2),
-              ],
-              Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
+              Row(
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: AppTokens.iconLg, color: accent),
+                    const SizedBox(width: AppTokens.space2),
+                  ],
+                  Expanded(
+                    child: Text(title, style: theme.textTheme.titleMedium),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppTokens.space2),
+              child,
             ],
           ),
-          const SizedBox(height: AppTokens.space2),
-          child,
-        ],
+        ),
       ),
     );
-    // Reference behaviour: the highlighted result is a glass card. Frosted and
-    // disabled modes get the same geometry with their own surface.
-    final card = _glassMode.usesShader
-        ? GlassSurfaceCard(
-            mode: _glassMode,
-            quality: LiquidGlassTheme.scrollingContentQuality,
-            borderRadius: LiquidGlassTheme.mediumRadius,
-            child: cardContent,
-          )
-        : Card(
-            color: (hero || warning)
-                ? Color.alphaBlend(
-                    accent.withValues(alpha: 0.10),
-                    scheme.surfaceContainerLow,
-                  )
-                : null,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(
-                LiquidGlassTheme.mediumRadius,
-              ),
-              side: (hero || warning)
-                  ? BorderSide(color: accent.withValues(alpha: 0.45))
-                  : BorderSide.none,
-            ),
-            child: cardContent,
-          );
-    return _entrance('result-$title', 0, card);
   }
 
   Widget _hypothesisCard(
@@ -3941,7 +4319,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       // same way AppAnswerChoices measures its segments.
       final labelStyle = textTheme.bodySmall!;
       final valueStyle = textTheme.titleLarge!;
-      final textWidth = width - 40; // Card margin + tile padding.
+      final textWidth = width - 24; // Tile padding (12 on each side).
       double measure(TextStyle style, String text) {
         final painter = TextPainter(
           text: TextSpan(text: text, style: style),
@@ -3961,8 +4339,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         );
       }
       // 104·scale keeps the designed proportions; the measured content plus
-      // tile padding and card margins guarantees nothing ever clips.
-      final height = math.max(104 * scale.clamp(1.0, 1.8), tallest + 40);
+      // tile padding guarantees nothing ever clips.
+      final height = math.max(104 * scale.clamp(1.0, 1.8), tallest + 24);
       return Wrap(
         spacing: spacing,
         runSpacing: spacing,
@@ -3997,8 +4375,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     return _entrance(
       'metric-$label',
       entranceIndex,
-      Card(
+      // A quiet toned tile, not a raised card: the metrics sit inside the
+      // shared section shell, so a nested card surface would read as a
+      // window in a window.
+      DecoratedBox(
         key: ValueKey('metric-card:$label'),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(LiquidGlassTheme.mediumRadius),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -4079,17 +4464,17 @@ class _CalculatorCardState extends State<_CalculatorCard> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    // Not collapsible on purpose: the three controllers are local State and
+    // would be cleared by the unloading collapse of the section shell.
+    return Padding(
+      // Keeps the shared card rhythm (theme cards carry a bottom margin).
+      padding: const EdgeInsets.only(bottom: AppTokens.space4),
+      child: AppSection(
+        id: 'calculator',
+        title: l10n.calcTitle,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.calcTitle,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 10),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -4165,10 +4550,20 @@ class _CalculatorCardState extends State<_CalculatorCard> {
 }
 
 class _SelfCheckCard extends StatefulWidget {
-  const _SelfCheckCard({required this.dataset, required this.engine});
+  const _SelfCheckCard({
+    required this.dataset,
+    required this.engine,
+    required this.expanded,
+    required this.onToggle,
+  });
 
   final DiagnosticDataset dataset;
   final ScoringEngine engine;
+
+  /// Controlled expansion of the section shell: the about list is lazy, so
+  /// the state lives in the app State keyed by the section id.
+  final bool expanded;
+  final ValueChanged<bool> onToggle;
 
   @override
   State<_SelfCheckCard> createState() => _SelfCheckCardState();
@@ -4181,17 +4576,21 @@ class _SelfCheckCardState extends State<_SelfCheckCard> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final text = DatasetTextScope.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    // Collapsible; the run results are ephemeral local state and clear when
+    // the collapsing shell unloads the content — the check is re-run on
+    // demand, nothing typed is lost.
+    return Padding(
+      // Keeps the shared card rhythm (theme cards carry a bottom margin).
+      padding: const EdgeInsets.only(bottom: AppTokens.space4),
+      child: AppSection(
+        id: 'about-selfcheck',
+        title: l10n.selfCheckTitle,
+        collapsible: true,
+        expanded: widget.expanded,
+        onToggle: widget.onToggle,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.selfCheckTitle,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
             OutlinedButton(
               onPressed: () {
                 const examples = <(String, Map<String, dynamic>, String)>[
@@ -4396,4 +4795,201 @@ class _ProgressLinePainter extends CustomPainter {
       oldDelegate.value != value ||
       oldDelegate.color != color ||
       oldDelegate.trackColor != trackColor;
+}
+
+/// The sliding reveal wrapper of the floating header capsule.
+///
+/// Only `Transform.translate` and `Opacity` animate (canon rule 11); the
+/// spring is the no-bounce indicator spring and every retarget inherits the
+/// current value and velocity, so a reverse scroll mid-flight reverses the
+/// slide instead of jumping (canon rule 3). Under reduce motion the value
+/// snaps — the parent forces `visible` there, so the header never hides at
+/// all.
+///
+/// When the hide spring completes, the glass capsule leaves the tree: an
+/// `Opacity(0)` subtree would stay alive and — in `simplified`/`frosted` —
+/// keep sampling the backdrop through a `BackdropFilter` on every frame,
+/// which is dangerous on Mali. TalkBack never meets the unmounted state,
+/// because `accessibleNavigation` forces the header visible; touch users
+/// bring it back by tapping the top edge of the screen.
+class _HeaderReveal extends StatefulWidget {
+  const _HeaderReveal({
+    required this.visible,
+    required this.travel,
+    required this.topPadding,
+    required this.child,
+  });
+
+  /// Whether the header should be on screen right now: the user's intent
+  /// combined with the forced-visible states of the parent.
+  final bool visible;
+
+  /// Full distance the capsule slides up when hiding: the system top inset,
+  /// the top gap and the capsule height — exactly the wrapped child's
+  /// height, so the hidden capsule rests fully off screen.
+  final double travel;
+
+  /// System top inset (status bar) above the capsule.
+  final double topPadding;
+
+  final Widget child;
+
+  @override
+  State<_HeaderReveal> createState() => _HeaderRevealState();
+}
+
+class _HeaderRevealState extends State<_HeaderReveal>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _reveal = AnimationController.unbounded(
+    vsync: this,
+    value: widget.visible ? 1 : 0,
+  );
+
+  /// Flight of the current spring, for velocity inheritance on retarget.
+  SpringSimulation? _sim;
+
+  /// Whether the glass capsule is in the tree; unloaded once the hide
+  /// spring settles (see [_unloadWhenHidden]).
+  bool _surfaceMounted = true;
+
+  /// Target the controller is currently driving, so repeated syncs with an
+  /// unchanged target never restart the spring.
+  double? _activeTarget;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.visible) {
+      _surfaceMounted = false;
+      _reveal.value = 0;
+    }
+    _activeTarget = widget.visible ? 1.0 : 0.0;
+    _reveal.addStatusListener(_onRevealStatus);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // MediaQuery changes (keyboard insets, accessible navigation, disable
+    // animations) and reduce-motion flips arrive here.
+    _syncTarget();
+  }
+
+  @override
+  void didUpdateWidget(_HeaderReveal oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Synced unconditionally: the sync is state-driven (target vs the actual
+    // mount/controller state), so it heals any missed transition — e.g. a
+    // show that arrives after the hide spring unmounted the surface — even
+    // when a same-value rebuild does not look like a visibility flip.
+    _syncTarget();
+  }
+
+  @override
+  void dispose() {
+    _reveal.dispose();
+    super.dispose();
+  }
+
+  bool _reduceMotionOf() =>
+      AppAccessibility.reduceMotionOf(context) ||
+      MediaQuery.disableAnimationsOf(context);
+
+  /// Current velocity of the flight, so a retarget inherits it instead of
+  /// dropping the speed (canon rule 3).
+  double _currentVelocity() {
+    final sim = _sim;
+    final elapsed = _reveal.lastElapsedDuration;
+    if (sim == null || elapsed == null || !_reveal.isAnimating) return 0;
+    return sim.dx(elapsed.inMicroseconds / Duration.microsecondsPerSecond);
+  }
+
+  void _onRevealStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed ||
+        status == AnimationStatus.dismissed) {
+      _unloadWhenHidden();
+    }
+  }
+
+  /// After the hide spring settles, the glass capsule leaves the tree so an
+  /// invisible surface never keeps painting (and blurring) for nothing.
+  void _unloadWhenHidden() {
+    if (!mounted || widget.visible || _reveal.value > 0.001) return;
+    if (_surfaceMounted) setState(() => _surfaceMounted = false);
+  }
+
+  /// Retargets the spring to the requested visibility from the current value
+  /// and velocity; an unchanged, already-settled target is a no-op.
+  void _syncTarget() {
+    final target = widget.visible ? 1.0 : 0.0;
+    if (target == 1.0 && !_surfaceMounted) {
+      // Mount the capsule and start the spring in the same frame: the
+      // controller ticks on its own, and the first painted frame shows the
+      // capsule at the current (still hidden) value rising afterwards. A
+      // deferred post-frame start once cost the reveal on a real device —
+      // the surface stayed mounted at opacity 0 until the next full sync.
+      _activeTarget = target;
+      setState(() => _surfaceMounted = true);
+      // TEMP diag: snap instead of spring — isolates ticker health.
+      _reveal.stop();
+      _reveal.value = 1.0;
+      return;
+    }
+    if (_activeTarget == target &&
+        (_reveal.isAnimating ||
+            (target == 1.0 ? _reveal.value >= 1 : _reveal.value <= 0))) {
+      return;
+    }
+    _startSpring();
+  }
+
+  void _startSpring() {
+    final target = widget.visible ? 1.0 : 0.0;
+    _activeTarget = target;
+    if (_reduceMotionOf()) {
+      // No spring: the state snaps, visibility is carried by the forced
+      // visible state (canon rule 14).
+      _sim = null;
+      _reveal.stop();
+      _reveal.value = target;
+      _unloadWhenHidden();
+      return;
+    }
+    _sim = SpringSimulation(
+      AppTokens.springIndicator,
+      _reveal.value,
+      target,
+      _currentVelocity(),
+    );
+    // The spring controller stops with a tolerance; pin the exact resting
+    // value and settle the mount state when the run finishes. A run canceled
+    // by a newer retarget never completes, so this only fires once.
+    _reveal.animateWith(_sim!).whenComplete(() {
+      if (!mounted) return;
+      _reveal.value = target;
+      _unloadWhenHidden();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _reveal,
+      child: Padding(
+        padding: EdgeInsets.only(top: widget.topPadding),
+        child: _surfaceMounted ? widget.child : const SizedBox.shrink(),
+      ),
+      // Only transform + opacity animate; the blur sigma never does.
+      builder: (context, child) {
+        final value = _reveal.value.clamp(0.0, 1.0);
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, -(1 - value) * widget.travel),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
 }

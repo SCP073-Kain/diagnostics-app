@@ -14,13 +14,13 @@ void main() {
 
   setUpAll(() async {
     dataset = await DiagnosticDataset.load();
-    TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue = const [
-      Locale('ru'),
-    ];
+    TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue =
+        const [Locale('ru')];
   });
 
   tearDownAll(() {
-    TestWidgetsFlutterBinding.instance.platformDispatcher.clearLocalesTestValue();
+    TestWidgetsFlutterBinding.instance.platformDispatcher
+        .clearLocalesTestValue();
   });
 
   Widget app() {
@@ -28,9 +28,9 @@ void main() {
     // tests pump; these tests exercise the screens themselves.
     LaunchIntro.enabled = false;
     return LiquidGlassWidgets.wrap(
-    brightnessResolver: Theme.maybeBrightnessOf,
-    theme: const GlassThemeData.ios26(),
-    child: DiagnosticApp(dataset: dataset),
+      brightnessResolver: Theme.maybeBrightnessOf,
+      theme: const GlassThemeData.ios26(),
+      child: DiagnosticApp(dataset: dataset),
     );
   }
 
@@ -67,6 +67,10 @@ void main() {
     await settle(tester);
 
     expect(find.text('Язык'), findsOneWidget);
+    // The language block is a collapsible section shell now: expand it
+    // before reaching the switcher.
+    await tester.tap(find.text('Язык'));
+    await settle(tester);
     await tester.tap(find.text('English'));
     await settle(tester);
 
@@ -85,7 +89,8 @@ void main() {
     expect(find.text('Not charging'), findsOneWidget);
     expect(find.text('Не заряжается'), findsNothing);
 
-    // And back again, still without a restart.
+    // And back again, still without a restart. The section keeps its
+    // expanded state in the app State, so the switcher is reachable at once.
     await tester.tap(find.byKey(const ValueKey('navigation-about')));
     await settle(tester);
     await tester.tap(find.text('Русский'));
@@ -107,7 +112,9 @@ void main() {
     expect(find.text('Приёмка'), findsNothing);
   });
 
-  testWidgets('a non-Russian system language starts in English', (tester) async {
+  testWidgets('a non-Russian system language starts in English', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     tester.binding.platformDispatcher.localesTestValue = const [
       Locale('de', 'DE'),

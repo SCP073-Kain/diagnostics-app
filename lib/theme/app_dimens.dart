@@ -62,6 +62,22 @@ class AppDimens {
   static const double headerActionSize = 44;
   static const double headerActionRadius = 16;
 
+  // ── Floating header capsule (narrow layout) ──────────────────────────────
+  /// Height of the floating «Диагностика» header capsule. The wide sidebar
+  /// layout keeps the regular app bar.
+  static const double headerCapsuleHeight = 64;
+
+  /// Horizontal inset of the header capsule from the screen edges.
+  static const double headerCapsuleHorizontalInset = AppTokens.space3;
+
+  /// Gap between the system top inset and the header capsule.
+  static const double headerCapsuleTopGap = AppTokens.space2;
+
+  /// Accumulated user-scroll delta (px) before the header capsule hides or
+  /// reveals; smaller deltas never start the reveal spring, so scroll
+  /// jitter cannot make the header flicker.
+  static const double headerHideThreshold = 10;
+
   static const double sidebarItemWidth = 92;
   static const double sidebarItemHeight = 68;
   static const double sidebarItemRadius = 18;

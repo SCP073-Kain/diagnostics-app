@@ -51,13 +51,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Reveals [finder] for a tap: `ensureVisible` aligns the target with the
+  /// viewport top, which the floating header capsule overlays; aligning at
+  /// 0.3 of the viewport keeps the target clear of the capsule.
+  Future<void> revealForTap(WidgetTester tester, Finder finder) async {
+    // No animation duration: a driven scroll would need pumped frames to
+    // complete, and awaiting it deadlocks the test clock. Jump, then settle.
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.3);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('save dialog keeps only cause and confirmation', (tester) async {
     await pumpApp(tester);
     await selectComplaint(tester);
 
     final save = find.text('Сохранить в журнал');
-    await tester.ensureVisible(save);
-    await tester.pumpAndSettle();
+    await revealForTap(tester, save);
     await tester.tap(save);
     await tester.pumpAndSettle();
 

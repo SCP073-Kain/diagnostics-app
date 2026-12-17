@@ -65,6 +65,16 @@ void main() {
   bool withinHorizontally(Rect rect, double width) =>
       rect.left >= -0.1 && rect.right <= width + 0.1;
 
+  /// Reveals [finder] for a tap: `ensureVisible` aligns the target with the
+  /// viewport top, which the floating header capsule overlays; aligning at
+  /// 0.3 of the viewport keeps the target clear of the capsule.
+  Future<void> revealForTap(WidgetTester tester, Finder finder) async {
+    // No animation duration: a driven scroll would need pumped frames to
+    // complete, and awaiting it deadlocks the test clock. Jump, then settle.
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.3);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('answer choices fit a 360 px viewport without any clipping', (
     tester,
   ) async {
@@ -74,8 +84,7 @@ void main() {
     await pumpApp(tester);
 
     final complaintChip = find.text('Не заряжается').first;
-    await tester.ensureVisible(complaintChip);
-    await tester.pump();
+    await revealForTap(tester, complaintChip);
     await tester.tap(complaintChip);
     await tester.pumpAndSettle();
 
@@ -86,8 +95,7 @@ void main() {
 
     final choices = find.byType(AppAnswerChoices);
     expect(choices, findsOneWidget);
-    await tester.ensureVisible(choices);
-    await tester.pumpAndSettle();
+    await revealForTap(tester, choices);
 
     // Closed frame: the whole segmented box sits inside the viewport.
     final frameRect = tester.getRect(choices);
@@ -143,15 +151,13 @@ void main() {
     await pumpApp(tester);
 
     final complaintChip = find.text('Не заряжается').first;
-    await tester.ensureVisible(complaintChip);
-    await tester.pump();
+    await revealForTap(tester, complaintChip);
     await tester.tap(complaintChip);
     await tester.pumpAndSettle();
 
     final choices = find.byType(AppAnswerChoices);
     expect(choices, findsOneWidget);
-    await tester.ensureVisible(choices);
-    await tester.pumpAndSettle();
+    await revealForTap(tester, choices);
 
     final frameRect = tester.getRect(choices);
     expect(withinHorizontally(frameRect, 740), isTrue);

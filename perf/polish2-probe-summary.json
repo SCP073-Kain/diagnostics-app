@@ -1,0 +1,86 @@
+{
+ "baseline-full": {
+  "samples": 2266,
+  "ui_p50": 1.1,
+  "ui_p95": 3.4,
+  "ui_p99": 21.6,
+  "raster_p50": 15.4,
+  "raster_p95": 32.0,
+  "raster_p99": 63.5,
+  "jank_pct_8_3": 40.75,
+  "ui_over16_pct": 1.63,
+  "raster_over16_pct": 15.89
+ },
+ "baseline-frosted": {
+  "samples": 1847,
+  "ui_p50": 1.1,
+  "ui_p95": 1.8,
+  "ui_p99": 9.1,
+  "raster_p50": 15.5,
+  "raster_p95": 17.9,
+  "raster_p99": 46.2,
+  "jank_pct_8_3": 40.36,
+  "ui_over16_pct": 0.7,
+  "raster_over16_pct": 13.21
+ },
+ "baseline-off": {
+  "samples": 1871,
+  "ui_p50": 1.1,
+  "ui_p95": 1.8,
+  "ui_p99": 10.2,
+  "raster_p50": 15.3,
+  "raster_p95": 17.8,
+  "raster_p99": 45.9,
+  "jank_pct_8_3": 40.22,
+  "ui_over16_pct": 0.75,
+  "raster_over16_pct": 11.28
+ },
+ "after-full-unload": {
+  "samples": 1815,
+  "ui_p50": 1.1,
+  "ui_p95": 3.4,
+  "ui_p99": 10.4,
+  "raster_p50": 12.6,
+  "raster_p95": 33.9,
+  "raster_p99": 87.2,
+  "jank_pct_8_3": 49.5,
+  "ui_over16_pct": 0.61,
+  "raster_over16_pct": 15.32
+ },
+ "after-full-nounload": {
+  "samples": 2302,
+  "ui_p50": 0.9,
+  "ui_p95": 3.3,
+  "ui_p99": 24.4,
+  "raster_p50": 10.1,
+  "raster_p95": 36.1,
+  "raster_p99": 71.1,
+  "jank_pct_8_3": 50.17,
+  "ui_over16_pct": 1.95,
+  "raster_over16_pct": 12.9
+ },
+ "after-frosted": {
+  "samples": 2073,
+  "ui_p50": 1.2,
+  "ui_p95": 4.1,
+  "ui_p99": 28.4,
+  "raster_p50": 12.3,
+  "raster_p95": 40.5,
+  "raster_p99": 79.6,
+  "jank_pct_8_3": 49.86,
+  "ui_over16_pct": 2.12,
+  "raster_over16_pct": 16.4
+ },
+ "after-off": {
+  "samples": 2360,
+  "ui_p50": 0.9,
+  "ui_p95": 3.5,
+  "ui_p99": 21.6,
+  "raster_p50": 9.9,
+  "raster_p95": 32.9,
+  "raster_p99": 59.8,
+  "jank_pct_8_3": 49.64,
+  "ui_over16_pct": 1.57,
+  "raster_over16_pct": 11.82
+ }
+}

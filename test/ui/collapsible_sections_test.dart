@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
 import 'package:phone_intake_flutter/l10n/app_localizations.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/widgets/app_section.dart';
 import 'package:phone_intake_flutter/widgets/glass_surface.dart';
 import 'package:phone_intake_flutter/widgets/launch_intro.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -58,6 +59,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+
+  /// Reveals [finder] for a tap: `ensureVisible` aligns the target with the
+  /// viewport top, which the floating header capsule overlays; aligning at
+  /// 0.3 of the viewport keeps the target clear of the capsule.
+  Future<void> revealForTap(WidgetTester tester, Finder finder) async {
+    // No animation duration: a driven scroll would need pumped frames to
+    // complete, and awaiting it deadlocks the test clock. Jump, then settle.
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.3);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('"about device" holds model and platform in one block', (
     tester,
   ) async {
@@ -87,7 +99,7 @@ void main() {
     final clientHeader = find.text('Информация о клиенте');
     expect(clientHeader, findsOneWidget);
     final clientCard = find
-        .ancestor(of: clientHeader, matching: find.byType(Card))
+        .ancestor(of: clientHeader, matching: find.byType(AppSection))
         .first;
     expect(
       find.descendant(of: clientCard, matching: find.text('Платформа')),
@@ -150,33 +162,29 @@ void main() {
     await tester.ensureVisible(header);
     await tester.pumpAndSettle();
 
-    /// Height of the collapsible area: zero while the block is collapsed
-    /// even though the fields stay in the tree.
-    double collapseHeight() => tester
-        .getSize(find.byKey(const ValueKey('client-info-collapse')))
-        .height;
+    /// Whether the client fields are in the tree: the collapsing section
+    /// unloads its content by default, so a collapsed block has none.
+    bool clientFieldsMounted() =>
+        find.widgetWithText(TextField, 'Клиент').evaluate().isNotEmpty;
 
     // Collapsed by default: optional mark visible, no filled summary yet.
     expect(find.text('необязательно'), findsOneWidget);
-    expect(collapseHeight(), 0);
+    expect(clientFieldsMounted(), isFalse);
     expect(find.text('заполнено'), findsNothing);
 
-    // Expanding shows the fields; collapsing hides them again.
-    await tester.ensureVisible(header);
-    await tester.pumpAndSettle();
+    // Expanding mounts the fields; collapsing unloads them again.
+    await revealForTap(tester, header);
     await tester.tap(header);
     await tester.pumpAndSettle();
-    expect(collapseHeight(), greaterThan(0));
-    await tester.ensureVisible(header);
-    await tester.pumpAndSettle();
+    expect(clientFieldsMounted(), isTrue);
+    await revealForTap(tester, header);
     await tester.tap(header);
     await tester.pumpAndSettle();
-    // A hairline can be left by the interruptible spring's settle tolerance.
-    expect(collapseHeight(), lessThan(1));
+    expect(clientFieldsMounted(), isFalse);
 
-    // Typed data survives collapsing and re-expanding.
-    await tester.ensureVisible(header);
-    await tester.pumpAndSettle();
+    // Typed data survives collapsing and re-expanding: the fields are
+    // recreated from the draft.
+    await revealForTap(tester, header);
     await tester.tap(header);
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -186,14 +194,11 @@ void main() {
     await tester.pump();
     // The header summary picks the client name up immediately.
     expect(find.text('Иван'), findsWidgets);
-    await tester.ensureVisible(header);
-    await tester.pumpAndSettle();
+    await revealForTap(tester, header);
     await tester.tap(header);
     await tester.pumpAndSettle();
-    // A hairline is left by the interruptible spring's settle tolerance.
-    expect(collapseHeight(), lessThan(1));
-    await tester.ensureVisible(header);
-    await tester.pumpAndSettle();
+    expect(clientFieldsMounted(), isFalse);
+    await revealForTap(tester, header);
     await tester.tap(header);
     await tester.pumpAndSettle();
     expect(
@@ -236,11 +241,8 @@ void main() {
     await pumpApp(tester);
 
     // Anything already filled opens the block on entry, with the client
-    // name as the header summary.
-    expect(
-      tester.getSize(find.byKey(const ValueKey('client-info-collapse'))).height,
-      greaterThan(0),
-    );
+    // name as the header summary; the fields are mounted in the tree.
+    expect(find.widgetWithText(TextField, 'Клиент'), findsOneWidget);
     expect(find.text('Пётр'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -265,8 +267,7 @@ void main() {
     expect(find.textContaining('Старт').hitTestable(), findsNothing);
 
     // Expanding the top level shows the groups, but not their rows.
-    await tester.ensureVisible(header);
-    await tester.pumpAndSettle();
+    await revealForTap(tester, header);
     await tester.tap(header);
     await tester.pumpAndSettle();
     expect(find.text(groupTitle).hitTestable(), findsOneWidget);
@@ -348,12 +349,10 @@ void main() {
     expect(find.text(groupTitle).hitTestable(), findsOneWidget);
     expect(find.textContaining('Старт:').hitTestable(), findsNothing);
 
-    await tester.ensureVisible(find.text(groupTitle));
-    await tester.pumpAndSettle();
+    await revealForTap(tester, find.text(groupTitle));
     await tester.tap(find.text(groupTitle));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.textContaining('Старт:').first);
-    await tester.pumpAndSettle();
+    await revealForTap(tester, find.textContaining('Старт:').first);
     expect(find.textContaining('Старт:').hitTestable(), findsWidgets);
     expect(tester.takeException(), isNull);
   });
