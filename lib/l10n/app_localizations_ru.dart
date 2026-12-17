@@ -31,7 +31,54 @@ class AppLocalizationsRu extends AppLocalizations {
   String get themeDark => 'Тёмная тема';
 
   @override
-  String get glassSettings => 'Настройки жидкого стекла';
+  String get customizationTitle => 'Кастомизация';
+
+  @override
+  String customizationSummary(String theme, String accent, String glass) {
+    return 'Тема: $theme · Акцент: $accent · Стекло: $glass';
+  }
+
+  @override
+  String get themeNameLight => 'Светлая';
+
+  @override
+  String get themeNameDark => 'Тёмная';
+
+  @override
+  String get customizationThemeGroup => 'Тема';
+
+  @override
+  String get customizationColorsGroup => 'Цвета';
+
+  @override
+  String get accentDefault => 'По умолчанию';
+
+  @override
+  String get accentViolet => 'Фиолетовый';
+
+  @override
+  String get accentGreen => 'Зелёный';
+
+  @override
+  String get accentTeal => 'Бирюзовый';
+
+  @override
+  String get accentOrange => 'Оранжевый';
+
+  @override
+  String get accentRed => 'Красный';
+
+  @override
+  String get accentPink => 'Розовый';
+
+  @override
+  String get accentCyan => 'Циан';
+
+  @override
+  String get accentSaveFailed => 'Не удалось сохранить цвет акцента.';
+
+  @override
+  String get accentSaveError => 'Ошибка при сохранении цвета акцента.';
 
   @override
   String get updates => 'Обновления';

@@ -137,11 +137,101 @@ abstract class AppLocalizations {
   /// **'Тёмная тема'**
   String get themeDark;
 
-  /// No description provided for @glassSettings.
+  /// No description provided for @customizationTitle.
   ///
   /// In ru, this message translates to:
-  /// **'Настройки жидкого стекла'**
-  String get glassSettings;
+  /// **'Кастомизация'**
+  String get customizationTitle;
+
+  /// No description provided for @customizationSummary.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тема: {theme} · Акцент: {accent} · Стекло: {glass}'**
+  String customizationSummary(String theme, String accent, String glass);
+
+  /// No description provided for @themeNameLight.
+  ///
+  /// In ru, this message translates to:
+  /// **'Светлая'**
+  String get themeNameLight;
+
+  /// No description provided for @themeNameDark.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тёмная'**
+  String get themeNameDark;
+
+  /// No description provided for @customizationThemeGroup.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тема'**
+  String get customizationThemeGroup;
+
+  /// No description provided for @customizationColorsGroup.
+  ///
+  /// In ru, this message translates to:
+  /// **'Цвета'**
+  String get customizationColorsGroup;
+
+  /// No description provided for @accentDefault.
+  ///
+  /// In ru, this message translates to:
+  /// **'По умолчанию'**
+  String get accentDefault;
+
+  /// No description provided for @accentViolet.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фиолетовый'**
+  String get accentViolet;
+
+  /// No description provided for @accentGreen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зелёный'**
+  String get accentGreen;
+
+  /// No description provided for @accentTeal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бирюзовый'**
+  String get accentTeal;
+
+  /// No description provided for @accentOrange.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оранжевый'**
+  String get accentOrange;
+
+  /// No description provided for @accentRed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Красный'**
+  String get accentRed;
+
+  /// No description provided for @accentPink.
+  ///
+  /// In ru, this message translates to:
+  /// **'Розовый'**
+  String get accentPink;
+
+  /// No description provided for @accentCyan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Циан'**
+  String get accentCyan;
+
+  /// No description provided for @accentSaveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить цвет акцента.'**
+  String get accentSaveFailed;
+
+  /// No description provided for @accentSaveError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ошибка при сохранении цвета акцента.'**
+  String get accentSaveError;
 
   /// No description provided for @updates.
   ///

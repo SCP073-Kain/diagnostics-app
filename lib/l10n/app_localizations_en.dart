@@ -31,7 +31,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark theme';
 
   @override
-  String get glassSettings => 'Liquid glass settings';
+  String get customizationTitle => 'Customization';
+
+  @override
+  String customizationSummary(String theme, String accent, String glass) {
+    return 'Theme: $theme · Accent: $accent · Glass: $glass';
+  }
+
+  @override
+  String get themeNameLight => 'Light';
+
+  @override
+  String get themeNameDark => 'Dark';
+
+  @override
+  String get customizationThemeGroup => 'Theme';
+
+  @override
+  String get customizationColorsGroup => 'Colors';
+
+  @override
+  String get accentDefault => 'Default';
+
+  @override
+  String get accentViolet => 'Violet';
+
+  @override
+  String get accentGreen => 'Green';
+
+  @override
+  String get accentTeal => 'Teal';
+
+  @override
+  String get accentOrange => 'Orange';
+
+  @override
+  String get accentRed => 'Red';
+
+  @override
+  String get accentPink => 'Pink';
+
+  @override
+  String get accentCyan => 'Cyan';
+
+  @override
+  String get accentSaveFailed => 'Could not save the accent colour.';
+
+  @override
+  String get accentSaveError => 'Error while saving the accent colour.';
 
   @override
   String get updates => 'Updates';

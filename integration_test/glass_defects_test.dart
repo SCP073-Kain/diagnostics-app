@@ -97,11 +97,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 700));
     }
 
-    Future<void> openGlassSheet() async {
-      await tester.tap(find.byIcon(Icons.blur_on).first);
-      await tester.pump(const Duration(milliseconds: 900));
-    }
-
     const wide = Size(1200, 800);
     const narrow = Size(390, 844);
     const modes = ['full', 'simplified', 'frosted', 'off'];
@@ -129,14 +124,19 @@ void main() {
       }
     }
 
-    // 3. Glass settings sheet in full + simplified, light + dark.
+    // 3. «Кастомизация» section in full + simplified, light + dark: the
+    //    glass dialog is gone, the mode picker lives inside the section.
     for (final mode in ['full', 'simplified']) {
       for (final dark in [false, true]) {
         final tag = '$mode-${dark ? 'dark' : 'light'}';
-        await show(size: narrow, dark: dark, mode: mode, id: 'sheet-$tag');
-        await openGlassSheet();
-        await shoot('dialog-glass-$tag-narrow');
-        await closeOverlay();
+        await show(size: narrow, dark: dark, mode: mode, id: 'custom-$tag');
+        await tester.tap(find.byKey(const ValueKey('bottom-nav-about')));
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.ensureVisible(find.text('Кастомизация'));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text('Кастомизация'));
+        await tester.pump(const Duration(milliseconds: 900));
+        await shoot('customization-$tag-narrow');
       }
     }
 

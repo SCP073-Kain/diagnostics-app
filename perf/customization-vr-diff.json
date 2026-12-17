@@ -1,0 +1,472 @@
+{
+ "01-intake-light-wide.png": {
+  "bbox": [
+   2165,
+   0,
+   2384,
+   139
+  ],
+  "changed_px": 1935,
+  "changed_pct": 0.05,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "02-intake-dark-wide.png": {
+  "bbox": [
+   2192,
+   12,
+   2384,
+   100
+  ],
+  "changed_px": 1307,
+  "changed_pct": 0.034,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "03-intake-light-narrow.png": {
+  "bbox": [
+   540,
+   36,
+   706,
+   124
+  ],
+  "changed_px": 1534,
+  "changed_pct": 0.123,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "04-intake-dark-narrow.png": {
+  "bbox": [
+   540,
+   36,
+   709,
+   124
+  ],
+  "changed_px": 7548,
+  "changed_pct": 0.605,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "05-journal-light-wide.png": {
+  "bbox": [
+   2165,
+   0,
+   2384,
+   139
+  ],
+  "changed_px": 1935,
+  "changed_pct": 0.05,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "06-journal-dark-wide.png": {
+  "bbox": [
+   2192,
+   12,
+   2384,
+   100
+  ],
+  "changed_px": 1307,
+  "changed_pct": 0.034,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "07-stats-light-wide.png": {
+  "bbox": [
+   2165,
+   0,
+   2384,
+   139
+  ],
+  "changed_px": 1935,
+  "changed_pct": 0.05,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "08-stats-dark-narrow.png": {
+  "bbox": [
+   540,
+   36,
+   709,
+   124
+  ],
+  "changed_px": 7548,
+  "changed_pct": 0.605,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "09-act-example-wide.png": {
+  "bbox": [
+   2165,
+   0,
+   2384,
+   139
+  ],
+  "changed_px": 1935,
+  "changed_pct": 0.05,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "10-customization-expanded-wide.png": {
+  "status": "new-file",
+  "allowed": true
+ },
+ "10-glass-settings-wide.png": {
+  "status": "removed-with-dialog (baseline kept)"
+ },
+ "11-about-light-wide.png": {
+  "bbox": [
+   229,
+   0,
+   2384,
+   1576
+  ],
+  "changed_px": 181384,
+  "changed_pct": 4.724,
+  "classification": "about-section-insertion",
+  "allowed": true
+ },
+ "12-about-dark-narrow.png": {
+  "bbox": [
+   32,
+   36,
+   776,
+   1560
+  ],
+  "changed_px": 97364,
+  "changed_pct": 7.802,
+  "classification": "about-section-insertion",
+  "allowed": true
+ },
+ "13-intake-light-narrow-scale2.png": {
+  "bbox": [
+   460,
+   46,
+   706,
+   135
+  ],
+  "changed_px": 4129,
+  "changed_pct": 0.331,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "android-about-light-narrow.png": {
+  "status": "identical"
+ },
+ "android-glass-settings.png": {
+  "status": "identical"
+ },
+ "android-intake-dark-narrow.png": {
+  "status": "identical"
+ },
+ "android-intake-frosted-light-narrow.png": {
+  "status": "identical"
+ },
+ "android-intake-light-narrow.png": {
+  "status": "identical"
+ },
+ "android-intake-off-light-narrow.png": {
+  "status": "identical"
+ },
+ "android-journal-dark-narrow.png": {
+  "status": "identical"
+ },
+ "android-journal-light-narrow.png": {
+  "status": "identical"
+ },
+ "android-launch-intro-frame.png": {
+  "status": "identical"
+ },
+ "android-polish-frosted-dark-narrow.png": {
+  "status": "identical"
+ },
+ "android-polish-frosted-light-narrow.png": {
+  "status": "identical"
+ },
+ "android-polish-full-dark-narrow.png": {
+  "status": "identical"
+ },
+ "android-polish-full-light-narrow.png": {
+  "status": "identical"
+ },
+ "android-polish-off-dark-narrow.png": {
+  "status": "identical"
+ },
+ "android-polish-off-light-narrow.png": {
+  "status": "identical"
+ },
+ "android-polish-simplified-dark-narrow.png": {
+  "status": "identical"
+ },
+ "android-polish-simplified-light-narrow.png": {
+  "status": "identical"
+ },
+ "android-stats-dark-narrow.png": {
+  "status": "identical"
+ },
+ "android-stats-light-narrow.png": {
+  "status": "identical"
+ },
+ "bar-frosted-dark-narrow.png": {
+  "status": "identical"
+ },
+ "bar-frosted-light-narrow.png": {
+  "status": "identical"
+ },
+ "bar-full-dark-narrow.png": {
+  "status": "identical"
+ },
+ "bar-full-light-narrow.png": {
+  "status": "identical"
+ },
+ "bar-off-dark-narrow.png": {
+  "status": "identical"
+ },
+ "bar-off-light-narrow.png": {
+  "status": "identical"
+ },
+ "bar-simplified-dark-narrow.png": {
+  "status": "identical"
+ },
+ "bar-simplified-light-narrow.png": {
+  "status": "identical"
+ },
+ "bar-transition-1200ms.png": {
+  "status": "identical"
+ },
+ "bar-transition-120ms.png": {
+  "status": "identical"
+ },
+ "bar-transition-200ms.png": {
+  "status": "identical"
+ },
+ "bar-transition-350ms.png": {
+  "status": "identical"
+ },
+ "bar-transition-60ms.png": {
+  "status": "identical"
+ },
+ "bar-transition-700ms.png": {
+  "status": "identical"
+ },
+ "bug-apk-downgrade-guard.png": {
+  "status": "identical"
+ },
+ "bug-apk-invalid-after.png": {
+  "status": "identical"
+ },
+ "bug-apk-invalid-before.png": {
+  "status": "identical"
+ },
+ "bug1-after-display.png": {
+  "status": "identical"
+ },
+ "bug1-before-display.png": {
+  "status": "identical"
+ },
+ "bug3-dialog-before-macos.png": {
+  "status": "identical"
+ },
+ "bug5-pills-after-android.png": {
+  "status": "identical"
+ },
+ "bug6-sidebar-macos-frosted.png": {
+  "status": "identical"
+ },
+ "bug6-sidebar-macos-full.png": {
+  "status": "identical"
+ },
+ "bug6-sidebar-macos-off.png": {
+  "status": "identical"
+ },
+ "dialog-glass-full-dark-narrow.png": {
+  "status": "identical"
+ },
+ "dialog-glass-full-light-narrow.png": {
+  "status": "identical"
+ },
+ "dialog-glass-simplified-dark-narrow.png": {
+  "status": "identical"
+ },
+ "dialog-glass-simplified-light-narrow.png": {
+  "status": "identical"
+ },
+ "dialog-updates-frosted-dark-narrow.png": {
+  "status": "identical"
+ },
+ "dialog-updates-frosted-light-narrow.png": {
+  "status": "identical"
+ },
+ "dialog-updates-full-dark-narrow.png": {
+  "status": "identical"
+ },
+ "dialog-updates-full-dark-wide.png": {
+  "status": "identical"
+ },
+ "dialog-updates-full-light-narrow.png": {
+  "status": "identical"
+ },
+ "dialog-updates-full-light-wide.png": {
+  "status": "identical"
+ },
+ "dialog-updates-off-dark-narrow.png": {
+  "status": "identical"
+ },
+ "dialog-updates-off-light-narrow.png": {
+  "status": "identical"
+ },
+ "dialog-updates-simplified-dark-narrow.png": {
+  "status": "identical"
+ },
+ "dialog-updates-simplified-dark-wide.png": {
+  "status": "identical"
+ },
+ "dialog-updates-simplified-light-narrow.png": {
+  "status": "identical"
+ },
+ "dialog-updates-simplified-light-wide.png": {
+  "status": "identical"
+ },
+ "glass-modes-bar-after-android-dark.png": {
+  "status": "identical"
+ },
+ "glass-modes-bar-after-android-light.png": {
+  "status": "identical"
+ },
+ "glass-modes-bar-after-macos-dark.png": {
+  "status": "identical"
+ },
+ "glass-modes-bar-after-macos-light.png": {
+  "status": "identical"
+ },
+ "glass-modes-bar-before-android-dark.png": {
+  "status": "identical"
+ },
+ "glass-modes-bar-goldens-before-after.png": {
+  "status": "identical"
+ },
+ "mode-frosted-dark-narrow.png": {
+  "bbox": [
+   540,
+   36,
+   709,
+   124
+  ],
+  "changed_px": 7526,
+  "changed_pct": 0.603,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "mode-frosted-light-narrow.png": {
+  "bbox": [
+   540,
+   36,
+   706,
+   124
+  ],
+  "changed_px": 1435,
+  "changed_pct": 0.115,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "mode-full-dark-narrow.png": {
+  "bbox": [
+   540,
+   36,
+   709,
+   124
+  ],
+  "changed_px": 7548,
+  "changed_pct": 0.605,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "mode-full-light-narrow.png": {
+  "bbox": [
+   540,
+   36,
+   706,
+   124
+  ],
+  "changed_px": 1534,
+  "changed_pct": 0.123,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "mode-off-dark-narrow.png": {
+  "bbox": [
+   540,
+   36,
+   709,
+   124
+  ],
+  "changed_px": 1997,
+  "changed_pct": 0.16,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "mode-off-light-narrow.png": {
+  "bbox": [
+   540,
+   36,
+   706,
+   124
+  ],
+  "changed_px": 2137,
+  "changed_pct": 0.171,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "mode-simplified-dark-narrow.png": {
+  "bbox": [
+   540,
+   36,
+   709,
+   124
+  ],
+  "changed_px": 7527,
+  "changed_pct": 0.603,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "mode-simplified-light-narrow.png": {
+  "bbox": [
+   513,
+   21,
+   706,
+   144
+  ],
+  "changed_px": 7845,
+  "changed_pct": 0.629,
+  "classification": "top-bar-only",
+  "allowed": true
+ },
+ "off-pressed-after-frame.png": {
+  "status": "identical"
+ },
+ "sidebar-frosted-dark-wide.png": {
+  "status": "identical"
+ },
+ "sidebar-frosted-light-wide.png": {
+  "status": "identical"
+ },
+ "sidebar-full-dark-wide.png": {
+  "status": "identical"
+ },
+ "sidebar-full-light-wide.png": {
+  "status": "identical"
+ },
+ "sidebar-off-dark-wide.png": {
+  "status": "identical"
+ },
+ "sidebar-off-light-wide.png": {
+  "status": "identical"
+ },
+ "sidebar-simplified-dark-wide.png": {
+  "status": "identical"
+ },
+ "sidebar-simplified-light-wide.png": {
+  "status": "identical"
+ }
+}
+NEEDS-REVIEW: none

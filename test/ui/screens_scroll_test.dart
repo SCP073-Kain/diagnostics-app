@@ -69,8 +69,14 @@ void main() {
   /// viewport top, which the floating header capsule overlays; aligning at
   /// 0.3 of the viewport keeps the target clear of the capsule.
   Future<void> revealForTap(WidgetTester tester, Finder finder) async {
-    // No animation duration: a driven scroll would need pumped frames to
-    // complete, and awaiting it deadlocks the test clock. Jump, then settle.
+    // The screen lists are lazy and a fast fling skips past an item between
+    // frames: drag in small steps until the target mounts. No animation
+    // duration: a driven scroll would need pumped frames to complete, and
+    // awaiting it deadlocks the test clock. Jump, then settle.
+    for (var i = 0; i < 40 && finder.evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+    }
     await Scrollable.ensureVisible(tester.element(finder), alignment: 0.3);
     await tester.pumpAndSettle();
   }
@@ -174,52 +180,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('glass settings dialog scrolls in landscape and closes from '
-      'the header', (tester) async {
-    await seedPreferences({'diag_scroll_hint_glass_v1': false});
+  testWidgets('customization section scrolls in landscape; glass toggles '
+      'stay reachable', (tester) async {
+    await seedPreferences({});
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.binding.setSurfaceSize(const Size(740, 380));
     await pumpApp(tester);
 
-    await tester.tap(find.byIcon(Icons.blur_on));
+    await tester.tap(find.byKey(const ValueKey('bottom-nav-about')));
+    await tester.pumpAndSettle();
+    // The glass dialog is gone: the header opens no overlay at all, the mode
+    // picker lives inside the «Кастомизация» section.
+    expect(find.byIcon(Icons.blur_on), findsNothing);
+    expect(find.byType(OverlaySurface), findsNothing);
+
+    await revealForTap(tester, find.text('Кастомизация'));
+    await tester.tap(find.text('Кастомизация'));
     await tester.pumpAndSettle();
     expect(find.text('Жидкое стекло'), findsOneWidget);
 
-    final surface = find.byType(OverlaySurface);
-    expect(surface, findsOneWidget);
-    final surfaceRect = tester.getRect(surface);
-    final listScroll = find.descendant(
-      of: surface,
-      matching: find.byType(SingleChildScrollView),
-    );
-    expect(listScroll, findsOneWidget);
-
     // The first mode row is fully on screen, not cut mid-line.
+    const surfaceHeight = 380.0;
     final firstRow = find.text('Полное');
     expect(firstRow, findsOneWidget);
+    await revealForTap(tester, firstRow);
     final firstRect = tester.getRect(firstRow);
     expect(
-      surfaceRect.contains(firstRect.topLeft) &&
-          surfaceRect.contains(firstRect.bottomRight),
+      firstRect.top >= 0 && firstRect.bottom <= surfaceHeight,
       isTrue,
     );
 
-    // Scrolling reaches the last toggles with no dead space blocking them.
-    await tester.fling(listScroll, const Offset(0, -400), 800);
-    await tester.pumpAndSettle();
+    // Scrolling reaches the moved accessibility toggles with no dead space
+    // blocking them.
+    await revealForTap(tester, find.text('Уменьшить прозрачность'));
     final lastRow = find.text('Уменьшить прозрачность');
     expect(lastRow, findsOneWidget);
     final lastRect = tester.getRect(lastRow);
     expect(
-      surfaceRect.contains(lastRect.topLeft) &&
-          surfaceRect.contains(lastRect.bottomRight),
+      lastRect.top >= 0 && lastRect.bottom <= surfaceHeight,
       isTrue,
     );
-
-    // The compact header action closes the dialog.
-    await tester.tap(find.text('Закрыть'));
-    await tester.pumpAndSettle();
-    expect(find.text('Жидкое стекло'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

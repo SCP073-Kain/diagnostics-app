@@ -266,7 +266,8 @@ class _AppSectionState extends State<AppSection>
         Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
         if (widget.summary != null) ...[
           const SizedBox(width: AppTokens.space2),
-          // Muted summary: bodySmall is already onSurfaceVariant.
+          // Muted summary: bodySmall is already onSurfaceVariant. Callers
+          // pass a Flexible when the summary must share the row width.
           DefaultTextStyle(
             style: theme.textTheme.bodySmall ?? const TextStyle(),
             child: widget.summary!,

@@ -198,20 +198,32 @@ void main() {
       await _settle(tester);
     });
 
-    await measure('theme_and_glass', () async {
-      await tester.tap(find.byIcon(Icons.dark_mode));
+    await measure('theme_and_accent', () async {
+      await _tapNavigation(tester, 'about');
       await _settle(tester);
-      await tester.tap(find.byIcon(Icons.light_mode));
+      await tester.ensureVisible(find.text('Кастомизация'));
       await _settle(tester);
-      await tester.tap(find.byIcon(Icons.blur_on));
+      await tester.tap(find.text('Кастомизация'));
       await _settle(tester);
-      // Close whatever sheet is open: the label is localized, so look for a
-      // TextButton in the overlay actions instead.
-      final close = find.byType(TextButton);
-      if (close.evaluate().isNotEmpty) {
-        await tester.tap(close.last);
-        await _settle(tester);
-      }
+      // Theme round-trip through the section switch (the section duplicate
+      // and the header button drive the same state).
+      await tester.ensureVisible(find.text('Тёмная'));
+      await _settle(tester);
+      await tester.tap(find.text('Тёмная'));
+      await _settle(tester);
+      await tester.tap(find.text('Светлая'));
+      await _settle(tester);
+      // Accent palette round-trip: a live scheme rebuild, same geometry.
+      final green = find.byKey(const ValueKey('accent-swatch-green'));
+      final fallback = find.byKey(const ValueKey('accent-swatch-default'));
+      await tester.ensureVisible(green);
+      await _settle(tester);
+      await tester.tap(green);
+      await _settle(tester);
+      await tester.ensureVisible(fallback);
+      await _settle(tester);
+      await tester.tap(fallback);
+      await _settle(tester);
     });
 
     await measure('tab_switches', () async {

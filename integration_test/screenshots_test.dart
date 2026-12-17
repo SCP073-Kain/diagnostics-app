@@ -169,18 +169,15 @@ void main() {
       await shoot('mode-$mode-dark-narrow');
     }
 
-    // Glass settings sheet with the effective quality line.
-    final glassButton = find.byIcon(Icons.blur_on);
-    if (glassButton.evaluate().isNotEmpty) {
-      await tester.tap(glassButton.first);
-      await tester.pump(const Duration(milliseconds: 900));
-      await shoot('10-glass-settings-wide');
-      final close = find.byType(TextButton);
-      if (close.evaluate().isNotEmpty) {
-        await tester.tap(close.last);
-        await tester.pump(const Duration(milliseconds: 600));
-      }
-    }
+    // «Кастомизация» section with the in-section glass picker (the glass
+    // settings dialog was removed).
+    await show(size: wide, dark: false, id: 'customization-light-wide');
+    await goTab('about');
+    await tester.ensureVisible(find.text('Кастомизация'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Кастомизация'));
+    await tester.pump(const Duration(milliseconds: 700));
+    await shoot('10-customization-expanded-wide');
 
     final written = output
         .listSync()

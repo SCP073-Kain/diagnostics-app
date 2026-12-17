@@ -3,6 +3,19 @@ import 'package:material_ui/material_ui.dart';
 import '../ui/motion/motion.dart';
 import 'app_accessibility.dart';
 
+/// One ready accent palette: a stable storage [id] and the single [seed]
+/// colour both the light and dark schemes derive from.
+class AccentPalette {
+  const AccentPalette(this.id, this.seed);
+
+  /// Stable storage identifier (not a display string).
+  final String id;
+
+  /// Seed colour for `ColorScheme.fromSeed` in both brightnesses.
+  final Color seed;
+}
+
+
 /// Design tokens for the whole app.
 ///
 /// Every component reads its colours, type, spacing, radii, strokes, shadows,
@@ -170,6 +183,40 @@ class AppTokens {
   static Color success(Brightness brightness) => brightness == Brightness.dark
       ? const Color(0xff86efac)
       : const Color(0xff166534);
+
+  // ── Accent palettes («Кастомизация» → «Цвета») ───────────────────────────
+
+  /// Storage id of the default palette.
+  static const String defaultAccentId = 'default';
+
+  /// Ready accent palettes built from one seed colour each: light and dark
+  /// [ColorScheme]s derive from the same seed via `ColorScheme.fromSeed`.
+  ///
+  /// The first entry is the app default; its seed MUST stay identical to
+  /// `LiquidGlassTheme.seedColor` so that the default setting reproduces the
+  /// pre-customization look bit for bit (guarded by a test).
+  static const List<AccentPalette> accents = [
+    AccentPalette('default', Color(0xff2563eb)),
+    AccentPalette('violet', Color(0xff6750a4)),
+    AccentPalette('green', Color(0xff2e7d32)),
+    AccentPalette('teal', Color(0xff00695c)),
+    AccentPalette('orange', Color(0xffbf360c)),
+    AccentPalette('red', Color(0xffb3261e)),
+    AccentPalette('pink', Color(0xff984061)),
+    AccentPalette('cyan', Color(0xff006978)),
+  ];
+
+  /// The seed of the stored accent id; an unknown id falls back to the
+  /// default palette (an upgrade never resets a valid choice this way).
+  static Color accentSeed(String id) => accents
+      .firstWhere((palette) => palette.id == id, orElse: () => accents.first)
+      .seed;
+
+  /// Display name key of the stored accent id (see the localization layer).
+  static AccentPalette accentById(String id) => accents.firstWhere(
+    (palette) => palette.id == id,
+    orElse: () => accents.first,
+  );
 
   // Glass materials live in lib/theme/glass_tokens.dart (GlassTokens) — the
   // single source for the frosted/sheen/rim values the surfaces actually

@@ -108,22 +108,42 @@ void main() {
     }
   }
 
-  testWidgets('landscape-360 @ 1.3x: glass dialog items are not cut', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues(<String, Object>{
-      'diag_scroll_hint_glass_v1': true,
-    });
-    await tester.binding.setSurfaceSize(const Size(740, 360));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets(
+    'landscape-360 @ 1.3x: glass choices in «Кастомизация» are not cut',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      await tester.binding.setSurfaceSize(const Size(740, 360));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(app());
-    await settle(tester);
-    await tester.tap(find.byIcon(Icons.blur_on));
-    await settle(tester);
-    expect(tester.takeException(), isNull);
-    // Первый пункт списка целиком виден в ландшафте при крупном шрифте.
-    expect(find.text('Полное'), findsWidgets);
-    expect(find.text('Выключено'), findsWidgets);
-  });
+      await tester.pumpWidget(app());
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('bottom-nav-about')));
+      await settle(tester);
+      // The mode picker lives inside the «Кастомизация» section now, not in
+      // a dialog: expand it and make sure every mode label renders in
+      // landscape with the large text scale.
+      // The about list is lazy and a fast fling skips past the section
+      // between frames: drag in small steps and re-check after each.
+      for (
+        var i = 0;
+        i < 40 && find.text('Кастомизация').evaluate().isEmpty;
+        i++
+      ) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+        await settle(tester);
+      }
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Кастомизация')),
+        alignment: 0.3,
+      );
+      await settle(tester);
+      await tester.tap(find.text('Кастомизация'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      // Каждый пункт выбора режима целиком виден в ландшафте при крупном
+      // шрифте.
+      expect(find.text('Полное'), findsWidgets);
+      expect(find.text('Выключено'), findsWidgets);
+    },
+  );
 }

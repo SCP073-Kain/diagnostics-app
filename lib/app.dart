@@ -38,6 +38,7 @@ import 'theme/liquid_glass_theme.dart';
 import 'widgets/app_controls.dart';
 import 'widgets/app_motion.dart';
 import 'widgets/app_section.dart';
+import 'widgets/app_accent_picker.dart';
 import 'widgets/faults_section.dart';
 import 'ui/motion/motion.dart';
 import 'widgets/glass_surface.dart';
@@ -66,6 +67,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   static const _storeKey = 'diag_tester_v5';
   static const _themeKey = 'diag_theme_v6';
   static const _glassModeKey = 'diag_liquid_glass_mode_v1';
+  static const _accentKey = 'diag_accent_seed_v1';
   static const _reduceMotionKey = 'diag_reduce_motion_v1';
   static const _reduceTransparencyKey = 'diag_reduce_transparency_v1';
   static const _refreshKey = 'display.refresh';
@@ -80,6 +82,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   int? _lastExport;
   bool _dark = false;
   LiquidGlassMode _glassMode = LiquidGlassMode.full;
+  /// Id of the accent palette from [AppTokens.accents]; `default` reproduces
+  /// the pre-customization look bit for bit.
+  String _accentId = AppTokens.defaultAccentId;
   bool _reduceMotion = false;
   bool _reduceTransparency = false;
   bool _ready = false;
@@ -311,6 +316,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           preferences.getString(_glassModeKey),
           platform: defaultTargetPlatform,
         );
+        _accentId =
+            preferences.getString(_accentKey) ?? AppTokens.defaultAccentId;
         _reduceMotion = preferences.getBool(_reduceMotionKey) ?? false;
         _reduceTransparency =
             preferences.getBool(_reduceTransparencyKey) ?? false;
@@ -492,11 +499,18 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     unawaited(_persist());
   }
 
-  Future<void> _toggleTheme() async {
-    final next = !_dark;
-    setState(() => _dark = next);
+  Future<void> _toggleTheme() => _setDarkTheme(!_dark);
+
+  /// Applies and stores the light/dark choice.
+  ///
+  /// Single source of truth: the header button and the «Кастомизация»
+  /// switch are both thin callers over this method, so the two controls can
+  /// never diverge.
+  Future<void> _setDarkTheme(bool dark) async {
+    if (_dark == dark) return;
+    setState(() => _dark = dark);
     try {
-      final saved = await _preferences?.setBool(_themeKey, next);
+      final saved = await _preferences?.setBool(_themeKey, dark);
       if (saved == false) _showMessage(_l10n.themeSaveFailed);
     } on PlatformException {
       _showMessage(_l10n.themeSaveError);
@@ -535,6 +549,24 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       }
     } on PlatformException {
       _showMessage(_l10n.glassSaveError);
+    } on MissingPluginException {
+      _showMessage(_l10n.storageUnavailable);
+    }
+  }
+
+  /// Applies and stores the accent palette («Кастомизация» → «Цвета»).
+  ///
+  /// The palette id lives in the same [SharedPreferences] store as every
+  /// other appearance setting; light and dark schemes derive from the seed
+  /// in [_theme], so the change applies instantly on the next rebuild.
+  Future<void> _setAccentId(String id) async {
+    if (_accentId == id) return;
+    setState(() => _accentId = id);
+    try {
+      final saved = await _preferences?.setString(_accentKey, id);
+      if (saved == false) _showMessage(_l10n.accentSaveFailed);
+    } on PlatformException {
+      _showMessage(_l10n.accentSaveError);
     } on MissingPluginException {
       _showMessage(_l10n.storageUnavailable);
     }
@@ -586,135 +618,6 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     }
   }
 
-  Future<void> _showGlassSettings() async {
-    final l10n = _l10n;
-    final navigatorContext = _navigatorKey.currentContext;
-    if (navigatorContext == null) {
-      _showMessage(_l10n.screenLoading);
-      return;
-    }
-    Widget choices(
-      BuildContext context,
-      void Function(VoidCallback) setSheetState,
-    ) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ...LiquidGlassMode.values.map(
-          (mode) => ListTile(
-            selected: mode == _glassMode,
-            leading: Icon(
-              mode == _glassMode
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
-            ),
-            title: Text(LiquidGlassTheme.modeLabel(mode, l10n)),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(LiquidGlassTheme.modeDescription(mode, l10n)),
-                const SizedBox(height: 2),
-                Text(
-                  l10n.glassLoadLabel(LiquidGlassTheme.modeLoad(mode, l10n)),
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-              ],
-            ),
-            onTap: () => Navigator.pop(context, mode),
-          ),
-        ),
-        // Accessibility toggles: reduce motion combines with the system
-        // flag; reduce transparency densifies the glass fills. Both persist
-        // immediately; the sheet mirrors the parent state via setSheetState.
-        SwitchListTile(
-          value: _reduceMotion,
-          onChanged: (value) {
-            setSheetState(() {});
-            _setReduceMotion(value);
-          },
-          title: Text(l10n.accessibilityReduceMotion),
-          subtitle: Text(
-            l10n.accessibilityReduceMotionHint,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-        SwitchListTile(
-          value: _reduceTransparency,
-          onChanged: (value) {
-            setSheetState(() {});
-            _setReduceTransparency(value);
-          },
-          title: Text(l10n.accessibilityReduceTransparency),
-          subtitle: Text(
-            l10n.accessibilityReduceTransparencyHint,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-        if (!LiquidGlassTheme.supportsFullGlass(defaultTargetPlatform))
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(
-              l10n.glassPlatformNote,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        if (_glassMode.usesShader)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(
-              l10n.glassEffectiveQuality(
-                _glassQualityLabel(
-                  l10n,
-                  _effectiveGlassQuality ?? _glassQuality,
-                ),
-              ),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-      ],
-    );
-    final mode = await showAppModal<LiquidGlassMode>(
-      context: navigatorContext,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        insetPadding: const EdgeInsets.all(AppTokens.space5),
-        child: OverlaySurface(
-          // Landscape phones need more than the default 0.8 of the screen
-          // height; the header stays pinned and only the list scrolls.
-          maxHeightFactor: 0.85,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              OverlayHeader(
-                title: l10n.glassModeTitle,
-                // Compact close inside the title row: no separate bottom
-                // action bar eating vertical space in landscape.
-                trailing: TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: Text(l10n.actionClose),
-                ),
-              ),
-              const SizedBox(height: AppTokens.space2),
-              Flexible(
-                child: ScrollAffordance(
-                  hintKey: 'glass',
-                  child: SingleChildScrollView(
-                    primary: true,
-                    child: StatefulBuilder(
-                      builder: (sheetContext, setSheetState) =>
-                          choices(sheetContext, setSheetState),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (mode != null) await _setGlassMode(mode);
-  }
 
   Future<bool?> _confirmAction({
     required BuildContext context,
@@ -1358,7 +1261,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
 
   ThemeData _theme(Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
-      seedColor: LiquidGlassTheme.seedColor,
+      seedColor: AppTokens.accentSeed(_accentId),
       brightness: brightness,
     );
     final controlShape = RoundedRectangleBorder(
@@ -1503,11 +1406,6 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         icon: _dark ? Icons.light_mode : Icons.dark_mode,
         label: _dark ? l10n.themeLight : l10n.themeDark,
         onPressed: _toggleTheme,
-      ),
-      _barAction(
-        icon: Icons.blur_on,
-        label: l10n.glassSettings,
-        onPressed: _showGlassSettings,
       ),
     ];
     if (_glassMode == LiquidGlassMode.off) {
@@ -1758,11 +1656,6 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                                     : Icons.dark_mode,
                                 label: _dark ? l10n.themeLight : l10n.themeDark,
                                 onPressed: _toggleTheme,
-                              ),
-                              _barAction(
-                                icon: Icons.blur_on,
-                                label: l10n.glassSettings,
-                                onPressed: _showGlassSettings,
                               ),
                             ],
                           ),
@@ -3895,6 +3788,134 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         ),
       );
 
+  /// Display names of the accent palettes in the current language; shared by
+  /// the picker and the section summary.
+  Map<String, String> _accentLabels(AppLocalizations l10n) => {
+    for (final palette in AppTokens.accents)
+      palette.id: switch (palette.id) {
+        'default' => l10n.accentDefault,
+        'violet' => l10n.accentViolet,
+        'green' => l10n.accentGreen,
+        'teal' => l10n.accentTeal,
+        'orange' => l10n.accentOrange,
+        'red' => l10n.accentRed,
+        'pink' => l10n.accentPink,
+        'cyan' => l10n.accentCyan,
+        _ => palette.id,
+      },
+  };
+
+  /// One-line summary on the section header row: the current theme, accent
+  /// and glass mode («Тема: тёмная · Акцент: по умолчанию · Стекло: полное»).
+  String _customizationSummary(AppLocalizations l10n) =>
+      l10n.customizationSummary(
+        _dark ? l10n.themeNameDark : l10n.themeNameLight,
+        _accentLabels(l10n)[_accentId] ?? l10n.accentDefault,
+        LiquidGlassTheme.modeLabel(_glassMode, l10n),
+      );
+
+  /// Content of the «Кастомизация» section: three groups (theme, colours,
+  /// liquid glass) separated by hairline dividers, plus the accessibility
+  /// toggles that used to live in the deleted glass dialog.
+  Widget _customizationContent(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ── Тема ──
+        Text(l10n.customizationThemeGroup, style: theme.textTheme.labelLarge),
+        const SizedBox(height: AppTokens.space2),
+        AppSegmentedControl(
+          // Short names: the glass segmented control does not wrap labels,
+          // and the long forms («Светлая тема») overflow the narrow phone
+          // at large text scales. The semantics («Тёмная тема») live on the
+          // header button, which keeps its long label.
+          options: [l10n.themeNameLight, l10n.themeNameDark],
+          selectedIndex: _dark ? 1 : 0,
+          onSelected: (index) => unawaited(_setDarkTheme(index == 1)),
+          mode: _glassMode,
+          quality: _glassQuality,
+        ),
+        AppSection.rowDivider,
+        // ── Цвета ──
+        Text(l10n.customizationColorsGroup, style: theme.textTheme.labelLarge),
+        const SizedBox(height: AppTokens.space2),
+        AppAccentPicker(
+          labels: _accentLabels(l10n),
+          selectedId: _accentId,
+          onSelected: (id) => unawaited(_setAccentId(id)),
+        ),
+        AppSection.rowDivider,
+        // ── Жидкое стекло ──
+        Text(l10n.glassModeTitle, style: theme.textTheme.labelLarge),
+        const SizedBox(height: AppTokens.space2),
+        AppAnswerChoices(
+          values: [for (final mode in LiquidGlassMode.values) mode.name],
+          labels: [
+            for (final mode in LiquidGlassMode.values)
+              LiquidGlassTheme.modeLabel(mode, l10n),
+          ],
+          selectedValue: _glassMode.name,
+          onSelected: (name) =>
+              unawaited(_setGlassMode(LiquidGlassMode.values.byName(name))),
+          mode: _glassMode,
+          quality: _glassQuality,
+        ),
+        const SizedBox(height: AppTokens.space2),
+        Text(
+          '${LiquidGlassTheme.modeDescription(_glassMode, l10n)} · '
+          '${l10n.glassLoadLabel(LiquidGlassTheme.modeLoad(_glassMode, l10n))}',
+          style: theme.textTheme.bodySmall,
+        ),
+        if (_glassMode.usesShader)
+          Padding(
+            padding: const EdgeInsets.only(top: AppTokens.space1),
+            child: Text(
+              l10n.glassEffectiveQuality(
+                _glassQualityLabel(
+                  l10n,
+                  _effectiveGlassQuality ?? _glassQuality,
+                ),
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        // The accessibility toggles from the removed glass dialog keep their
+        // place in the app: they live at the end of the glass group now.
+        // Each tile carries its own transparent Material: ListTile paints on
+        // the nearest Material ancestor, and the section glass fill must not
+        // swallow the tiles' ink (the dialog surface provided one itself).
+        AppSection.rowDivider,
+        Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _reduceMotion,
+            onChanged: (value) => unawaited(_setReduceMotion(value)),
+            title: Text(l10n.accessibilityReduceMotion),
+            subtitle: Text(
+              l10n.accessibilityReduceMotionHint,
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        ),
+        Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _reduceTransparency,
+            onChanged: (value) => unawaited(_setReduceTransparency(value)),
+            title: Text(l10n.accessibilityReduceTransparency),
+            subtitle: Text(
+              l10n.accessibilityReduceTransparencyHint,
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _aboutScreen(BuildContext context, {required bool wide}) {
     final l10n = AppLocalizations.of(context);
     final text = DatasetTextScope.of(context);
@@ -3944,8 +3965,38 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             ),
           ),
           _entrance(
-            'about-display',
+            'about-customization',
             1,
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppTokens.space4),
+              child: AppSection(
+                id: 'about-customization',
+                title: l10n.customizationTitle,
+                collapsible: true,
+                // Settings block: collapsed until the user opens it, like
+                // the language and updates sections.
+                expanded: _sectionOpen(
+                  'about-customization',
+                  byDefault: false,
+                ),
+                onToggle: (value) =>
+                    _setSectionExpanded('about-customization', value),
+                summary: Flexible(
+                  // One line, ellipsised on narrow screens: the summary must
+                  // never push the header row past the section edge.
+                  child: Text(
+                    _customizationSummary(l10n),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                child: _customizationContent(context, l10n),
+              ),
+            ),
+          ),
+          _entrance(
+            'about-display',
+            2,
             Padding(
               // Keeps the shared card rhythm (theme cards carry a bottom
               // margin).
@@ -4025,7 +4076,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           ),
           _entrance(
             'about-language',
-            2,
+            3,
             Padding(
               // Keeps the shared card rhythm (theme cards carry a bottom
               // margin).
@@ -4060,7 +4111,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           ),
           _entrance(
             'about-updates',
-            3,
+            4,
             Padding(
               // Keeps the shared card rhythm (theme cards carry a bottom
               // margin).
@@ -4088,7 +4139,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           ),
           _entrance(
             'about-self-check',
-            4,
+            5,
             _SelfCheckCard(
               dataset: widget.dataset,
               engine: _engine,
@@ -4101,7 +4152,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           ),
           _entrance(
             'about-faults',
-            5,
+            6,
             // The same two-level faults block as on the statistics tab; the
             // scenario data is shown without calibration numbers here.
             FaultsSection(

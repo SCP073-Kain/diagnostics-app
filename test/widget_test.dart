@@ -17,7 +17,6 @@ import 'package:phone_intake_flutter/widgets/app_section.dart';
 import 'package:phone_intake_flutter/widgets/launch_intro.dart';
 import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
 import 'package:phone_intake_flutter/widgets/glass_surface.dart';
-import 'package:phone_intake_flutter/widgets/overlays/overlay_library.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -198,11 +197,35 @@ void main() {
       if (find.text('Об устройстве').evaluate().isNotEmpty) break;
     }
 
-    await tester.tap(find.byIcon(Icons.blur_on));
+    // The header no longer carries the glass button: the mode picker lives
+    // in the «Кастомизация» section of «О тестере».
+    expect(find.byIcon(Icons.blur_on), findsNothing);
+    await tester.tap(find.text('О тестере'));
+    await tester.pumpAndSettle();
+    // The about list is lazy and a fast fling skips past the section
+    // between frames: drag in small steps and re-check after each.
+    for (
+      var i = 0;
+      i < 40 && find.text('Кастомизация').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+    }
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Кастомизация')),
+      alignment: 0.3,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Кастомизация'));
     await tester.pumpAndSettle();
     expect(find.text('Жидкое стекло'), findsOneWidget);
-    expect(find.byType(OverlaySurface), findsOneWidget);
 
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Упрощённое')),
+      alignment: 0.3,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Упрощённое'));
     await tester.pumpAndSettle();
 
