@@ -43,7 +43,6 @@ class GithubUpdateService implements UpdateService {
     HttpClient? client,
   }) : _client = client ?? HttpClient();
 
-
   /// Absolute URL of `latest.json`.
   final String manifestUrl;
 
@@ -107,7 +106,9 @@ class GithubUpdateService implements UpdateService {
         // "Not modified" only means the manifest is unchanged, not that the
         // app is current: the previous answer may have been an available
         // update. Re-request without the ETag to read the body.
-        await logger.info('Manifest not modified (304), reading the body again.');
+        await logger.info(
+          'Manifest not modified (304), reading the body again.',
+        );
         return await _check(force: force, useEtag: false);
       }
       if (response.statusCode == HttpStatus.forbidden ||
@@ -144,12 +145,16 @@ class GithubUpdateService implements UpdateService {
 
       final skipped = await cache.read(_skippedKey);
       if (!force && skipped == manifest.version.toString()) {
-        await logger.info('Version ${manifest.version} was skipped by the user.');
+        await logger.info(
+          'Version ${manifest.version} was skipped by the user.',
+        );
         return null;
       }
 
       if (channel == UpdateChannel.stable && manifest.version.isPreRelease) {
-        await logger.info('Pre-release ${manifest.version} is not for the stable channel.');
+        await logger.info(
+          'Pre-release ${manifest.version} is not for the stable channel.',
+        );
         return null;
       }
 
@@ -173,7 +178,11 @@ class GithubUpdateService implements UpdateService {
       throw UpdateException(UpdateErrorKind.network, 'No network', error);
     } on FormatException catch (error) {
       await logger.error('Malformed update manifest', error);
-      throw UpdateException(UpdateErrorKind.manifest, 'Malformed manifest', error);
+      throw UpdateException(
+        UpdateErrorKind.manifest,
+        'Malformed manifest',
+        error,
+      );
     } on Object catch (error) {
       await logger.error('Update check failed', error);
       throw UpdateException(UpdateErrorKind.unknown, 'Check failed', error);
@@ -330,9 +339,7 @@ class GithubUpdateService implements UpdateService {
     void Function(DownloadProgress progress)? onProgress,
   }) async {
     final artifact = info.artifact;
-    final target = File(
-      p.join(downloadDirectory.path, _fileNameFor(info)),
-    );
+    final target = File(p.join(downloadDirectory.path, _fileNameFor(info)));
     final part = File('${target.path}.part');
     await downloadDirectory.create(recursive: true);
 
@@ -365,7 +372,8 @@ class GithubUpdateService implements UpdateService {
       );
     }
 
-    final total = artifact.size ??
+    final total =
+        artifact.size ??
         (response.contentLength >= 0 ? response.contentLength + start : null);
     var received = start;
     var windowStart = DateTime.now();
@@ -384,7 +392,11 @@ class GithubUpdateService implements UpdateService {
           windowBytes = 0;
         }
         onProgress?.call(
-          DownloadProgress(received: received, total: total, bytesPerSecond: speed),
+          DownloadProgress(
+            received: received,
+            total: total,
+            bytesPerSecond: speed,
+          ),
         );
       }
     } on UpdateException {
@@ -417,7 +429,9 @@ class GithubUpdateService implements UpdateService {
   Future<bool> verify(File file, UpdateInfo info) async {
     final expected = info.artifact.sha256;
     if (expected.isEmpty) {
-      await logger.error('The manifest has no SHA-256, verification is impossible.');
+      await logger.error(
+        'The manifest has no SHA-256, verification is impossible.',
+      );
       throw UpdateException(
         UpdateErrorKind.manifest,
         'The manifest is missing sha256',
@@ -446,12 +460,18 @@ class GithubUpdateService implements UpdateService {
   Future<void> install(File file, UpdateInfo info) async {
     try {
       await installer.install(file, info);
-      await logger.info('Installation of ${info.version} was handed to the platform.');
+      await logger.info(
+        'Installation of ${info.version} was handed to the platform.',
+      );
     } on UpdateException {
       rethrow;
     } on Object catch (error) {
       await logger.error('Installation failed', error);
-      throw UpdateException(UpdateErrorKind.install, 'Installation failed', error);
+      throw UpdateException(
+        UpdateErrorKind.install,
+        'Installation failed',
+        error,
+      );
     }
   }
 

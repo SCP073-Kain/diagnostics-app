@@ -64,16 +64,14 @@ class UpdateException implements Exception {
     UpdateErrorKind.manifest =>
       'Could not read the update description. Check the manifest URL and the '
           'release repository.',
-    UpdateErrorKind.noArtifact =>
-      'No update is published for this platform.',
+    UpdateErrorKind.noArtifact => 'No update is published for this platform.',
     UpdateErrorKind.hashMismatch =>
       'The file checksum does not match. The download was cancelled.',
     UpdateErrorKind.signature =>
       'The file signature is invalid. Installation cancelled.',
     UpdateErrorKind.downgrade =>
       'The published version is not newer than the installed one.',
-    UpdateErrorKind.noSpace =>
-      'Not enough free space to download the update.',
+    UpdateErrorKind.noSpace => 'Not enough free space to download the update.',
     UpdateErrorKind.permission =>
       'Allow installs from this app: Settings -> Apps -> Intake diagnostics -> '
           'Install unknown apps.',

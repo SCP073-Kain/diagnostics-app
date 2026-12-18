@@ -298,9 +298,7 @@ class _AppSectionState extends State<AppSection>
           behavior: HitTestBehavior.opaque,
           onTap: widget.collapsible ? _toggle : null,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: AppTokens.touchTarget,
-            ),
+            constraints: const BoxConstraints(minHeight: AppTokens.touchTarget),
             child: Padding(padding: widget.padding, child: row),
           ),
         ),

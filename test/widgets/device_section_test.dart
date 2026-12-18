@@ -10,6 +10,7 @@ import 'package:phone_intake_flutter/services/device/irecovery_source.dart';
 import 'package:phone_intake_flutter/services/device/usb_ids.dart';
 import 'package:phone_intake_flutter/services/device/usbmuxd_source.dart';
 import 'package:phone_intake_flutter/widgets/app_notice.dart';
+import 'package:phone_intake_flutter/widgets/restore_pane.dart';
 import 'package:phone_intake_flutter/widgets/device_section.dart';
 
 /// Deterministic provider for card tests — never touches a real adb.
@@ -105,7 +106,9 @@ void main() {
     expect(find.byType(AppNotice), findsOneWidget);
   });
 
-  testWidgets('firmware pane reflects recovery and dfu modes', (tester) async {
+  testWidgets('firmware pane offers the restore flow for Recovery', (
+    tester,
+  ) async {
     final detector = DeviceDetector();
     detector.rebuildForTest(
       usb: const [UsbDeviceInfo(vid: 0x05ac, pid: 0x1281)],
@@ -114,10 +117,13 @@ void main() {
       ),
     );
     await tester.pumpWidget(_host(DeviceFirmwarePane(detector: detector)));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    // The Recovery iPhone gets the idevicerestore flow (without the tool
+    // binary the version query degrades to a typed notice).
+    expect(find.byType(RestorePane), findsOneWidget);
     expect(find.byType(AppNotice), findsOneWidget);
-    expect(find.textContaining('Recovery'), findsOneWidget);
-    expect(find.textContaining('D221AP'), findsOneWidget);
   });
 
   testWidgets('empty detector keeps the connect-a-device states', (

@@ -36,7 +36,9 @@ class DataBackup {
     if (journal is! List) return null;
     return (
       journal,
-      settings is Map ? Map<String, Object?>.from(settings) : <String, Object?>{},
+      settings is Map
+          ? Map<String, Object?>.from(settings)
+          : <String, Object?>{},
     );
   }
 }

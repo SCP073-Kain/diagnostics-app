@@ -15,7 +15,6 @@ class AccentPalette {
   final Color seed;
 }
 
-
 /// Design tokens for the whole app.
 ///
 /// Every component reads its colours, type, spacing, radii, strokes, shadows,

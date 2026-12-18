@@ -114,8 +114,11 @@ class UpdateBootstrap {
     String? manifestUrlOverride,
     String? versionOverride,
   }) async {
-    final androidInstaller = Platform.isAndroid ? AndroidUpdateInstaller() : null;
-    final UpdateInstaller installer = androidInstaller ??
+    final androidInstaller = Platform.isAndroid
+        ? AndroidUpdateInstaller()
+        : null;
+    final UpdateInstaller installer =
+        androidInstaller ??
         DesktopUpdateInstaller(
           currentExecutablePath: Platform.resolvedExecutable,
         );
@@ -134,7 +137,8 @@ class UpdateBootstrap {
 
     final service = GithubUpdateService(
       manifestUrl: manifestUrlOverride ?? '',
-      currentVersion: installedVersion ??
+      currentVersion:
+          installedVersion ??
           AppVersion.tryParse(versionOverride ?? versionString) ??
           AppVersion.parse('0.0.0'),
       platformKey: platformKey(),
@@ -160,7 +164,9 @@ class UpdateBootstrap {
   }
 
   static UpdateChannel _channelFrom(String? name) =>
-      name == UpdateChannel.beta.name ? UpdateChannel.beta : UpdateChannel.stable;
+      name == UpdateChannel.beta.name
+      ? UpdateChannel.beta
+      : UpdateChannel.stable;
 
   static bool _isArm64() {
     final arch = Platform.environment['PROCESSOR_ARCHITECTURE'];

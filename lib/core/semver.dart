@@ -86,8 +86,7 @@ class AppVersion implements Comparable<AppVersion> {
   }
 
   @override
-  String toString() =>
-      isPreRelease ? '$core-${preRelease.join('.')}' : core;
+  String toString() => isPreRelease ? '$core-${preRelease.join('.')}' : core;
 
   @override
   int compareTo(AppVersion other) {

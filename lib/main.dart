@@ -14,8 +14,7 @@ Future<void> main() async {
   if (kPerfProbeEnabled) {
     FrameProbe.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      WidgetsBinding.instance
-          .addObserver(_FlushOnPauseObserver());
+      WidgetsBinding.instance.addObserver(_FlushOnPauseObserver());
     });
   }
   runApp(

@@ -83,7 +83,10 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     // AppImage: replace the running file, keeping a backup.
     final target = File(currentExecutablePath);
     if (!await target.exists()) {
-      throw UpdateException(UpdateErrorKind.install, 'The current AppImage was not found');
+      throw UpdateException(
+        UpdateErrorKind.install,
+        'The current AppImage was not found',
+      );
     }
     final backup = File('${target.path}.old');
     await target.copy(backup.path);

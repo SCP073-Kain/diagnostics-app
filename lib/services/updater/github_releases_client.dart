@@ -63,7 +63,8 @@ class GithubRelease {
 
   factory GithubRelease.fromJson(Map<String, dynamic> json) {
     final tag = json['tag_name']?.toString() ?? '';
-    final version = AppVersion.tryParse(tag) ??
+    final version =
+        AppVersion.tryParse(tag) ??
         AppVersion.tryParse(json['name']?.toString());
     if (version == null) {
       throw FormatException('Release has an unparsable version: "$tag"');

@@ -176,9 +176,7 @@ class _FaultsSectionState extends State<FaultsSection> {
               panelKey: ValueKey('faults-content-${group.id}'),
               leading: group.icon,
               title: Text(group.title),
-              subtitle: group.subtitle == null
-                  ? null
-                  : Text(group.subtitle!),
+              subtitle: group.subtitle == null ? null : Text(group.subtitle!),
               trailing: Text(
                 group.countLabel,
                 style: Theme.of(context).textTheme.labelMedium,

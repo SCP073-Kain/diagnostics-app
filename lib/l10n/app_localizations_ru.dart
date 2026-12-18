@@ -223,6 +223,149 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get restoreQueryVersion => 'Запросить версию, подписанную Apple';
+
+  @override
+  String get restoreLegalNote =>
+      'Кастомные прошивки и pwned DFU вне объёма приложения. Activation Lock и пароль не обходятся — приложение только информирует о них.';
+
+  @override
+  String get restoreChecking => 'Запрашиваю подписанную версию…';
+
+  @override
+  String get restoreLatestLabel => 'Подписанная версия';
+
+  @override
+  String get restoreSourceTitle => 'Источник прошивки';
+
+  @override
+  String get restoreSourceDownload => 'Скачать с серверов Apple';
+
+  @override
+  String get restoreSourceLocal => 'Локальный IPSW';
+
+  @override
+  String get restoreModeTitle => 'Режим восстановления';
+
+  @override
+  String get restoreModeUpdate => 'Обновить (данные сохраняются)';
+
+  @override
+  String get restoreModeErase => 'Стереть и восстановить';
+
+  @override
+  String get restoreModeEraseWarning =>
+      'Стирание удалит ВСЕ данные устройства безвозвратно.';
+
+  @override
+  String get restoreModeUpdateNote =>
+      'Обновление сохраняет данные пользователя. Только версии, подписанные Apple; интернет обязателен.';
+
+  @override
+  String get restoreEraseConfirmTitle => 'Стереть устройство?';
+
+  @override
+  String restoreEraseConfirmBody(String device) {
+    return 'Все данные на $device будут удалены безвозвратно. Activation Lock и пароль не обходятся — они остаются.';
+  }
+
+  @override
+  String get restoreEraseConfirmAction => 'Стереть и восстановить';
+
+  @override
+  String get restoreActionStart => 'Начать восстановление';
+
+  @override
+  String get restoreActionCancel => 'Отменить';
+
+  @override
+  String get restoreCancelDisabled =>
+      'Отмена недоступна: идёт запись в устройство';
+
+  @override
+  String get restoreCriticalBanner =>
+      'Не закрывайте приложение и не отключайте устройство — идёт критический этап восстановления.';
+
+  @override
+  String get restoreCriticalTitle => 'Идёт критический этап';
+
+  @override
+  String get restoreCriticalBody =>
+      'Прервать сейчас нельзя — устройство может не загрузиться. Подождите завершения этапа.';
+
+  @override
+  String get restoreCriticalStay => 'Остаться в приложении';
+
+  @override
+  String get restoreStagePreparing => 'Подготовка…';
+
+  @override
+  String get restoreStageDownloading => 'Загрузка прошивки…';
+
+  @override
+  String get restoreStageVerifying => 'Проверка целостности…';
+
+  @override
+  String get restoreStageEnteringRecovery => 'Ожидание перевода в Recovery…';
+
+  @override
+  String get restoreStageExtracting => 'Распаковка образа…';
+
+  @override
+  String get restoreStageRestoring => 'Запись образа в устройство…';
+
+  @override
+  String get restoreStageUpdatingBaseband => 'Обновление модема…';
+
+  @override
+  String get restoreStageFinishing => 'Завершение…';
+
+  @override
+  String get restoreLog => 'Журнал восстановления';
+
+  @override
+  String get restoreDoneTitle => 'Восстановление завершено';
+
+  @override
+  String get restoreDoneBody =>
+      'Устройство перезагрузится. После настройки проверьте активацию: Activation Lock остаётся на устройстве (обход не выполнялся).';
+
+  @override
+  String get restoreCancelled =>
+      'Восстановление отменено на безопасном этапе — устройство не пострадало.';
+
+  @override
+  String get restoreErrorSigningRefused =>
+      'Apple больше не подписывает эту версию — восстановите последнюю подписанную.';
+
+  @override
+  String get restoreErrorUsbLost =>
+      'Соединение с устройством потеряно: замените кабель/порт, переведите iPhone в Recovery и повторите.';
+
+  @override
+  String get restoreErrorNetwork =>
+      'Ошибка сети при загрузке прошивки — проверьте интернет и повторите.';
+
+  @override
+  String get restoreErrorDeviceNotFound =>
+      'Устройство не найдено: подключите iPhone и переведите его в Recovery.';
+
+  @override
+  String get restoreErrorGeneric =>
+      'Восстановление завершилось ошибкой — детали в журнале восстановления.';
+
+  @override
+  String get restoreRetry => 'Повторить';
+
+  @override
+  String get restoreNormalModeIntro =>
+      'Прошивка доступна из режима Recovery или DFU. Переведите iPhone в Recovery и вернитесь в этот раздел.';
+
+  @override
+  String get restoreNormalModeSteps =>
+      'Как войти в Recovery (Face ID): подключите кабель → нажмите и отпустите «громкость +», затем «громкость −» → удерживайте боковую кнопку до экрана Recovery. Модели с кнопкой Home: удерживайте «Домой» + боковую кнопку.';
+
+  @override
   String get themeLight => 'Светлая тема';
 
   @override

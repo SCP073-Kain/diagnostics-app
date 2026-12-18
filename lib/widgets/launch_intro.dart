@@ -100,19 +100,21 @@ class _LaunchIntroState extends State<LaunchIntro>
                     opacity: Tween<double>(begin: 1, end: 0).animate(
                       CurvedAnimation(
                         parent: _controller,
-                        curve: const Interval(0.86, 1, curve: MotionCurves.enter),
+                        curve: const Interval(
+                          0.86,
+                          1,
+                          curve: MotionCurves.enter,
+                        ),
                       ),
                     ),
                     child: ColoredBox(
-                      color: (widget.dark
-                              ? LiquidGlassTheme.darkBackdropBase
-                              : LiquidGlassTheme.lightBackdropBase)
-                          .first,
+                      color:
+                          (widget.dark
+                                  ? LiquidGlassTheme.darkBackdropBase
+                                  : LiquidGlassTheme.lightBackdropBase)
+                              .first,
                       child: Center(
-                        child: _DeviceGlyph(
-                          progress: t,
-                          dark: widget.dark,
-                        ),
+                        child: _DeviceGlyph(progress: t, dark: widget.dark),
                       ),
                     ),
                   ),
@@ -225,12 +227,15 @@ class _GlyphPainter extends CustomPainter {
 
     // The check mark draws itself once the sweep reaches the bottom.
     if (progress > _sweepEnd) {
-      final t = MotionCurves.enter
-          .transform(((progress - _sweepEnd) / (_checkEnd - _sweepEnd))
-              .clamp(0.0, 1.0));
+      final t = MotionCurves.enter.transform(
+        ((progress - _sweepEnd) / (_checkEnd - _sweepEnd)).clamp(0.0, 1.0),
+      );
       final check = Path()
         ..moveTo(body.left + body.width * 0.30, body.center.dy)
-        ..lineTo(body.center.dx - body.width * 0.04, body.bottom - body.height * 0.28)
+        ..lineTo(
+          body.center.dx - body.width * 0.04,
+          body.bottom - body.height * 0.28,
+        )
         ..lineTo(body.right - body.width * 0.24, body.top + body.height * 0.30);
       final path = check.computeMetrics().first;
       canvas.drawPath(

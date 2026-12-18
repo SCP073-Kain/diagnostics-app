@@ -101,13 +101,15 @@ class ScoringEngine {
           intakeCase.id == excludeId) {
         continue;
       }
-      all.update(intakeCase.confirmed, (value) => value + 1,
-          ifAbsent: () => 1);
+      all.update(intakeCase.confirmed, (value) => value + 1, ifAbsent: () => 1);
       count++;
       if (normalizedModel.isNotEmpty &&
           _normalizeModel(intakeCase.model) == normalizedModel) {
-        byModel.update(intakeCase.confirmed, (value) => value + 1,
-            ifAbsent: () => 1);
+        byModel.update(
+          intakeCase.confirmed,
+          (value) => value + 1,
+          ifAbsent: () => 1,
+        );
         modelCount++;
       }
     }
@@ -129,31 +131,38 @@ class ScoringEngine {
       throw ArgumentError.value(complaint, 'complaint', 'Unknown scenario');
     }
     final scores = {for (final h in scenario.hypotheses) h.name: 0.0};
-    final reasons = {for (final h in scenario.hypotheses) h.name: <ScoreReason>[]};
+    final reasons = {
+      for (final h in scenario.hypotheses) h.name: <ScoreReason>[],
+    };
     for (final rule in scenario.rules) {
       if (!compileCond(rule.condition)(answers)) continue;
       for (final entry in rule.points.entries) {
         if (scores.containsKey(entry.key)) {
           scores[entry.key] = scores[entry.key]! + entry.value;
-          reasons[entry.key]!.add(ScoreReason(entry.value.toDouble(), rule.text));
+          reasons[entry.key]!.add(
+            ScoreReason(entry.value.toDouble(), rule.text),
+          );
         }
       }
     }
 
-    final totalPrior =
-        scenario.hypotheses.fold<double>(0, (sum, h) => sum + h.prior);
+    final totalPrior = scenario.hypotheses.fold<double>(
+      0,
+      (sum, h) => sum + h.prior,
+    );
     final weightedCases = calibration == null
         ? 0
-        : calibration.count + (dataset.modelWeight - 1) * calibration.modelCount;
+        : calibration.count +
+              (dataset.modelWeight - 1) * calibration.modelCount;
     for (final hypothesis in scenario.hypotheses) {
       final prior = hypothesis.prior / totalPrior;
       final observed = calibration == null
           ? 0
           : (calibration.all[hypothesis.name] ?? 0) +
-              (dataset.modelWeight - 1) *
-                  (calibration.model[hypothesis.name] ?? 0);
-      final posterior = (dataset.alpha * prior + observed) /
-          (dataset.alpha + weightedCases);
+                (dataset.modelWeight - 1) *
+                    (calibration.model[hypothesis.name] ?? 0);
+      final posterior =
+          (dataset.alpha * prior + observed) / (dataset.alpha + weightedCases);
       final rawAdjustment =
           dataset.k * math.log(posterior * scenario.hypotheses.length) * 10;
       final adjustment = (rawAdjustment + 0.5).floor() / 10;
@@ -164,7 +173,7 @@ class ScoringEngine {
           : null;
       final calibrationText = currentPercent != null
           ? 'practice frequency: prior $startPercent% -> with the journal '
-              '$currentPercent%'
+                '$currentPercent%'
           : 'practice frequency: prior estimate $startPercent%';
       reasons[hypothesis.name]!.insert(
         0,
@@ -183,19 +192,22 @@ class ScoringEngine {
       for (var index = 0; index < scenario.hypotheses.length; index++)
         scenario.hypotheses[index].name: index,
     };
-    final ranked = scenario.hypotheses
-        .map((hypothesis) => RankedHypothesis(
-              name: hypothesis.name,
-              score: scores[hypothesis.name]!,
-              reasons: List.unmodifiable(reasons[hypothesis.name]!),
-            ))
-        .toList()
-      ..sort((a, b) {
-        final scoreOrder = b.score.compareTo(a.score);
-        return scoreOrder != 0
-            ? scoreOrder
-            : hypothesisOrder[a.name]!.compareTo(hypothesisOrder[b.name]!);
-      });
+    final ranked =
+        scenario.hypotheses
+            .map(
+              (hypothesis) => RankedHypothesis(
+                name: hypothesis.name,
+                score: scores[hypothesis.name]!,
+                reasons: List.unmodifiable(reasons[hypothesis.name]!),
+              ),
+            )
+            .toList()
+          ..sort((a, b) {
+            final scoreOrder = b.score.compareTo(a.score);
+            return scoreOrder != 0
+                ? scoreOrder
+                : hypothesisOrder[a.name]!.compareTo(hypothesisOrder[b.name]!);
+          });
     final answered = scenario.questions
         .where((question) => isKnown(answers[question.label]))
         .length;
@@ -221,8 +233,11 @@ class ScoringEngine {
       if (relevantPoints == 0) continue;
       for (final key in _extractKeys(rule.condition)) {
         if (!isKnown(answers[key]) && !dataset.shared.contains(key)) {
-          weights.update(key, (value) => value + relevantPoints,
-              ifAbsent: () => relevantPoints);
+          weights.update(
+            key,
+            (value) => value + relevantPoints,
+            ifAbsent: () => relevantPoints,
+          );
         }
       }
     }
@@ -250,9 +265,15 @@ class ScoringEngine {
       _conditionCache[condition] ??= _compileCond(condition);
 
   bool Function(Map<String, dynamic>) _compileCond(String condition) {
-    final alternatives = condition.split(' И ').map((andGroup) {
-      return andGroup.split(' ИЛИ ').map(_compileTerm).toList(growable: false);
-    }).toList(growable: false);
+    final alternatives = condition
+        .split(' И ')
+        .map((andGroup) {
+          return andGroup
+              .split(' ИЛИ ')
+              .map(_compileTerm)
+              .toList(growable: false);
+        })
+        .toList(growable: false);
     return (answers) =>
         alternatives.every((orGroup) => orGroup.any((test) => test(answers)));
   }
@@ -293,7 +314,8 @@ class ScoringEngine {
       .split(' И ')
       .expand((group) => group.split(' ИЛИ '))
       .map((term) {
-        final match = RegExp(r'^(.+?)(<=|>=|=|<|>)(.+)$').firstMatch(term.trim());
+        final match = RegExp(r'^(.+?)(<=|>=|=|<|>)(.+)$')
+            .firstMatch(term.trim());
         if (match == null) {
           throw FormatException('Invalid condition term: $term');
         }

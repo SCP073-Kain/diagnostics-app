@@ -491,6 +491,258 @@ abstract class AppLocalizations {
   /// **'{device} в режиме DFU. Прошивка и восстановление станут доступны в следующем обновлении приложения.'**
   String deviceFirmwareDfu(String device);
 
+  /// No description provided for @restoreQueryVersion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запросить версию, подписанную Apple'**
+  String get restoreQueryVersion;
+
+  /// No description provided for @restoreLegalNote.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кастомные прошивки и pwned DFU вне объёма приложения. Activation Lock и пароль не обходятся — приложение только информирует о них.'**
+  String get restoreLegalNote;
+
+  /// No description provided for @restoreChecking.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запрашиваю подписанную версию…'**
+  String get restoreChecking;
+
+  /// No description provided for @restoreLatestLabel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписанная версия'**
+  String get restoreLatestLabel;
+
+  /// No description provided for @restoreSourceTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Источник прошивки'**
+  String get restoreSourceTitle;
+
+  /// No description provided for @restoreSourceDownload.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скачать с серверов Apple'**
+  String get restoreSourceDownload;
+
+  /// No description provided for @restoreSourceLocal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Локальный IPSW'**
+  String get restoreSourceLocal;
+
+  /// No description provided for @restoreModeTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Режим восстановления'**
+  String get restoreModeTitle;
+
+  /// No description provided for @restoreModeUpdate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить (данные сохраняются)'**
+  String get restoreModeUpdate;
+
+  /// No description provided for @restoreModeErase.
+  ///
+  /// In ru, this message translates to:
+  /// **'Стереть и восстановить'**
+  String get restoreModeErase;
+
+  /// No description provided for @restoreModeEraseWarning.
+  ///
+  /// In ru, this message translates to:
+  /// **'Стирание удалит ВСЕ данные устройства безвозвратно.'**
+  String get restoreModeEraseWarning;
+
+  /// No description provided for @restoreModeUpdateNote.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновление сохраняет данные пользователя. Только версии, подписанные Apple; интернет обязателен.'**
+  String get restoreModeUpdateNote;
+
+  /// No description provided for @restoreEraseConfirmTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Стереть устройство?'**
+  String get restoreEraseConfirmTitle;
+
+  /// No description provided for @restoreEraseConfirmBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все данные на {device} будут удалены безвозвратно. Activation Lock и пароль не обходятся — они остаются.'**
+  String restoreEraseConfirmBody(String device);
+
+  /// No description provided for @restoreEraseConfirmAction.
+  ///
+  /// In ru, this message translates to:
+  /// **'Стереть и восстановить'**
+  String get restoreEraseConfirmAction;
+
+  /// No description provided for @restoreActionStart.
+  ///
+  /// In ru, this message translates to:
+  /// **'Начать восстановление'**
+  String get restoreActionStart;
+
+  /// No description provided for @restoreActionCancel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменить'**
+  String get restoreActionCancel;
+
+  /// No description provided for @restoreCancelDisabled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмена недоступна: идёт запись в устройство'**
+  String get restoreCancelDisabled;
+
+  /// No description provided for @restoreCriticalBanner.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не закрывайте приложение и не отключайте устройство — идёт критический этап восстановления.'**
+  String get restoreCriticalBanner;
+
+  /// No description provided for @restoreCriticalTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Идёт критический этап'**
+  String get restoreCriticalTitle;
+
+  /// No description provided for @restoreCriticalBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прервать сейчас нельзя — устройство может не загрузиться. Подождите завершения этапа.'**
+  String get restoreCriticalBody;
+
+  /// No description provided for @restoreCriticalStay.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остаться в приложении'**
+  String get restoreCriticalStay;
+
+  /// No description provided for @restoreStagePreparing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подготовка…'**
+  String get restoreStagePreparing;
+
+  /// No description provided for @restoreStageDownloading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Загрузка прошивки…'**
+  String get restoreStageDownloading;
+
+  /// No description provided for @restoreStageVerifying.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверка целостности…'**
+  String get restoreStageVerifying;
+
+  /// No description provided for @restoreStageEnteringRecovery.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ожидание перевода в Recovery…'**
+  String get restoreStageEnteringRecovery;
+
+  /// No description provided for @restoreStageExtracting.
+  ///
+  /// In ru, this message translates to:
+  /// **'Распаковка образа…'**
+  String get restoreStageExtracting;
+
+  /// No description provided for @restoreStageRestoring.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запись образа в устройство…'**
+  String get restoreStageRestoring;
+
+  /// No description provided for @restoreStageUpdatingBaseband.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновление модема…'**
+  String get restoreStageUpdatingBaseband;
+
+  /// No description provided for @restoreStageFinishing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завершение…'**
+  String get restoreStageFinishing;
+
+  /// No description provided for @restoreLog.
+  ///
+  /// In ru, this message translates to:
+  /// **'Журнал восстановления'**
+  String get restoreLog;
+
+  /// No description provided for @restoreDoneTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Восстановление завершено'**
+  String get restoreDoneTitle;
+
+  /// No description provided for @restoreDoneBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Устройство перезагрузится. После настройки проверьте активацию: Activation Lock остаётся на устройстве (обход не выполнялся).'**
+  String get restoreDoneBody;
+
+  /// No description provided for @restoreCancelled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Восстановление отменено на безопасном этапе — устройство не пострадало.'**
+  String get restoreCancelled;
+
+  /// No description provided for @restoreErrorSigningRefused.
+  ///
+  /// In ru, this message translates to:
+  /// **'Apple больше не подписывает эту версию — восстановите последнюю подписанную.'**
+  String get restoreErrorSigningRefused;
+
+  /// No description provided for @restoreErrorUsbLost.
+  ///
+  /// In ru, this message translates to:
+  /// **'Соединение с устройством потеряно: замените кабель/порт, переведите iPhone в Recovery и повторите.'**
+  String get restoreErrorUsbLost;
+
+  /// No description provided for @restoreErrorNetwork.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ошибка сети при загрузке прошивки — проверьте интернет и повторите.'**
+  String get restoreErrorNetwork;
+
+  /// No description provided for @restoreErrorDeviceNotFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Устройство не найдено: подключите iPhone и переведите его в Recovery.'**
+  String get restoreErrorDeviceNotFound;
+
+  /// No description provided for @restoreErrorGeneric.
+  ///
+  /// In ru, this message translates to:
+  /// **'Восстановление завершилось ошибкой — детали в журнале восстановления.'**
+  String get restoreErrorGeneric;
+
+  /// No description provided for @restoreRetry.
+  ///
+  /// In ru, this message translates to:
+  /// **'Повторить'**
+  String get restoreRetry;
+
+  /// No description provided for @restoreNormalModeIntro.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прошивка доступна из режима Recovery или DFU. Переведите iPhone в Recovery и вернитесь в этот раздел.'**
+  String get restoreNormalModeIntro;
+
+  /// No description provided for @restoreNormalModeSteps.
+  ///
+  /// In ru, this message translates to:
+  /// **'Как войти в Recovery (Face ID): подключите кабель → нажмите и отпустите «громкость +», затем «громкость −» → удерживайте боковую кнопку до экрана Recovery. Модели с кнопкой Home: удерживайте «Домой» + боковую кнопку.'**
+  String get restoreNormalModeSteps;
+
   /// No description provided for @themeLight.
   ///
   /// In ru, this message translates to:

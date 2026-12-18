@@ -37,7 +37,9 @@ class DatasetText {
     final cached = _english;
     if (cached != null) return cached;
     try {
-      final raw = await rootBundle.loadString('assets/data/diagnostics_en.json');
+      final raw = await rootBundle.loadString(
+        'assets/data/diagnostics_en.json',
+      );
       final source = jsonDecode(
         await rootBundle.loadString('assets/data/diagnostics.json'),
       );
@@ -104,11 +106,7 @@ class DatasetText {
 
 /// Provides the [DatasetText] for the current interface language.
 class DatasetTextScope extends InheritedWidget {
-  const DatasetTextScope({
-    required this.text,
-    required super.child,
-    super.key,
-  });
+  const DatasetTextScope({required this.text, required super.child, super.key});
 
   final DatasetText text;
 

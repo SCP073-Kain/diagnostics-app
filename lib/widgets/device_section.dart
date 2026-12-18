@@ -12,6 +12,7 @@ import '../theme/design_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
 import 'app_notice.dart';
 import 'app_section.dart';
+import 'restore_pane.dart';
 
 /// Starts the [DeviceDetector] while the «Устройство» section is on screen
 /// and stops it when the section unloads — the spec's event-driven model:
@@ -118,9 +119,9 @@ class DeviceInfoCards extends StatelessWidget {
   }
 }
 
-/// «Прошивка»: reachable only for an iPhone; the firmware workflow itself
-/// (idevicerestore) lands in its dedicated stage — the pane states that
-/// honestly while already reflecting the connected device's mode.
+/// «Прошивка»: reachable only for an iPhone. Recovery/DFU devices get the
+/// full idevicerestore flow; a normal-mode iPhone gets the Recovery entry
+/// instructions; anything else keeps the explanatory empty state.
 class DeviceFirmwarePane extends StatelessWidget {
   const DeviceFirmwarePane({required this.detector, super.key});
 
@@ -132,43 +133,56 @@ class DeviceFirmwarePane extends StatelessWidget {
     return ListenableBuilder(
       listenable: detector,
       builder: (context, _) {
-        final iphones = detector.devices
-            .where((device) => device.platform == DetectedPlatform.ios)
+        final firmwareTargets = detector.devices
+            .where(
+              (device) =>
+                  device.platform == DetectedPlatform.ios &&
+                  (device.mode == DeviceMode.recovery ||
+                      device.mode == DeviceMode.dfu),
+            )
             .toList();
-        if (iphones.isEmpty) {
-          return DeviceEmptyState(
-            icon: Icons.system_update_outlined,
-            title: l10n.deviceFirmwareEmptyTitle,
-            body: l10n.deviceFirmwareEmptyBody,
+        if (firmwareTargets.isNotEmpty) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final device in firmwareTargets)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppTokens.space4),
+                  child: RestorePane(device: device),
+                ),
+            ],
           );
         }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final device in iphones)
+        final normalIphones = detector.devices
+            .where(
+              (device) =>
+                  device.platform == DetectedPlatform.ios &&
+                  device.mode == DeviceMode.normal,
+            )
+            .toList();
+        if (normalIphones.isNotEmpty) {
+          final theme = Theme.of(context);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               AppNotice(
-                color: LiquidGlassTheme.warning(Theme.of(context).brightness),
-                text: switch (device.mode) {
-                  DeviceMode.recovery => l10n.deviceFirmwareRecovery(
-                    _deviceLabel(l10n, device),
-                  ),
-                  DeviceMode.dfu => l10n.deviceFirmwareDfu(
-                    _deviceLabel(l10n, device),
-                  ),
-                  DeviceMode.normal => l10n.deviceFirmwareNormal(
-                    _deviceLabel(l10n, device),
-                  ),
-                },
+                color: LiquidGlassTheme.warning(theme.brightness),
+                text: l10n.restoreNormalModeIntro,
               ),
-          ],
+              const SizedBox(height: AppTokens.space3),
+              Text(l10n.restoreNormalModeSteps),
+            ],
+          );
+        }
+        return DeviceEmptyState(
+          icon: Icons.system_update_outlined,
+          title: l10n.deviceFirmwareEmptyTitle,
+          body: l10n.deviceFirmwareEmptyBody,
         );
       },
     );
   }
 }
-
-String _deviceLabel(AppLocalizations l10n, DeviceIdentity device) =>
-    device.model ?? l10n.devicePlatformIos;
 
 /// The quiet icon-title-body empty state; the same pattern as the journal's
 /// empty state, extracted so both «Устройство» panes share one look.
@@ -305,7 +319,9 @@ class _DeviceCardState extends State<_DeviceCard> {
         // The humanized model arrives with the stats (lockdown ProductType
         // for iPhone, model: for adb) — until then the platform label.
         title:
-            device.model ?? stats?.model ?? _platformLabel(l10n, device.platform),
+            device.model ??
+            stats?.model ??
+            _platformLabel(l10n, device.platform),
         summary: Text(_modeLabel(l10n, device.mode)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

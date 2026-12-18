@@ -63,7 +63,9 @@ String generateIntakeAct({
   for (final entry in extraLabels.entries) {
     final value = intakeCase.extra[entry.key]?.trim() ?? '';
     if (value.isNotEmpty) {
-      lines.add('${entry.value}: ${_withPeriod(_localizedExtra(entry.key, value, l10n))}');
+      lines.add(
+        '${entry.value}: ${_withPeriod(_localizedExtra(entry.key, value, l10n))}',
+      );
     }
   }
   if ((intakeCase.extra['lock'] ?? '').isEmpty) {
@@ -88,7 +90,9 @@ String generateIntakeAct({
     ..add('')
     ..add(l10n.actSectionInspection);
   if (sharedYes.isNotEmpty) {
-    lines.addAll(sharedYes.map((label) => _inspectionFinding(label, l10n, text)));
+    lines.addAll(
+      sharedYes.map((label) => _inspectionFinding(label, l10n, text)),
+    );
   } else if (sharedUnchecked.isEmpty &&
       sharedNo.length == dataset.shared.length) {
     lines.add(l10n.actNoVisibleDamage);
@@ -96,9 +100,7 @@ String generateIntakeAct({
     lines.add(l10n.actNoDeviations);
   }
   if (sharedUnchecked.isNotEmpty) {
-    lines.add(
-      l10n.actUnchecked(sharedUnchecked.map(text).join('; ')),
-    );
+    lines.add(l10n.actUnchecked(sharedUnchecked.map(text).join('; ')));
   }
 
   final questions = dataset.scenarios[intakeCase.complaint]!.questions;
@@ -113,20 +115,19 @@ String generateIntakeAct({
     if (value == 'да') {
       if (reportedInspection.contains(question.label)) continue;
       findings.add(
-        isRussian
-            ? _lowerFirst(text(question.label))
-            : text(question.label),
+        isRussian ? _lowerFirst(text(question.label)) : text(question.label),
       );
     } else if (value == 'нет') {
       negativeCount++;
     } else {
-      measurements.add(_measurement(question, value, text, number, isRussian, l10n));
+      measurements.add(
+        _measurement(question, value, text, number, isRussian, l10n),
+      );
     }
   }
   final details = <String>[
     if (findings.isNotEmpty) l10n.actFindings(findings.join('; ')),
-    if (measurements.isNotEmpty)
-      l10n.actMeasurements(measurements.join('; ')),
+    if (measurements.isNotEmpty) l10n.actMeasurements(measurements.join('; ')),
     if (negativeCount > 0) _negativeSentence(negativeCount, l10n),
     if (intakeCase.confirmed.isNotEmpty)
       l10n.actConfirmed(
@@ -183,9 +184,7 @@ String generateIntakeAct({
         }
       }
     } else {
-      lines.add(
-        l10n.actNotEnoughData(evaluation.answered, evaluation.minimum),
-      );
+      lines.add(l10n.actNotEnoughData(evaluation.answered, evaluation.minimum));
     }
     if (warnings.isNotEmpty) {
       lines.addAll(warnings);
@@ -262,9 +261,8 @@ String _measurement(
 }
 
 /// Builds the "no deviations" sentence with the right plural form.
-String _negativeSentence(int count, AppLocalizations l10n) => count == 1
-    ? l10n.actNegativeOne
-    : l10n.actNegativeMany(count);
+String _negativeSentence(int count, AppLocalizations l10n) =>
+    count == 1 ? l10n.actNegativeOne : l10n.actNegativeMany(count);
 
 /// Adds a closing period unless the value already ends with punctuation.
 String _withPeriod(String value) {

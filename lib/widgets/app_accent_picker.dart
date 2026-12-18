@@ -75,9 +75,7 @@ class _Swatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ringColor = LiquidGlassTheme.foreground(
-      Theme.of(context).brightness,
-    );
+    final ringColor = LiquidGlassTheme.foreground(Theme.of(context).brightness);
     return Semantics(
       button: true,
       selected: selected,
@@ -105,9 +103,7 @@ class _Swatch extends StatelessWidget {
                     width: GlassTokens.selectedRimWidth,
                   ),
                 ),
-                padding: const EdgeInsets.all(
-                  AppAccentPicker._rimGap,
-                ),
+                padding: const EdgeInsets.all(AppAccentPicker._rimGap),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,

@@ -223,6 +223,149 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get restoreQueryVersion => 'Query the Apple-signed version';
+
+  @override
+  String get restoreLegalNote =>
+      'Custom firmware and pwned DFU are out of scope. Activation Lock and the passcode are not bypassed — the app only informs about them.';
+
+  @override
+  String get restoreChecking => 'Querying the signed version…';
+
+  @override
+  String get restoreLatestLabel => 'Signed version';
+
+  @override
+  String get restoreSourceTitle => 'Firmware source';
+
+  @override
+  String get restoreSourceDownload => 'Download from Apple servers';
+
+  @override
+  String get restoreSourceLocal => 'Local IPSW';
+
+  @override
+  String get restoreModeTitle => 'Restore mode';
+
+  @override
+  String get restoreModeUpdate => 'Update (keep data)';
+
+  @override
+  String get restoreModeErase => 'Erase and restore';
+
+  @override
+  String get restoreModeEraseWarning =>
+      'Erasing removes ALL data on the device irreversibly.';
+
+  @override
+  String get restoreModeUpdateNote =>
+      'Update keeps user data. Only Apple-signed versions; internet required.';
+
+  @override
+  String get restoreEraseConfirmTitle => 'Erase the device?';
+
+  @override
+  String restoreEraseConfirmBody(String device) {
+    return 'All data on $device will be erased irreversibly. Activation Lock and the passcode are not bypassed — they stay.';
+  }
+
+  @override
+  String get restoreEraseConfirmAction => 'Erase and restore';
+
+  @override
+  String get restoreActionStart => 'Start restore';
+
+  @override
+  String get restoreActionCancel => 'Cancel';
+
+  @override
+  String get restoreCancelDisabled =>
+      'Cancel unavailable: writing to the device';
+
+  @override
+  String get restoreCriticalBanner =>
+      'Do not close the app or disconnect the device — a critical restore stage is running.';
+
+  @override
+  String get restoreCriticalTitle => 'Critical stage in progress';
+
+  @override
+  String get restoreCriticalBody =>
+      'Interrupting now may leave the device unbootable. Wait for the stage to finish.';
+
+  @override
+  String get restoreCriticalStay => 'Stay in the app';
+
+  @override
+  String get restoreStagePreparing => 'Preparing…';
+
+  @override
+  String get restoreStageDownloading => 'Downloading firmware…';
+
+  @override
+  String get restoreStageVerifying => 'Verifying integrity…';
+
+  @override
+  String get restoreStageEnteringRecovery => 'Waiting for Recovery mode…';
+
+  @override
+  String get restoreStageExtracting => 'Extracting image…';
+
+  @override
+  String get restoreStageRestoring => 'Writing image to the device…';
+
+  @override
+  String get restoreStageUpdatingBaseband => 'Updating baseband…';
+
+  @override
+  String get restoreStageFinishing => 'Finishing…';
+
+  @override
+  String get restoreLog => 'Restore log';
+
+  @override
+  String get restoreDoneTitle => 'Restore finished';
+
+  @override
+  String get restoreDoneBody =>
+      'The device will reboot. After setup, verify activation: Activation Lock stays on the device (no bypass was performed).';
+
+  @override
+  String get restoreCancelled =>
+      'Restore cancelled on a safe stage — the device was not harmed.';
+
+  @override
+  String get restoreErrorSigningRefused =>
+      'Apple no longer signs this version — restore the latest signed one.';
+
+  @override
+  String get restoreErrorUsbLost =>
+      'The device connection was lost: replace the cable/port, put the iPhone into Recovery and try again.';
+
+  @override
+  String get restoreErrorNetwork =>
+      'Network error while downloading firmware — check the internet and retry.';
+
+  @override
+  String get restoreErrorDeviceNotFound =>
+      'Device not found: connect the iPhone and put it into Recovery.';
+
+  @override
+  String get restoreErrorGeneric =>
+      'The restore failed — details are in the restore log.';
+
+  @override
+  String get restoreRetry => 'Retry';
+
+  @override
+  String get restoreNormalModeIntro =>
+      'Firmware is available from Recovery or DFU mode. Put the iPhone into Recovery and return to this section.';
+
+  @override
+  String get restoreNormalModeSteps =>
+      'How to enter Recovery (Face ID): connect the cable → press and release Volume up, then Volume down → hold the side button until the Recovery screen. Home-button models: hold Home + the side button.';
+
+  @override
   String get themeLight => 'Light theme';
 
   @override
