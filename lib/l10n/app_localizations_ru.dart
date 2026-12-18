@@ -60,6 +60,83 @@ class AppLocalizationsRu extends AppLocalizations {
       'Подключите iPhone по USB. Для Android-устройств этот раздел недоступен.';
 
   @override
+  String get deviceUnavailable => 'недоступно';
+
+  @override
+  String get devicePlatformAndroid => 'Android';
+
+  @override
+  String get devicePlatformIos => 'iPhone';
+
+  @override
+  String get devicePlatformUnknown => 'Неизвестное устройство';
+
+  @override
+  String get deviceModeNormal => 'Обычный режим';
+
+  @override
+  String get deviceModeRecovery => 'Recovery';
+
+  @override
+  String get deviceModeDfu => 'DFU';
+
+  @override
+  String get deviceRowModel => 'Модель';
+
+  @override
+  String get deviceRowOs => 'Версия ОС';
+
+  @override
+  String get deviceRowId => 'Идентификатор';
+
+  @override
+  String get deviceRowConnection => 'Подключение';
+
+  @override
+  String get deviceStateRow => 'Состояние adb';
+
+  @override
+  String get deviceConnectionUsb => 'USB';
+
+  @override
+  String get deviceConnectionWifi => 'Wi-Fi';
+
+  @override
+  String get deviceIssueUnauthorized =>
+      'Подтвердите отладку по USB на экране телефона.';
+
+  @override
+  String get deviceIssueNoPermissions =>
+      'Linux не даёт доступ к устройству: добавьте udev-правила для adb (см. документацию Android platform-tools).';
+
+  @override
+  String get deviceIssueDebuggingDisabled =>
+      'Включите отладку по USB в настройках разработчика телефона.';
+
+  @override
+  String get deviceIssueTrust =>
+      'Нажмите «Доверять» на iPhone и разблокируйте его.';
+
+  @override
+  String get deviceIssueToolsMissing =>
+      'ADB не найден: установите Android platform-tools или проверьте PATH.';
+
+  @override
+  String deviceFirmwareNormal(String device) {
+    return '$device подключён в обычном режиме. Восстановление прошивки появится в следующем обновлении приложения.';
+  }
+
+  @override
+  String deviceFirmwareRecovery(String device) {
+    return '$device в режиме Recovery. Прошивка и восстановление станут доступны в следующем обновлении приложения.';
+  }
+
+  @override
+  String deviceFirmwareDfu(String device) {
+    return '$device в режиме DFU. Прошивка и восстановление станут доступны в следующем обновлении приложения.';
+  }
+
+  @override
   String get themeLight => 'Светлая тема';
 
   @override

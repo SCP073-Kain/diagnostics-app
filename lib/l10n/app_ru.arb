@@ -16,6 +16,49 @@
   "deviceEmptyBody": "Подключите Android или iPhone по USB — информация появится здесь автоматически.",
   "deviceFirmwareEmptyTitle": "Прошивка доступна только для iPhone",
   "deviceFirmwareEmptyBody": "Подключите iPhone по USB. Для Android-устройств этот раздел недоступен.",
+  "deviceUnavailable": "недоступно",
+  "devicePlatformAndroid": "Android",
+  "devicePlatformIos": "iPhone",
+  "devicePlatformUnknown": "Неизвестное устройство",
+  "deviceModeNormal": "Обычный режим",
+  "deviceModeRecovery": "Recovery",
+  "deviceModeDfu": "DFU",
+  "deviceRowModel": "Модель",
+  "deviceRowOs": "Версия ОС",
+  "deviceRowId": "Идентификатор",
+  "deviceRowConnection": "Подключение",
+  "deviceStateRow": "Состояние adb",
+  "deviceConnectionUsb": "USB",
+  "deviceConnectionWifi": "Wi-Fi",
+  "deviceIssueUnauthorized": "Подтвердите отладку по USB на экране телефона.",
+  "deviceIssueNoPermissions": "Linux не даёт доступ к устройству: добавьте udev-правила для adb (см. документацию Android platform-tools).",
+  "deviceIssueDebuggingDisabled": "Включите отладку по USB в настройках разработчика телефона.",
+  "deviceIssueTrust": "Нажмите «Доверять» на iPhone и разблокируйте его.",
+  "deviceIssueToolsMissing": "ADB не найден: установите Android platform-tools или проверьте PATH.",
+  "deviceFirmwareNormal": "{device} подключён в обычном режиме. Восстановление прошивки появится в следующем обновлении приложения.",
+  "@deviceFirmwareNormal": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceFirmwareRecovery": "{device} в режиме Recovery. Прошивка и восстановление станут доступны в следующем обновлении приложения.",
+  "@deviceFirmwareRecovery": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceFirmwareDfu": "{device} в режиме DFU. Прошивка и восстановление станут доступны в следующем обновлении приложения.",
+  "@deviceFirmwareDfu": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "themeLight": "Светлая тема",
   "themeDark": "Тёмная тема",
   "customizationTitle": "Кастомизация",

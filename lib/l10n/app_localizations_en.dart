@@ -61,6 +61,82 @@ class AppLocalizationsEn extends AppLocalizations {
       'Connect an iPhone over USB. This section is not available for Android devices.';
 
   @override
+  String get deviceUnavailable => 'unavailable';
+
+  @override
+  String get devicePlatformAndroid => 'Android';
+
+  @override
+  String get devicePlatformIos => 'iPhone';
+
+  @override
+  String get devicePlatformUnknown => 'Unknown device';
+
+  @override
+  String get deviceModeNormal => 'Normal';
+
+  @override
+  String get deviceModeRecovery => 'Recovery';
+
+  @override
+  String get deviceModeDfu => 'DFU';
+
+  @override
+  String get deviceRowModel => 'Model';
+
+  @override
+  String get deviceRowOs => 'OS version';
+
+  @override
+  String get deviceRowId => 'Identifier';
+
+  @override
+  String get deviceRowConnection => 'Connection';
+
+  @override
+  String get deviceStateRow => 'adb state';
+
+  @override
+  String get deviceConnectionUsb => 'USB';
+
+  @override
+  String get deviceConnectionWifi => 'Wi-Fi';
+
+  @override
+  String get deviceIssueUnauthorized =>
+      'Confirm USB debugging on the phone screen.';
+
+  @override
+  String get deviceIssueNoPermissions =>
+      'Linux denies access to the device: add the adb udev rules (see the Android platform-tools documentation).';
+
+  @override
+  String get deviceIssueDebuggingDisabled =>
+      'Enable USB debugging in the phone\'s developer settings.';
+
+  @override
+  String get deviceIssueTrust => 'Tap \"Trust\" on the iPhone and unlock it.';
+
+  @override
+  String get deviceIssueToolsMissing =>
+      'ADB was not found: install Android platform-tools or check PATH.';
+
+  @override
+  String deviceFirmwareNormal(String device) {
+    return '$device is connected in normal mode. Firmware restore arrives in an upcoming app update.';
+  }
+
+  @override
+  String deviceFirmwareRecovery(String device) {
+    return '$device is in Recovery mode. Firmware restore becomes available in an upcoming app update.';
+  }
+
+  @override
+  String deviceFirmwareDfu(String device) {
+    return '$device is in DFU mode. Firmware restore becomes available in an upcoming app update.';
+  }
+
+  @override
   String get themeLight => 'Light theme';
 
   @override

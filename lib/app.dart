@@ -27,6 +27,7 @@ import 'l10n/dataset_text.dart';
 import 'models/diagnostics.dart';
 import 'models/intake_case.dart';
 import 'services/data_backup.dart';
+import 'services/device/device_detector.dart';
 import 'theme/app_dimens.dart';
 import 'theme/glass_tokens.dart';
 import 'services/display_mode_controller.dart';
@@ -38,6 +39,8 @@ import 'theme/liquid_glass_theme.dart';
 import 'widgets/app_controls.dart';
 import 'widgets/app_drawer.dart';
 import 'widgets/app_motion.dart';
+import 'widgets/app_notice.dart';
+import 'widgets/device_section.dart';
 import 'widgets/app_section.dart';
 import 'widgets/app_accent_picker.dart';
 import 'widgets/faults_section.dart';
@@ -154,6 +157,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// Whether the navigation drawer (narrow layout) is on screen; the bottom
   /// navigation bar collapses into a single bubble while it is open.
   final ValueNotifier<bool> _drawerOpen = ValueNotifier<bool>(false);
+
+  /// Device detection for the «Устройство» section. The detector only runs
+  /// while the section is visible ([DeviceSectionScope] starts/stops it).
+  final DeviceDetector _deviceDetector = DeviceDetector();
 
   /// Whether the user scroll wants the floating header capsule hidden
   /// (narrow layout). The always-visible states — list edges, overscroll,
@@ -319,6 +326,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     _aboutScroll.dispose();
     _headerVisible.dispose();
     _drawerOpen.dispose();
+    _deviceDetector.dispose();
     super.dispose();
   }
 
@@ -1859,6 +1867,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         destinations: [
           for (var index = 0; index < _destinations.length; index++)
             AppDrawerDestination(
+              key: _destinations[index].$3,
               icon: _destinations[index].$1,
               selectedIcon: _destinations[index].$2,
               label: _sectionLabel(_l10n, index),
@@ -2200,65 +2209,70 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       defaultTargetPlatform,
     );
     return RepaintBoundary(
-      child: ScrollAffordance(
-        controller: _deviceScroll,
-        hintKey: 'device',
-        child: ListView(
+      child: DeviceSectionScope(
+        detector: _deviceDetector,
+        child: ScrollAffordance(
           controller: _deviceScroll,
-          padding: _screenScrollPadding(context, wide: wide),
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final twoPanes = constraints.maxWidth >= 900;
-                if (twoPanes) {
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          hintKey: 'device',
+          child: ListView(
+            controller: _deviceScroll,
+            padding: _screenScrollPadding(context, wide: wide),
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final twoPanes = constraints.maxWidth >= 900;
+                  if (twoPanes) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppTokens.space4,
+                              right: AppTokens.space4,
+                            ),
+                            child: _deviceInfoSection(context),
+                          ),
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppTokens.space4,
+                            ),
+                            child: _deviceFirmwareSection(context),
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: AppTokens.space4,
-                            right: AppTokens.space4,
-                          ),
-                          child: _deviceInfoSection(context),
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: AppTokens.space4,
+                        ),
+                        child: AppSegmentedControl(
+                          options: [
+                            l10n.deviceSegmentInfo,
+                            l10n.deviceSegmentFirmware,
+                          ],
+                          selectedIndex: _devicePane,
+                          onSelected: (index) =>
+                              setState(() => _devicePane = index),
+                          mode: _glassMode,
+                          quality: quality,
                         ),
                       ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: AppTokens.space4,
-                          ),
-                          child: _deviceFirmwareSection(context),
-                        ),
-                      ),
+                      _devicePane == 0
+                          ? _deviceInfoSection(context)
+                          : _deviceFirmwareSection(context),
                     ],
                   );
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppTokens.space4),
-                      child: AppSegmentedControl(
-                        options: [
-                          l10n.deviceSegmentInfo,
-                          l10n.deviceSegmentFirmware,
-                        ],
-                        selectedIndex: _devicePane,
-                        onSelected: (index) =>
-                            setState(() => _devicePane = index),
-                        mode: _glassMode,
-                        quality: quality,
-                      ),
-                    ),
-                    _devicePane == 0
-                        ? _deviceInfoSection(context)
-                        : _deviceFirmwareSection(context),
-                  ],
-                );
-              },
-            ),
-          ],
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -2267,68 +2281,17 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// «Информация об устройствах»: one card per connected device once the
   /// DeviceDetector lands; for now the shared empty state.
   Widget _deviceInfoSection(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return AppSection(
-      id: 'device-info',
-      title: l10n.deviceSectionTitle,
-      child: _deviceEmptyState(
-        context,
-        icon: Icons.usb,
-        title: l10n.deviceEmptyTitle,
-        body: l10n.deviceEmptyBody,
-      ),
-    );
+    return DeviceInfoCards(detector: _deviceDetector);
   }
 
-  /// «Прошивка»: only reachable for an iPhone; other platforms and modes get
-  /// the explanatory empty state required by the navigation spec.
+  /// «Прошивка»: reachable only for an iPhone; other platforms and modes
+  /// get the explanatory empty state required by the navigation spec.
   Widget _deviceFirmwareSection(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AppSection(
       id: 'device-firmware',
       title: l10n.deviceFirmwareSectionTitle,
-      child: _deviceEmptyState(
-        context,
-        icon: Icons.system_update_outlined,
-        title: l10n.deviceFirmwareEmptyTitle,
-        body: l10n.deviceFirmwareEmptyBody,
-      ),
-    );
-  }
-
-  /// The empty state shared by the «Устройство» panes; the same quiet
-  /// icon-title-body pattern as the journal's empty state.
-  Widget _deviceEmptyState(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String body,
-  }) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppTokens.space6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            size: AppTokens.space10,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: AppTokens.space3),
-          Text(
-            title,
-            style: theme.textTheme.titleMedium,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppTokens.space1),
-          Text(
-            body,
-            style: theme.textTheme.bodyMedium,
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
+      child: DeviceFirmwarePane(detector: _deviceDetector),
     );
   }
 
@@ -4856,26 +4819,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
   }
 
-  Widget _notice({required Color color, required String text}) => Card(
-    color: color.withValues(alpha: 0.12),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(LiquidGlassTheme.mediumRadius),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(AppTokens.space4),
-      child: Row(
-        children: [
-          Icon(
-            Icons.warning_amber_rounded,
-            color: color,
-            size: AppTokens.iconXl,
-          ),
-          const SizedBox(width: AppTokens.space3),
-          Expanded(child: Text(text)),
-        ],
-      ),
-    ),
-  );
+  Widget _notice({required Color color, required String text}) =>
+      AppNotice(color: color, text: text);
 }
 
 class _CalculatorCard extends StatefulWidget {

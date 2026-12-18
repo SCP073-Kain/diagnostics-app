@@ -35,9 +35,8 @@ void main() {
     final boundaryKey = GlobalKey();
     // The macOS runner is sandboxed, so screenshots go to the app container
     // temporary directory and are copied out by the caller.
-    final output = Directory(
-      '${Directory.systemTemp.path}/intake-screenshots',
-    )..createSync(recursive: true);
+    final output = Directory('${Directory.systemTemp.path}/intake-screenshots')
+      ..createSync(recursive: true);
     debugPrint('SCREENSHOT DIR ${output.absolute.path}');
 
     Future<void> shoot(String name) async {
@@ -48,9 +47,8 @@ void main() {
               as RenderRepaintBoundary;
       final image = await boundary.toImage(pixelRatio: 2);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      File(
-        '${output.path}/$name.png',
-      ).writeAsBytesSync(bytes!.buffer.asUint8List());
+      File('${output.path}/$name.png')
+          .writeAsBytesSync(bytes!.buffer.asUint8List());
       debugPrint('SCREENSHOT $name');
     }
 
@@ -62,6 +60,13 @@ void main() {
       double textScale = 1,
     }) async {
       await preferences.setBool('diag_theme_v6', dark);
+      // The authoritative key: once DataSchema has migrated a store, the
+      // legacy v6 boolean above is ignored and the app follows the theme
+      // mode — without this line every "light" shot renders system dark.
+      await preferences.setString(
+        'diag_theme_mode_v7',
+        dark ? 'dark' : 'light',
+      );
       await preferences.setString('diag_liquid_glass_mode_v1', mode);
       // The app reopens the last visited section (diag_section_v1); every
       // shot must start from the section its id names, so drop the stored
@@ -142,6 +147,16 @@ void main() {
     await show(size: narrow, dark: true, id: 'stats-dark-narrow');
     await goTab('statistics');
     await shoot('08-stats-dark-narrow');
+
+    // Device section: narrow layout reaches it through the drawer (the
+    // bottom bar keeps its four tabs). Long pumps let the drawer close,
+    // the section transition and the header reveal finish before the shot.
+    await show(size: narrow, dark: false, id: 'device-light-narrow');
+    await tester.tap(find.byKey(const ValueKey('header-menu')));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(const ValueKey('drawer-device')));
+    await tester.pump(const Duration(milliseconds: 1500));
+    await shoot('12-device-light-narrow');
 
     // Complete act text inside an expanded journal card.
     await show(size: wide, dark: false, id: 'act-example');

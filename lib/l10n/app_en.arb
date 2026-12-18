@@ -16,6 +16,49 @@
   "deviceEmptyBody": "Connect an Android phone or an iPhone over USB — its information appears here automatically.",
   "deviceFirmwareEmptyTitle": "Firmware is available for iPhone only",
   "deviceFirmwareEmptyBody": "Connect an iPhone over USB. This section is not available for Android devices.",
+  "deviceUnavailable": "unavailable",
+  "devicePlatformAndroid": "Android",
+  "devicePlatformIos": "iPhone",
+  "devicePlatformUnknown": "Unknown device",
+  "deviceModeNormal": "Normal",
+  "deviceModeRecovery": "Recovery",
+  "deviceModeDfu": "DFU",
+  "deviceRowModel": "Model",
+  "deviceRowOs": "OS version",
+  "deviceRowId": "Identifier",
+  "deviceRowConnection": "Connection",
+  "deviceStateRow": "adb state",
+  "deviceConnectionUsb": "USB",
+  "deviceConnectionWifi": "Wi-Fi",
+  "deviceIssueUnauthorized": "Confirm USB debugging on the phone screen.",
+  "deviceIssueNoPermissions": "Linux denies access to the device: add the adb udev rules (see the Android platform-tools documentation).",
+  "deviceIssueDebuggingDisabled": "Enable USB debugging in the phone's developer settings.",
+  "deviceIssueTrust": "Tap \"Trust\" on the iPhone and unlock it.",
+  "deviceIssueToolsMissing": "ADB was not found: install Android platform-tools or check PATH.",
+  "deviceFirmwareNormal": "{device} is connected in normal mode. Firmware restore arrives in an upcoming app update.",
+  "@deviceFirmwareNormal": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceFirmwareRecovery": "{device} is in Recovery mode. Firmware restore becomes available in an upcoming app update.",
+  "@deviceFirmwareRecovery": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceFirmwareDfu": "{device} is in DFU mode. Firmware restore becomes available in an upcoming app update.",
+  "@deviceFirmwareDfu": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "themeLight": "Light theme",
   "themeDark": "Dark theme",
   "customizationTitle": "Customization",

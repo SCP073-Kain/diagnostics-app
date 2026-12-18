@@ -191,6 +191,138 @@ abstract class AppLocalizations {
   /// **'Подключите iPhone по USB. Для Android-устройств этот раздел недоступен.'**
   String get deviceFirmwareEmptyBody;
 
+  /// No description provided for @deviceUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'недоступно'**
+  String get deviceUnavailable;
+
+  /// No description provided for @devicePlatformAndroid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Android'**
+  String get devicePlatformAndroid;
+
+  /// No description provided for @devicePlatformIos.
+  ///
+  /// In ru, this message translates to:
+  /// **'iPhone'**
+  String get devicePlatformIos;
+
+  /// No description provided for @devicePlatformUnknown.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неизвестное устройство'**
+  String get devicePlatformUnknown;
+
+  /// No description provided for @deviceModeNormal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обычный режим'**
+  String get deviceModeNormal;
+
+  /// No description provided for @deviceModeRecovery.
+  ///
+  /// In ru, this message translates to:
+  /// **'Recovery'**
+  String get deviceModeRecovery;
+
+  /// No description provided for @deviceModeDfu.
+  ///
+  /// In ru, this message translates to:
+  /// **'DFU'**
+  String get deviceModeDfu;
+
+  /// No description provided for @deviceRowModel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Модель'**
+  String get deviceRowModel;
+
+  /// No description provided for @deviceRowOs.
+  ///
+  /// In ru, this message translates to:
+  /// **'Версия ОС'**
+  String get deviceRowOs;
+
+  /// No description provided for @deviceRowId.
+  ///
+  /// In ru, this message translates to:
+  /// **'Идентификатор'**
+  String get deviceRowId;
+
+  /// No description provided for @deviceRowConnection.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключение'**
+  String get deviceRowConnection;
+
+  /// No description provided for @deviceStateRow.
+  ///
+  /// In ru, this message translates to:
+  /// **'Состояние adb'**
+  String get deviceStateRow;
+
+  /// No description provided for @deviceConnectionUsb.
+  ///
+  /// In ru, this message translates to:
+  /// **'USB'**
+  String get deviceConnectionUsb;
+
+  /// No description provided for @deviceConnectionWifi.
+  ///
+  /// In ru, this message translates to:
+  /// **'Wi-Fi'**
+  String get deviceConnectionWifi;
+
+  /// No description provided for @deviceIssueUnauthorized.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердите отладку по USB на экране телефона.'**
+  String get deviceIssueUnauthorized;
+
+  /// No description provided for @deviceIssueNoPermissions.
+  ///
+  /// In ru, this message translates to:
+  /// **'Linux не даёт доступ к устройству: добавьте udev-правила для adb (см. документацию Android platform-tools).'**
+  String get deviceIssueNoPermissions;
+
+  /// No description provided for @deviceIssueDebuggingDisabled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Включите отладку по USB в настройках разработчика телефона.'**
+  String get deviceIssueDebuggingDisabled;
+
+  /// No description provided for @deviceIssueTrust.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нажмите «Доверять» на iPhone и разблокируйте его.'**
+  String get deviceIssueTrust;
+
+  /// No description provided for @deviceIssueToolsMissing.
+  ///
+  /// In ru, this message translates to:
+  /// **'ADB не найден: установите Android platform-tools или проверьте PATH.'**
+  String get deviceIssueToolsMissing;
+
+  /// No description provided for @deviceFirmwareNormal.
+  ///
+  /// In ru, this message translates to:
+  /// **'{device} подключён в обычном режиме. Восстановление прошивки появится в следующем обновлении приложения.'**
+  String deviceFirmwareNormal(String device);
+
+  /// No description provided for @deviceFirmwareRecovery.
+  ///
+  /// In ru, this message translates to:
+  /// **'{device} в режиме Recovery. Прошивка и восстановление станут доступны в следующем обновлении приложения.'**
+  String deviceFirmwareRecovery(String device);
+
+  /// No description provided for @deviceFirmwareDfu.
+  ///
+  /// In ru, this message translates to:
+  /// **'{device} в режиме DFU. Прошивка и восстановление станут доступны в следующем обновлении приложения.'**
+  String deviceFirmwareDfu(String device);
+
   /// No description provided for @themeLight.
   ///
   /// In ru, this message translates to:

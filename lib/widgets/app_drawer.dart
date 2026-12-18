@@ -14,12 +14,16 @@ import 'glass_surface.dart';
 /// One destination row of the navigation drawer.
 class AppDrawerDestination {
   const AppDrawerDestination({
+    required this.key,
     required this.icon,
     required this.selectedIcon,
     required this.label,
     required this.selected,
   });
 
+  /// Stable identifier ('intake', 'device', …) reused in ValueKeys so
+  /// tests and the screenshot harness can tap rows without localized text.
+  final String key;
   final IconData icon;
   final IconData selectedIcon;
   final String label;
@@ -120,6 +124,7 @@ class _AppDrawerPanel extends StatelessWidget {
               children: [
                 for (var index = 0; index < destinations.length; index++)
                   _AppDrawerTile(
+                    key: ValueKey('drawer-${destinations[index].key}'),
                     destination: destinations[index],
                     mode: mode,
                     quality: quality,
@@ -142,6 +147,7 @@ class _AppDrawerTile extends StatelessWidget {
     required this.mode,
     required this.quality,
     required this.onPressed,
+    super.key,
   });
 
   final AppDrawerDestination destination;

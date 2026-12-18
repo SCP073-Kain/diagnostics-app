@@ -1,9 +1,9 @@
-# Визуальная регрессия — 2026-12-18 15:24 MSK
+# Визуальная регрессия — 2026-12-18 17:31 MSK
 
 | | |
 |---|---|
-| Ветка | `main` @ `6f9e2be` |
-| Рабочее дерево | изменено (35 файлов) — снимки отражают незакоммиченные правки |
+| Ветка | `main` @ `96f64ce` |
+| Рабочее дерево | изменено (27 файлов) — снимки отражают незакоммиченные правки |
 | Flutter | Flutter 3.50.2 |
 | Устройство | `macos` |
 | Контраст | пар с порогом: 64; обязательных ниже порога: **0** |
@@ -21,7 +21,7 @@
 | Матовое | [mode-frosted-light-narrow.png](mode-frosted-light-narrow.png), 780×1600 | [mode-frosted-dark-narrow.png](mode-frosted-dark-narrow.png), 780×1600 |
 | Выключено | [mode-off-light-narrow.png](mode-off-light-narrow.png), 780×1600 | [mode-off-dark-narrow.png](mode-off-dark-narrow.png), 780×1600 |
 
-Всего скопировано из `/Users/diotim/Library/Containers/com.example.phoneIntakeFlutter/Data/tmp/intake-screenshots`: 22 PNG (включая `01…13-*.png` —
+Всего скопировано из `/Users/diotim/Library/Containers/com.example.phoneIntakeFlutter/Data/tmp/intake-screenshots`: 23 PNG (включая `01…13-*.png` —
 экраны в обеих темах, широкое и узкое окно, масштаб текста 200 %).
 
 ## Контраст пар
