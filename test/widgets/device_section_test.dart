@@ -17,25 +17,35 @@ class _StubProvider implements DeviceProvider {
   const _StubProvider();
 
   @override
-  Future<DeviceStats?> stats(DeviceIdentity device) async => const DeviceStats(
-    manufacturer: 'HONOR',
-    osVersion: '16',
-    osSdk: '36',
-    batteryLevel: 80,
-    batteryHealth: 'good',
-    batteryTemperatureC: 33.4,
-    batteryCapacityMah: 5216,
-    charging: false,
-    chargeStatus: 'discharging',
-    ramTotalKb: 7724780,
-    ramAvailableKb: 2510952,
-    storageTotalBytes: 100 * 1024 * 1024 * 1024,
-    storageFreeBytes: 40 * 1024 * 1024 * 1024,
-    wifiEnabled: true,
-    wifiSsid: 'Pedant',
-    wifiIp: '192.168.1.89',
-    uptimeSeconds: 19439,
-  );
+  Future<DeviceStats?> stats(DeviceIdentity device) async {
+    if (device.platform == DetectedPlatform.ios) {
+      return const DeviceStats(
+        model: 'iPhone 14 Pro Max',
+        manufacturer: 'Apple',
+        osVersion: '17.5.1',
+        batteryLevel: 87,
+      );
+    }
+    return const DeviceStats(
+      manufacturer: 'HONOR',
+      osVersion: '16',
+      osSdk: '36',
+      batteryLevel: 80,
+      batteryHealth: 'good',
+      batteryTemperatureC: 33.4,
+      batteryCapacityMah: 5216,
+      charging: false,
+      chargeStatus: 'discharging',
+      ramTotalKb: 7724780,
+      ramAvailableKb: 2510952,
+      storageTotalBytes: 100 * 1024 * 1024 * 1024,
+      storageFreeBytes: 40 * 1024 * 1024 * 1024,
+      wifiEnabled: true,
+      wifiSsid: 'Pedant',
+      wifiIp: '192.168.1.89',
+      uptimeSeconds: 19439,
+    );
+  }
 }
 
 Widget _host(Widget child) => MaterialApp(
@@ -67,11 +77,11 @@ void main() {
     final context = tester.element(find.byType(DeviceInfoCards));
     final l10n = AppLocalizations.of(context);
 
-    // Android card with the confirm-debugging notice; the iPhone card has
-    // no provider yet (stage E) — its statistics stay «недоступно».
+    // Android card with the confirm-debugging notice; the iPhone card is
+    // filled from the lockdown stub (humanized model as the title).
     expect(find.text(l10n.deviceIssueUnauthorized), findsOneWidget);
     expect(find.text('RF8N20ABCD'), findsOneWidget);
-    expect(find.text(l10n.devicePlatformIos), findsOneWidget);
+    expect(find.text('iPhone 14 Pro Max'), findsOneWidget);
     expect(find.text(l10n.deviceModeNormal), findsNWidgets(2));
     expect(find.text('HONOR'), findsOneWidget);
     expect(find.text('16 · API 36'), findsOneWidget);
@@ -86,9 +96,12 @@ void main() {
     );
     expect(find.text('"Pedant" · 192.168.1.89'), findsOneWidget);
     expect(find.textContaining(l10n.deviceUptimeFormat(5, 23)), findsOneWidget);
-    // iPhone card: 10 rows unavailable until stage E; the Android card adds
-    // one (cycle count is not reported by this ROM class).
-    expect(find.text(l10n.deviceUnavailable), findsNWidgets(11));
+    expect(find.text('Apple'), findsOneWidget);
+    expect(find.text('17.5.1'), findsOneWidget);
+    expect(find.text('87%'), findsOneWidget);
+    // Unavailable: iPhone charging/cycles/capacity/ram/storage/wifi/uptime
+    // (7) + the Android cycle count (1) that this ROM class does not report.
+    expect(find.text(l10n.deviceUnavailable), findsNWidgets(8));
     expect(find.byType(AppNotice), findsOneWidget);
   });
 

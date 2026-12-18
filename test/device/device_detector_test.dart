@@ -178,5 +178,32 @@ void main() {
       d.rebuildForTest(adb: [same]);
       expect(notified, 1);
     });
+
+    test('untrusted iPhone gets the trust hint after the probe', () async {
+      final d = detector();
+      d.setTrustProbe((udid) async => udid.contains('BAD') ? false : true);
+      d.rebuildForTest(
+        attached: {
+          'BAD-UDID': const UsbmuxdAttachment(
+            deviceId: 1,
+            serial: 'BAD-UDID',
+            usb: true,
+          ),
+          'OK-UDID': const UsbmuxdAttachment(
+            deviceId: 2,
+            serial: 'OK-UDID',
+            usb: true,
+          ),
+        },
+      );
+      // The probe verdict lands in a follow-up rebuild.
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      final untrusted = d.devices.firstWhere(
+        (device) => device.id == 'BAD-UDID',
+      );
+      final trusted = d.devices.firstWhere((device) => device.id == 'OK-UDID');
+      expect(untrusted.issue, DeviceIssue.iosTrustRequired);
+      expect(trusted.issue, isNull);
+    });
   });
 }

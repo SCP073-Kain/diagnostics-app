@@ -17,15 +17,25 @@ class ProcessRunner {
     List<String> arguments, {
     void Function(Object error)? onError,
   }) async {
+    final result = await runDetailed(executable, arguments, onError: onError);
+    return result?.exitCode == 0 ? result?.stdout : null;
+  }
+
+  /// Full variant: exposes the exit code and stderr (e.g. pairing/trust
+  /// failures of ideviceinfo come back as a non-zero exit with an error
+  /// message instead of an empty stdout).
+  Future<ProcessResultInfo?> runDetailed(
+    String executable,
+    List<String> arguments, {
+    void Function(Object error)? onError,
+  }) async {
     try {
       final result = await Process.run(executable, arguments).timeout(timeout);
-      if (result.exitCode != 0) {
-        onError?.call(
-          ProcessFailure(executable, result.exitCode, result.stderr.toString()),
-        );
-        return null;
-      }
-      return result.stdout.toString();
+      return ProcessResultInfo(
+        stdout: result.stdout.toString(),
+        stderr: result.stderr.toString(),
+        exitCode: result.exitCode,
+      );
     } on TimeoutException catch (error) {
       onError?.call(error);
       return null;
@@ -38,6 +48,19 @@ class ProcessRunner {
       return null;
     }
   }
+}
+
+/// stdout/stderr/exitCode triple of a finished process.
+class ProcessResultInfo {
+  const ProcessResultInfo({
+    required this.stdout,
+    required this.stderr,
+    required this.exitCode,
+  });
+
+  final String stdout;
+  final String stderr;
+  final int exitCode;
 }
 
 class ProcessFailure implements Exception {

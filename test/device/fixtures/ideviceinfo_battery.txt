@@ -1,0 +1,6 @@
+BatteryCurrentCapacity: 87
+ExternalChargeCapable: true
+FuelGaugeCapacity: 87
+BatteryIsCharging: true
+ExternalConnected: true
+HasBattery: true

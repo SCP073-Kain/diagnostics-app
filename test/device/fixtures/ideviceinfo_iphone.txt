@@ -1,0 +1,11 @@
+ProductType: iPhone15,3
+ProductVersion: 17.5.1
+FirmwareVersion: 883
+ModelNumber: MTQ83
+SerialNumber: SERIALMASKED
+SIMStatus: kSIMStatusSubscriberInformationInitialized
+PhoneNumber: +7 XXX XXX-XX-XX
+RegionInfo: LL/A
+DeviceName: iPhone
+ActivationState: Activated
+BasebandVersion: 2.20.03

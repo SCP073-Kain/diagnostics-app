@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../models/device.dart';
 import 'adb_binary.dart';
 import 'adb_source.dart';
+import 'ios_provider.dart';
 import 'irecovery_source.dart';
 import 'process_runner.dart';
 import 'usb_enumerator.dart';
@@ -46,6 +47,33 @@ class DeviceDetector extends ChangeNotifier {
 
   /// Per-poll snapshot state.
   final Map<String, UsbmuxdAttachment> _attached = {};
+  final Map<String, bool> _trustVerdicts = {};
+
+  /// Pairing/trust probe over lockdown (`ideviceinfo` exit code); tests
+  /// inject a deterministic probe. Missing binary → unknown → no verdict.
+  Future<bool?> Function(String udid)? _trustProbe = (udid) async {
+    final verdict = await IosDeviceProvider().trust(udid);
+    return switch (verdict) {
+      TrustVerdict.trusted => true,
+      TrustVerdict.untrusted => false,
+      TrustVerdict.unknown => null,
+    };
+  };
+
+  @visibleForTesting
+  void setTrustProbe(Future<bool?> Function(String udid)? probe) =>
+      _trustProbe = probe;
+
+  Future<void> _probeTrust(String serial) async {
+    final probe = _trustProbe;
+    if (probe == null) return;
+    final verdict = await probe(serial);
+    if (verdict == null) return;
+    if (_trustVerdicts[serial] == verdict) return;
+    _trustVerdicts[serial] = verdict;
+    _rebuild();
+  }
+
   List<UsbDeviceInfo> _usb = const [];
   IrecoveryInfo? _recovery;
   List<AdbDeviceLine> _adb = const [];
@@ -74,7 +102,12 @@ class DeviceDetector extends ChangeNotifier {
       ..addAll(attached);
     _recovery = recovery;
     _adbAvailable = adbAvailable;
+    _trustVerdicts.clear();
     _rebuild();
+    // Match the real attach path: attached iPhones get a trust probe.
+    for (final serial in attached.keys) {
+      unawaited(_probeTrust(serial));
+    }
   }
 
   // ── Lifecycle ────────────────────────────────────────────────────────────
@@ -161,6 +194,8 @@ class DeviceDetector extends ChangeNotifier {
       onAttached: (device) {
         _attached[device.serial] = device;
         _rebuild();
+        // Lockdown trust probe (async; verdict lands in a later rebuild).
+        unawaited(_probeTrust(device.serial));
       },
       onDetached: (deviceId) {
         _attached.removeWhere((_, device) => device.deviceId == deviceId);
@@ -235,9 +270,9 @@ class DeviceDetector extends ChangeNotifier {
           connection: attachment.usb
               ? DeviceConnection.usb
               : DeviceConnection.wifi,
-          // Trust verdict (pair / «Доверять») lands with the lockdown stack
-          // in stage E; usbmuxd presence alone carries no verdict.
-          issue: null,
+          // The lockdown trust probe (ideviceinfo exit code) reports the
+          // «Доверять» state; until it answers, no verdict is claimed.
+          issue: _trustIssue(attachment.serial),
         ),
       );
     }
@@ -281,10 +316,10 @@ class DeviceDetector extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
-  /// Pairing/trust probe (optional, stage E): `ideviceinfo` failing on an
-  /// attached UDID means the phone does not trust this computer yet. Until
-  /// the lockdown stack lands, a usbmuxd-visible device carries no trust
-  /// verdict — the normal-mode block above passes `issue: null`.
+  /// The card hint for an attached iPhone: «Доверять» when the lockdown
+  /// probe has confirmed the device is untrusted; null while unknown.
+  DeviceIssue? _trustIssue(String serial) =>
+      _trustVerdicts[serial] == false ? DeviceIssue.iosTrustRequired : null;
 
   DeviceIdentity _androidFromAdb(AdbDeviceLine device) {
     DeviceIssue? issue;

@@ -10,9 +10,7 @@ String fixture(String name) => File('$_fixtures/$name').readAsStringSync();
 
 void main() {
   group('AndroidParsers on the captured Honor fixture', () {
-    final getprop = AndroidParsers.parseGetprop(
-      fixture('getprop_honor.txt'),
-    );
+    final getprop = AndroidParsers.parseGetprop(fixture('getprop_honor.txt'));
     final battery = AndroidParsers.parseBattery(
       fixture('dumpsys_battery_honor.txt'),
     );

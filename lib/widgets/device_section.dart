@@ -7,6 +7,7 @@ import '../models/device.dart';
 import '../services/device/android_provider.dart';
 import '../services/device/device_detector.dart';
 import '../services/device/device_provider.dart';
+import '../services/device/ios_provider.dart';
 import '../theme/design_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
 import 'app_notice.dart';
@@ -249,13 +250,18 @@ class _DeviceCardState extends State<_DeviceCard> {
 
   Future<void> _fetch() async {
     final device = widget.device;
-    // Stage D ships the Android provider; the iPhone one lands with the
-    // lockdown stack (stage E) — other platforms keep «недоступно».
-    if (device.platform != DetectedPlatform.android ||
-        device.mode != DeviceMode.normal) {
-      return;
+    // The provider is chosen by the unified identity — the card never
+    // branches on platform details beyond this selection.
+    if (device.mode != DeviceMode.normal) return;
+    final DeviceProvider provider;
+    switch (device.platform) {
+      case DetectedPlatform.android:
+        provider = widget.statsProvider ?? AndroidDeviceProvider();
+      case DetectedPlatform.ios:
+        provider = widget.statsProvider ?? IosDeviceProvider();
+      case DetectedPlatform.unknown:
+        return;
     }
-    final provider = widget.statsProvider ?? AndroidDeviceProvider();
     final stats = await provider.stats(device);
     if (!mounted || widget.device.key != device.key) return;
     setState(() => _stats = stats);
@@ -296,7 +302,10 @@ class _DeviceCardState extends State<_DeviceCard> {
       padding: const EdgeInsets.only(bottom: AppTokens.space4),
       child: AppSection(
         id: 'device-${device.key}',
-        title: device.model ?? _platformLabel(l10n, device.platform),
+        // The humanized model arrives with the stats (lockdown ProductType
+        // for iPhone, model: for adb) — until then the platform label.
+        title:
+            device.model ?? stats?.model ?? _platformLabel(l10n, device.platform),
         summary: Text(_modeLabel(l10n, device.mode)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -343,6 +352,9 @@ class _DeviceCardState extends State<_DeviceCard> {
 
   String _chargingValue(DeviceStats? stats, AppLocalizations l10n) {
     if (stats == null) return _notAvailable(l10n);
+    if (stats.charging == null && stats.chargeStatus == null) {
+      return _notAvailable(l10n);
+    }
     if (stats.charging == true) return l10n.deviceChargingViaPower;
     return switch (stats.chargeStatus) {
       'charging' => l10n.deviceChargeCharging,

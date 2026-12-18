@@ -126,6 +126,7 @@ class DeviceIdentity {
 @immutable
 class DeviceStats {
   const DeviceStats({
+    this.model,
     this.manufacturer,
     this.osVersion,
     this.osSdk,
@@ -147,6 +148,7 @@ class DeviceStats {
     this.capabilities = const [],
   });
 
+  final String? model;
   final String? manufacturer;
   final String? osVersion;
   final String? osSdk;
@@ -170,6 +172,7 @@ class DeviceStats {
   final List<String> capabilities;
 
   DeviceStats copyWith({
+    String? model,
     String? manufacturer,
     String? osVersion,
     String? osSdk,
@@ -190,6 +193,7 @@ class DeviceStats {
     int? uptimeSeconds,
     List<String>? capabilities,
   }) => DeviceStats(
+    model: model ?? this.model,
     manufacturer: manufacturer ?? this.manufacturer,
     osVersion: osVersion ?? this.osVersion,
     osSdk: osSdk ?? this.osSdk,
