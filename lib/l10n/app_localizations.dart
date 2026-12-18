@@ -125,6 +125,72 @@ abstract class AppLocalizations {
   /// **'О тестере'**
   String get tabAbout;
 
+  /// No description provided for @tabDevice.
+  ///
+  /// In ru, this message translates to:
+  /// **'Устройство'**
+  String get tabDevice;
+
+  /// No description provided for @menuLabel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Меню'**
+  String get menuLabel;
+
+  /// No description provided for @deviceHeaderSubtitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключите устройство'**
+  String get deviceHeaderSubtitle;
+
+  /// No description provided for @deviceSectionTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Информация об устройствах'**
+  String get deviceSectionTitle;
+
+  /// No description provided for @deviceFirmwareSectionTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прошивка'**
+  String get deviceFirmwareSectionTitle;
+
+  /// No description provided for @deviceSegmentInfo.
+  ///
+  /// In ru, this message translates to:
+  /// **'Информация'**
+  String get deviceSegmentInfo;
+
+  /// No description provided for @deviceSegmentFirmware.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прошивка'**
+  String get deviceSegmentFirmware;
+
+  /// No description provided for @deviceEmptyTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Устройство не подключено'**
+  String get deviceEmptyTitle;
+
+  /// No description provided for @deviceEmptyBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключите Android или iPhone по USB — информация появится здесь автоматически.'**
+  String get deviceEmptyBody;
+
+  /// No description provided for @deviceFirmwareEmptyTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прошивка доступна только для iPhone'**
+  String get deviceFirmwareEmptyTitle;
+
+  /// No description provided for @deviceFirmwareEmptyBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключите iPhone по USB. Для Android-устройств этот раздел недоступен.'**
+  String get deviceFirmwareEmptyBody;
+
   /// No description provided for @themeLight.
   ///
   /// In ru, this message translates to:

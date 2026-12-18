@@ -36,6 +36,7 @@ import 'theme/design_tokens.dart';
 import 'theme/app_accessibility.dart';
 import 'theme/liquid_glass_theme.dart';
 import 'widgets/app_controls.dart';
+import 'widgets/app_drawer.dart';
 import 'widgets/app_motion.dart';
 import 'widgets/app_section.dart';
 import 'widgets/app_accent_picker.dart';
@@ -72,6 +73,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   static const _reduceMotionKey = 'diag_reduce_motion_v1';
   static const _reduceTransparencyKey = 'diag_reduce_transparency_v1';
   static const _refreshKey = 'display.refresh';
+  static const _sectionKey = 'diag_section_v1';
 
   late final ScoringEngine _engine = ScoringEngine(widget.dataset);
   SharedPreferences? _preferences;
@@ -81,6 +83,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   IntakeCase _draft = IntakeCase();
   final List<IntakeCase> _cases = [];
   int? _lastExport;
+
   /// Theme mode: `system`, `light` or `dark`. [_dark] mirrors the *effective*
   /// brightness — the platform one while `system` — so every reader of the
   /// old boolean (header materials, launch intro) keeps its meaning.
@@ -88,12 +91,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   bool _dark = false;
 
   /// Effective dark flag for the current theme mode.
-  bool get _effectiveDark =>
-      _themeMode == 'system'
+  bool get _effectiveDark => _themeMode == 'system'
       ? WidgetsBinding.instance.platformDispatcher.platformBrightness ==
-          Brightness.dark
+            Brightness.dark
       : _themeMode == 'dark';
   LiquidGlassMode _glassMode = LiquidGlassMode.full;
+
   /// Id of the accent palette from [AppTokens.accents]; `default` reproduces
   /// the pre-customization look bit for bit.
   String _accentId = AppTokens.defaultAccentId;
@@ -102,6 +105,32 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   bool _ready = false;
   String? _pendingMessage;
   int _tab = 0;
+
+  /// Navigation destinations shared by the wide sidebar and the drawer:
+  /// (outline icon, selected icon, stable key).
+  static const _destinations = <(IconData, IconData, String)>[
+    (Icons.assignment_outlined, Icons.assignment, 'intake'),
+    (Icons.history, Icons.history, 'journal'),
+    (Icons.bar_chart, Icons.bar_chart, 'statistics'),
+    (Icons.devices_outlined, Icons.devices, 'device'),
+    (Icons.info_outline, Icons.info, 'about'),
+  ];
+
+  /// Localized label of a navigation section (0…4). Separate from
+  /// [AppBottomNavigationBar.labelFor], which maps the bar's four tabs —
+  /// the two surfaces have different index spaces.
+  static String _sectionLabel(AppLocalizations l10n, int index) =>
+      switch (index) {
+        0 => l10n.tabIntake,
+        1 => l10n.tabJournal,
+        2 => l10n.tabStatistics,
+        3 => l10n.tabDevice,
+        _ => l10n.tabAbout,
+      };
+
+  /// Selected pane of the «Устройство» section on narrow windows
+  /// (0 — информация, 1 — прошивка).
+  int _devicePane = 0;
   int _formRevision = 0;
   int _questionFilter = 0;
   String _journalSearch = '';
@@ -119,6 +148,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   final ScrollController _journalScroll = ScrollController();
   final ScrollController _statsScroll = ScrollController();
   final ScrollController _aboutScroll = ScrollController();
+
+  final ScrollController _deviceScroll = ScrollController();
+
+  /// Whether the navigation drawer (narrow layout) is on screen; the bottom
+  /// navigation bar collapses into a single bubble while it is open.
+  final ValueNotifier<bool> _drawerOpen = ValueNotifier<bool>(false);
 
   /// Whether the user scroll wants the floating header capsule hidden
   /// (narrow layout). The always-visible states — list edges, overscroll,
@@ -280,8 +315,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     _intakeScroll.dispose();
     _journalScroll.dispose();
     _statsScroll.dispose();
+    _deviceScroll.dispose();
     _aboutScroll.dispose();
     _headerVisible.dispose();
+    _drawerOpen.dispose();
     super.dispose();
   }
 
@@ -329,12 +366,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         _preferences = preferences;
         // Defensive fallback for a store the migration has not touched yet:
         // an explicit legacy choice wins, absence keeps the light default.
-        final storedMode = preferences.getString(_themeModeKey) ??
+        final storedMode =
+            preferences.getString(_themeModeKey) ??
             () {
               final legacy = preferences.getBool(_themeKey);
-              return legacy == null
-                  ? 'light'
-                  : (legacy ? 'dark' : 'light');
+              return legacy == null ? 'light' : (legacy ? 'dark' : 'light');
             }();
         _themeMode = storedMode;
         _dark = _effectiveDark;
@@ -352,6 +388,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         _reduceMotion = preferences.getBool(_reduceMotionKey) ?? false;
         _reduceTransparency =
             preferences.getBool(_reduceTransparencyKey) ?? false;
+        // Reopen the last visited section. A defensive clamp: a value stored
+        // by a newer build with more sections must never crash this one.
+        final storedSection = preferences.getInt(_sectionKey) ?? 0;
+        _tab = storedSection >= 0 && storedSection < _destinations.length
+            ? storedSection
+            : 0;
         _ready = true;
       });
       await _startUpdater(preferences);
@@ -659,7 +701,6 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       _showMessage('Локальное хранилище недоступно на этой платформе.');
     }
   }
-
 
   Future<bool?> _confirmAction({
     required BuildContext context,
@@ -1502,8 +1543,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   bool _onHeaderScrollNotification(Notification notification) {
     if (notification is ScrollUpdateNotification) {
       final metrics = notification.metrics;
-      if (notification.dragDetails != null &&
-          metrics.axis == Axis.vertical) {
+      if (notification.dragDetails != null && metrics.axis == Axis.vertical) {
         // Away from both edges the accumulated travel decides: finger up the
         // list hides after the jitter threshold; finger down reveals
         // immediately — including at the top edge, where the pixel-gated
@@ -1549,6 +1589,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     0 => Icons.assignment,
     1 => Icons.history,
     2 => Icons.bar_chart,
+    3 => Icons.devices,
     _ => Icons.info,
   };
 
@@ -1561,6 +1602,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     0 => _intakeHeaderSubtitle(),
     1 => '${l10n.statsTotalCases}: ${_cases.length}',
     2 => '${l10n.statsScenarios}: ${widget.dataset.scenarios.length}',
+    3 => l10n.deviceHeaderSubtitle,
     _ => l10n.aboutVersion(UpdateBootstrap.versionString),
   };
 
@@ -1628,84 +1670,112 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 AppDimens.headerCapsuleHorizontalInset,
                 0,
               ),
-              child: GlassSurface(
-                key: const ValueKey('header-capsule'),
-                mode: GlassModeScope.of(context),
-                quality: quality,
-                borderRadius: GlassTokens.capsuleRadius,
-                shadow: true,
-                panel: true,
-                child: ConstrainedBox(
-                  // A minimum, not a fixed height: at large accessibility
-                  // text scales the two title lines grow the capsule instead
-                  // of overflowing it; the resting height stays 64.
-                  constraints: const BoxConstraints(
-                    minHeight: AppDimens.headerCapsuleHeight,
-                  ),
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppTokens.space3,
+              child: Row(
+                children: [
+                  GlassSurfaceButton(
+                    key: const ValueKey('header-menu'),
+                    mode: GlassModeScope.of(context),
+                    quality: quality,
+                    onPressed: _openDrawer,
+                    height: AppDimens.headerHamburgerSize,
+                    width: AppDimens.headerHamburgerSize,
+                    borderRadius: AppDimens.headerHamburgerSize / 2,
+                    semanticLabel: l10n.menuLabel,
+                    child: Center(
+                      child: Icon(
+                        Icons.menu,
+                        size: AppTokens.iconLg,
+                        color: scheme.onSurface,
                       ),
-                      child: Row(
-                        children: [
-                          GlassSurface(
-                            mode: GlassModeScope.of(context),
-                            quality: quality,
-                            borderRadius: GlassTokens.capsuleRadius,
-                            child: SizedBox(
-                              width: AppDimens.headerActionSize,
-                              height: AppDimens.headerActionSize,
-                              child: Icon(
-                                _headerTabIcon(),
-                                size: AppTokens.iconLg,
-                                color: scheme.onSurfaceVariant,
-                              ),
+                    ),
+                  ),
+                  const SizedBox(width: AppDimens.headerHamburgerGap),
+                  Expanded(
+                    child: GlassSurface(
+                      key: const ValueKey('header-capsule'),
+                      mode: GlassModeScope.of(context),
+                      quality: quality,
+                      borderRadius: GlassTokens.capsuleRadius,
+                      shadow: true,
+                      panel: true,
+                      child: ConstrainedBox(
+                        // A minimum, not a fixed height: at large accessibility
+                        // text scales the two title lines grow the capsule instead
+                        // of overflowing it; the resting height stays 64.
+                        constraints: const BoxConstraints(
+                          minHeight: AppDimens.headerCapsuleHeight,
+                        ),
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppTokens.space3,
                             ),
-                          ),
-                          const SizedBox(width: AppTokens.space3),
-                          Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            child: Row(
                               children: [
-                                Text(
-                                  l10n.appTitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  _headerSubtitle(l10n),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    fontSize: AppTokens.fontLabel,
+                                GlassSurface(
+                                  mode: GlassModeScope.of(context),
+                                  quality: quality,
+                                  borderRadius: GlassTokens.capsuleRadius,
+                                  child: SizedBox(
+                                    width: AppDimens.headerActionSize,
+                                    height: AppDimens.headerActionSize,
+                                    child: Icon(
+                                      _headerTabIcon(),
+                                      size: AppTokens.iconLg,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
                                   ),
+                                ),
+                                const SizedBox(width: AppTokens.space3),
+                                Expanded(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        l10n.appTitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.titleMedium,
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        _headerSubtitle(l10n),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              fontSize: AppTokens.fontLabel,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: AppTokens.space2),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  spacing: AppDimens.buttonGap,
+                                  children: [
+                                    _barAction(
+                                      icon: _dark
+                                          ? Icons.light_mode
+                                          : Icons.dark_mode,
+                                      label: _dark
+                                          ? l10n.themeLight
+                                          : l10n.themeDark,
+                                      onPressed: _toggleTheme,
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: AppTokens.space2),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: AppDimens.buttonGap,
-                            children: [
-                              _barAction(
-                                icon: _dark
-                                    ? Icons.light_mode
-                                    : Icons.dark_mode,
-                                label: _dark ? l10n.themeLight : l10n.themeDark,
-                                onPressed: _toggleTheme,
-                              ),
-                            ],
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
@@ -1757,12 +1827,135 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
   }
 
+  /// Switches the active section and remembers the choice across launches
+  /// (`diag_section_v1`). One entry point for the bottom bar, the wide
+  /// sidebar and the drawer, so the three surfaces never diverge.
+  void _selectSection(int index) {
+    if (index == _tab) return;
+    setState(() => _tab = index);
+    final preferences = _preferences;
+    if (preferences == null) return;
+    unawaited(_saveQueue.then((_) => preferences.setInt(_sectionKey, index)));
+  }
+
+  /// Opens the navigation drawer (narrow layout). While the route is open
+  /// the bottom bar collapses into a single bubble (see
+  /// [_mobileNavigationBar]); the route closes on a tap anywhere outside the
+  /// panel — including the collapsed bubble — on Escape (desktop) and on the
+  /// system back gesture (Android).
+  Future<void> _openDrawer() async {
+    if (_drawerOpen.value || !mounted) return;
+    // The navigator's context sits under MaterialApp, so the drawer route
+    // can read MaterialLocalizations from it (the State's own context is
+    // above the localizations scope).
+    final navigatorContext = _navigatorKey.currentContext;
+    if (navigatorContext == null) return;
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+    _drawerOpen.value = true;
+    try {
+      await showAppDrawer(
+        navigatorContext,
+        destinations: [
+          for (var index = 0; index < _destinations.length; index++)
+            AppDrawerDestination(
+              icon: _destinations[index].$1,
+              selectedIcon: _destinations[index].$2,
+              label: _sectionLabel(_l10n, index),
+              selected: index == _tab,
+            ),
+        ],
+        onSelected: (index) {
+          // Close the drawer first, then switch — the section transition
+          // starts from a settled layout.
+          navigator.pop();
+          _selectSection(index);
+        },
+      );
+    } finally {
+      if (mounted) _drawerOpen.value = false;
+    }
+  }
+
+  /// The bottom bar keeps its four original tabs; bar-local index → section.
+  /// «Устройство» (3) has no bottom-bar tab: it is reached through the
+  /// drawer, and the bar then highlights nothing.
+  static const _bottomBarSections = [0, 1, 2, 4];
+
+  int? get _bottomBarSelection => switch (_tab) {
+    0 => 0,
+    1 => 1,
+    2 => 2,
+    4 => 3,
+    _ => null,
+  };
+
   Widget _mobileNavigationBar() {
-    return AppBottomNavigationBar(
-      selectedIndex: _tab,
-      onSelected: (index) => setState(() => _tab = index),
-      mode: _glassMode,
-      quality: LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform),
+    final quality = LiquidGlassTheme.maxQuality(
+      _glassMode,
+      defaultTargetPlatform,
+    );
+    return ValueListenableBuilder<bool>(
+      valueListenable: _drawerOpen,
+      child: AppBottomNavigationBar(
+        selectedIndex: _bottomBarSelection,
+        onSelected: (barIndex) => _selectSection(_bottomBarSections[barIndex]),
+        mode: _glassMode,
+        quality: quality,
+      ),
+      builder: (context, drawerOpen, bar) => AnimatedSwitcher(
+        duration: AppTokens.duration(context, AppDimens.collapseFadeDuration),
+        switchInCurve: AppTokens.easeMove,
+        switchOutCurve: AppTokens.easeExit,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.92, end: 1).animate(animation),
+            child: child,
+          ),
+        ),
+        child: drawerOpen
+            ? _collapsedBarBubble(quality)
+            : KeyedSubtree(key: const ValueKey('bottom-bar'), child: bar!),
+      ),
+    );
+  }
+
+  /// The bottom bar collapsed into one bubble while the drawer is open: the
+  /// current section's icon on the same glass panel geometry. The bubble
+  /// carries no gesture — it sits under the drawer's scrim, so a tap on it,
+  /// like a tap anywhere outside the drawer, closes the menu. The mirrored
+  /// SafeArea and padding keep the total height identical to the bar, so the
+  /// switcher never reflows the layout.
+  Widget _collapsedBarBubble(GlassQuality quality) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: GlassTokens.barHorizontalPadding,
+          vertical: GlassTokens.barVerticalPadding,
+        ),
+        child: Center(
+          child: GlassSurface(
+            key: const ValueKey('bottom-bar-bubble'),
+            mode: _glassMode,
+            quality: quality,
+            borderRadius: AppDimens.bottomNavItemRadius,
+            shadow: true,
+            panel: true,
+            child: SizedBox(
+              width: AppDimens.bottomNavItemHeight,
+              height: AppDimens.bottomNavItemHeight,
+              child: Icon(
+                _headerTabIcon(),
+                size: AppDimens.bottomNavIconSize,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -1771,12 +1964,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       _glassMode,
       defaultTargetPlatform,
     );
-    final destinations = [
-      (Icons.assignment_outlined, Icons.assignment, 'intake'),
-      (Icons.history, Icons.history, 'journal'),
-      (Icons.bar_chart, Icons.bar_chart, 'statistics'),
-      (Icons.info_outline, Icons.info_outline, 'about'),
-    ];
+    const destinations = _destinations;
     final l10n = AppLocalizations.of(context);
     final navigationRail = SizedBox(
       width: LiquidGlassTheme.sidebarWidth,
@@ -1788,11 +1976,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               key: ValueKey('navigation-${destinations[index].$3}'),
               icon: destinations[index].$1,
               selectedIcon: destinations[index].$2,
-              label: AppBottomNavigationBar.labelFor(l10n, index),
+              label: _sectionLabel(l10n, index),
               selected: index == _tab,
               mode: _glassMode,
               quality: quality,
-              onPressed: () => setState(() => _tab = index),
+              onPressed: () => _selectSection(index),
             ),
         ],
       ),
@@ -1994,8 +2182,153 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         0 => _intakeScreen(wide: wide),
         1 => _journalScreen(context, wide: wide),
         2 => _statsScreen(context, wide: wide),
+        3 => _deviceScreen(context, wide: wide),
         _ => _aboutScreen(context, wide: wide),
       },
+    );
+  }
+
+  /// The «Устройство» section: device information on the left, iPhone
+  /// firmware on the right; narrow windows switch the two panes with the
+  /// segmented control. Stage B ships the empty shells — device discovery,
+  /// status and statistics arrive with the DeviceDetector (stage C), and
+  /// «Прошивка» becomes available only for an iPhone in a suitable mode.
+  Widget _deviceScreen(BuildContext context, {required bool wide}) {
+    final l10n = AppLocalizations.of(context);
+    final quality = LiquidGlassTheme.maxQuality(
+      _glassMode,
+      defaultTargetPlatform,
+    );
+    return RepaintBoundary(
+      child: ScrollAffordance(
+        controller: _deviceScroll,
+        hintKey: 'device',
+        child: ListView(
+          controller: _deviceScroll,
+          padding: _screenScrollPadding(context, wide: wide),
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final twoPanes = constraints.maxWidth >= 900;
+                if (twoPanes) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: AppTokens.space4,
+                            right: AppTokens.space4,
+                          ),
+                          child: _deviceInfoSection(context),
+                        ),
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: AppTokens.space4,
+                          ),
+                          child: _deviceFirmwareSection(context),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppTokens.space4),
+                      child: AppSegmentedControl(
+                        options: [
+                          l10n.deviceSegmentInfo,
+                          l10n.deviceSegmentFirmware,
+                        ],
+                        selectedIndex: _devicePane,
+                        onSelected: (index) =>
+                            setState(() => _devicePane = index),
+                        mode: _glassMode,
+                        quality: quality,
+                      ),
+                    ),
+                    _devicePane == 0
+                        ? _deviceInfoSection(context)
+                        : _deviceFirmwareSection(context),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// «Информация об устройствах»: one card per connected device once the
+  /// DeviceDetector lands; for now the shared empty state.
+  Widget _deviceInfoSection(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AppSection(
+      id: 'device-info',
+      title: l10n.deviceSectionTitle,
+      child: _deviceEmptyState(
+        context,
+        icon: Icons.usb,
+        title: l10n.deviceEmptyTitle,
+        body: l10n.deviceEmptyBody,
+      ),
+    );
+  }
+
+  /// «Прошивка»: only reachable for an iPhone; other platforms and modes get
+  /// the explanatory empty state required by the navigation spec.
+  Widget _deviceFirmwareSection(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AppSection(
+      id: 'device-firmware',
+      title: l10n.deviceFirmwareSectionTitle,
+      child: _deviceEmptyState(
+        context,
+        icon: Icons.system_update_outlined,
+        title: l10n.deviceFirmwareEmptyTitle,
+        body: l10n.deviceFirmwareEmptyBody,
+      ),
+    );
+  }
+
+  /// The empty state shared by the «Устройство» panes; the same quiet
+  /// icon-title-body pattern as the journal's empty state.
+  Widget _deviceEmptyState(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String body,
+  }) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppTokens.space6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            size: AppTokens.space10,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(height: AppTokens.space3),
+          Text(
+            title,
+            style: theme.textTheme.titleMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppTokens.space1),
+          Text(
+            body,
+            style: theme.textTheme.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
     );
   }
 
@@ -3391,7 +3724,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           if (journalIsEmpty) ...[
             const SizedBox(height: AppTokens.space4),
             FilledButton.icon(
-              onPressed: () => setState(() => _tab = 0),
+              onPressed: () => _selectSection(0),
               icon: const Icon(Icons.assignment_outlined),
               label: Text(l10n.actionGoToIntake),
             ),
@@ -4039,10 +4372,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 collapsible: true,
                 // Settings block: collapsed until the user opens it, like
                 // the language and updates sections.
-                expanded: _sectionOpen(
-                  'about-customization',
-                  byDefault: false,
-                ),
+                expanded: _sectionOpen('about-customization', byDefault: false),
                 onToggle: (value) =>
                     _setSectionExpanded('about-customization', value),
                 summary: Flexible(

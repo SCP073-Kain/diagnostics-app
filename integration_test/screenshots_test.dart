@@ -63,6 +63,10 @@ void main() {
     }) async {
       await preferences.setBool('diag_theme_v6', dark);
       await preferences.setString('diag_liquid_glass_mode_v1', mode);
+      // The app reopens the last visited section (diag_section_v1); every
+      // shot must start from the section its id names, so drop the stored
+      // choice before pumping a fresh app.
+      await preferences.remove('diag_section_v1');
       await tester.pumpWidget(
         LiquidGlassWidgets.wrap(
           brightnessResolver: Theme.maybeBrightnessOf,

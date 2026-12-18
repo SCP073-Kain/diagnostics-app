@@ -96,4 +96,20 @@ class AppDimens {
   static const double bottomNavIconSize = 20;
   static const double bottomNavLabelFontSize = 11;
   static const double bottomNavIconLabelGap = 3;
+
+  // ── Side drawer (narrow layout) ──────────────────────────────────────────
+  /// Width of the sliding navigation drawer. Wide layouts keep the
+  /// permanent [GlassSidebar] instead.
+  static const double drawerWidth = 296;
+
+  /// Height of a drawer destination row.
+  static const double drawerItemHeight = 52;
+
+  /// Gap between the round hamburger bubble and the title capsule in the
+  /// floating header.
+  static const double headerHamburgerGap = buttonGap;
+
+  /// Diameter of the round hamburger bubble: the height of the title
+  /// capsule, per the navigation spec.
+  static const double headerHamburgerSize = headerCapsuleHeight;
 }

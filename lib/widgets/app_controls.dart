@@ -555,6 +555,9 @@ class AppBottomNavigationBar extends StatefulWidget {
   });
 
   /// Icons and stable keys; labels come from the localizations.
+  ///
+  /// The bottom bar keeps the four original tabs; «Устройство» and the rest
+  /// of the full section list are reachable through the navigation drawer.
   static const _destinations = <(IconData, IconData, String)>[
     (Icons.assignment_outlined, Icons.assignment, 'intake'),
     (Icons.history, Icons.history, 'journal'),
@@ -569,7 +572,10 @@ class AppBottomNavigationBar extends StatefulWidget {
     _ => l10n.tabAbout,
   };
 
-  final int selectedIndex;
+  /// The bar-local selected tab (0…3), or null when the active section has
+  /// no tab of its own («Устройство», opened through the drawer): no tab is
+  /// highlighted and the indicator stays hidden until a tab is tapped.
+  final int? selectedIndex;
   final ValueChanged<int> onSelected;
   final LiquidGlassMode mode;
   final GlassQuality quality;
@@ -584,7 +590,7 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
 
   late final AnimationController _position = AnimationController.unbounded(
     vsync: this,
-    value: widget.selectedIndex.toDouble(),
+    value: (widget.selectedIndex ?? 0).toDouble(),
   );
   SpringSimulation? _sim;
   int _lastNotified = 0;
@@ -605,15 +611,17 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
   @override
   void initState() {
     super.initState();
-    _lastNotified = widget.selectedIndex;
+    _lastNotified = widget.selectedIndex ?? -1;
   }
 
   @override
   void didUpdateWidget(AppBottomNavigationBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedIndex != widget.selectedIndex &&
-        _position.value.round() != widget.selectedIndex) {
-      _settleTo(widget.selectedIndex.toDouble(), velocity: 0);
+    final selection = widget.selectedIndex;
+    if (selection != null &&
+        oldWidget.selectedIndex != selection &&
+        _position.value.round() != selection) {
+      _settleTo(selection.toDouble(), velocity: 0);
     }
   }
 
@@ -714,38 +722,41 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
                   },
                   child: Stack(
                     children: [
-                      AnimatedBuilder(
-                        animation: _position,
-                        builder: (context, _) {
-                          return Positioned(
-                            left:
-                                _position.value * slotWidth +
-                                GlassTokens.barIndicatorInset,
-                            top: GlassTokens.barIndicatorInset,
-                            width:
-                                slotWidth - GlassTokens.barIndicatorInset * 2,
-                            height:
-                                GlassTokens.barHeight -
-                                GlassTokens.barIndicatorInset * 2,
-                            child: IgnorePointer(
-                              // The indicator is real liquid glass in every
-                              // mode: refractive shader glass in `full`,
-                              // sheen + rim in `simplified`, dense translucent
-                              // fill in `frosted`, outlined fill in `off`.
-                              child: GlassSurface(
-                                mode: widget.mode,
-                                quality: widget.quality,
-                                borderRadius: GlassTokens.barRadius,
-                                tintColor: scheme.primary.withValues(
-                                  alpha: GlassTokens.styleOf(widget.mode)
-                                      .indicatorTintOpacity,
+                      // No active tab («Устройство» from the drawer): the
+                      // indicator stays hidden, the tabs render unselected.
+                      if (widget.selectedIndex != null)
+                        AnimatedBuilder(
+                          animation: _position,
+                          builder: (context, _) {
+                            return Positioned(
+                              left:
+                                  _position.value * slotWidth +
+                                  GlassTokens.barIndicatorInset,
+                              top: GlassTokens.barIndicatorInset,
+                              width:
+                                  slotWidth - GlassTokens.barIndicatorInset * 2,
+                              height:
+                                  GlassTokens.barHeight -
+                                  GlassTokens.barIndicatorInset * 2,
+                              child: IgnorePointer(
+                                // The indicator is real liquid glass in every
+                                // mode: refractive shader glass in `full`,
+                                // sheen + rim in `simplified`, dense translucent
+                                // fill in `frosted`, outlined fill in `off`.
+                                child: GlassSurface(
+                                  mode: widget.mode,
+                                  quality: widget.quality,
+                                  borderRadius: GlassTokens.barRadius,
+                                  tintColor: scheme.primary.withValues(
+                                    alpha: GlassTokens.styleOf(widget.mode)
+                                        .indicatorTintOpacity,
+                                  ),
+                                  child: const SizedBox.expand(),
                                 ),
-                                child: const SizedBox.expand(),
                               ),
-                            ),
-                          );
-                        },
-                      ),
+                            );
+                          },
+                        ),
                       Row(
                         children: [
                           for (var index = 0; index < _tabCount; index++)
@@ -1218,10 +1229,10 @@ class _AppAnswerChoicesState extends State<AppAnswerChoices>
         index: math.max(
           AppTokens.touchTarget,
           (TextPainter(
-            text: TextSpan(text: widget.labels[index], style: labelStyle),
-            textDirection: TextDirection.ltr,
-            textScaler: scaler,
-          )..layout(maxWidth: cellTextWidth)).height +
+                text: TextSpan(text: widget.labels[index], style: labelStyle),
+                textDirection: TextDirection.ltr,
+                textScaler: scaler,
+              )..layout(maxWidth: cellTextWidth)).height +
               AppDimens.answerRowVerticalPadding * 2,
         ),
     };

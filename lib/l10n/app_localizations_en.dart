@@ -25,6 +25,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabAbout => 'About';
 
   @override
+  String get tabDevice => 'Device';
+
+  @override
+  String get menuLabel => 'Menu';
+
+  @override
+  String get deviceHeaderSubtitle => 'Connect a device';
+
+  @override
+  String get deviceSectionTitle => 'Device information';
+
+  @override
+  String get deviceFirmwareSectionTitle => 'Firmware';
+
+  @override
+  String get deviceSegmentInfo => 'Information';
+
+  @override
+  String get deviceSegmentFirmware => 'Firmware';
+
+  @override
+  String get deviceEmptyTitle => 'No device connected';
+
+  @override
+  String get deviceEmptyBody =>
+      'Connect an Android phone or an iPhone over USB — its information appears here automatically.';
+
+  @override
+  String get deviceFirmwareEmptyTitle =>
+      'Firmware is available for iPhone only';
+
+  @override
+  String get deviceFirmwareEmptyBody =>
+      'Connect an iPhone over USB. This section is not available for Android devices.';
+
+  @override
   String get themeLight => 'Light theme';
 
   @override

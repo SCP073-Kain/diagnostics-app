@@ -25,6 +25,41 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tabAbout => 'О тестере';
 
   @override
+  String get tabDevice => 'Устройство';
+
+  @override
+  String get menuLabel => 'Меню';
+
+  @override
+  String get deviceHeaderSubtitle => 'Подключите устройство';
+
+  @override
+  String get deviceSectionTitle => 'Информация об устройствах';
+
+  @override
+  String get deviceFirmwareSectionTitle => 'Прошивка';
+
+  @override
+  String get deviceSegmentInfo => 'Информация';
+
+  @override
+  String get deviceSegmentFirmware => 'Прошивка';
+
+  @override
+  String get deviceEmptyTitle => 'Устройство не подключено';
+
+  @override
+  String get deviceEmptyBody =>
+      'Подключите Android или iPhone по USB — информация появится здесь автоматически.';
+
+  @override
+  String get deviceFirmwareEmptyTitle => 'Прошивка доступна только для iPhone';
+
+  @override
+  String get deviceFirmwareEmptyBody =>
+      'Подключите iPhone по USB. Для Android-устройств этот раздел недоступен.';
+
+  @override
   String get themeLight => 'Светлая тема';
 
   @override

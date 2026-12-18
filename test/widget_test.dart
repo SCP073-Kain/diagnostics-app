@@ -61,7 +61,7 @@ void main() {
     expect(find.text('Об устройстве'), findsOneWidget);
     expect(find.text('2. Осмотр при клиенте'), findsOneWidget);
     expect(find.byType(GlassSidebar), findsOneWidget);
-    expect(find.byType(GlassSidebarDestination), findsNWidgets(4));
+    expect(find.byType(GlassSidebarDestination), findsNWidgets(5));
     expect(find.byType(NavigationRail), findsNothing);
     expect(find.byType(GlassContainer), findsWidgets);
     final sidebarGlass = tester.widget<GlassContainer>(
@@ -283,7 +283,7 @@ void main() {
               ),
             )
             .toList();
-        expect(destinations, hasLength(4));
+        expect(destinations, hasLength(5));
         expect(destinations.every((button) => button.useOwnLayer), isTrue);
         expect(
           destinations.every(
