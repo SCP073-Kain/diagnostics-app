@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../models/device.dart';
+import 'adb_binary.dart';
 import 'adb_source.dart';
 import 'irecovery_source.dart';
 import 'process_runner.dart';
@@ -31,6 +32,7 @@ class DeviceDetector extends ChangeNotifier {
   }) : _runner = runner ?? const ProcessRunner();
 
   final ProcessRunner _runner;
+  final AdbBinaryResolver _adbResolver = AdbBinaryResolver();
   final Duration pollInterval;
 
   final List<DeviceIdentity> devices = [];
@@ -108,6 +110,11 @@ class DeviceDetector extends ChangeNotifier {
   // ── Channels ─────────────────────────────────────────────────────────────
 
   Future<void> _startAdb() async {
+    // The track-devices socket needs no adb binary — the server on
+    // 127.0.0.1:5037 answers regardless (and on macOS the sandboxed app can
+    // only reach it over loopback; spawning outside binaries is restricted).
+    // The resolver guards the *commands* (start-server, devices -l) only.
+    final adb = await _adbResolver.resolve();
     late final AdbTrackDevicesClient client;
     client = AdbTrackDevicesClient(
       onDevices: (lines) {
@@ -120,8 +127,9 @@ class DeviceDetector extends ChangeNotifier {
         // Server not running or adb missing: try to wake the server once and
         // let the poll cycle retry the socket.
         _adbAvailable = false;
+        if (adb == null) return;
         unawaited(
-          _runner.run('adb', const ['start-server']).then((stdout) {
+          _runner.run(adb, const ['start-server']).then((stdout) {
             if (stdout != null) _adbAvailable = true;
             unawaited(client.connect());
           }),
@@ -133,7 +141,9 @@ class DeviceDetector extends ChangeNotifier {
   }
 
   Future<void> _refreshAdbDetails() async {
-    final stdout = await _runner.run('adb', const ['devices', '-l']);
+    final adb = await _adbResolver.resolve();
+    if (adb == null) return;
+    final stdout = await _runner.run(adb, const ['devices', '-l']);
     if (stdout == null) {
       _adbAvailable = false;
       _rebuild();

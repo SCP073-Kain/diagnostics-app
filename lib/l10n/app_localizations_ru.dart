@@ -84,6 +84,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deviceRowModel => 'Модель';
 
   @override
+  String get deviceRowManufacturer => 'Производитель';
+
+  @override
   String get deviceRowOs => 'Версия ОС';
 
   @override
@@ -96,10 +99,93 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deviceStateRow => 'Состояние adb';
 
   @override
+  String get deviceRowBattery => 'Батарея';
+
+  @override
+  String get deviceRowCharging => 'Зарядка';
+
+  @override
+  String get deviceRowCycles => 'Циклы';
+
+  @override
+  String get deviceRowCapacity => 'Ёмкость (счётчик)';
+
+  @override
+  String get deviceRowRam => 'ОЗУ';
+
+  @override
+  String get deviceRowStorage => 'Хранилище';
+
+  @override
+  String get deviceRowWifi => 'Wi-Fi';
+
+  @override
+  String get deviceRowUptime => 'Аптайм';
+
+  @override
   String get deviceConnectionUsb => 'USB';
 
   @override
   String get deviceConnectionWifi => 'Wi-Fi';
+
+  @override
+  String get deviceChargingViaPower => 'от источника питания';
+
+  @override
+  String get deviceChargeCharging => 'заряжается';
+
+  @override
+  String get deviceChargeDischarging => 'разряжается';
+
+  @override
+  String get deviceChargeFull => 'заряжен';
+
+  @override
+  String get deviceChargeNotCharging => 'не заряжается';
+
+  @override
+  String get deviceChargeUnknown => 'неизвестно';
+
+  @override
+  String get deviceHealthGood => 'исправна';
+
+  @override
+  String get deviceHealthOverheat => 'перегрев';
+
+  @override
+  String get deviceHealthDead => 'изношена';
+
+  @override
+  String get deviceHealthOvervoltage => 'перенапряжение';
+
+  @override
+  String get deviceHealthFailure => 'сбой';
+
+  @override
+  String get deviceHealthCold => 'переохлаждение';
+
+  @override
+  String get deviceHealthUnknown => 'состояние неизвестно';
+
+  @override
+  String get deviceFreePrefix => 'свободно';
+
+  @override
+  String get deviceUnitGb => 'ГБ';
+
+  @override
+  String get deviceUnitMb => 'МБ';
+
+  @override
+  String get deviceUnitMah => 'мА·ч';
+
+  @override
+  String get deviceWifiOff => 'отключён';
+
+  @override
+  String deviceUptimeFormat(int hours, int minutes) {
+    return '$hours ч $minutes мин';
+  }
 
   @override
   String get deviceIssueUnauthorized =>

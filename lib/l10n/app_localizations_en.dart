@@ -85,6 +85,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceRowModel => 'Model';
 
   @override
+  String get deviceRowManufacturer => 'Manufacturer';
+
+  @override
   String get deviceRowOs => 'OS version';
 
   @override
@@ -97,10 +100,93 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceStateRow => 'adb state';
 
   @override
+  String get deviceRowBattery => 'Battery';
+
+  @override
+  String get deviceRowCharging => 'Charging';
+
+  @override
+  String get deviceRowCycles => 'Cycles';
+
+  @override
+  String get deviceRowCapacity => 'Capacity (counter)';
+
+  @override
+  String get deviceRowRam => 'RAM';
+
+  @override
+  String get deviceRowStorage => 'Storage';
+
+  @override
+  String get deviceRowWifi => 'Wi-Fi';
+
+  @override
+  String get deviceRowUptime => 'Uptime';
+
+  @override
   String get deviceConnectionUsb => 'USB';
 
   @override
   String get deviceConnectionWifi => 'Wi-Fi';
+
+  @override
+  String get deviceChargingViaPower => 'on external power';
+
+  @override
+  String get deviceChargeCharging => 'charging';
+
+  @override
+  String get deviceChargeDischarging => 'discharging';
+
+  @override
+  String get deviceChargeFull => 'full';
+
+  @override
+  String get deviceChargeNotCharging => 'not charging';
+
+  @override
+  String get deviceChargeUnknown => 'unknown';
+
+  @override
+  String get deviceHealthGood => 'good';
+
+  @override
+  String get deviceHealthOverheat => 'overheat';
+
+  @override
+  String get deviceHealthDead => 'dead';
+
+  @override
+  String get deviceHealthOvervoltage => 'overvoltage';
+
+  @override
+  String get deviceHealthFailure => 'failure';
+
+  @override
+  String get deviceHealthCold => 'cold';
+
+  @override
+  String get deviceHealthUnknown => 'unknown';
+
+  @override
+  String get deviceFreePrefix => 'free';
+
+  @override
+  String get deviceUnitGb => 'GB';
+
+  @override
+  String get deviceUnitMb => 'MB';
+
+  @override
+  String get deviceUnitMah => 'mAh';
+
+  @override
+  String get deviceWifiOff => 'off';
+
+  @override
+  String deviceUptimeFormat(int hours, int minutes) {
+    return '$hours h $minutes m';
+  }
 
   @override
   String get deviceIssueUnauthorized =>

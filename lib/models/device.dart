@@ -119,3 +119,95 @@ class DeviceIdentity {
     return '${id.substring(0, 4)}••••${id.substring(id.length - 4)}';
   }
 }
+
+/// Numeric/statistics payload of one device, filled by a [DeviceProvider].
+/// Every field is nullable: «недоступно» is null, never zero — the UI shows
+/// the unavailable marker for missing fields (navigation spec).
+@immutable
+class DeviceStats {
+  const DeviceStats({
+    this.manufacturer,
+    this.osVersion,
+    this.osSdk,
+    this.batteryLevel,
+    this.batteryHealth,
+    this.batteryTemperatureC,
+    this.batteryCycles,
+    this.batteryCapacityMah,
+    this.charging,
+    this.chargeStatus,
+    this.ramTotalKb,
+    this.ramAvailableKb,
+    this.storageTotalBytes,
+    this.storageFreeBytes,
+    this.wifiEnabled,
+    this.wifiSsid,
+    this.wifiIp,
+    this.uptimeSeconds,
+    this.capabilities = const [],
+  });
+
+  final String? manufacturer;
+  final String? osVersion;
+  final String? osSdk;
+  final int? batteryLevel;
+  final String? batteryHealth;
+  final double? batteryTemperatureC;
+  final int? batteryCycles;
+  final int? batteryCapacityMah;
+  final bool? charging;
+  final String? chargeStatus;
+  final int? ramTotalKb;
+  final int? ramAvailableKb;
+  final int? storageTotalBytes;
+  final int? storageFreeBytes;
+  final bool? wifiEnabled;
+  final String? wifiSsid;
+  final String? wifiIp;
+  final int? uptimeSeconds;
+
+  /// Feature flags the UI uses to enable sub-sections (firmware, logs).
+  final List<String> capabilities;
+
+  DeviceStats copyWith({
+    String? manufacturer,
+    String? osVersion,
+    String? osSdk,
+    int? batteryLevel,
+    String? batteryHealth,
+    double? batteryTemperatureC,
+    int? batteryCycles,
+    int? batteryCapacityMah,
+    bool? charging,
+    String? chargeStatus,
+    int? ramTotalKb,
+    int? ramAvailableKb,
+    int? storageTotalBytes,
+    int? storageFreeBytes,
+    bool? wifiEnabled,
+    String? wifiSsid,
+    String? wifiIp,
+    int? uptimeSeconds,
+    List<String>? capabilities,
+  }) => DeviceStats(
+    manufacturer: manufacturer ?? this.manufacturer,
+    osVersion: osVersion ?? this.osVersion,
+    osSdk: osSdk ?? this.osSdk,
+    batteryLevel: batteryLevel ?? this.batteryLevel,
+    batteryHealth: batteryHealth ?? this.batteryHealth,
+    batteryTemperatureC: batteryTemperatureC ?? this.batteryTemperatureC,
+    batteryCycles: batteryCycles ?? this.batteryCycles,
+    batteryCapacityMah: batteryCapacityMah ?? this.batteryCapacityMah,
+    charging: charging ?? this.charging,
+    chargeStatus: chargeStatus ?? this.chargeStatus,
+    ramTotalKb: ramTotalKb ?? this.ramTotalKb,
+    ramAvailableKb: ramAvailableKb ?? this.ramAvailableKb,
+    storageTotalBytes: storageTotalBytes ?? this.storageTotalBytes,
+    storageFreeBytes: storageFreeBytes ?? this.storageFreeBytes,
+    wifiEnabled: wifiEnabled ?? this.wifiEnabled,
+    wifiSsid: wifiSsid ?? this.wifiSsid,
+    wifiIp: wifiIp ?? this.wifiIp,
+    uptimeSeconds: uptimeSeconds ?? this.uptimeSeconds,
+    capabilities: capabilities ?? this.capabilities,
+  );
+}

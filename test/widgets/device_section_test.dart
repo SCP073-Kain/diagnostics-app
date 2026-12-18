@@ -2,12 +2,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/core/locale_controller.dart';
 import 'package:phone_intake_flutter/l10n/app_localizations.dart';
-import 'package:phone_intake_flutter/services/device/adb_source.dart';import 'package:phone_intake_flutter/services/device/device_detector.dart';
+import 'package:phone_intake_flutter/models/device.dart';
+import 'package:phone_intake_flutter/services/device/adb_source.dart';
+import 'package:phone_intake_flutter/services/device/device_detector.dart';
+import 'package:phone_intake_flutter/services/device/device_provider.dart';
 import 'package:phone_intake_flutter/services/device/irecovery_source.dart';
 import 'package:phone_intake_flutter/services/device/usb_ids.dart';
 import 'package:phone_intake_flutter/services/device/usbmuxd_source.dart';
 import 'package:phone_intake_flutter/widgets/app_notice.dart';
 import 'package:phone_intake_flutter/widgets/device_section.dart';
+
+/// Deterministic provider for card tests — never touches a real adb.
+class _StubProvider implements DeviceProvider {
+  const _StubProvider();
+
+  @override
+  Future<DeviceStats?> stats(DeviceIdentity device) async => const DeviceStats(
+    manufacturer: 'HONOR',
+    osVersion: '16',
+    osSdk: '36',
+    batteryLevel: 80,
+    batteryHealth: 'good',
+    batteryTemperatureC: 33.4,
+    batteryCapacityMah: 5216,
+    charging: false,
+    chargeStatus: 'discharging',
+    ramTotalKb: 7724780,
+    ramAvailableKb: 2510952,
+    storageTotalBytes: 100 * 1024 * 1024 * 1024,
+    storageFreeBytes: 40 * 1024 * 1024 * 1024,
+    wifiEnabled: true,
+    wifiSsid: 'Pedant',
+    wifiIp: '192.168.1.89',
+    uptimeSeconds: 19439,
+  );
+}
 
 Widget _host(Widget child) => MaterialApp(
   locale: const Locale('ru'),
@@ -20,7 +49,9 @@ void main() {
   testWidgets('device cards render for emulated devices', (tester) async {
     final detector = DeviceDetector();
     detector.rebuildForTest(
-      adb: const [AdbDeviceLine(serial: 'RF8N20ABCD', state: 'unauthorized')],
+      adb: const [
+        AdbDeviceLine(serial: 'RF8N20ABCD', state: 'unauthorized'),
+      ],
       attached: {
         '00008101-UDID': const UsbmuxdAttachment(
           deviceId: 1,
@@ -30,18 +61,34 @@ void main() {
       },
     );
 
-    await tester.pumpWidget(_host(DeviceInfoCards(detector: detector)));
+    await tester.pumpWidget(
+      _host(DeviceInfoCards(detector: detector, statsProvider: const _StubProvider())),    );
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(DeviceInfoCards));
     final l10n = AppLocalizations.of(context);
 
-    // Two cards: Android with the confirm-debugging notice and an iPhone
-    // whose model is «недоступно» (no lockdown details in stage C).
+    // Android card with the confirm-debugging notice; the iPhone card has
+    // no provider yet (stage E) — its statistics stay «недоступно».
     expect(find.text(l10n.deviceIssueUnauthorized), findsOneWidget);
     expect(find.text('RF8N20ABCD'), findsOneWidget);
     expect(find.text(l10n.devicePlatformIos), findsOneWidget);
     expect(find.text(l10n.deviceModeNormal), findsNWidgets(2));
-    expect(find.text(l10n.deviceUnavailable), findsNWidgets(4));
+    expect(find.text('HONOR'), findsOneWidget);
+    expect(find.text('16 · API 36'), findsOneWidget);
+    expect(find.text('80% · 33.4 °C · исправна'), findsOneWidget);
+    expect(find.text('5216 ${l10n.deviceUnitMah}'), findsOneWidget);
+    expect(
+      find.text(
+        '7.4 ${l10n.deviceUnitGb} · ${l10n.deviceFreePrefix} '
+        '2.4 ${l10n.deviceUnitGb}',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('"Pedant" · 192.168.1.89'), findsOneWidget);
+    expect(find.textContaining(l10n.deviceUptimeFormat(5, 23)), findsOneWidget);
+    // iPhone card: 10 rows unavailable until stage E; the Android card adds
+    // one (cycle count is not reported by this ROM class).
+    expect(find.text(l10n.deviceUnavailable), findsNWidgets(11));
     expect(find.byType(AppNotice), findsOneWidget);
   });
 

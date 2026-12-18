@@ -239,6 +239,12 @@ abstract class AppLocalizations {
   /// **'Модель'**
   String get deviceRowModel;
 
+  /// No description provided for @deviceRowManufacturer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Производитель'**
+  String get deviceRowManufacturer;
+
   /// No description provided for @deviceRowOs.
   ///
   /// In ru, this message translates to:
@@ -263,6 +269,54 @@ abstract class AppLocalizations {
   /// **'Состояние adb'**
   String get deviceStateRow;
 
+  /// No description provided for @deviceRowBattery.
+  ///
+  /// In ru, this message translates to:
+  /// **'Батарея'**
+  String get deviceRowBattery;
+
+  /// No description provided for @deviceRowCharging.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зарядка'**
+  String get deviceRowCharging;
+
+  /// No description provided for @deviceRowCycles.
+  ///
+  /// In ru, this message translates to:
+  /// **'Циклы'**
+  String get deviceRowCycles;
+
+  /// No description provided for @deviceRowCapacity.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ёмкость (счётчик)'**
+  String get deviceRowCapacity;
+
+  /// No description provided for @deviceRowRam.
+  ///
+  /// In ru, this message translates to:
+  /// **'ОЗУ'**
+  String get deviceRowRam;
+
+  /// No description provided for @deviceRowStorage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Хранилище'**
+  String get deviceRowStorage;
+
+  /// No description provided for @deviceRowWifi.
+  ///
+  /// In ru, this message translates to:
+  /// **'Wi-Fi'**
+  String get deviceRowWifi;
+
+  /// No description provided for @deviceRowUptime.
+  ///
+  /// In ru, this message translates to:
+  /// **'Аптайм'**
+  String get deviceRowUptime;
+
   /// No description provided for @deviceConnectionUsb.
   ///
   /// In ru, this message translates to:
@@ -274,6 +328,120 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Wi-Fi'**
   String get deviceConnectionWifi;
+
+  /// No description provided for @deviceChargingViaPower.
+  ///
+  /// In ru, this message translates to:
+  /// **'от источника питания'**
+  String get deviceChargingViaPower;
+
+  /// No description provided for @deviceChargeCharging.
+  ///
+  /// In ru, this message translates to:
+  /// **'заряжается'**
+  String get deviceChargeCharging;
+
+  /// No description provided for @deviceChargeDischarging.
+  ///
+  /// In ru, this message translates to:
+  /// **'разряжается'**
+  String get deviceChargeDischarging;
+
+  /// No description provided for @deviceChargeFull.
+  ///
+  /// In ru, this message translates to:
+  /// **'заряжен'**
+  String get deviceChargeFull;
+
+  /// No description provided for @deviceChargeNotCharging.
+  ///
+  /// In ru, this message translates to:
+  /// **'не заряжается'**
+  String get deviceChargeNotCharging;
+
+  /// No description provided for @deviceChargeUnknown.
+  ///
+  /// In ru, this message translates to:
+  /// **'неизвестно'**
+  String get deviceChargeUnknown;
+
+  /// No description provided for @deviceHealthGood.
+  ///
+  /// In ru, this message translates to:
+  /// **'исправна'**
+  String get deviceHealthGood;
+
+  /// No description provided for @deviceHealthOverheat.
+  ///
+  /// In ru, this message translates to:
+  /// **'перегрев'**
+  String get deviceHealthOverheat;
+
+  /// No description provided for @deviceHealthDead.
+  ///
+  /// In ru, this message translates to:
+  /// **'изношена'**
+  String get deviceHealthDead;
+
+  /// No description provided for @deviceHealthOvervoltage.
+  ///
+  /// In ru, this message translates to:
+  /// **'перенапряжение'**
+  String get deviceHealthOvervoltage;
+
+  /// No description provided for @deviceHealthFailure.
+  ///
+  /// In ru, this message translates to:
+  /// **'сбой'**
+  String get deviceHealthFailure;
+
+  /// No description provided for @deviceHealthCold.
+  ///
+  /// In ru, this message translates to:
+  /// **'переохлаждение'**
+  String get deviceHealthCold;
+
+  /// No description provided for @deviceHealthUnknown.
+  ///
+  /// In ru, this message translates to:
+  /// **'состояние неизвестно'**
+  String get deviceHealthUnknown;
+
+  /// No description provided for @deviceFreePrefix.
+  ///
+  /// In ru, this message translates to:
+  /// **'свободно'**
+  String get deviceFreePrefix;
+
+  /// No description provided for @deviceUnitGb.
+  ///
+  /// In ru, this message translates to:
+  /// **'ГБ'**
+  String get deviceUnitGb;
+
+  /// No description provided for @deviceUnitMb.
+  ///
+  /// In ru, this message translates to:
+  /// **'МБ'**
+  String get deviceUnitMb;
+
+  /// No description provided for @deviceUnitMah.
+  ///
+  /// In ru, this message translates to:
+  /// **'мА·ч'**
+  String get deviceUnitMah;
+
+  /// No description provided for @deviceWifiOff.
+  ///
+  /// In ru, this message translates to:
+  /// **'отключён'**
+  String get deviceWifiOff;
+
+  /// No description provided for @deviceUptimeFormat.
+  ///
+  /// In ru, this message translates to:
+  /// **'{hours} ч {minutes} мин'**
+  String deviceUptimeFormat(int hours, int minutes);
 
   /// No description provided for @deviceIssueUnauthorized.
   ///

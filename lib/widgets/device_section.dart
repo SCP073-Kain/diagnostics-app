@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/device.dart';
+import '../services/device/android_provider.dart';
 import '../services/device/device_detector.dart';
+import '../services/device/device_provider.dart';
 import '../theme/design_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
 import 'app_notice.dart';
@@ -59,9 +61,17 @@ class _DeviceSectionScopeState extends State<DeviceSectionScope> {
 /// when nothing is attached. Cards are the sections themselves — the pane
 /// heading is plain text, never a nested «окно в окне».
 class DeviceInfoCards extends StatelessWidget {
-  const DeviceInfoCards({required this.detector, super.key});
+  const DeviceInfoCards({
+    required this.detector,
+    this.statsProvider,
+    super.key,
+  });
 
   final DeviceDetector detector;
+
+  /// Overrides the platform provider (tests inject a stub; production uses
+  /// [AndroidDeviceProvider] per card).
+  final DeviceProvider? statsProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +105,10 @@ class DeviceInfoCards extends StatelessWidget {
             for (final device in devices)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppTokens.space4),
-                child: _DeviceCard(device: device),
+                child: _DeviceCard(
+                  device: device,
+                  statsProvider: statsProvider,
+                ),
               ),
           ],
         );
@@ -201,20 +214,65 @@ class DeviceEmptyState extends StatelessWidget {
   }
 }
 
-/// One device card: header icon + model (or platform fallback), the mode in
-/// the summary, data rows and — when present — the state guidance notice.
-class _DeviceCard extends StatelessWidget {
-  const _DeviceCard({required this.device});
+/// One device card: model (or platform fallback) as the title, the mode in
+/// the summary, identity rows, a statistics block collected by the platform
+/// provider and — when present — the state guidance notice.
+class _DeviceCard extends StatefulWidget {
+  const _DeviceCard({required this.device, this.statsProvider});
 
   final DeviceIdentity device;
+  final DeviceProvider? statsProvider;
+
+  @override
+  State<_DeviceCard> createState() => _DeviceCardState();
+}
+
+class _DeviceCardState extends State<_DeviceCard> {
+  /// Collected once per card mount; the device screen unloads on tab
+  /// switches (AppSection semantics), so a revisit refetches.
+  DeviceStats? _stats;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  @override
+  void didUpdateWidget(_DeviceCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.device.key != widget.device.key) {
+      _stats = null;
+      _fetch();
+    }
+  }
+
+  Future<void> _fetch() async {
+    final device = widget.device;
+    // Stage D ships the Android provider; the iPhone one lands with the
+    // lockdown stack (stage E) — other platforms keep «недоступно».
+    if (device.platform != DetectedPlatform.android ||
+        device.mode != DeviceMode.normal) {
+      return;
+    }
+    final provider = widget.statsProvider ?? AndroidDeviceProvider();
+    final stats = await provider.stats(device);
+    if (!mounted || widget.device.key != device.key) return;
+    setState(() => _stats = stats);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final device = widget.device;
+    final stats = _stats;
     final rows = <_DeviceRow>[
-      _DeviceRow(l10n.deviceRowModel, device.model ?? l10n.deviceUnavailable),
-      _DeviceRow(l10n.deviceRowOs, device.osVersion ?? l10n.deviceUnavailable),
+      _DeviceRow(
+        l10n.deviceRowManufacturer,
+        stats?.manufacturer ?? _notAvailable(l10n),
+      ),
+      _DeviceRow(l10n.deviceRowOs, _osValue(stats, l10n)),
       _DeviceRow(l10n.deviceRowId, device.id),
       _DeviceRow(
         l10n.deviceRowConnection,
@@ -223,6 +281,15 @@ class _DeviceCard extends StatelessWidget {
             : l10n.deviceConnectionWifi,
       ),
       if (device.state != null) _DeviceRow(l10n.deviceStateRow, device.state!),
+      // Statistics block (navigation spec 3.1): null reads «недоступно».
+      _DeviceRow(l10n.deviceRowBattery, _batteryValue(stats, l10n)),
+      _DeviceRow(l10n.deviceRowCharging, _chargingValue(stats, l10n)),
+      _DeviceRow(l10n.deviceRowCycles, _cyclesValue(stats, l10n)),
+      _DeviceRow(l10n.deviceRowCapacity, _capacityValue(stats, l10n)),
+      _DeviceRow(l10n.deviceRowRam, _ramValue(stats, l10n)),
+      _DeviceRow(l10n.deviceRowStorage, _storageValue(stats, l10n)),
+      _DeviceRow(l10n.deviceRowWifi, _wifiValue(stats, l10n)),
+      _DeviceRow(l10n.deviceRowUptime, _uptimeValue(stats, l10n)),
     ];
     final issue = device.issue;
     return Padding(
@@ -249,6 +316,104 @@ class _DeviceCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // ── Statistics value formatting (null → «недоступно») ────────────────────
+
+  String _notAvailable(AppLocalizations l10n) => l10n.deviceUnavailable;
+
+  String _osValue(DeviceStats? stats, AppLocalizations l10n) {
+    final parts = <String>[
+      if (stats?.osVersion != null) stats!.osVersion!,
+      if (stats?.osSdk != null) 'API ${stats!.osSdk!}',
+    ];
+    return parts.isEmpty ? _notAvailable(l10n) : parts.join(' · ');
+  }
+
+  String _batteryValue(DeviceStats? stats, AppLocalizations l10n) {
+    if (stats == null) return _notAvailable(l10n);
+    final parts = <String>[
+      if (stats.batteryLevel != null) '${stats.batteryLevel}%',
+      if (stats.batteryTemperatureC != null)
+        '${stats.batteryTemperatureC!.toStringAsFixed(1)} °C',
+      if (stats.batteryHealth != null) _healthLabel(l10n, stats.batteryHealth!),
+    ];
+    return parts.isEmpty ? _notAvailable(l10n) : parts.join(' · ');
+  }
+
+  String _chargingValue(DeviceStats? stats, AppLocalizations l10n) {
+    if (stats == null) return _notAvailable(l10n);
+    if (stats.charging == true) return l10n.deviceChargingViaPower;
+    return switch (stats.chargeStatus) {
+      'charging' => l10n.deviceChargeCharging,
+      'discharging' => l10n.deviceChargeDischarging,
+      'full' => l10n.deviceChargeFull,
+      'not charging' => l10n.deviceChargeNotCharging,
+      _ => l10n.deviceChargeUnknown,
+    };
+  }
+
+  String _cyclesValue(DeviceStats? stats, AppLocalizations l10n) =>
+      stats?.batteryCycles?.toString() ?? _notAvailable(l10n);
+
+  String _capacityValue(DeviceStats? stats, AppLocalizations l10n) =>
+      stats?.batteryCapacityMah == null
+      ? _notAvailable(l10n)
+      : '${stats!.batteryCapacityMah} ${l10n.deviceUnitMah}';
+
+  String _ramValue(DeviceStats? stats, AppLocalizations l10n) {
+    final total = stats?.ramTotalKb;
+    if (total == null) return _notAvailable(l10n);
+    final available = stats?.ramAvailableKb;
+    final free = available == null
+        ? null
+        : _formatBytes(available * 1024, l10n);
+    return '${_formatBytes(total * 1024, l10n)}'
+        '${free == null ? '' : ' · ${l10n.deviceFreePrefix} $free'}';
+  }
+
+  String _storageValue(DeviceStats? stats, AppLocalizations l10n) {
+    final total = stats?.storageTotalBytes;
+    if (total == null) return _notAvailable(l10n);
+    final freeText = stats?.storageFreeBytes == null
+        ? null
+        : _formatBytes(stats!.storageFreeBytes!, l10n);
+    return '${_formatBytes(total, l10n)}'
+        '${freeText == null ? '' : ' · ${l10n.deviceFreePrefix} $freeText'}';
+  }
+
+  String _wifiValue(DeviceStats? stats, AppLocalizations l10n) {
+    if (stats == null) return _notAvailable(l10n);
+    if (stats.wifiEnabled == false) return l10n.deviceWifiOff;
+    final parts = <String>[
+      if (stats.wifiSsid != null) '"${stats.wifiSsid!}"',
+      if (stats.wifiIp != null) stats.wifiIp!,
+    ];
+    return parts.isEmpty ? _notAvailable(l10n) : parts.join(' · ');
+  }
+
+  String _uptimeValue(DeviceStats? stats, AppLocalizations l10n) {
+    final seconds = stats?.uptimeSeconds;
+    if (seconds == null) return _notAvailable(l10n);
+    return l10n.deviceUptimeFormat(seconds ~/ 3600, (seconds % 3600) ~/ 60);
+  }
+
+  String _healthLabel(AppLocalizations l10n, String health) => switch (health) {
+    'good' => l10n.deviceHealthGood,
+    'overheat' => l10n.deviceHealthOverheat,
+    'dead' => l10n.deviceHealthDead,
+    'overvoltage' => l10n.deviceHealthOvervoltage,
+    'failure' => l10n.deviceHealthFailure,
+    'cold' => l10n.deviceHealthCold,
+    _ => l10n.deviceHealthUnknown,
+  };
+
+  static String _formatBytes(int bytes, AppLocalizations l10n) {
+    if (bytes >= 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} '
+          '${l10n.deviceUnitGb}';
+    }
+    return '${(bytes / (1024 * 1024)).round()} ${l10n.deviceUnitMb}';
   }
 
   Widget _row(ThemeData theme, _DeviceRow row) {
