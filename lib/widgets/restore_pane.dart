@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/device.dart';
 import '../services/device/restore/restore_controller.dart';
 import '../services/device/restore/restore_models.dart';
 import '../theme/app_dimens.dart';
@@ -20,37 +19,31 @@ import 'glass_surface.dart' show GlassModeScope;
 /// and mode selection (erase needs an explicit confirmation), stage
 /// progress with an expandable log, cancel on safe stages only and a
 /// pop warning during critical stages (navigation spec, part 4).
+///
+/// The [RestoreController] is owned by the app (passed in), so switching
+/// tabs or unloading the section never kills a restore in flight.
 class RestorePane extends StatefulWidget {
-  const RestorePane({required this.device, super.key});
+  const RestorePane({required this.controller, super.key});
 
-  final DeviceIdentity device;
+  final RestoreController controller;
 
   @override
   State<RestorePane> createState() => _RestorePaneState();
 }
 
 class _RestorePaneState extends State<RestorePane> {
-  late final RestoreController _controller = RestoreController(
-    // Recovery/DFU devices have no usbmuxd UDID; without -u idevicerestore
-    // targets the single attached device (spec assumption: one iPhone).
-    udid: widget.device.mode == DeviceMode.normal ? widget.device.id : null,
-  );
   RestoreMode _mode = RestoreMode.update;
   String? _localPath;
   bool _logExpanded = false;
 
+  RestoreController get _controller => widget.controller;
+
   @override
   void initState() {
     super.initState();
-    if (widget.device.mode != DeviceMode.normal) {
+    if (_controller.phase == RestorePhase.idle) {
       unawaited(_controller.loadLatest());
     }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
   }
 
   Future<void> _confirmEraseThenStart() async {
@@ -62,7 +55,7 @@ class _RestorePaneState extends State<RestorePane> {
         context: context,
         builder: (context) => AlertDialog(
           title: Text(l10n.restoreEraseConfirmTitle),
-          content: Text(l10n.restoreEraseConfirmBody(_deviceLabel(l10n))),
+          content: Text(l10n.restoreEraseConfirmBody(l10n.devicePlatformIos)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
@@ -82,10 +75,9 @@ class _RestorePaneState extends State<RestorePane> {
 
   String? _resolveSource() {
     if (_localPath != null) return _localPath;
-    final latest = _controller.latest;
-    // idevicerestore resolves and downloads the signed IPSW itself when
-    // given a version-less source (`--latest` mode): pass a marker source.
-    return latest == null ? null : 'latest';
+    // idevicerestore resolves and downloads the signed IPSW itself in its
+    // --latest mode; the marker is translated by the client on spawn.
+    return _controller.latest == null ? null : 'latest';
   }
 
   Future<void> _pickFile() async {
@@ -96,7 +88,7 @@ class _RestorePaneState extends State<RestorePane> {
 
   Future<void> _confirmExit() async {
     final l10n = AppLocalizations.of(context);
-    final stay = await showDialog<bool>(
+    await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
@@ -104,13 +96,12 @@ class _RestorePaneState extends State<RestorePane> {
         content: Text(l10n.restoreCriticalBody),
         actions: [
           FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => Navigator.of(context).pop(),
             child: Text(l10n.restoreCriticalStay),
           ),
         ],
       ),
     );
-    if (stay != true) return;
   }
 
   @override
@@ -146,9 +137,9 @@ class _RestorePaneState extends State<RestorePane> {
           RestorePhase.idle ||
           RestorePhase.checkingVersion ||
           RestorePhase.awaitingConfirm => _configurator(theme, l10n, phase),
-          RestorePhase.done => _result(theme, l10n),
-          RestorePhase.cancelled => _result(theme, l10n),
-          RestorePhase.failed => _result(theme, l10n),
+          RestorePhase.done ||
+          RestorePhase.cancelled ||
+          RestorePhase.failed => _result(theme, l10n, phase),
           _ => _progress(theme, l10n),
         },
       ],
@@ -310,8 +301,7 @@ class _RestorePaneState extends State<RestorePane> {
     );
   }
 
-  Widget _result(ThemeData theme, AppLocalizations l10n) {
-    final phase = _controller.phase;
+  Widget _result(ThemeData theme, AppLocalizations l10n, RestorePhase phase) {
     if (phase == RestorePhase.done) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -377,8 +367,4 @@ class _RestorePaneState extends State<RestorePane> {
         RestorePhase.finishing => l10n.restoreStageFinishing,
         _ => l10n.restoreStagePreparing,
       };
-
-  String _deviceLabel(AppLocalizations l10n) => _controller.latest == null
-      ? l10n.devicePlatformIos
-      : widget.device.model ?? l10n.devicePlatformIos;
 }

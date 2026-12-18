@@ -6,6 +6,7 @@ import 'package:phone_intake_flutter/models/device.dart';
 import 'package:phone_intake_flutter/services/device/adb_source.dart';
 import 'package:phone_intake_flutter/services/device/device_detector.dart';
 import 'package:phone_intake_flutter/services/device/device_provider.dart';
+import 'package:phone_intake_flutter/services/device/restore/restore_controller.dart';
 import 'package:phone_intake_flutter/services/device/irecovery_source.dart';
 import 'package:phone_intake_flutter/services/device/usb_ids.dart';
 import 'package:phone_intake_flutter/services/device/usbmuxd_source.dart';
@@ -110,13 +111,19 @@ void main() {
     tester,
   ) async {
     final detector = DeviceDetector();
+    final controller = RestoreController(udid: null);
     detector.rebuildForTest(
       usb: const [UsbDeviceInfo(vid: 0x05ac, pid: 0x1281)],
       recovery: const IrecoveryInfo(
         fields: {'ECID': '001A3B', 'IPHONE MODEL': 'D221AP'},
       ),
     );
-    await tester.pumpWidget(_host(DeviceFirmwarePane(detector: detector)));
+    await tester.pumpWidget(
+      _host(DeviceFirmwarePane(
+        detector: detector,
+        controllerFor: (_) => controller,
+      )),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));

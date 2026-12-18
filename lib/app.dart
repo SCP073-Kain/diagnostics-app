@@ -25,9 +25,12 @@ import 'engine/scoring_engine.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/dataset_text.dart';
 import 'models/diagnostics.dart';
+import 'models/device.dart';
 import 'models/intake_case.dart';
 import 'services/data_backup.dart';
 import 'services/device/device_detector.dart';
+import 'services/device/restore/restore_controller.dart';
+import 'services/window_close_guard.dart';
 import 'theme/app_dimens.dart';
 import 'theme/glass_tokens.dart';
 import 'services/display_mode_controller.dart';
@@ -162,6 +165,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// while the section is visible ([DeviceSectionScope] starts/stops it).
   final DeviceDetector _deviceDetector = DeviceDetector();
 
+  /// App-owned firmware controllers keyed by device identity: switching
+  /// tabs or unloading «Устройство» never kills a restore in flight.
+  final Map<String, RestoreController> _restoreControllers = {};
+
   /// Whether the user scroll wants the floating header capsule hidden
   /// (narrow layout). The always-visible states — list edges, overscroll,
   /// open keyboard, TalkBack (`accessibleNavigation`), reduce motion and a
@@ -275,8 +282,54 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     DisplayModeController.observePowerStateChanges(
       () => unawaited(_applyDisplayMode()),
     );
+    // Desktop-only: the OS close request during a critical firmware stage
+    // routes here instead of destroying the window (WindowCloseGuard).
+    unawaited(
+      WindowCloseGuard.ensureInitialized(
+        onCloseRequested: _showWindowCloseWarning,
+      ),
+    );
     unawaited(_restore());
     unawaited(_loadDatasetTranslations());
+  }
+
+  /// The close-request dialog shown by [WindowCloseGuard]; no quit path —
+  /// the only action is staying (a firmware stage in flight must finish).
+  Future<void> _showWindowCloseWarning() async {
+    final context = _navigatorKey.currentContext;
+    if (context == null) return;
+    final l10n = AppLocalizations.of(context);
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.restoreCriticalTitle),
+        content: Text(l10n.restoreCriticalBody),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.restoreCriticalStay),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Creates (or returns) the firmware controller for one device and keeps
+  /// the window-close guard in sync with any critical stage.
+  RestoreController _restoreControllerFor(DeviceIdentity device) {
+    final key = device.key;
+    return _restoreControllers.putIfAbsent(key, () {
+      final controller = RestoreController(
+        udid: device.mode == DeviceMode.normal ? device.id : null,
+      );
+      controller.addListener(() {
+        WindowCloseGuard.critical.value = _restoreControllers.values.any(
+          (controller) => controller.critical,
+        );
+      });
+      return controller;
+    });
   }
 
   /// Loads the English dataset content once, so switching the language never
@@ -327,6 +380,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     _headerVisible.dispose();
     _drawerOpen.dispose();
     _deviceDetector.dispose();
+    for (final controller in _restoreControllers.values) {
+      controller.dispose();
+    }
+    _restoreControllers.clear();
     super.dispose();
   }
 
@@ -2291,7 +2348,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     return AppSection(
       id: 'device-firmware',
       title: l10n.deviceFirmwareSectionTitle,
-      child: DeviceFirmwarePane(detector: _deviceDetector),
+      child: DeviceFirmwarePane(
+        detector: _deviceDetector,
+        controllerFor: _restoreControllerFor,
+      ),
     );
   }
 

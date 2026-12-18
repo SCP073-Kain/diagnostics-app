@@ -132,9 +132,8 @@ class RestoreController extends ChangeNotifier {
     try {
       process = _spawner != null
           ? await _spawner!(source: source, mode: mode)
-          : await IdeviceRestoreClient(
-              runner: _runner,
-            ).start(source: source, mode: mode, udid: udid);
+          : await IdeviceRestoreClient(runner: _runner)
+                .start(source: source, mode: mode, udid: udid);
     } on Object catch (error) {
       _failure = RestoreFailure(
         RestoreErrorKind.generic,
@@ -147,9 +146,7 @@ class RestoreController extends ChangeNotifier {
     // Only the process exit concludes the run; the stdout stream closing
     // (before/during baseband stages) is not a terminal event.
     _lineSubscription = process.lines.listen(_onLine);
-    unawaited(
-      process.exitCode.then(_onDone),
-    );
+    unawaited(process.exitCode.then(_onDone));
   }
 
   void _onLine(String line) {
@@ -187,8 +184,8 @@ class RestoreController extends ChangeNotifier {
       _set(RestorePhase.done);
     } else {
       _failure ??= RestoreFailure(
-          RestoreErrorKind.generic,
-          detail: 'exit code $code',
+        RestoreErrorKind.generic,
+        detail: 'exit code $code',
       );
       _set(RestorePhase.failed);
     }

@@ -8,6 +8,7 @@ import '../services/device/android_provider.dart';
 import '../services/device/device_detector.dart';
 import '../services/device/device_provider.dart';
 import '../services/device/ios_provider.dart';
+import '../services/device/restore/restore_controller.dart';
 import '../theme/design_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
 import 'app_notice.dart';
@@ -123,9 +124,16 @@ class DeviceInfoCards extends StatelessWidget {
 /// full idevicerestore flow; a normal-mode iPhone gets the Recovery entry
 /// instructions; anything else keeps the explanatory empty state.
 class DeviceFirmwarePane extends StatelessWidget {
-  const DeviceFirmwarePane({required this.detector, super.key});
+  const DeviceFirmwarePane({
+    required this.detector,
+    required this.controllerFor,
+    super.key,
+  });
 
   final DeviceDetector detector;
+
+  /// App-owned controllers: switching tabs never kills a restore in flight.
+  final RestoreController Function(DeviceIdentity device) controllerFor;
 
   @override
   Widget build(BuildContext context) {
@@ -148,7 +156,7 @@ class DeviceFirmwarePane extends StatelessWidget {
               for (final device in firmwareTargets)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppTokens.space4),
-                  child: RestorePane(device: device),
+                  child: RestorePane(controller: controllerFor(device)),
                 ),
             ],
           );

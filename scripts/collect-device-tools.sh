@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+#
+# Collects the external device tools for bundling (THIRD_PARTY.md, user
+# decision 2026-12-18 «встраивать»): adb (Android platform-tools) and the
+# libimobiledevice tools (ideviceinfo/idevicediagnostics/idevice_id/
+# irecovery) plus their dylibs and license files.
+#
+# Usage:
+#   scripts/collect-device-tools.sh                 # collect for this OS
+#   scripts/collect-device-tools.sh --check         # verify checksums only
+#
+# Output: build/device-tools/<os>/{bin,licenses} + SHA256SUMS in that dir.
+# Integrity: every copied binary is hashed into SHA256SUMS (the app's
+# bundle resolution picks Contents/Resources/bin on macOS, <exe>/bin on
+# Windows/Linux). Sources:
+#   adb      — ANDROID_HOME / standard SDK path; falls back to the
+#              official platform-tools zip (dl.google.com) when neither
+#              exists; a repo-side device-tools.sha256 entry (if present)
+#              must match the download.
+#   idevice  — Homebrew-installed libimobiledevice/libirecovery
+#              (`brew install libimobiledevice libirecovery` is a manual,
+#              user-approved step per AGENTS.md).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUT="$ROOT/build/device-tools"
+OS_NAME="$(uname -s | tr '[:upper:]' '[:lower:]')"
+case "$OS_NAME" in darwin) OS_NAME=macos;; esac
+BIN_DIR="$OUT/$OS_NAME/bin"
+LIC_DIR="$OUT/$OS_NAME/licenses"
+SUMS="$OUT/$OS_NAME/SHA256SUMS"
+mkdir -p "$BIN_DIR" "$LIC_DIR"
+
+CHECK_ONLY=0
+[[ "${1:-}" == "--check" ]] && CHECK_ONLY=1
+
+copy_binary() { # copy_binary <src> — binary + its dylibs + license
+  local src="$1" name lib dep dir
+  name="$(basename "$src")"
+  cp "$src" "$BIN_DIR/$name"
+  ( cd "$BIN_DIR" && shasum -a 256 "$name" >> "$SUMS" )
+  # Non-system dylibs the binary links (otool -L): copy next to it.
+  while IFS= read -r dep; do
+    case "$dep" in
+      /usr/lib/*|/System/*) continue ;;
+      *) ;;
+    esac
+    if [[ -f "$dep" && ! -f "$BIN_DIR/$(basename "$dep")" ]]; then
+      cp "$dep" "$BIN_DIR/"
+      ( cd "$BIN_DIR" && shasum -a 256 "$(basename "$dep")" >> "$SUMS" )
+    fi
+  done < <(otool -L "$src" 2>/dev/null | awk '{print $1}' | tail -n +2)
+  echo "   + $name"
+}
+
+collect_adb() {
+  local adb=""
+  for candidate in \
+    "${ANDROID_HOME:-}/platform-tools/adb" \
+    "$HOME/Library/Android/sdk/platform-tools/adb" \
+    "$HOME/Library/Android/sdk/platform-tools/adb.exe"; do
+    [[ -f "$candidate" ]] && { adb="$candidate"; break; }
+  done
+  if [[ -z "$adb" ]]; then
+    local zip="build/device-tools/platform-tools-latest-${OS_NAME}.zip"
+    local url="https://dl.google.com/android/repository/platform-tools-latest-${OS_NAME}.zip"
+    echo "   adb not found locally; downloading platform-tools…"
+    mkdir -p "$(dirname "$zip")"
+    curl -fsSL -o "$zip" "$url"
+    # Integrity: verify against the repo-side checksum when provided.
+    local expected
+    expected=$(grep "platform-tools-latest-${OS_NAME}.zip" \
+      "$ROOT/device-tools.sha256" 2>/dev/null | awk '{print $1}' || true)
+    local actual
+    actual=$(shasum -a 256 "$zip" | awk '{print $1}')
+    if [[ -n "$expected" && "$expected" != "$actual" ]]; then
+      echo "ERROR: platform-tools checksum mismatch ($actual != $expected)" >&2
+      exit 1
+    fi
+    [[ -z "$expected" ]] && \
+      echo "   ⚠ add $actual to device-tools.sha256 for pinned verification"
+    unzip -o -j "$zip" "platform-tools/adb*" -d "$BIN_DIR" >/dev/null
+    ( cd "$BIN_DIR" && shasum -a 256 adb* >> "$SUMS" )
+    echo "   + adb (downloaded)"
+    return
+  fi
+  copy_binary "$adb"
+}
+
+collect_idevice() {
+  local prefix tools=()
+  for formula in libimobiledevice libirecovery; do
+    prefix="$(brew --prefix "$formula" 2>/dev/null || true)"
+    [[ -z "$prefix" || ! -d "$prefix/bin" ]] && continue
+    while IFS= read -r src; do
+      copy_binary "$src"
+    done < <(find "$prefix/bin" -type f -maxdepth 1 2>/dev/null)
+  done
+  # License files from the formulae.
+  for formula in libimobiledevice libirecovery libusbmuxd libplist; do
+    prefix="$(brew --prefix "$formula" 2>/dev/null || true)"
+    [[ -z "$prefix" || ! -d "$prefix" ]] && continue
+    find "$prefix" -maxdepth 3 -iname "LICENSE*" -o -iname "COPYING*" 2>/dev/null |
+      while IFS= read -r f; do
+        cp "$f" "$LIC_DIR/${formula}-$(basename "$f")"
+      done
+  done
+}
+
+if [[ $CHECK_ONLY -eq 0 ]]; then
+  : > "$SUMS"
+  echo "== Collecting device tools for $OS_NAME =="
+  collect_adb
+  collect_idevice
+  echo "== Tools in $BIN_DIR =="
+  ls "$BIN_DIR" 2>/dev/null || echo "   (none — the app keeps the honest «tools missing» states)"
+else
+  echo "== Verifying $SUMS =="
+  ( cd "$BIN_DIR" && shasum -a 256 -c SHA256SUMS )
+fi

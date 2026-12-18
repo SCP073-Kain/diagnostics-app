@@ -37,6 +37,21 @@ flutter build macos --release \
 APP="$ROOT/build/macos/Build/Products/Release/phone_intake_flutter.app"
 [ -d "$APP" ] || { echo "ERROR: $APP not found" >&2; exit 1; }
 
+echo "== Bundling device tools (adb + idevice) =="
+if "$ROOT/scripts/collect-device-tools.sh"; then
+  TOOLS="$ROOT/build/device-tools/macos"
+  if [ -d "$TOOLS/bin" ] && [ -n "$(ls "$TOOLS/bin" 2>/dev/null)" ]; then
+    mkdir -p "$APP/Contents/Resources/bin" "$APP/Contents/Resources/licenses"
+    cp "$TOOLS"/bin/* "$APP/Contents/Resources/bin/"
+    [ -d "$TOOLS/licenses" ] && cp "$TOOLS"/licenses/* "$APP/Contents/Resources/licenses/" 2>/dev/null || true
+    echo "   bundled: $(ls "$APP/Contents/Resources/bin" | tr '\n' ' ')"
+  else
+    echo "   no tools collected — the app keeps the «tools missing» states"
+  fi
+else
+  echo "   ⚠ collect-device-tools failed — building without bundled tools" >&2
+fi
+
 echo "== Checking the bundle =="
 BIN="$APP/Contents/MacOS/phone_intake_flutter"
 ARCHS="$(lipo -archs "$BIN" 2>/dev/null || true)"
