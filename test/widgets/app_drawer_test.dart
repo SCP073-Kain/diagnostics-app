@@ -65,6 +65,11 @@ void main() {
     for (final label in ['Журнал', 'Статистика', 'Устройство', 'О тестере']) {
       expect(find.text(label), findsOneWidget);
     }
+    // The panel hangs from the top, directly under the hamburger (capsule
+    // top gap + capsule height + an 8 px gap), never vertically centered.
+    final panelTop =
+        tester.getTopLeft(find.byKey(const ValueKey('drawer-panel'))).dy;
+    expect(panelTop, lessThan(120));
   });
 
   testWidgets('tap outside the drawer closes it; selection switches', (

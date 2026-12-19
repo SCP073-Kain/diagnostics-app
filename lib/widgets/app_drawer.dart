@@ -40,7 +40,8 @@ class AppDrawerDestination {
 /// panel is revealed Telegram-style: the route paints the snapshot over
 /// itself and a circle expanding from the button shows the drawer beneath —
 /// the same motion as the theme switch, started from the control that was
-/// tapped. Closing plays the route animation in reverse, so the circle
+/// tapped, and the panel itself hangs from the top right under that button.
+/// Closing plays the route animation in reverse, so the circle
 /// shrinks back into the button: the open and close paths are symmetric.
 /// Without a snapshot (capture failed) the glass panel slides in from the
 /// left over an [AppTokens.scrim]; reduced motion swaps both for a fast
@@ -74,11 +75,20 @@ Future<void> showAppDrawer(
     pageBuilder: (context, animation, secondaryAnimation) =>
         const SizedBox.shrink(),
     transitionBuilder: (context, animation, secondaryAnimation, child) {
+      // The panel hangs from the top, directly under the hamburger that
+      // opened it (status bar + capsule top gap + capsule height + an 8 px
+      // gap), so the reveal reads as the menu growing out of the button.
       Widget panel = SafeArea(
         child: Align(
-          alignment: Alignment.centerLeft,
+          alignment: Alignment.topLeft,
           child: Padding(
-            padding: const EdgeInsets.only(left: LiquidGlassTheme.sidebarInset),
+            padding: const EdgeInsets.only(
+              left: LiquidGlassTheme.sidebarInset,
+              top:
+                  AppDimens.headerCapsuleTopGap +
+                  AppDimens.headerCapsuleHeight +
+                  AppTokens.space2,
+            ),
             child: _AppDrawerPanel(
               destinations: destinations,
               onSelected: onSelected,

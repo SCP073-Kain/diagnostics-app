@@ -92,12 +92,17 @@ void main() {
     );
 
     await tester.tap(find.byIcon(Icons.dark_mode));
-    // The circle reveal captures the old look on real async, applies the
-    // flip, then animates ~500 ms — drive all three steps explicitly.
+    // The circle reveal captures the old look on real async, puts the
+    // overlay up with the circle anchored at the icon, applies the flip
+    // after the overlay's first rendered frame, then animates — drive all
+    // four steps explicitly.
     await tester.pump();
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
+    await tester.pump();
+    // First pump renders the overlay's anchored frame and schedules the
+    // flip; the second flushes the flip's rebuild (the icon swaps).
     await tester.pump();
     // Finish the reveal (the ticker is not driven by test pumps).
     ThemeRevealScope.of(tester.element(find.byIcon(Icons.light_mode)))
@@ -114,6 +119,7 @@ void main() {
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
+    await tester.pump();
     await tester.pump();
     ThemeRevealScope.of(tester.element(find.byIcon(Icons.dark_mode)))
         ?.debugFinishNow();

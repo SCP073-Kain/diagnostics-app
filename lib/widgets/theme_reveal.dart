@@ -123,16 +123,17 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
     // flushes it (in production this returns within a frame).
     await WidgetsBinding.instance.endOfFrame;
     final snapshot = await boundary.toImage(pixelRatio: devicePixelRatio);
-    // The theme flips while the old look is already on top: the circle
-    // reveals the new theme beneath. A failure to capture must not block
-    // the switch either.
-    try {
-      onToggle();
-      _startOverlay(overlay, snapshot, curve);
-    } on Object {
-      snapshot.dispose();
-      rethrow;
-    }
+    // The overlay goes up FIRST: the circle must be visibly anchored at
+    // the control before the switch runs. Toggling the theme rebuilds the
+    // whole tree and can stall rendering for several frames — a flip that
+    // starts before the first circle frame reads as a jump from a random
+    // arc instead of a reveal from the tapped icon. One rendered frame
+    // puts the ring on screen, then the flip swaps the theme under the
+    // expanding circle. A throwing [onToggle] leaves the cleanup to
+    // _finish: the controller completes and disposes the snapshot.
+    _startOverlay(overlay, snapshot, curve);
+    await WidgetsBinding.instance.endOfFrame;
+    onToggle();
   }
 
   /// Captures the scope's current look for a route-level reveal (the drawer
