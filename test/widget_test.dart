@@ -14,6 +14,7 @@ import 'package:phone_intake_flutter/theme/glass_tokens.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
 import 'package:phone_intake_flutter/widgets/app_motion.dart';
 import 'package:phone_intake_flutter/widgets/app_section.dart';
+import 'package:phone_intake_flutter/widgets/theme_reveal.dart';
 import 'package:phone_intake_flutter/widgets/launch_intro.dart';
 import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
 import 'package:phone_intake_flutter/widgets/glass_surface.dart';
@@ -91,6 +92,16 @@ void main() {
     );
 
     await tester.tap(find.byIcon(Icons.dark_mode));
+    // The circle reveal captures the old look on real async, applies the
+    // flip, then animates ~500 ms — drive all three steps explicitly.
+    await tester.pump();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pump();
+    // Finish the reveal (the ticker is not driven by test pumps).
+    ThemeRevealScope.of(tester.element(find.byIcon(Icons.light_mode)))
+        ?.debugFinishNow();
     await tester.pump();
     expect(find.byIcon(Icons.light_mode), findsOneWidget);
     expect(
@@ -99,6 +110,13 @@ void main() {
     );
     expect(find.byType(GlassContainer), findsWidgets);
     await tester.tap(find.byIcon(Icons.light_mode));
+    await tester.pump();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pump();
+    ThemeRevealScope.of(tester.element(find.byIcon(Icons.dark_mode)))
+        ?.debugFinishNow();
     await tester.pump();
 
     final putButton = find.text('Подставить В и А в проверки');
@@ -162,8 +180,7 @@ void main() {
           .useOwnLayer,
       isTrue,
     );
-    await tester.tap(find.byIcon(Icons.light_mode));
-    await tester.pump();
+    // The theme is back to light after the two reveal toggles above.
 
     final saveButton = find.text('Сохранить в журнал');
     await tester.ensureVisible(saveButton);

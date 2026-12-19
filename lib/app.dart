@@ -44,6 +44,7 @@ import 'widgets/app_drawer.dart';
 import 'widgets/app_motion.dart';
 import 'widgets/app_notice.dart';
 import 'widgets/device_section.dart';
+import 'widgets/theme_reveal.dart';
 import 'widgets/app_section.dart';
 import 'widgets/app_accent_picker.dart';
 import 'widgets/faults_section.dart';
@@ -637,7 +638,25 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     unawaited(_persist());
   }
 
-  Future<void> _toggleTheme() => _setDarkTheme(!_dark);
+  /// Telegram-style circle reveal from the tapped control; falls back to
+  /// the instant switch when motion is reduced (app setting or OS) or the
+  /// choice does not change the effective brightness.
+  Future<void> _toggleThemeFromContext(BuildContext context) async {
+    final dark = !_dark;
+    if (dark == _dark) return _setDarkTheme(dark);
+    final reduce =
+        AppAccessibility.reduceMotionOf(context) ||
+        MediaQuery.disableAnimationsOf(context);
+    final scope = ThemeRevealScope.of(context);
+    if (scope == null || reduce) {
+      await _setDarkTheme(dark);
+      return;
+    }
+    await scope.reveal(
+      context: context,
+      onToggle: () => unawaited(_setDarkTheme(dark)),
+    );
+  }
 
   /// Switches to the explicit light/dark choice; from «Система» the tap
   /// leaves the system-following mode at the opposite of the brightness the
@@ -1550,10 +1569,13 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     // header actions on phones; it lives on the journal screen only now.
     // Update settings live in «О тестере», so the header keeps two actions.
     final actions = <Widget>[
-      _barAction(
-        icon: _dark ? Icons.light_mode : Icons.dark_mode,
-        label: _dark ? l10n.themeLight : l10n.themeDark,
-        onPressed: _toggleTheme,
+      Builder(
+        // The circle originates from this very control (its own context).
+        builder: (buttonContext) => _barAction(
+          icon: _dark ? Icons.light_mode : Icons.dark_mode,
+          label: _dark ? l10n.themeLight : l10n.themeDark,
+          onPressed: () => _toggleThemeFromContext(buttonContext),
+        ),
       ),
     ];
     if (_glassMode == LiquidGlassMode.off) {
@@ -1822,14 +1844,21 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                                   mainAxisSize: MainAxisSize.min,
                                   spacing: AppDimens.buttonGap,
                                   children: [
-                                    _barAction(
-                                      icon: _dark
-                                          ? Icons.light_mode
-                                          : Icons.dark_mode,
-                                      label: _dark
-                                          ? l10n.themeLight
-                                          : l10n.themeDark,
-                                      onPressed: _toggleTheme,
+                                    Builder(
+                                      // The circle originates from this
+                                      // very control (its own context).
+                                      builder: (buttonContext) => _barAction(
+                                        icon: _dark
+                                            ? Icons.light_mode
+                                            : Icons.dark_mode,
+                                        label: _dark
+                                            ? l10n.themeLight
+                                            : l10n.themeDark,
+                                        onPressed: () =>
+                                            _toggleThemeFromContext(
+                                              buttonContext,
+                                            ),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -2179,16 +2208,20 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       debugShowCheckedModeBanner: false,
       builder: (context, child) {
         final english = Localizations.localeOf(context).languageCode == 'en';
-        return AppAccessibility(
-          reduceMotion: _reduceMotion,
-          reduceTransparency: _reduceTransparency,
-          child: DatasetTextScope(
-            text: english
-                ? DatasetText.cachedEnglish ?? DatasetText.russian
-                : DatasetText.russian,
-            child: GlassModeScope(
-              mode: _glassMode,
-              child: _ambientBackground(child),
+        // Outermost: the theme-reveal snapshot covers the whole window
+        // (ambient backdrop included) in every glass mode.
+        return ThemeRevealScope(
+          child: AppAccessibility(
+            reduceMotion: _reduceMotion,
+            reduceTransparency: _reduceTransparency,
+            child: DatasetTextScope(
+              text: english
+                  ? DatasetText.cachedEnglish ?? DatasetText.russian
+                  : DatasetText.russian,
+              child: GlassModeScope(
+                mode: _glassMode,
+                child: _ambientBackground(child),
+              ),
             ),
           ),
         );
@@ -4227,26 +4260,36 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         // ── Тема ──
         Text(l10n.customizationThemeGroup, style: theme.textTheme.labelLarge),
         const SizedBox(height: AppTokens.space2),
-        AppSegmentedControl(
-          // Short names: the glass segmented control does not wrap labels,
-          // and the long forms («Светлая тема») overflow the narrow phone
-          // at large text scales. The semantics («Тёмная тема») live on the
-          // header button, which keeps its long label.
-          options: [
-            l10n.customizationThemeSystem,
-            l10n.themeNameLight,
-            l10n.themeNameDark,
-          ],
-          selectedIndex: switch (_themeMode) {
-            'system' => 0,
-            'dark' => 2,
-            _ => 1,
-          },
-          onSelected: (index) => unawaited(
-            _setThemeMode(const ['system', 'light', 'dark'][index]),
+        Builder(
+          // The circle originates from the segmented control itself.
+          builder: (segmentContext) => AppSegmentedControl(
+            // Short names: the glass segmented control does not wrap labels,
+            // and the long forms («Светлая тема») overflow the narrow phone
+            // at large text scales. The semantics («Тёмная тема») live on the
+            // header button, which keeps its long label.
+            options: [
+              l10n.customizationThemeSystem,
+              l10n.themeNameLight,
+              l10n.themeNameDark,
+            ],
+            selectedIndex: switch (_themeMode) {
+              'system' => 0,
+              'dark' => 2,
+              _ => 1,
+            },
+            onSelected: (index) {
+              final mode = const ['system', 'light', 'dark'][index];
+              if (mode == 'system') {
+                // Following the system: brightness is unknown until it
+                // changes, so no reveal — switch instantly.
+                unawaited(_setThemeMode('system'));
+                return;
+              }
+              unawaited(_toggleThemeFromContext(segmentContext));
+            },
+            mode: _glassMode,
+            quality: _glassQuality,
           ),
-          mode: _glassMode,
-          quality: _glassQuality,
         ),
         const SizedBox(height: AppTokens.space1),
         Text(
