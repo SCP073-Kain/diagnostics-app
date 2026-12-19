@@ -98,16 +98,20 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - name: Build app bundle
+      # The device section spawns adb and the libimobiledevice tools from
+      # inside the app bundle: the macOS sandbox forbids PATH lookups, so the
+      # release DMG must bundle them exactly like a local build does
+      # (user decision 2026-12-18 «встраивать»). scripts/build-macos.sh does
+      # the bundling via scripts/collect-device-tools.sh and packages the DMG
+      # under the updater-matching name.
+      - name: Install libimobiledevice (needed by collect-device-tools)
+        run: brew install libimobiledevice libirecovery
+      - name: Build and package DMG (bundles device tools)
+        run: scripts/build-macos.sh
+      - name: Stage DMG for upload
         run: |
-          flutter build macos --release \
-            --dart-define=APP_VERSION="${{ needs.prepare.outputs.version }}"
-      - name: Package DMG
-        run: |
-          APP="build/macos/Build/Products/Release/phone_intake_flutter.app"
           mkdir -p dist
-          hdiutil create -volname "Diagnostics" -srcfolder "$APP" -ov -format UDZO \
-            "dist/diagnostics-${{ needs.prepare.outputs.version }}-macos-aarch64.dmg"
+          cp dist/macos/diagnostics-*-macos-aarch64.dmg dist/
       - uses: actions/upload-artifact@v4
         with:
           name: macos
@@ -158,16 +162,6 @@ jobs:
           mkdir -p dist
           find artifacts -type f -exec cp {} dist/ \;
           ls -la dist
-      - name: Generate latest.json
-        env:
-          # The updater reads the Releases API of this repository; latest.json
-          # stays for 1.0.x clients and manual checks.
-          RELEASE_REPO: ${{ github.repository }}
-        run: |
-          chmod +x scripts/generate-latest-json.sh
-          NOTES_FILE=""
-          if [ -f CHANGELOG.md ]; then NOTES_FILE=CHANGELOG.md; fi
-          ./scripts/generate-latest-json.sh dist "${{ needs.prepare.outputs.version }}" dist/latest.json "$NOTES_FILE"
       - name: Extract release notes from CHANGELOG
         run: |
           VERSION="${{ needs.prepare.outputs.version }}"
@@ -176,6 +170,16 @@ jobs:
             in_section { print }
           ' CHANGELOG.md > release-notes.md
           test -s release-notes.md || { echo "No CHANGELOG section for $VERSION" >&2; exit 1; }
+      - name: Generate latest.json
+        env:
+          # The updater reads the Releases API of this repository; latest.json
+          # stays for 1.0.x clients and manual checks.
+          RELEASE_REPO: ${{ github.repository }}
+        run: |
+          chmod +x scripts/generate-latest-json.sh
+          # Section-only notes, like the local release flow: the updater shows
+          # this text in the update dialog, not the whole changelog.
+          ./scripts/generate-latest-json.sh dist "${{ needs.prepare.outputs.version }}" dist/latest.json release-notes.md
       - name: Compute checksums
         run: |
           cd dist
@@ -214,7 +218,7 @@ jobs:
           export GH_TOKEN="$MIRROR_TOKEN"
           VERSION="${{ needs.prepare.outputs.version }}"
           mkdir -p dist-mirror upload
-          RELEASE_REPO="$MIRROR_REPO" ./scripts/generate-latest-json.sh dist "$VERSION" dist-mirror/latest.json ""
+          RELEASE_REPO="$MIRROR_REPO" ./scripts/generate-latest-json.sh dist "$VERSION" dist-mirror/latest.json release-notes.md
           # Mirror gets the same assets, but latest.json with mirror URLs.
           mkdir -p upload
           cp dist/*.apk dist/*.dmg dist/*.tar.gz dist/SHA256SUMS upload/ 2>/dev/null || true
