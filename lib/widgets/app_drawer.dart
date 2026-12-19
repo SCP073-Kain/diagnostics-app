@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'dart:ui' as ui;
+
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,7 @@ import '../theme/liquid_glass_theme.dart';
 import '../ui/motion/motion.dart';
 import 'app_controls.dart';
 import 'glass_surface.dart';
+import 'theme_reveal.dart';
 
 /// One destination row of the navigation drawer.
 class AppDrawerDestination {
@@ -32,19 +35,33 @@ class AppDrawerDestination {
 
 /// Opens the sliding side navigation drawer (narrow layout).
 ///
-/// The glass panel slides in from the left over an [AppTokens.scrim]. The
-/// route closes on a tap anywhere outside the panel (the barrier, including
-/// the collapsed bottom-bar bubble), on Escape (desktop) and on the system
-/// back gesture (Android) — the last two pop the route. Reduced motion
-/// swaps the slide for a fast cross-fade.
+/// When the caller supplies a [snapshot] of the pre-open look and the
+/// [revealOrigin] (the hamburger button center, in window coordinates), the
+/// panel is revealed Telegram-style: the route paints the snapshot over
+/// itself and a circle expanding from the button shows the drawer beneath —
+/// the same motion as the theme switch, started from the control that was
+/// tapped. Closing plays the route animation in reverse, so the circle
+/// shrinks back into the button: the open and close paths are symmetric.
+/// Without a snapshot (capture failed) the glass panel slides in from the
+/// left over an [AppTokens.scrim]; reduced motion swaps both for a fast
+/// cross-fade. The route closes on a tap anywhere outside the panel (the
+/// barrier, including the collapsed bottom-bar bubble), on Escape (desktop)
+/// and on the system back gesture (Android) — the last two pop the route.
 Future<void> showAppDrawer(
   BuildContext context, {
   required List<AppDrawerDestination> destinations,
   required ValueChanged<int> onSelected,
+  ui.Image? snapshot,
+  Offset? revealOrigin,
 }) {
   final reduce =
       AppAccessibility.reduceMotionOf(context) ||
       MediaQuery.disableAnimationsOf(context);
+  // Final locals: the transition builder reads them inside closures, so the
+  // null promotion must survive the capture.
+  final snapshotImage = snapshot;
+  final origin = revealOrigin;
+  final reveal = snapshotImage != null && origin != null && !reduce;
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
@@ -52,7 +69,7 @@ Future<void> showAppDrawer(
     barrierColor: AppTokens.scrim(Theme.of(context).brightness),
     transitionDuration: AppTokens.duration(
       context,
-      reduce ? MotionDurations.fast : MotionDurations.normal,
+      reduce ? MotionDurations.fast : MotionDurations.slow,
     ),
     pageBuilder: (context, animation, secondaryAnimation) =>
         const SizedBox.shrink(),
@@ -69,6 +86,38 @@ Future<void> showAppDrawer(
           ),
         ),
       );
+      if (reveal) {
+        // The panel and the barrier are already in place; the snapshot of
+        // the pre-open look covers them and the expanding circle peels it
+        // away from the button. The route's own animation drives the circle,
+        // so popping (barrier tap, Escape, back) reverses it symmetrically.
+        final curved = CurvedAnimation(parent: animation, curve: MotionCurves.enter);
+        return Stack(
+          children: [
+            panel,
+            AnimatedBuilder(
+              animation: curved,
+              builder: (context, _) {
+                if (animation.status == AnimationStatus.completed) {
+                  return const SizedBox.shrink();
+                }
+                return CustomPaint(
+                  size: MediaQuery.sizeOf(context),
+                  painter: RevealSnapshotPainter(
+                    snapshot: snapshotImage,
+                    center: origin,
+                    radius: revealMaxRadius(
+                      origin,
+                      MediaQuery.sizeOf(context),
+                    ) *
+                    curved.value,
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+      }
       if (reduce) {
         return FadeTransition(
           opacity: CurvedAnimation(
@@ -78,6 +127,8 @@ Future<void> showAppDrawer(
           child: panel,
         );
       }
+      // Capture failed (or the caller chose not to snapshot): the previous
+      // slide remains the fallback.
       return SlideTransition(
         position: Tween<Offset>(begin: const Offset(-1, 0), end: Offset.zero)
             .animate(

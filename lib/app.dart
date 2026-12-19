@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' as ui;
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
-import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter/rendering.dart' show RenderBox, ScrollDirection;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' as intl;
@@ -161,6 +162,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// Whether the navigation drawer (narrow layout) is on screen; the bottom
   /// navigation bar collapses into a single bubble while it is open.
   final ValueNotifier<bool> _drawerOpen = ValueNotifier<bool>(false);
+
+  /// True while the drawer route is being set up (the snapshot capture runs
+  /// across an async gap): a second tap in that window must not queue a
+  /// second drawer route.
+  bool _drawerOpening = false;
 
   /// Device detection for the «Устройство» section. The detector only runs
   /// while the section is visible ([DeviceSectionScope] starts/stops it).
@@ -1759,20 +1765,24 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               ),
               child: Row(
                 children: [
-                  GlassSurfaceButton(
-                    key: const ValueKey('header-menu'),
-                    mode: GlassModeScope.of(context),
-                    quality: quality,
-                    onPressed: _openDrawer,
-                    height: AppDimens.headerHamburgerSize,
-                    width: AppDimens.headerHamburgerSize,
-                    borderRadius: AppDimens.headerHamburgerSize / 2,
-                    semanticLabel: l10n.menuLabel,
-                    child: Center(
-                      child: Icon(
-                        Icons.menu,
-                        size: AppTokens.iconLg,
-                        color: scheme.onSurface,
+                  Builder(
+                    // The drawer reveal originates from this very button
+                    // (its own context captures the pre-open look).
+                    builder: (menuContext) => GlassSurfaceButton(
+                      key: const ValueKey('header-menu'),
+                      mode: GlassModeScope.of(context),
+                      quality: quality,
+                      onPressed: () => _openDrawer(menuContext),
+                      height: AppDimens.headerHamburgerSize,
+                      width: AppDimens.headerHamburgerSize,
+                      borderRadius: AppDimens.headerHamburgerSize / 2,
+                      semanticLabel: l10n.menuLabel,
+                      child: Center(
+                        child: Icon(
+                          Icons.menu,
+                          size: AppTokens.iconLg,
+                          color: scheme.onSurface,
+                        ),
                       ),
                     ),
                   ),
@@ -1937,8 +1947,13 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// [_mobileNavigationBar]); the route closes on a tap anywhere outside the
   /// panel — including the collapsed bubble — on Escape (desktop) and on the
   /// system back gesture (Android).
-  Future<void> _openDrawer() async {
-    if (_drawerOpen.value || !mounted) return;
+  ///
+  /// The drawer opens with the same Telegram-style circle reveal as the
+  /// theme switch, started from the hamburger button that was tapped: the
+  /// pre-open look is captured before the bottom bar swaps into the bubble,
+  /// and the route paints it while the circle grows from the button.
+  Future<void> _openDrawer(BuildContext? buttonContext) async {
+    if (_drawerOpen.value || _drawerOpening) return;
     // The navigator's context sits under MaterialApp, so the drawer route
     // can read MaterialLocalizations from it (the State's own context is
     // above the localizations scope).
@@ -1946,29 +1961,57 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     if (navigatorContext == null) return;
     final navigator = _navigatorKey.currentState;
     if (navigator == null) return;
-    _drawerOpen.value = true;
+    // The reentry guard spans the capture gap: a second tap before the
+    // route is up must not queue a second drawer route.
+    _drawerOpening = true;
     try {
-      await showAppDrawer(
-        navigatorContext,
-        destinations: [
-          for (var index = 0; index < _destinations.length; index++)
-            AppDrawerDestination(
-              key: _destinations[index].$3,
-              icon: _destinations[index].$1,
-              selectedIcon: _destinations[index].$2,
-              label: _sectionLabel(_l10n, index),
-              selected: index == _tab,
-            ),
-        ],
-        onSelected: (index) {
-          // Close the drawer first, then switch — the section transition
-          // starts from a settled layout.
-          navigator.pop();
-          _selectSection(index);
-        },
-      );
+      ui.Image? snapshot;
+      Offset? revealOrigin;
+      if (buttonContext != null && buttonContext.mounted) {
+        final reduce =
+            AppAccessibility.reduceMotionOf(buttonContext) ||
+            MediaQuery.disableAnimationsOf(buttonContext);
+        final scope = ThemeRevealScope.of(buttonContext);
+        final box = buttonContext.findRenderObject() as RenderBox?;
+        if (!reduce && scope != null && box != null && box.hasSize) {
+          revealOrigin = box.localToGlobal(box.size.center(Offset.zero));
+          snapshot = await scope.capture();
+        }
+      }
+      // The capture ran across an async gap: the navigator may be gone.
+      if (!mounted || !navigatorContext.mounted) return;
+      _drawerOpen.value = true;
+      try {
+        await showAppDrawer(
+          navigatorContext,
+          destinations: [
+            for (var index = 0; index < _destinations.length; index++)
+              AppDrawerDestination(
+                key: _destinations[index].$3,
+                icon: _destinations[index].$1,
+                selectedIcon: _destinations[index].$2,
+                label: _sectionLabel(_l10n, index),
+                selected: index == _tab,
+              ),
+          ],
+          onSelected: (index) {
+            // Close the drawer first, then switch — the section transition
+            // starts from a settled layout.
+            navigator.pop();
+            _selectSection(index);
+          },
+          snapshot: snapshot,
+          revealOrigin: revealOrigin,
+        );
+      } finally {
+        // The image is NOT disposed here: the route future resolves at pop
+        // time, while the reverse reveal still paints the snapshot — an
+        // explicit dispose would crash those frames. ui.Image reclaims the
+        // native memory through its finalizer once the route is gone.
+        if (mounted) _drawerOpen.value = false;
+      }
     } finally {
-      if (mounted) _drawerOpen.value = false;
+      _drawerOpening = false;
     }
   }
 

@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import '../ui/motion/motion.dart';
+
 /// Telegram-style theme switch: captures the current look, applies the new
 /// theme and reveals it with a circle expanding from the control that was
 /// tapped (navigation spec fallback: RepaintBoundary → ui.Image →
@@ -28,8 +30,8 @@ import 'package:flutter/widgets.dart';
 class ThemeRevealScope extends StatefulWidget {
   const ThemeRevealScope({
     required this.child,
-    this.duration = const Duration(milliseconds: 500),
-    this.curve = Curves.easeInOutCubic,
+    this.duration = MotionDurations.slow,
+    this.curve = MotionCurves.enter,
     super.key,
   });
 
@@ -114,7 +116,7 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
     } else {
       _center = scopeBox.size.center(Offset.zero);
     }
-    _maxRadius = _farthestCornerDistance(_center, scopeBox.size);
+    _maxRadius = revealMaxRadius(_center, scopeBox.size);
 
     // The tap that triggered the reveal may have marked the tree dirty;
     // toImage asserts on debugNeedsPaint, so wait for the frame that
@@ -130,6 +132,27 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
     } on Object {
       snapshot.dispose();
       rethrow;
+    }
+  }
+
+  /// Captures the scope's current look for a route-level reveal (the drawer
+  /// opens the same Telegram-style way: the route paints this snapshot over
+  /// itself and lets a circle expand from the triggering button). Returns
+  /// null when nothing is painted yet or the capture failed — callers then
+  /// fall back to their own transition.
+  Future<ui.Image?> capture() async {
+    final boundaryContext = _boundaryKey.currentContext;
+    final boundary =
+        boundaryContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null || !boundary.hasSize) return null;
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    // The tap that triggered this may have marked the tree dirty; toImage
+    // asserts on debugNeedsPaint, so wait for the frame that flushes it.
+    await WidgetsBinding.instance.endOfFrame;
+    try {
+      return await boundary.toImage(pixelRatio: pixelRatio);
+    } on Object {
+      return null;
     }
   }
 
@@ -154,7 +177,7 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
             final radius = _maxRadius * animation.value;
             return CustomPaint(
               size: MediaQuery.sizeOf(context),
-              painter: _RevealPainter(
+              painter: RevealSnapshotPainter(
                 snapshot: snapshot,
                 center: _center,
                 radius: radius,
@@ -177,14 +200,6 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
     _snapshot = null;
   }
 
-  static double _farthestCornerDistance(Offset center, Size size) {
-    double distanceTo(Offset corner) => (corner - center).distance;
-    return distanceTo(Offset.zero) >=
-            distanceTo(Offset(size.width, size.height))
-        ? distanceTo(Offset.zero)
-        : distanceTo(Offset(size.width, size.height));
-  }
-
   @override
   void dispose() {
     _entry?.remove();
@@ -202,10 +217,11 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
   }
 }
 
-/// Paints the old-theme snapshot over the whole window minus the reveal
-/// circle: inside the circle the live (new-theme) tree shows through.
-class _RevealPainter extends CustomPainter {
-  _RevealPainter({
+/// Paints a pre-change snapshot over the whole window minus the reveal
+/// circle: inside the circle the live tree shows through. Shared by the
+/// theme switch ([ThemeRevealScope]) and the drawer reveal.
+class RevealSnapshotPainter extends CustomPainter {
+  RevealSnapshotPainter({
     required this.snapshot,
     required this.center,
     required this.radius,
@@ -250,8 +266,17 @@ class _RevealPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RevealPainter oldDelegate) =>
+  bool shouldRepaint(RevealSnapshotPainter oldDelegate) =>
       oldDelegate.snapshot != snapshot ||
       oldDelegate.center != center ||
       oldDelegate.radius != radius;
+}
+
+/// Radius that covers the whole [size] window from [center]: the farthest
+/// corner. Both reveal callers expand to this bound.
+double revealMaxRadius(Offset center, Size size) {
+  double distanceTo(Offset corner) => (corner - center).distance;
+  return distanceTo(Offset.zero) >= distanceTo(Offset(size.width, size.height))
+      ? distanceTo(Offset.zero)
+      : distanceTo(Offset(size.width, size.height));
 }

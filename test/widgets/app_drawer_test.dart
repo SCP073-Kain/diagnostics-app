@@ -5,7 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
 import 'package:phone_intake_flutter/widgets/launch_intro.dart';
+import 'package:phone_intake_flutter/widgets/theme_reveal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+final Finder revealPainter = find.byWidgetPredicate(
+  (widget) => widget is CustomPaint && widget.painter is RevealSnapshotPainter,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -119,6 +124,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('bottom-bar-bubble')), findsNothing);
     expect(find.byKey(const ValueKey('bottom-bar')), findsOneWidget);
+  });
+
+  testWidgets('the drawer opens with a circle reveal from the hamburger', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(480, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(app());
+    await pumpUntil(tester, find.text('Приёмка'));
+
+    await tester.tap(find.byKey(const ValueKey('header-menu')));
+    // Mid-flight: the route paints the pre-open snapshot and the circle
+    // grows from the menu button (the same reveal as the theme switch).
+    for (var frame = 0; frame < 6; frame++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    expect(revealPainter, findsOneWidget);
+    // The panel is beneath the snapshot already, and settles revealed.
+    expect(find.byKey(const ValueKey('drawer-panel')), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(revealPainter, findsNothing);
+
+    // Closing reverses the circle for the duration of the exit transition.
+    await tester.tap(find.byKey(const ValueKey('drawer-intake')));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(revealPainter, findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(revealPainter, findsNothing);
+    expect(find.byKey(const ValueKey('drawer-panel')), findsNothing);
   });
 
   testWidgets('the last visited section reopens on launch', (tester) async {
