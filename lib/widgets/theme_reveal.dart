@@ -76,6 +76,11 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
   @visibleForTesting
   double? get revealProgress => _controller?.value;
 
+  /// Test seam: the center the circle is anchored at while a reveal is in
+  /// flight (diagnostics for the circle-origin regression).
+  @visibleForTesting
+  Offset? get revealCenter => _entry != null ? _center : null;
+
   /// Captures the current look, runs [onToggle] (the theme switch happens
   /// under the overlay) and reveals the new theme with a circle expanding
   /// from the center of [context].
@@ -89,8 +94,7 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
     final boundaryContext = _boundaryKey.currentContext;
     final boundary =
         boundaryContext?.findRenderObject() as RenderRepaintBoundary?;
-    final scopeBox = context.findRenderObject() as RenderBox?;
-    if (boundary == null || scopeBox == null || !boundary.hasSize) {
+    if (boundary == null || !boundary.hasSize) {
       // Nothing painted yet (first frame, hidden tab): switch instantly.
       onToggle();
       return;
@@ -107,16 +111,31 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
       vsync: this,
       duration: duration ?? widget.duration,
     );
+    // The circle is painted inside the root overlay entry, so both the
+    // center and the radius must live in the OVERLAY's coordinate space.
+    // Resolving the control's center against its own render box (the old
+    // `ancestor: scopeBox` math, with scopeBox being the very control)
+    // produced button-local coordinates, and the circle grew from the
+    // window's top-left corner instead of the tapped control. The control's
+    // center is taken in window coordinates and translated through the
+    // overlay's render box; the radius covers the whole window from there.
     final buttonBox = context.findRenderObject() as RenderBox?;
+    final overlayBox = overlay.context.findRenderObject() as RenderBox?;
+    final hasOverlayBox = overlayBox != null && overlayBox.hasSize;
+    final overlaySize = hasOverlayBox
+        ? overlayBox.size
+        : MediaQuery.sizeOf(context);
     if (buttonBox != null && buttonBox.hasSize) {
-      _center = buttonBox.localToGlobal(
+      final globalCenter = buttonBox.localToGlobal(
         buttonBox.size.center(Offset.zero),
-        ancestor: scopeBox,
       );
+      _center = hasOverlayBox
+          ? overlayBox.globalToLocal(globalCenter)
+          : globalCenter;
     } else {
-      _center = scopeBox.size.center(Offset.zero);
+      _center = overlaySize.center(Offset.zero);
     }
-    _maxRadius = revealMaxRadius(_center, scopeBox.size);
+    _maxRadius = revealMaxRadius(_center, overlaySize);
 
     // The tap that triggered the reveal may have marked the tree dirty;
     // toImage asserts on debugNeedsPaint, so wait for the frame that

@@ -76,6 +76,29 @@ void main() {
     expect(scope.revealInFlight, isFalse);
   });
 
+  testWidgets('the circle is anchored at the center of the tapped control', (
+    tester,
+  ) async {
+    final (scope, _) = await pump(tester);
+    final buttonCenter = tester.getCenter(find.byType(TextButton));
+
+    await tester.tap(find.text('toggle'));
+    await tester.pump();
+    // The capture chain (endOfFrame + toImage) runs on real async, which
+    // FakeAsync does not advance — let it resolve inside runAsync.
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    expect(scope.revealInFlight, isTrue);
+    expect(
+      scope.revealCenter,
+      offsetMoreOrLessEquals(buttonCenter),
+      reason: 'the circle grows from the tapped control, not the corner',
+    );
+    scope.debugFinishNow();
+    expect(scope.revealCenter, isNull);
+  });
+
   testWidgets('a second reveal during flight is ignored', (tester) async {
     final (scope, _) = await pump(tester);
     await tester.tap(find.text('toggle'));
