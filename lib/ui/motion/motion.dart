@@ -109,6 +109,10 @@ abstract final class MotionDurations {
   /// Chevron/indicator rotation.
   static const Duration rotation = Duration(milliseconds: 250);
 
+  /// Collapse of the floating bottom bar into its bubble while the
+  /// navigation drawer is open (see `AppCollapsingBottomBar`).
+  static const Duration bottomBarCollapseDuration = Duration(milliseconds: 360);
+
   /// Entrance stagger step.
   static const Duration stagger = Duration(milliseconds: 55);
 
@@ -162,6 +166,13 @@ abstract final class MotionCurves {
 
   /// Reduce-motion fallback curve.
   static const Curve reduced = Curves.linear;
+
+  /// Bottom-bar collapse into the bubble (drawer opening): ease-in-out.
+  static const Curve bottomBarCollapseCurve = Curves.easeInOutCubic;
+
+  /// Bottom-bar expand from the bubble (drawer closing): ease-out over the
+  /// remaining distance, so the expansion starts fast and settles softly.
+  static const Curve bottomBarExpandCurve = Curves.easeOutCubic;
 }
 
 /// Inertia projection: how far an element travels after release under

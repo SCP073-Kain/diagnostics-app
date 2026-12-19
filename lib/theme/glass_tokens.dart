@@ -61,6 +61,11 @@ class GlassStyle {
   /// the same contrast.
   final double indicatorTintOpacity;
 
+  /// Fill alpha of a selected item's accent tint — the drawer's active row
+  /// and the collapsed bottom-bar bubble highlight share it, so the bubble
+  /// settles exactly into the menu's selected look with no copied constant.
+  static const double selectedTintOpacity = 0.82;
+
   /// Dense variant for the "reduce transparency" accessibility setting: the
   /// fills thicken so text keeps its contrast over the backdrop, while the
   /// blur and the shader parameters stay untouched.

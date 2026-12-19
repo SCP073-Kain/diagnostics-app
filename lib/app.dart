@@ -162,6 +162,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// navigation bar collapses into a single bubble while it is open.
   final ValueNotifier<bool> _drawerOpen = ValueNotifier<bool>(false);
 
+  /// True while the drawer route is being set up (the snapshot capture runs
+  /// across an async gap): a second tap in that window must not queue a
+  /// second drawer route.
+  bool _drawerOpening = false;
+
   /// Device detection for the «Устройство» section. The detector only runs
   /// while the section is visible ([DeviceSectionScope] starts/stops it).
   final DeviceDetector _deviceDetector = DeviceDetector();
@@ -1933,12 +1938,16 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   }
 
   /// Opens the navigation drawer (narrow layout). While the route is open
-  /// the bottom bar collapses into a single bubble (see
-  /// [_mobileNavigationBar]); the route closes on a tap anywhere outside the
-  /// panel — including the collapsed bubble — on Escape (desktop) and on the
-  /// system back gesture (Android).
+  /// the bottom bar collapses into a single bubble pinned to the bottom
+  /// right (see [AppCollapsingBottomBar]); the route closes on a tap anywhere
+  /// outside the panel — including the collapsed bubble — on Escape
+  /// (desktop) and on the system back gesture (Android).
+  ///
+  /// The panel appears as a stagger (see [showAppDrawer]): the container
+  /// fades and scales in under the hamburger while the rows appear one by
+  /// one, top to bottom; closing plays it in reverse.
   Future<void> _openDrawer() async {
-    if (_drawerOpen.value || !mounted) return;
+    if (_drawerOpen.value || _drawerOpening) return;
     // The navigator's context sits under MaterialApp, so the drawer route
     // can read MaterialLocalizations from it (the State's own context is
     // above the localizations scope).
@@ -1946,29 +1955,37 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     if (navigatorContext == null) return;
     final navigator = _navigatorKey.currentState;
     if (navigator == null) return;
-    _drawerOpen.value = true;
+    // The reentry guard: a second tap before the route is up must not
+    // queue a second drawer route.
+    _drawerOpening = true;
     try {
-      await showAppDrawer(
-        navigatorContext,
-        destinations: [
-          for (var index = 0; index < _destinations.length; index++)
-            AppDrawerDestination(
-              key: _destinations[index].$3,
-              icon: _destinations[index].$1,
-              selectedIcon: _destinations[index].$2,
-              label: _sectionLabel(_l10n, index),
-              selected: index == _tab,
-            ),
-        ],
-        onSelected: (index) {
-          // Close the drawer first, then switch — the section transition
-          // starts from a settled layout.
-          navigator.pop();
-          _selectSection(index);
-        },
-      );
+      if (!mounted || !navigatorContext.mounted) return;
+      _drawerOpen.value = true;
+      try {
+        await showAppDrawer(
+          navigatorContext,
+          destinations: [
+            for (var index = 0; index < _destinations.length; index++)
+              AppDrawerDestination(
+                key: _destinations[index].$3,
+                icon: _destinations[index].$1,
+                selectedIcon: _destinations[index].$2,
+                label: _sectionLabel(_l10n, index),
+                selected: index == _tab,
+              ),
+          ],
+          onSelected: (index) {
+            // Close the drawer first, then switch — the section transition
+            // starts from a settled layout.
+            navigator.pop();
+            _selectSection(index);
+          },
+        );
+      } finally {
+        if (mounted) _drawerOpen.value = false;
+      }
     } finally {
-      if (mounted) _drawerOpen.value = false;
+      _drawerOpening = false;
     }
   }
 
@@ -1990,66 +2007,19 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       _glassMode,
       defaultTargetPlatform,
     );
+    // One morphing panel: while the drawer is open the same surface that
+    // hosts the four tabs shrinks into the bottom-right bubble (see
+    // [AppCollapsingBottomBar]); the position of the panel never animates.
     return ValueListenableBuilder<bool>(
       valueListenable: _drawerOpen,
-      child: AppBottomNavigationBar(
+      builder: (context, drawerOpen, _) => AppCollapsingBottomBar(
+        key: const ValueKey('mobile-bottom-bar'),
         selectedIndex: _bottomBarSelection,
         onSelected: (barIndex) => _selectSection(_bottomBarSections[barIndex]),
         mode: _glassMode,
         quality: quality,
-      ),
-      builder: (context, drawerOpen, bar) => AnimatedSwitcher(
-        duration: AppTokens.duration(context, AppDimens.collapseFadeDuration),
-        switchInCurve: AppTokens.easeMove,
-        switchOutCurve: AppTokens.easeExit,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.92, end: 1).animate(animation),
-            child: child,
-          ),
-        ),
-        child: drawerOpen
-            ? _collapsedBarBubble(quality)
-            : KeyedSubtree(key: const ValueKey('bottom-bar'), child: bar!),
-      ),
-    );
-  }
-
-  /// The bottom bar collapsed into one bubble while the drawer is open: the
-  /// current section's icon on the same glass panel geometry. The bubble
-  /// carries no gesture — it sits under the drawer's scrim, so a tap on it,
-  /// like a tap anywhere outside the drawer, closes the menu. The mirrored
-  /// SafeArea and padding keep the total height identical to the bar, so the
-  /// switcher never reflows the layout.
-  Widget _collapsedBarBubble(GlassQuality quality) {
-    final scheme = Theme.of(context).colorScheme;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: GlassTokens.barHorizontalPadding,
-          vertical: GlassTokens.barVerticalPadding,
-        ),
-        child: Center(
-          child: GlassSurface(
-            key: const ValueKey('bottom-bar-bubble'),
-            mode: _glassMode,
-            quality: quality,
-            borderRadius: AppDimens.bottomNavItemRadius,
-            shadow: true,
-            panel: true,
-            child: SizedBox(
-              width: AppDimens.bottomNavItemHeight,
-              height: AppDimens.bottomNavItemHeight,
-              child: Icon(
-                _headerTabIcon(),
-                size: AppDimens.bottomNavIconSize,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
+        collapsed: drawerOpen,
+        bubbleIcon: _headerTabIcon(),
       ),
     );
   }

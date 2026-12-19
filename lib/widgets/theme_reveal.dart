@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import '../ui/motion/motion.dart';
+
 /// Telegram-style theme switch: captures the current look, applies the new
 /// theme and reveals it with a circle expanding from the control that was
 /// tapped (navigation spec fallback: RepaintBoundary → ui.Image →
@@ -28,8 +30,8 @@ import 'package:flutter/widgets.dart';
 class ThemeRevealScope extends StatefulWidget {
   const ThemeRevealScope({
     required this.child,
-    this.duration = const Duration(milliseconds: 500),
-    this.curve = Curves.easeInOutCubic,
+    this.duration = MotionDurations.collapse,
+    this.curve = MotionCurves.move,
     super.key,
   });
 
@@ -74,6 +76,11 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
   @visibleForTesting
   double? get revealProgress => _controller?.value;
 
+  /// Test seam: the center the circle is anchored at while a reveal is in
+  /// flight (diagnostics for the circle-origin regression).
+  @visibleForTesting
+  Offset? get revealCenter => _entry != null ? _center : null;
+
   /// Captures the current look, runs [onToggle] (the theme switch happens
   /// under the overlay) and reveals the new theme with a circle expanding
   /// from the center of [context].
@@ -87,8 +94,7 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
     final boundaryContext = _boundaryKey.currentContext;
     final boundary =
         boundaryContext?.findRenderObject() as RenderRepaintBoundary?;
-    final scopeBox = context.findRenderObject() as RenderBox?;
-    if (boundary == null || scopeBox == null || !boundary.hasSize) {
+    if (boundary == null || !boundary.hasSize) {
       // Nothing painted yet (first frame, hidden tab): switch instantly.
       onToggle();
       return;
@@ -105,32 +111,48 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
       vsync: this,
       duration: duration ?? widget.duration,
     );
+    // The circle is painted inside the root overlay entry, so both the
+    // center and the radius must live in the OVERLAY's coordinate space.
+    // Resolving the control's center against its own render box (the old
+    // `ancestor: scopeBox` math, with scopeBox being the very control)
+    // produced button-local coordinates, and the circle grew from the
+    // window's top-left corner instead of the tapped control. The control's
+    // center is taken in window coordinates and translated through the
+    // overlay's render box; the radius covers the whole window from there.
     final buttonBox = context.findRenderObject() as RenderBox?;
+    final overlayBox = overlay.context.findRenderObject() as RenderBox?;
+    final hasOverlayBox = overlayBox != null && overlayBox.hasSize;
+    final overlaySize = hasOverlayBox
+        ? overlayBox.size
+        : MediaQuery.sizeOf(context);
     if (buttonBox != null && buttonBox.hasSize) {
-      _center = buttonBox.localToGlobal(
+      final globalCenter = buttonBox.localToGlobal(
         buttonBox.size.center(Offset.zero),
-        ancestor: scopeBox,
       );
+      _center = hasOverlayBox
+          ? overlayBox.globalToLocal(globalCenter)
+          : globalCenter;
     } else {
-      _center = scopeBox.size.center(Offset.zero);
+      _center = overlaySize.center(Offset.zero);
     }
-    _maxRadius = _farthestCornerDistance(_center, scopeBox.size);
+    _maxRadius = revealMaxRadius(_center, overlaySize);
 
     // The tap that triggered the reveal may have marked the tree dirty;
     // toImage asserts on debugNeedsPaint, so wait for the frame that
     // flushes it (in production this returns within a frame).
     await WidgetsBinding.instance.endOfFrame;
     final snapshot = await boundary.toImage(pixelRatio: devicePixelRatio);
-    // The theme flips while the old look is already on top: the circle
-    // reveals the new theme beneath. A failure to capture must not block
-    // the switch either.
-    try {
-      onToggle();
-      _startOverlay(overlay, snapshot, curve);
-    } on Object {
-      snapshot.dispose();
-      rethrow;
-    }
+    // The overlay goes up FIRST: the circle must be visibly anchored at
+    // the control before the switch runs. Toggling the theme rebuilds the
+    // whole tree and can stall rendering for several frames — a flip that
+    // starts before the first circle frame reads as a jump from a random
+    // arc instead of a reveal from the tapped icon. One rendered frame
+    // puts the ring on screen, then the flip swaps the theme under the
+    // expanding circle. A throwing [onToggle] leaves the cleanup to
+    // _finish: the controller completes and disposes the snapshot.
+    _startOverlay(overlay, snapshot, curve);
+    await WidgetsBinding.instance.endOfFrame;
+    onToggle();
   }
 
   void _startOverlay(OverlayState overlay, ui.Image snapshot, Curve? curve) {
@@ -154,7 +176,7 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
             final radius = _maxRadius * animation.value;
             return CustomPaint(
               size: MediaQuery.sizeOf(context),
-              painter: _RevealPainter(
+              painter: RevealSnapshotPainter(
                 snapshot: snapshot,
                 center: _center,
                 radius: radius,
@@ -177,14 +199,6 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
     _snapshot = null;
   }
 
-  static double _farthestCornerDistance(Offset center, Size size) {
-    double distanceTo(Offset corner) => (corner - center).distance;
-    return distanceTo(Offset.zero) >=
-            distanceTo(Offset(size.width, size.height))
-        ? distanceTo(Offset.zero)
-        : distanceTo(Offset(size.width, size.height));
-  }
-
   @override
   void dispose() {
     _entry?.remove();
@@ -202,10 +216,12 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
   }
 }
 
-/// Paints the old-theme snapshot over the whole window minus the reveal
-/// circle: inside the circle the live (new-theme) tree shows through.
-class _RevealPainter extends CustomPainter {
-  _RevealPainter({
+/// Paints a pre-change snapshot over the whole window minus the reveal
+/// circle: inside the circle the live tree shows through. Used only by the
+/// theme switch ([ThemeRevealScope]) — the circle originates from the theme
+/// button and from nothing else.
+class RevealSnapshotPainter extends CustomPainter {
+  RevealSnapshotPainter({
     required this.snapshot,
     required this.center,
     required this.radius,
@@ -250,8 +266,17 @@ class _RevealPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RevealPainter oldDelegate) =>
+  bool shouldRepaint(RevealSnapshotPainter oldDelegate) =>
       oldDelegate.snapshot != snapshot ||
       oldDelegate.center != center ||
       oldDelegate.radius != radius;
+}
+
+/// Radius that covers the whole [size] window from [center]: the farthest
+/// corner. Both reveal callers expand to this bound.
+double revealMaxRadius(Offset center, Size size) {
+  double distanceTo(Offset corner) => (corner - center).distance;
+  return distanceTo(Offset.zero) >= distanceTo(Offset(size.width, size.height))
+      ? distanceTo(Offset.zero)
+      : distanceTo(Offset(size.width, size.height));
 }

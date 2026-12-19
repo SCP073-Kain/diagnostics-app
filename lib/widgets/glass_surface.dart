@@ -41,6 +41,7 @@ class GlassSurface extends StatelessWidget {
     this.panel = false,
     this.disabled = false,
     this.borderOverride,
+    this.oval = false,
     super.key,
   });
 
@@ -65,6 +66,12 @@ class GlassSurface extends StatelessWidget {
   /// Replaces the opaque surface outline (e.g. a primary rim on a selected
   /// control). Ignored by glass modes, which use [GlassTokens.rim].
   final Color? borderOverride;
+
+  /// Renders the shader surface as a perfect oval — a circle once
+  /// `width == height`. The blur and opaque modes already resolve
+  /// `borderRadius = height / 2` as a circle, so only the shader lens needs
+  /// the explicit shape.
+  final bool oval;
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +111,9 @@ class GlassSurface extends StatelessWidget {
           : child;
       return GlassContainer(
         padding: padding,
-        shape: LiquidRoundedSuperellipse(borderRadius: borderRadius),
+        shape: oval
+            ? const LiquidOval()
+            : LiquidRoundedSuperellipse(borderRadius: borderRadius),
         useOwnLayer: true,
         quality: quality,
         color: fill,

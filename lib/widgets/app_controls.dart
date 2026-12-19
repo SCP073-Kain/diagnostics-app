@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/physics.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' hide GlassStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_accessibility.dart';
@@ -817,6 +817,458 @@ class _AppBottomNavigationBarState extends State<AppBottomNavigationBar>
   }
 }
 
+/// The narrow-layout bottom bar that collapses into one bubble while the
+/// navigation drawer is open.
+///
+/// One widget plays the whole transition, so there is never a panel↔bubble
+/// swap: a single AnimationController drives t (0 = expanded, 1 = collapsed)
+/// through three overlapping stages —
+///
+/// * 0.00–0.35 — labels and inactive icons fade out and drift a little
+///   toward the active tab;
+/// * 0.15–0.85 — the capsule shrinks to a circle of its own height
+///   ([GlassTokens.barHeight]) with its right edge fixed, so the active tab
+///   glides to the bubble's centre while the others converge on it;
+/// * 0.60–1.00 — the active-tab highlight and the icon colour settle into
+///   the drawer's selected-row look ([GlassStyle.selectedTintOpacity]).
+///
+/// Expanding replays the stages in reverse from the current t, so opening
+/// and immediately closing the drawer never jumps. The vertical position
+/// never animates: the panel stays pinned to the bottom-right under its
+/// usual SafeArea and padding. Reduced motion switches instantly.
+///
+/// The tab strip (indicator spring, drag-to-switch, haptics) mirrors
+/// [AppBottomNavigationBar]; the resting desktop and golden bar is that
+/// widget unchanged.
+class AppCollapsingBottomBar extends StatefulWidget {
+  const AppCollapsingBottomBar({
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.mode,
+    required this.quality,
+    required this.collapsed,
+    required this.bubbleIcon,
+    super.key,
+  });
+
+  /// The bar-local selected tab (see [AppBottomNavigationBar.selectedIndex]),
+  /// or null when the active section has no tab («Устройство»): the bubble
+  /// then shows [bubbleIcon] on `onSurface` without the accent highlight.
+  final int? selectedIndex;
+  final ValueChanged<int> onSelected;
+  final LiquidGlassMode mode;
+  final GlassQuality quality;
+
+  /// True while the navigation drawer is open.
+  final bool collapsed;
+
+  /// Icon of the collapsed bubble when [selectedIndex] is null.
+  final IconData bubbleIcon;
+
+  @override
+  State<AppCollapsingBottomBar> createState() => _AppCollapsingBottomBarState();
+}
+
+class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
+    with TickerProviderStateMixin {
+  static int get _tabCount => AppBottomNavigationBar._destinations.length;
+
+  /// Collapse progress: 0 expanded, 1 collapsed. forward()/reverse() run
+  /// from the current value, so the transition is interruptible (canon
+  /// rule 3); the direction curve is applied over the remaining distance,
+  /// so an interrupted flight never jumps.
+  late final AnimationController _collapse = AnimationController(
+    vsync: this,
+    duration: MotionDurations.bottomBarCollapseDuration,
+    value: widget.collapsed ? 1 : 0,
+  );
+
+  // ── Tab indicator: the same spring as [AppBottomNavigationBar] ───────────
+  late final AnimationController _position = AnimationController.unbounded(
+    vsync: this,
+    value: (widget.selectedIndex ?? 0).toDouble(),
+  );
+  SpringSimulation? _sim;
+  int _lastNotified = 0;
+
+  /// True between drag start and end, so the tap that the InkWell reports
+  /// after a swipe does not move the indicator a second time.
+  bool _dragging = false;
+
+  /// Current velocity of the indicator's flight, so a new settle started
+  /// mid-flight inherits it instead of dropping the speed (canon rule 3).
+  double _currentVelocity() {
+    final sim = _sim;
+    final elapsed = _position.lastElapsedDuration;
+    if (sim == null || elapsed == null || !_position.isAnimating) return 0;
+    return sim.dx(elapsed.inMicroseconds / Duration.microsecondsPerSecond);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _lastNotified = widget.selectedIndex ?? -1;
+  }
+
+  @override
+  void didUpdateWidget(AppCollapsingBottomBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final selection = widget.selectedIndex;
+    if (selection != null &&
+        oldWidget.selectedIndex != selection &&
+        _position.value.round() != selection) {
+      _settleTo(selection.toDouble(), velocity: 0);
+    }
+    if (widget.collapsed == oldWidget.collapsed) return;
+    final target = widget.collapsed ? 1.0 : 0.0;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _collapse.stop();
+      _collapse.value = target;
+    } else if (widget.collapsed) {
+      _collapse.animateTo(1, curve: MotionCurves.bottomBarCollapseCurve);
+    } else {
+      _collapse.animateTo(0, curve: MotionCurves.bottomBarExpandCurve);
+    }
+  }
+
+  @override
+  void dispose() {
+    _collapse.dispose();
+    _position.dispose();
+    super.dispose();
+  }
+
+  /// Animates the indicator to [target] (a fractional tab position).
+  void _settleTo(double target, {required double velocity}) {
+    final clamped = target.clamp(0.0, (_tabCount - 1).toDouble());
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      _position.value = clamped;
+    } else {
+      final sim = SpringSimulation(
+        AppTokens.springIndicator,
+        _position.value,
+        clamped,
+        velocity != 0 ? velocity : _currentVelocity(),
+      );
+      _sim = sim;
+      _position.animateWith(sim).whenComplete(() {
+        if (mounted && !_dragging) _position.value = clamped;
+      });
+    }
+    _notifySelection(clamped.round());
+  }
+
+  void _notifySelection(int index) {
+    if (index == _lastNotified) return;
+    _lastNotified = index;
+    hapticSelectionClick();
+    widget.onSelected(index);
+  }
+
+  /// Stage progress of [t] inside the `[start; end]` window (0→1, clamped).
+  static double _stage(double t, double start, double end) =>
+      ((t - start) / (end - start)).clamp(0.0, 1.0);
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final l10n = AppLocalizations.of(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: GlassTokens.barHorizontalPadding,
+          vertical: GlassTokens.barVerticalPadding,
+        ),
+        child: SizedBox(
+          height: GlassTokens.barHeight,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final fullWidth = constraints.maxWidth;
+              return Align(
+                alignment: Alignment.bottomRight,
+                child: RepaintBoundary(
+                  // AnimatedBuilder rebuilds only the panel, never the
+                  // screens behind it.
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([_collapse, _position]),
+                    builder: (context, _) => _panel(
+                      context,
+                      fullWidth: fullWidth,
+                      scheme: scheme,
+                      brightness: brightness,
+                      l10n: l10n,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _panel(
+    BuildContext context, {
+    required double fullWidth,
+    required ColorScheme scheme,
+    required Brightness brightness,
+    required AppLocalizations l10n,
+  }) {
+    final t = _collapse.value.clamp(0.0, 1.0);
+    final labelStage = _stage(t, 0.00, 0.35); // 1 = labels gone
+    final widthStage = _stage(t, 0.15, 0.85);
+    final formStage = _stage(t, 0.60, 1.00); // drawer look settled
+    const diameter = GlassTokens.barHeight;
+    final width = fullWidth + (diameter - fullWidth) * widthStage;
+    const inset = GlassTokens.barIndicatorInset;
+    final slotWidth = fullWidth / _tabCount;
+    final selected = widget.selectedIndex;
+
+    final style = AppAccessibility.reduceTransparencyOf(context)
+        ? GlassTokens.styleOf(widget.mode).densified()
+        : GlassTokens.styleOf(widget.mode);
+
+    // The drawer route's scrim covers the bubble but not the drawer itself
+    // (the panel is part of the route, the bar sits under it), so the
+    // resting glass colours would land scrim.a darker than the menu. At
+    // full collapse the fill, highlight and icon colours are lifted by the
+    // same factor — computed from the same scrim token, no copied
+    // constants — easing in with the form stage so nothing jumps at the
+    // end. The drawer look itself (GlassStyle.selectedTintOpacity over the
+    // same panel fill) is shared with the drawer's selected row.
+    final scrim = AppTokens.scrim(brightness);
+    double liftChannel(double v) => math.min(1.0, v / (1 - scrim.a));
+    Color lifted(Color target) => Color.from(
+      alpha: target.a,
+      red: liftChannel(target.r),
+      green: liftChannel(target.g),
+      blue: liftChannel(target.b),
+    );
+    final panelFill = GlassTokens.fill(scheme, brightness, style, panel: true);
+    final bubbleFill = formStage > 0
+        ? Color.lerp(panelFill, lifted(panelFill), formStage)
+        : null;
+    final menuHighlight = Color.alphaBlend(
+      scheme.primary.withValues(alpha: GlassStyle.selectedTintOpacity),
+      panelFill,
+    );
+
+    // The whole strip glides right so the active tab lands centred inside
+    // the collapsing capsule; the capsule's right edge never moves, so the
+    // panel stays pinned to the bottom-right corner.
+    final selectedSlot = (selected ?? _tabCount - 1).toDouble();
+    final travel =
+        (_tabCount - 1 - selectedSlot) * slotWidth +
+        slotWidth / 2 -
+        diameter / 2;
+    final unselectedColor = brightness == Brightness.dark
+        ? scheme.onSurface
+        : scheme.onSurfaceVariant;
+    // The highlight and the icon settle into the drawer's selected row:
+    // primary accent at the bar's indicator alpha → the menu's dense accent
+    // with the on-primary foreground, interpolated with no jump.
+    final activeColor = Color.lerp(
+      scheme.primary,
+      lifted(scheme.onPrimary),
+      formStage,
+    )!;
+    final highlightTint = Color.lerp(
+      scheme.primary.withValues(alpha: style.indicatorTintOpacity),
+      // Opaque lifted menu highlight: the collapsed bubble then displays
+      // exactly the drawer's selected-row fill once the scrim dims it.
+      lifted(menuHighlight).withValues(alpha: 1),
+      formStage,
+    )!;
+
+    return GlassSurface(
+      key: widget.collapsed
+          ? const ValueKey('bottom-bar-bubble')
+          : const ValueKey('bottom-bar'),
+      mode: widget.mode,
+      quality: widget.quality,
+      // Radius is always half the height: a capsule while wide, a perfect
+      // circle once the width reaches the height (t = 1).
+      borderRadius: diameter / 2,
+      oval: width <= diameter,
+      shadow: true,
+      panel: true,
+      // Scrim-compensated panel fill (null while expanded: the resolver
+      // keeps the untouched glass look).
+      tintColor: bubbleFill,
+      child: SizedBox(
+        width: width,
+        height: diameter,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: (_) {
+            // Collapsed or mid-flight the drawer's barrier consumes every
+            // touch; the strip only drags from the resting, expanded state.
+            if (_collapse.value > 0) return;
+            _dragging = true;
+          },
+          onHorizontalDragUpdate: (details) {
+            if (_collapse.value > 0) return;
+            _position.value = (_position.value + details.delta.dx / slotWidth)
+                .clamp(0.0, (_tabCount - 1).toDouble());
+          },
+          onHorizontalDragEnd: (details) {
+            if (_collapse.value > 0) return;
+            // The gesture moves at most one tab: the direction comes from
+            // the flick velocity, or from the displacement when the finger
+            // stopped without a flick.
+            final tabsPerSecond =
+                details.velocity.pixelsPerSecond.dx / slotWidth;
+            final displacement = _position.value - _lastNotified;
+            var target = _lastNotified.toDouble();
+            if (tabsPerSecond.abs() > 1.5) {
+              target += tabsPerSecond > 0 ? 1 : -1;
+            } else if (displacement.abs() > 0.5) {
+              target += displacement > 0 ? 1 : -1;
+            }
+            target = target.clamp(0.0, (_tabCount - 1).toDouble());
+            _settleTo(target, velocity: tabsPerSecond * 0.5);
+            _dragging = false;
+          },
+          onHorizontalDragCancel: () {
+            if (_collapse.value > 0) return;
+            _settleTo(_position.value, velocity: 0);
+            _dragging = false;
+          },
+          child: ClipRect(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (selected != null)
+                  Positioned(
+                    right:
+                        inset +
+                        (_tabCount - 1 - selected) *
+                            slotWidth *
+                            (1 - widthStage),
+                    top: inset,
+                    width:
+                        (slotWidth - inset * 2) +
+                        ((diameter - inset * 2) - (slotWidth - inset * 2)) *
+                            widthStage,
+                    height: diameter - inset * 2,
+                    child: IgnorePointer(
+                      child: GlassSurface(
+                        mode: widget.mode,
+                        quality: widget.quality,
+                        borderRadius: (diameter - inset * 2) / 2,
+                        tintColor: highlightTint,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
+                for (var index = 0; index < _tabCount; index++)
+                  Positioned(
+                    right: (_tabCount - 1 - index) * slotWidth,
+                    top: 0,
+                    width: slotWidth,
+                    height: diameter,
+                    child: ExcludeSemantics(
+                      excluding: index != selected && labelStage >= 1,
+                      // Fully collapsed: only the active tab stays in the tree
+                      // (the bubble shows just its icon), so hidden tabs are
+                      // removed, not merely faded.
+                      child: index != selected && labelStage >= 1
+                          ? const SizedBox.shrink()
+                          : Opacity(
+                              opacity: index == selected ? 1 : 1 - labelStage,
+                              child: Transform.translate(
+                                // Inactive tabs drift a little toward the
+                                // active one while the labels fade, then
+                                // follow it to the bubble's centre.
+                                offset: Offset(
+                                  travel * widthStage +
+                                      (index == selected
+                                              ? 0
+                                              : (selected ?? _tabCount - 1) -
+                                                    index) *
+                                          slotWidth *
+                                          0.25 *
+                                          labelStage,
+                                  0,
+                                ),
+                                child: Semantics(
+                                  button: true,
+                                  selected: index == selected,
+                                  label: AppBottomNavigationBar.labelFor(
+                                    l10n,
+                                    index,
+                                  ),
+                                  child: InkWell(
+                                    key: ValueKey(
+                                      'bottom-nav-'
+                                      '${AppBottomNavigationBar._destinations[index].$3}',
+                                    ),
+                                    borderRadius: BorderRadius.circular(
+                                      diameter / 2,
+                                    ),
+                                    onTap: () {
+                                      // A swipe ends with a tap event on the widget
+                                      // under the finger; ignore it.
+                                      if (_dragging) return;
+                                      _settleTo(index.toDouble(), velocity: 0);
+                                    },
+                                    child: _TabItem(
+                                      icon: index == selected
+                                          ? AppBottomNavigationBar
+                                                ._destinations[index]
+                                                .$2
+                                          : AppBottomNavigationBar
+                                                ._destinations[index]
+                                                .$1,
+                                      label: AppBottomNavigationBar.labelFor(
+                                        l10n,
+                                        index,
+                                      ),
+                                      selected: index == selected,
+                                      selectedColor: activeColor,
+                                      unselectedColor: unselectedColor,
+                                      iconColor: index == selected
+                                          ? activeColor
+                                          : null,
+                                      labelOpacity: index == selected
+                                          ? 1 - labelStage
+                                          : 1,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
+                if (selected == null)
+                  Positioned.fill(
+                    child: ExcludeSemantics(
+                      excluding: formStage < 1,
+                      child: Opacity(
+                        opacity: formStage,
+                        child: Center(
+                          child: Icon(
+                            widget.bubbleIcon,
+                            size: GlassTokens.barIconSize,
+                            color: lifted(scheme.onSurface),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// One tab: icon above a label, metrics from the design tokens.
 class _TabItem extends StatelessWidget {
   const _TabItem({
@@ -825,6 +1277,8 @@ class _TabItem extends StatelessWidget {
     required this.selected,
     required this.selectedColor,
     required this.unselectedColor,
+    this.iconColor,
+    this.labelOpacity = 1,
   });
 
   final IconData icon;
@@ -833,33 +1287,58 @@ class _TabItem extends StatelessWidget {
   final Color selectedColor;
   final Color unselectedColor;
 
+  /// Overrides the icon colour while the label keeps its own (the collapsing
+  /// bar lerps the active icon toward the drawer's selected foreground).
+  final Color? iconColor;
+
+  /// 1 — the label is laid out as usual; fading to 0 also collapses the
+  /// label's height, so the icon stays centred inside the collapsed bubble.
+  final double labelOpacity;
+
   @override
   Widget build(BuildContext context) {
     final color = selected ? selectedColor : unselectedColor;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon, size: GlassTokens.barIconSize, color: color),
-        const SizedBox(height: GlassTokens.barIconLabelSpacing),
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: GlassTokens.barTabPadding,
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: color,
-              fontSize: GlassTokens.barLabelFontSize,
-              fontWeight: selected
-                  ? AppTokens.weightSemibold
-                  : AppTokens.weightMedium,
-              height: AppTokens.lineHeightTight,
+        Icon(icon, size: GlassTokens.barIconSize, color: iconColor ?? color),
+        SizedBox(height: GlassTokens.barIconLabelSpacing * labelOpacity),
+        // Fully collapsed the label leaves the tree (not just fades), so the
+        // bubble really contains only the active icon.
+        if (labelOpacity > 0)
+          Opacity(
+            opacity: labelOpacity,
+            child: ExcludeSemantics(
+              excluding: labelOpacity == 0,
+              child: ClipRect(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: labelOpacity,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: GlassTokens.barTabPadding,
+                    ),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: GlassTokens.barLabelFontSize,
+                        fontWeight: selected
+                            ? AppTokens.weightSemibold
+                            : AppTokens.weightMedium,
+                        height: AppTokens.lineHeightTight,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
+          )
+        else
+          const SizedBox.shrink(),
       ],
     );
   }
