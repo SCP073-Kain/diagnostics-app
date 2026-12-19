@@ -59,9 +59,18 @@ void main() {
     await openDrawer(tester);
     expect(find.text('Меню'), findsNothing);
     // All five destinations; «Приёмка» comes from the drawer tile itself.
-    expect(find.text('Приёмка'), findsOneWidget);
+    // Scoped to the panel: the collapsed bottom bar keeps its faded tabs
+    // inside the morphing surface, so the labels exist twice on screen.
+    final panel = find.byKey(const ValueKey('drawer-panel'));
+    expect(
+      find.descendant(of: panel, matching: find.text('Приёмка')),
+      findsOneWidget,
+    );
     for (final label in ['Журнал', 'Статистика', 'Устройство', 'О тестере']) {
-      expect(find.text(label), findsOneWidget);
+      expect(
+        find.descendant(of: panel, matching: find.text(label)),
+        findsOneWidget,
+      );
     }
     // The panel hangs from the top, directly under the hamburger (capsule
     // top gap + capsule height + an 8 px gap), never vertically centered.

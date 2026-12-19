@@ -1,11 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' hide GlassStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_accessibility.dart';
 import '../theme/app_dimens.dart';
+import '../theme/glass_tokens.dart' show GlassStyle;
 import '../theme/design_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
 import '../ui/motion/motion.dart';
@@ -218,7 +219,9 @@ class _AppDrawerTile extends StatelessWidget {
         onPressed: onPressed,
         selected: selected,
         solidColor: selected ? scheme.primary : null,
-        tintColor: selected ? scheme.primary.withValues(alpha: 0.82) : null,
+        tintColor: selected
+            ? scheme.primary.withValues(alpha: GlassStyle.selectedTintOpacity)
+            : null,
         foregroundColor: foreground,
         useOwnLayer: true,
         semanticLabel: destination.label,

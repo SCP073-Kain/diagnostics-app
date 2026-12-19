@@ -346,13 +346,13 @@ void main() {
         );
         expect(scrollRect.left, lessThan(sidebarRect.right));
         expect(contentRect.left, greaterThan(sidebarRect.right));
-        expect(find.byType(AppBottomNavigationBar), findsNothing);
+        expect(find.byType(AppCollapsingBottomBar), findsNothing);
       } else {
-        expect(find.byType(AppBottomNavigationBar), findsOneWidget);
+        expect(find.byType(AppCollapsingBottomBar), findsOneWidget);
         expect(find.byType(NavigationBar), findsNothing);
         expect(find.byType(NavigationRail), findsNothing);
-        final bar = tester.widget<AppBottomNavigationBar>(
-          find.byType(AppBottomNavigationBar),
+        final bar = tester.widget<AppCollapsingBottomBar>(
+          find.byType(AppCollapsingBottomBar),
         );
         expect(
           bar.quality,
@@ -365,7 +365,7 @@ void main() {
         final scaffold = tester.widget<Scaffold>(
           find
               .ancestor(
-                of: find.byType(AppBottomNavigationBar),
+                of: find.byType(AppCollapsingBottomBar),
                 matching: find.byType(Scaffold),
               )
               .first,
@@ -384,8 +384,8 @@ void main() {
         await tester.tap(find.byIcon(Icons.dark_mode));
         await tester.pumpAndSettle();
         expect(find.byIcon(Icons.light_mode), findsOneWidget);
-        final darkBar = tester.widget<AppBottomNavigationBar>(
-          find.byType(AppBottomNavigationBar),
+        final darkBar = tester.widget<AppCollapsingBottomBar>(
+          find.byType(AppCollapsingBottomBar),
         );
         expect(darkBar.mode, LiquidGlassMode.full);
         await tester.tap(find.byIcon(Icons.light_mode));
@@ -410,7 +410,7 @@ void main() {
       if (find.text('Об устройстве').evaluate().isNotEmpty) break;
     }
 
-    expect(find.byType(AppBottomNavigationBar), findsOneWidget);
+    expect(find.byType(AppCollapsingBottomBar), findsOneWidget);
     // Every mode keeps the same capsule bar; only the surface differs.
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(GlassContainer), findsNothing);

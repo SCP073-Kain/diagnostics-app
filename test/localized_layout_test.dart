@@ -16,13 +16,13 @@ void main() {
 
   setUpAll(() async {
     dataset = await DiagnosticDataset.load();
-    TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue = const [
-      Locale('en'),
-    ];
+    TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue =
+        const [Locale('en')];
   });
 
   tearDownAll(() {
-    TestWidgetsFlutterBinding.instance.platformDispatcher.clearLocalesTestValue();
+    TestWidgetsFlutterBinding.instance.platformDispatcher
+        .clearLocalesTestValue();
     TestWidgetsFlutterBinding.instance.platformDispatcher
         .clearTextScaleFactorTestValue();
   });
@@ -32,9 +32,9 @@ void main() {
     // tests pump; these tests exercise the screens themselves.
     LaunchIntro.enabled = false;
     return LiquidGlassWidgets.wrap(
-    brightnessResolver: Theme.maybeBrightnessOf,
-    theme: const GlassThemeData.ios26(),
-    child: DiagnosticApp(dataset: dataset),
+      brightnessResolver: Theme.maybeBrightnessOf,
+      theme: const GlassThemeData.ios26(),
+      child: DiagnosticApp(dataset: dataset),
     );
   }
 
@@ -54,8 +54,11 @@ void main() {
 
   testWidgets('English fits a 320 px phone at 1.5x text scale', (tester) async {
     SharedPreferences.setMockInitialValues({'app.language': 'english'});
-    TestWidgetsFlutterBinding.instance.platformDispatcher
-        .textScaleFactorTestValue = 1.5;
+    TestWidgetsFlutterBinding
+            .instance
+            .platformDispatcher
+            .textScaleFactorTestValue =
+        1.5;
     await tester.binding.setSurfaceSize(const Size(320, 720));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -88,8 +91,11 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({'app.language': 'english'});
-    TestWidgetsFlutterBinding.instance.platformDispatcher
-        .textScaleFactorTestValue = 1.5;
+    TestWidgetsFlutterBinding
+            .instance
+            .platformDispatcher
+            .textScaleFactorTestValue =
+        1.5;
     await tester.binding.setSurfaceSize(const Size(320, 720));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -126,7 +132,8 @@ void main() {
       expect(
         exception.toString(),
         contains('RenderFlex overflowed'),
-        reason: 'Only the known pre-existing display-section overflow is '
+        reason:
+            'Only the known pre-existing display-section overflow is '
             'tolerated here',
       );
     }
@@ -148,7 +155,7 @@ void main() {
     final nodes = tester
         .widgetList<Semantics>(
           find.descendant(
-            of: find.byType(AppBottomNavigationBar),
+            of: find.byType(AppCollapsingBottomBar),
             matching: find.byType(Semantics),
           ),
         )
@@ -158,6 +165,9 @@ void main() {
     final labels = nodes.map((properties) => properties.label!).toList();
     expect(labels, containsAll(['Intake', 'Journal', 'Statistics', 'About']));
     expect(nodes.every((properties) => properties.button == true), isTrue);
-    expect(nodes.where((properties) => properties.selected == true), hasLength(1));
+    expect(
+      nodes.where((properties) => properties.selected == true),
+      hasLength(1),
+    );
   });
 }

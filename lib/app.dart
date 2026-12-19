@@ -1939,7 +1939,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
 
   /// Opens the navigation drawer (narrow layout). While the route is open
   /// the bottom bar collapses into a single bubble pinned to the bottom
-  /// right (see [_collapsedBarBubble]); the route closes on a tap anywhere
+  /// right (see [AppCollapsingBottomBar]); the route closes on a tap anywhere
   /// outside the panel — including the collapsed bubble — on Escape
   /// (desktop) and on the system back gesture (Android).
   ///
@@ -2007,88 +2007,19 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       _glassMode,
       defaultTargetPlatform,
     );
+    // One morphing panel: while the drawer is open the same surface that
+    // hosts the four tabs shrinks into the bottom-right bubble (see
+    // [AppCollapsingBottomBar]); the position of the panel never animates.
     return ValueListenableBuilder<bool>(
       valueListenable: _drawerOpen,
-      child: AppBottomNavigationBar(
+      builder: (context, drawerOpen, _) => AppCollapsingBottomBar(
+        key: const ValueKey('mobile-bottom-bar'),
         selectedIndex: _bottomBarSelection,
         onSelected: (barIndex) => _selectSection(_bottomBarSections[barIndex]),
         mode: _glassMode,
         quality: quality,
-      ),
-      builder: (context, drawerOpen, bar) => AnimatedSwitcher(
-        duration: AppTokens.duration(context, AppDimens.collapseFadeDuration),
-        switchInCurve: AppTokens.easeMove,
-        switchOutCurve: AppTokens.easeExit,
-        // Both children are cross-faded IN PLACE at the bottom of the slot.
-        // The default layout builder centers the children inside the switcher,
-        // and the bottomNavigationBar slot hands it nearly the whole screen
-        // height, so for the 2–3 cross-fade frames the outgoing bar was
-        // visibly re-centered in the middle of the screen, covering the
-        // drawer items and the content card. The stack here sizes to the
-        // bar's own height (see [_collapsedBarBubble], which no longer
-        // expands) and pins both children to the bottom edge.
-        layoutBuilder: (currentChild, previousChildren) => Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.bottomCenter,
-          children: [
-            ...previousChildren,
-            if (currentChild != null) currentChild,
-          ],
-        ),
-        // Fade only: a scale would pull the surface off its resting spot,
-        // and the panel must never move while the drawer opens or closes.
-        transitionBuilder: (child, animation) =>
-            FadeTransition(opacity: animation, child: child),
-        child: drawerOpen
-            ? _collapsedBarBubble(quality)
-            : KeyedSubtree(key: const ValueKey('bottom-bar'), child: bar!),
-      ),
-    );
-  }
-
-  /// The bottom bar collapsed into one bubble while the drawer is open: the
-  /// current section's icon on the same glass panel geometry. The bubble
-  /// carries no gesture — it sits under the drawer's scrim, so a tap on it,
-  /// like a tap anywhere outside the drawer, closes the menu. It is pinned
-  /// to the BOTTOM-RIGHT corner (FAB placement): SafeArea clears the system
-  /// gesture bar, a 16 px gutter keeps it off the edge, and the fixed
-  /// `barHeight` box mirrors the bar's vertical budget so the switcher's
-  /// stack keeps the bar's height (a full-height Align here would expand the
-  /// whole switcher to the screen and re-center the outgoing bar).
-  Widget _collapsedBarBubble(GlassQuality quality) {
-    final scheme = Theme.of(context).colorScheme;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          0,
-          GlassTokens.barVerticalPadding,
-          AppTokens.space4,
-          GlassTokens.barVerticalPadding,
-        ),
-        child: SizedBox(
-          height: GlassTokens.barHeight,
-          child: Align(
-            alignment: Alignment.bottomRight,
-            child: GlassSurface(
-              key: const ValueKey('bottom-bar-bubble'),
-              mode: _glassMode,
-              quality: quality,
-              borderRadius: AppDimens.bottomNavItemRadius,
-              shadow: true,
-              panel: true,
-              child: SizedBox(
-                width: AppDimens.bottomNavItemHeight,
-                height: AppDimens.bottomNavItemHeight,
-                child: Icon(
-                  _headerTabIcon(),
-                  size: AppDimens.bottomNavIconSize,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-        ),
+        collapsed: drawerOpen,
+        bubbleIcon: _headerTabIcon(),
       ),
     );
   }
