@@ -30,8 +30,8 @@ import '../ui/motion/motion.dart';
 class ThemeRevealScope extends StatefulWidget {
   const ThemeRevealScope({
     required this.child,
-    this.duration = MotionDurations.slow,
-    this.curve = MotionCurves.enter,
+    this.duration = MotionDurations.collapse,
+    this.curve = MotionCurves.move,
     super.key,
   });
 
@@ -136,27 +136,6 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
     onToggle();
   }
 
-  /// Captures the scope's current look for a route-level reveal (the drawer
-  /// opens the same Telegram-style way: the route paints this snapshot over
-  /// itself and lets a circle expand from the triggering button). Returns
-  /// null when nothing is painted yet or the capture failed — callers then
-  /// fall back to their own transition.
-  Future<ui.Image?> capture() async {
-    final boundaryContext = _boundaryKey.currentContext;
-    final boundary =
-        boundaryContext?.findRenderObject() as RenderRepaintBoundary?;
-    if (boundary == null || !boundary.hasSize) return null;
-    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
-    // The tap that triggered this may have marked the tree dirty; toImage
-    // asserts on debugNeedsPaint, so wait for the frame that flushes it.
-    await WidgetsBinding.instance.endOfFrame;
-    try {
-      return await boundary.toImage(pixelRatio: pixelRatio);
-    } on Object {
-      return null;
-    }
-  }
-
   void _startOverlay(OverlayState overlay, ui.Image snapshot, Curve? curve) {
     _snapshot = snapshot;
     final controller = _controller!;
@@ -219,8 +198,9 @@ class ThemeRevealScopeState extends State<ThemeRevealScope>
 }
 
 /// Paints a pre-change snapshot over the whole window minus the reveal
-/// circle: inside the circle the live tree shows through. Shared by the
-/// theme switch ([ThemeRevealScope]) and the drawer reveal.
+/// circle: inside the circle the live tree shows through. Used only by the
+/// theme switch ([ThemeRevealScope]) — the circle originates from the theme
+/// button and from nothing else.
 class RevealSnapshotPainter extends CustomPainter {
   RevealSnapshotPainter({
     required this.snapshot,

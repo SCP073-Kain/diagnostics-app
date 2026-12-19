@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
-import 'dart:ui' as ui;
 
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +11,6 @@ import '../theme/liquid_glass_theme.dart';
 import '../ui/motion/motion.dart';
 import 'app_controls.dart';
 import 'glass_surface.dart';
-import 'theme_reveal.dart';
 
 /// One destination row of the navigation drawer.
 class AppDrawerDestination {
@@ -35,16 +33,12 @@ class AppDrawerDestination {
 
 /// Opens the sliding side navigation drawer (narrow layout).
 ///
-/// When the caller supplies a [snapshot] of the pre-open look and the
-/// [revealOrigin] (the hamburger button center, in window coordinates), the
-/// panel is revealed Telegram-style: the route paints the snapshot over
-/// itself and a circle expanding from the button shows the drawer beneath —
-/// the same motion as the theme switch, started from the control that was
-/// tapped, and the panel itself hangs from the top right under that button.
-/// Closing plays the route animation in reverse, so the circle
-/// shrinks back into the button: the open and close paths are symmetric.
-/// Without a snapshot (capture failed) the glass panel slides in from the
-/// left over an [AppTokens.scrim]; reduced motion swaps both for a fast
+/// The panel hangs from the top, directly under the hamburger that opened
+/// it, and appears as a stagger: the container fades in with a slight
+/// scale-up from its top-left corner while the destination rows appear one
+/// by one, top to bottom — each row fades and slides up a few pixels.
+/// Closing plays the same animation in reverse, so the rows leave bottom
+/// to top without a jump. Reduced motion swaps the stagger for a fast
 /// cross-fade. The route closes on a tap anywhere outside the panel (the
 /// barrier, including the collapsed bottom-bar bubble), on Escape (desktop)
 /// and on the system back gesture (Android) — the last two pop the route.
@@ -52,17 +46,17 @@ Future<void> showAppDrawer(
   BuildContext context, {
   required List<AppDrawerDestination> destinations,
   required ValueChanged<int> onSelected,
-  ui.Image? snapshot,
-  Offset? revealOrigin,
 }) {
   final reduce =
       AppAccessibility.reduceMotionOf(context) ||
       MediaQuery.disableAnimationsOf(context);
-  // Final locals: the transition builder reads them inside closures, so the
-  // null promotion must survive the capture.
-  final snapshotImage = snapshot;
-  final origin = revealOrigin;
-  final reveal = snapshotImage != null && origin != null && !reduce;
+  // The stagger budget: every row starts one [MotionDurations.stagger] step
+  // after the row above it and takes [MotionDurations.normal] to settle; the
+  // route duration equals the last row's end, so the reverse pop mirrors the
+  // entrance and the rows leave bottom to top.
+  final staggerTotal =
+      MotionDurations.staggerDelay(destinations.length - 1) +
+      MotionDurations.normal;
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
@@ -70,7 +64,7 @@ Future<void> showAppDrawer(
     barrierColor: AppTokens.scrim(Theme.of(context).brightness),
     transitionDuration: AppTokens.duration(
       context,
-      reduce ? MotionDurations.fast : MotionDurations.slow,
+      reduce ? MotionDurations.fast : staggerTotal,
     ),
     pageBuilder: (context, animation, secondaryAnimation) =>
         const SizedBox.shrink(),
@@ -92,42 +86,12 @@ Future<void> showAppDrawer(
             child: _AppDrawerPanel(
               destinations: destinations,
               onSelected: onSelected,
+              animation: animation,
+              stagger: !reduce,
             ),
           ),
         ),
       );
-      if (reveal) {
-        // The panel and the barrier are already in place; the snapshot of
-        // the pre-open look covers them and the expanding circle peels it
-        // away from the button. The route's own animation drives the circle,
-        // so popping (barrier tap, Escape, back) reverses it symmetrically.
-        final curved = CurvedAnimation(parent: animation, curve: MotionCurves.enter);
-        return Stack(
-          children: [
-            panel,
-            AnimatedBuilder(
-              animation: curved,
-              builder: (context, _) {
-                if (animation.status == AnimationStatus.completed) {
-                  return const SizedBox.shrink();
-                }
-                return CustomPaint(
-                  size: MediaQuery.sizeOf(context),
-                  painter: RevealSnapshotPainter(
-                    snapshot: snapshotImage,
-                    center: origin,
-                    radius: revealMaxRadius(
-                      origin,
-                      MediaQuery.sizeOf(context),
-                    ) *
-                    curved.value,
-                  ),
-                );
-              },
-            ),
-          ],
-        );
-      }
       if (reduce) {
         return FadeTransition(
           opacity: CurvedAnimation(
@@ -137,14 +101,20 @@ Future<void> showAppDrawer(
           child: panel,
         );
       }
-      // Capture failed (or the caller chose not to snapshot): the previous
-      // slide remains the fallback.
-      return SlideTransition(
-        position: Tween<Offset>(begin: const Offset(-1, 0), end: Offset.zero)
-            .animate(
-              CurvedAnimation(parent: animation, curve: AppTokens.easeMove),
-            ),
-        child: panel,
+      // The container fades in with a slight scale-up from its top-left
+      // corner; the rows stagger inside it (_StaggeredItem). The route's
+      // reverse plays both backwards: the rows leave bottom to top.
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: MotionCurves.enter,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.95, end: 1).animate(curved),
+          alignment: Alignment.topLeft,
+          child: panel,
+        ),
       );
     },
   );
@@ -153,10 +123,20 @@ Future<void> showAppDrawer(
 /// The glass drawer panel: the sidebar surface at [LiquidGlassTheme]
 /// geometry with one destination row per navigation section.
 class _AppDrawerPanel extends StatelessWidget {
-  const _AppDrawerPanel({required this.destinations, required this.onSelected});
+  const _AppDrawerPanel({
+    required this.destinations,
+    required this.onSelected,
+    required this.animation,
+    required this.stagger,
+  });
 
   final List<AppDrawerDestination> destinations;
   final ValueChanged<int> onSelected;
+  final Animation<double> animation;
+
+  /// False under reduced motion: the rows share the panel's cross-fade
+  /// instead of their own stagger.
+  final bool stagger;
 
   @override
   Widget build(BuildContext context) {
@@ -184,12 +164,18 @@ class _AppDrawerPanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var index = 0; index < destinations.length; index++)
-                  _AppDrawerTile(
-                    key: ValueKey('drawer-${destinations[index].key}'),
-                    destination: destinations[index],
-                    mode: mode,
-                    quality: quality,
-                    onPressed: () => onSelected(index),
+                  _StaggeredItem(
+                    animation: animation,
+                    index: index,
+                    count: destinations.length,
+                    enabled: stagger,
+                    child: _AppDrawerTile(
+                      key: ValueKey('drawer-${destinations[index].key}'),
+                      destination: destinations[index],
+                      mode: mode,
+                      quality: quality,
+                      onPressed: () => onSelected(index),
+                    ),
                   ),
               ],
             ),
@@ -260,6 +246,53 @@ class _AppDrawerTile extends StatelessWidget {
             const SizedBox(width: AppTokens.space4),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// One destination row's entrance: it fades in and slides up a few pixels
+/// after the rows above it — one [MotionDurations.stagger] step per row,
+/// [MotionDurations.normal] per row, [MotionCurves.enter] easing. With
+/// [enabled] off (reduced motion) the row just shares the panel fade. The
+/// route's reverse plays the intervals backwards, so the rows leave bottom
+/// to top.
+class _StaggeredItem extends StatelessWidget {
+  const _StaggeredItem({
+    required this.animation,
+    required this.index,
+    required this.count,
+    required this.enabled,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final int index;
+  final int count;
+  final bool enabled;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    final totalMs =
+        MotionDurations.staggerDelay(count - 1).inMilliseconds +
+        MotionDurations.normal.inMilliseconds;
+    final start = MotionDurations.staggerDelay(index).inMilliseconds / totalMs;
+    final end = start + MotionDurations.normal.inMilliseconds / totalMs;
+    final slide = CurvedAnimation(
+      parent: animation,
+      curve: Interval(start, end, curve: MotionCurves.enter),
+    );
+    return FadeTransition(
+      opacity: slide,
+      child: SlideTransition(
+        // ~10 px of the 52 px row: enough to read as a step, not a jump.
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.2),
+          end: Offset.zero,
+        ).animate(slide),
+        child: child,
       ),
     );
   }

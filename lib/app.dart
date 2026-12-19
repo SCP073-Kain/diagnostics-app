@@ -1,13 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui' as ui;
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
-import 'package:flutter/rendering.dart' show RenderBox, ScrollDirection;
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' as intl;
@@ -1765,24 +1764,20 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               ),
               child: Row(
                 children: [
-                  Builder(
-                    // The drawer reveal originates from this very button
-                    // (its own context captures the pre-open look).
-                    builder: (menuContext) => GlassSurfaceButton(
-                      key: const ValueKey('header-menu'),
-                      mode: GlassModeScope.of(context),
-                      quality: quality,
-                      onPressed: () => _openDrawer(menuContext),
-                      height: AppDimens.headerHamburgerSize,
-                      width: AppDimens.headerHamburgerSize,
-                      borderRadius: AppDimens.headerHamburgerSize / 2,
-                      semanticLabel: l10n.menuLabel,
-                      child: Center(
-                        child: Icon(
-                          Icons.menu,
-                          size: AppTokens.iconLg,
-                          color: scheme.onSurface,
-                        ),
+                  GlassSurfaceButton(
+                    key: const ValueKey('header-menu'),
+                    mode: GlassModeScope.of(context),
+                    quality: quality,
+                    onPressed: _openDrawer,
+                    height: AppDimens.headerHamburgerSize,
+                    width: AppDimens.headerHamburgerSize,
+                    borderRadius: AppDimens.headerHamburgerSize / 2,
+                    semanticLabel: l10n.menuLabel,
+                    child: Center(
+                      child: Icon(
+                        Icons.menu,
+                        size: AppTokens.iconLg,
+                        color: scheme.onSurface,
                       ),
                     ),
                   ),
@@ -1943,16 +1938,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   }
 
   /// Opens the navigation drawer (narrow layout). While the route is open
-  /// the bottom bar collapses into a single bubble (see
-  /// [_mobileNavigationBar]); the route closes on a tap anywhere outside the
-  /// panel — including the collapsed bubble — on Escape (desktop) and on the
-  /// system back gesture (Android).
+  /// the bottom bar collapses into a single bubble pinned to the bottom
+  /// right (see [_collapsedBarBubble]); the route closes on a tap anywhere
+  /// outside the panel — including the collapsed bubble — on Escape
+  /// (desktop) and on the system back gesture (Android).
   ///
-  /// The drawer opens with the same Telegram-style circle reveal as the
-  /// theme switch, started from the hamburger button that was tapped: the
-  /// pre-open look is captured before the bottom bar swaps into the bubble,
-  /// and the route paints it while the circle grows from the button.
-  Future<void> _openDrawer(BuildContext? buttonContext) async {
+  /// The panel appears as a stagger (see [showAppDrawer]): the container
+  /// fades and scales in under the hamburger while the rows appear one by
+  /// one, top to bottom; closing plays it in reverse.
+  Future<void> _openDrawer() async {
     if (_drawerOpen.value || _drawerOpening) return;
     // The navigator's context sits under MaterialApp, so the drawer route
     // can read MaterialLocalizations from it (the State's own context is
@@ -1961,24 +1955,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     if (navigatorContext == null) return;
     final navigator = _navigatorKey.currentState;
     if (navigator == null) return;
-    // The reentry guard spans the capture gap: a second tap before the
-    // route is up must not queue a second drawer route.
+    // The reentry guard: a second tap before the route is up must not
+    // queue a second drawer route.
     _drawerOpening = true;
     try {
-      ui.Image? snapshot;
-      Offset? revealOrigin;
-      if (buttonContext != null && buttonContext.mounted) {
-        final reduce =
-            AppAccessibility.reduceMotionOf(buttonContext) ||
-            MediaQuery.disableAnimationsOf(buttonContext);
-        final scope = ThemeRevealScope.of(buttonContext);
-        final box = buttonContext.findRenderObject() as RenderBox?;
-        if (!reduce && scope != null && box != null && box.hasSize) {
-          revealOrigin = box.localToGlobal(box.size.center(Offset.zero));
-          snapshot = await scope.capture();
-        }
-      }
-      // The capture ran across an async gap: the navigator may be gone.
       if (!mounted || !navigatorContext.mounted) return;
       _drawerOpen.value = true;
       try {
@@ -2000,14 +1980,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             navigator.pop();
             _selectSection(index);
           },
-          snapshot: snapshot,
-          revealOrigin: revealOrigin,
         );
       } finally {
-        // The image is NOT disposed here: the route future resolves at pop
-        // time, while the reverse reveal still paints the snapshot — an
-        // explicit dispose would crash those frames. ui.Image reclaims the
-        // native memory through its finalizer once the route is gone.
         if (mounted) _drawerOpen.value = false;
       }
     } finally {
@@ -2062,19 +2036,24 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// The bottom bar collapsed into one bubble while the drawer is open: the
   /// current section's icon on the same glass panel geometry. The bubble
   /// carries no gesture — it sits under the drawer's scrim, so a tap on it,
-  /// like a tap anywhere outside the drawer, closes the menu. The mirrored
-  /// SafeArea and padding keep the total height identical to the bar, so the
-  /// switcher never reflows the layout.
+  /// like a tap anywhere outside the drawer, closes the menu. It is pinned
+  /// to the BOTTOM-RIGHT corner (FAB placement): SafeArea clears the system
+  /// gesture bar, a 16 px gutter keeps it off the edge, and the top padding
+  /// mirrors the bar's so the switcher keeps the bar's height budget. The
+  /// top-anchored drawer panel can never overlap it.
   Widget _collapsedBarBubble(GlassQuality quality) {
     final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: GlassTokens.barHorizontalPadding,
-          vertical: GlassTokens.barVerticalPadding,
+        padding: const EdgeInsets.fromLTRB(
+          0,
+          GlassTokens.barVerticalPadding,
+          AppTokens.space4,
+          GlassTokens.barVerticalPadding,
         ),
-        child: Center(
+        child: Align(
+          alignment: Alignment.bottomRight,
           child: GlassSurface(
             key: const ValueKey('bottom-bar-bubble'),
             mode: _glassMode,
