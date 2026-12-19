@@ -2,16 +2,18 @@
 
 ## Эталон внешнего вида
 
-Эталон дизайна — коммит **`796dbaf`** («Add Liquid Glass styling and controls»).
-Он лежит в истории и доступен через worktree:
+Эталон дизайна — **релиз 2.3.0** (коммит **`b991550`** на `main`,
+merge `feat/reveal-polish`: круговые раскрытия, поэтапное меню,
+сворачивающийся в круг бабл нижней панели). Назначен эталоном
+пользователем 2026-12-20; доступен через worktree:
 
 ```sh
-git worktree add /tmp/ref-796dbaf 796dbaf
+git worktree add /tmp/ref-2.3.0 b991550
 ```
 
 Скриншоты эталона и текущего состояния — в `docs/regression/`:
 
-* `docs/regression/ref-*.png` — эталон 796dbaf;
+* `docs/regression/ref-*.png` — эталон 2.3.0 (b991550);
 * `docs/regression/current/` — текущее состояние (включая все четыре режима
   стекла).
 
