@@ -171,6 +171,10 @@ jobs:
           - container: debian:12
             label: debian-12
     container: ${{ matrix.container }}
+    defaults:
+      run:
+        # PIPESTATUS and pipefail are bash; the container default is dash.
+        shell: bash
     steps:
       - name: Install test harness
         run: |
