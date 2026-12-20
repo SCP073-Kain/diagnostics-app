@@ -102,6 +102,8 @@ cp "$ROOT/packaging/linux/diagnostics-app.desktop" \
   "$APPDIR/usr/share/applications/diagnostics-app.desktop"
 cp "$ROOT/packaging/linux/icon/diagnostics-app.png" \
   "$APPDIR/usr/share/icons/hicolor/256x256/apps/diagnostics-app.png"
+cp "$ROOT/packaging/linux/AppRun" "$APPDIR/AppRun"
+chmod 755 "$APPDIR/AppRun"
 chmod +x "$LINUXDEPLOY"
 # linuxdeploy resolves the desktop entry's Exec= against AppDir/usr/bin and
 # AppRun starts that name, so the launcher is a tiny wrapper next to the
