@@ -70,7 +70,20 @@ DMG="$OUT_DIR/diagnostics-$VERSION_NAME-macos-aarch64.dmg"
 
 echo "== Packaging DMG =="
 rm -f "$DMG"
-hdiutil create -volname "Diagnostics" -srcfolder "$APP" -ov -format UDZO "$DMG" >/dev/null
+# GitHub macOS runners sometimes answer "Resource busy" to a first
+# hdiutil create (a lingering detach from a previous job); retry a few
+# times before giving up.
+DMG_OK=0
+for attempt in 1 2 3 4; do
+  if hdiutil create -volname "Diagnostics" -srcfolder "$APP" -ov -format UDZO "$DMG" >/dev/null; then
+    DMG_OK=1
+    break
+  fi
+  echo "   hdiutil create failed (attempt $attempt), retrying in 10s…" >&2
+  hdiutil detach "Diagnostics" -force >/dev/null 2>&1 || true
+  sleep 10
+done
+[ "$DMG_OK" -eq 1 ] || { echo "ERROR: could not create $DMG" >&2; exit 1; }
 echo "  -> $DMG"
 
 echo "== Checksums =="

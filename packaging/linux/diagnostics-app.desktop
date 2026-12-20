@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Диагностика / Diagnostics
+Name=Diagnostics
+Name[ru]=Диагностика
 GenericName=Phone intake and diagnostics tool
 Comment=Приёмка и диагностика телефонов
 Exec=diagnostics-app
