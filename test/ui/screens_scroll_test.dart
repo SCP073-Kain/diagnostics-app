@@ -205,10 +205,7 @@ void main() {
     expect(firstRow, findsOneWidget);
     await revealForTap(tester, firstRow);
     final firstRect = tester.getRect(firstRow);
-    expect(
-      firstRect.top >= 0 && firstRect.bottom <= surfaceHeight,
-      isTrue,
-    );
+    expect(firstRect.top >= 0 && firstRect.bottom <= surfaceHeight, isTrue);
 
     // Scrolling reaches the moved accessibility toggles with no dead space
     // blocking them.
@@ -216,10 +213,7 @@ void main() {
     final lastRow = find.text('Уменьшить прозрачность');
     expect(lastRow, findsOneWidget);
     final lastRect = tester.getRect(lastRow);
-    expect(
-      lastRect.top >= 0 && lastRect.bottom <= surfaceHeight,
-      isTrue,
-    );
+    expect(lastRect.top >= 0 && lastRect.bottom <= surfaceHeight, isTrue);
     expect(tester.takeException(), isNull);
   });
 

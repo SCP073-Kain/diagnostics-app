@@ -26,9 +26,18 @@ void main() {
     });
 
     test('orders by major, minor, patch', () {
-      expect(AppVersion.parse('0.1.1').isNewerThan(AppVersion.parse('0.1.0')), isTrue);
-      expect(AppVersion.parse('1.0.0').isNewerThan(AppVersion.parse('0.9.9')), isTrue);
-      expect(AppVersion.parse('0.1.0').isNewerThan(AppVersion.parse('0.1.0')), isFalse);
+      expect(
+        AppVersion.parse('0.1.1').isNewerThan(AppVersion.parse('0.1.0')),
+        isTrue,
+      );
+      expect(
+        AppVersion.parse('1.0.0').isNewerThan(AppVersion.parse('0.9.9')),
+        isTrue,
+      );
+      expect(
+        AppVersion.parse('0.1.0').isNewerThan(AppVersion.parse('0.1.0')),
+        isFalse,
+      );
     });
 
     test('a release outranks its pre-releases', () {
@@ -40,11 +49,13 @@ void main() {
 
     test('numeric pre-release identifiers sort below alphanumeric ones', () {
       expect(
-        AppVersion.parse('1.0.0-alpha').isNewerThan(AppVersion.parse('1.0.0-1')),
+        AppVersion.parse('1.0.0-alpha')
+            .isNewerThan(AppVersion.parse('1.0.0-1')),
         isTrue,
       );
       expect(
-        AppVersion.parse('1.0.0-beta.2').isNewerThan(AppVersion.parse('1.0.0-beta.1')),
+        AppVersion.parse('1.0.0-beta.2')
+            .isNewerThan(AppVersion.parse('1.0.0-beta.1')),
         isTrue,
       );
     });
@@ -79,7 +90,10 @@ void main() {
       addTearDown(() => directory.delete(recursive: true));
       final file = File('${directory.path}/payload.bin');
       await file.writeAsBytes(utf8.encode('abc'));
-      expect(await Hashing.sha256File(file), Hashing.sha256Hex(utf8.encode('abc')));
+      expect(
+        await Hashing.sha256File(file),
+        Hashing.sha256Hex(utf8.encode('abc')),
+      );
     });
   });
 
@@ -117,9 +131,8 @@ void main() {
 
     test('rejects a manifest with an invalid version', () {
       expect(
-        () => UpdateManifest.parse(
-          jsonEncode({'version': 'x', 'platforms': {}}),
-        ),
+        () =>
+            UpdateManifest.parse(jsonEncode({'version': 'x', 'platforms': {}})),
         throwsFormatException,
       );
     });

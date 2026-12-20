@@ -1,6 +1,7 @@
-import 'dart:io';
+import "dart:io";
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phone_intake_flutter/core/app_logger.dart';
 import 'package:phone_intake_flutter/core/semver.dart';
@@ -47,12 +48,13 @@ void main() {
       logger: AppLogger(directory: Directory('${temp.path}/logs')),
       downloadDirectory: temp,
     );
-    final controller = UpdateController(
-      service: service,
-      logger: AppLogger(directory: Directory('${temp.path}/logs')),
-    )
-      ..phase = UpdatePhase.failed
-      ..error = UpdateException(kind, 'technical detail');
+    final controller =
+        UpdateController(
+            service: service,
+            logger: AppLogger(directory: Directory('${temp.path}/logs')),
+          )
+          ..phase = UpdatePhase.failed
+          ..error = UpdateException(kind, 'technical detail');
     return controller;
   }
 
@@ -80,30 +82,66 @@ void main() {
     await tester.pumpWidget(app(controller(UpdateErrorKind.rateLimited)));
     await settle(tester);
 
-    expect(
-      find.textContaining('ограничил запросы'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('ограничил запросы'), findsOneWidget);
     // The technical message is a secondary line, not the title.
     expect(find.text('technical detail'), findsOneWidget);
   });
 
   testWidgets('every error kind resolves to a non-empty Russian label', (
     tester,
-    ) async {
+  ) async {
     for (final kind in UpdateErrorKind.values) {
       await tester.pumpWidget(app(controller(kind)));
       await settle(tester);
       final context = tester.element(find.byType(UpdateDialog));
-      final label = updateErrorLabel(
-        AppLocalizations.of(context),
-        kind,
-      );
+      final label = updateErrorLabel(AppLocalizations.of(context), kind);
       expect(label, isNotEmpty, reason: '${kind.name} has no label');
       final exception = UpdateException(kind, 'technical detail');
       expect(label, isNot(equals(exception.message)));
       // The label must be localized, not the English exception text.
       expect(label, isNot(equals(exception.userMessage)));
     }
+  });
+
+  testWidgets('the Linux hand-off shows the restart note and a close button', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final handedOff = controller(UpdateErrorKind.unknown)
+      ..phase = UpdatePhase.installing
+      ..error = null
+      ..installHandedOff = true
+      ..installHandedOffAppImage = true;
+    await tester.pumpWidget(app(handedOff));
+    await settle(tester);
+
+    final context = tester.element(find.byType(UpdateDialog));
+    final l10n = AppLocalizations.of(context);
+    expect(find.text(l10n.updatesRestartAfterUpdate), findsOneWidget);
+    // The phase stays `installing` after the hand-off; the dialog must
+    // still offer a way out.
+    expect(find.text(l10n.actionClose), findsOneWidget);
+    // «Открыть Программы» is macOS-only.
+    expect(find.text(l10n.updatesOpenApplications), findsNothing);
+  });
+
+  testWidgets('the macOS hand-off keeps the DMG note and the folder button', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final handedOff = controller(UpdateErrorKind.unknown)
+      ..phase = UpdatePhase.installing
+      ..error = null
+      ..installHandedOff = true;
+    await tester.pumpWidget(app(handedOff));
+    await settle(tester);
+
+    final context = tester.element(find.byType(UpdateDialog));
+    final l10n = AppLocalizations.of(context);
+    expect(find.text(l10n.updatesInstallFromDmg), findsOneWidget);
+    expect(find.text(l10n.actionClose), findsOneWidget);
+    expect(find.text(l10n.updatesOpenApplications), findsOneWidget);
   });
 }

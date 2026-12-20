@@ -26,10 +26,7 @@ class _FakeInstaller implements UpdateInstaller {
 
 /// Records that the permission dialog asked for the settings screen.
 class _SpyController extends UpdateController {
-  _SpyController({
-    required super.service,
-    required super.logger,
-  });
+  _SpyController({required super.service, required super.logger});
 
   bool openedSettings = false;
 
@@ -47,23 +44,24 @@ void main() {
 
   setUp(() async {
     temp = await Directory.systemTemp.createTemp('update-permission-test');
-    controller = _SpyController(
-      service: GithubUpdateService(
-        manifestUrl: '',
-        currentVersion: AppVersion.parse('1.1.6+14'),
-        platformKey: 'android-arm64',
-        installer: _FakeInstaller(),
-        cache: MemoryUpdateCacheStore(),
-        logger: AppLogger(directory: Directory('${temp.path}/logs')),
-        downloadDirectory: temp,
-      ),
-      logger: AppLogger(directory: Directory('${temp.path}/logs')),
-    )
-      ..phase = UpdatePhase.failed
-      ..error = UpdateException(
-        UpdateErrorKind.permission,
-        'No permission to install from this source',
-      );
+    controller =
+        _SpyController(
+            service: GithubUpdateService(
+              manifestUrl: '',
+              currentVersion: AppVersion.parse('1.1.6+14'),
+              platformKey: 'android-arm64',
+              installer: _FakeInstaller(),
+              cache: MemoryUpdateCacheStore(),
+              logger: AppLogger(directory: Directory('${temp.path}/logs')),
+              downloadDirectory: temp,
+            ),
+            logger: AppLogger(directory: Directory('${temp.path}/logs')),
+          )
+          ..phase = UpdatePhase.failed
+          ..error = UpdateException(
+            UpdateErrorKind.permission,
+            'No permission to install from this source',
+          );
   });
 
   tearDown(() async {
@@ -100,7 +98,10 @@ void main() {
       find.textContaining('Разрешите установку из этого приложения'),
       findsOneWidget,
     );
-    expect(find.widgetWithText(FilledButton, 'Открыть настройки'), findsOneWidget);
+    expect(
+      find.widgetWithText(FilledButton, 'Открыть настройки'),
+      findsOneWidget,
+    );
     expect(find.widgetWithText(TextButton, 'Позже'), findsOneWidget);
   });
 

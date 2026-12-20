@@ -59,7 +59,8 @@ void main() {
       },
       {
         'name': 'latest.json',
-        'browser_download_url': 'http://127.0.0.1:$port/latest-1.2.0-beta.2.json',
+        'browser_download_url':
+            'http://127.0.0.1:$port/latest-1.2.0-beta.2.json',
         'size': 200,
       },
     ],
@@ -83,12 +84,14 @@ void main() {
   // Manifest bodies by file name: each carries the release's version_code.
   Map<String, Map<String, Object>> manifests() => {
     '/latest-1.1.6.json': {'version': '1.1.6', 'version_code': 13},
-    '/latest-1.2.0-beta.2.json': {'version': '1.2.0-beta.2', 'version_code': 12},
+    '/latest-1.2.0-beta.2.json': {
+      'version': '1.2.0-beta.2',
+      'version_code': 12,
+    },
     '/latest-1.1.5.json': {'version': '1.1.5', 'version_code': 10},
   };
 
   setUp(() async {
-
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     port = server.port;
     temp = await Directory.systemTemp.createTemp('channel-switch');
@@ -152,40 +155,36 @@ void main() {
   }
 
   test('a rollback release with a higher code is an update', () async {
-    final service = await serviceWith(
-      AppVersion.tryParse('1.2.0-beta.2+12')!,
-    );
+    final service = await serviceWith(AppVersion.tryParse('1.2.0-beta.2+12')!);
     final move = await service.classifyCandidate(await release('v1.1.6'));
     expect(move, ChannelMove.updateAvailable);
   });
 
   test('an old stable with a lower code is rollback-needed', () async {
-    final service = await serviceWith(
-      AppVersion.tryParse('1.2.0-beta.2+12')!,
-    );
+    final service = await serviceWith(AppVersion.tryParse('1.2.0-beta.2+12')!);
     final move = await service.classifyCandidate(await release('v1.1.5'));
     expect(move, ChannelMove.rollbackNeeded);
   });
 
   test('the same build is already-newest', () async {
-    final service = await serviceWith(
-      AppVersion.tryParse('1.2.0-beta.2+12')!,
+    final service = await serviceWith(AppVersion.tryParse('1.2.0-beta.2+12')!);
+    final move = await service.classifyCandidate(
+      await release('v1.2.0-beta.2'),
     );
-    final move = await service.classifyCandidate(await release('v1.2.0-beta.2'));
     expect(move, ChannelMove.alreadyNewest);
   });
 
   test('a semver-newer candidate needs no build metadata', () async {
     final service = await serviceWith(AppVersion.tryParse('1.1.5+10')!);
     // v1.2.0-beta.2 is semver-newer over 1.1.5; no manifest fetch happens.
-    final move = await service.classifyCandidate(await release('v1.2.0-beta.2'));
+    final move = await service.classifyCandidate(
+      await release('v1.2.0-beta.2'),
+    );
     expect(move, ChannelMove.updateAvailable);
   });
 
   test('build numbers are cached per tag', () async {
-    final service = await serviceWith(
-      AppVersion.tryParse('1.2.0-beta.2+12')!,
-    );
+    final service = await serviceWith(AppVersion.tryParse('1.2.0-beta.2+12')!);
     await service.resolveBuildNumber(await release('v1.1.6'));
     final cached = await cache.read('updater.build.v1.1.6');
     expect(cached, '13');

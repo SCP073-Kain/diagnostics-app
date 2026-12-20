@@ -15,6 +15,13 @@ import 'overlays/overlay_library.dart';
 import 'rollback_wizard.dart';
 
 /// Update prompt: version, notes, and the three user decisions.
+/// Desktop platforms whose installer hands the update to the user or to a
+/// new process: the dialog then shows a closing explanation instead of the
+/// «installing» phase.
+bool get _handOffShown =>
+    defaultTargetPlatform == TargetPlatform.macOS ||
+    defaultTargetPlatform == TargetPlatform.linux;
+
 class UpdateDialog extends StatelessWidget {
   const UpdateDialog({required this.controller, super.key});
 
@@ -87,8 +94,8 @@ class UpdateDialog extends StatelessWidget {
                             ] else if (phase == UpdatePhase.verifying)
                               Text(l10n.updatesVerifying)
                             else if (controller.installHandedOff &&
-                                defaultTargetPlatform == TargetPlatform.macOS)
-                              Text(l10n.updatesInstallFromDmg)
+                                _handOffShown)
+                              Text(_handOffText(l10n))
                             else if (phase == UpdatePhase.installing)
                               Text(l10n.updatesInstalling)
                             else if (error != null) ...[
@@ -139,8 +146,44 @@ class UpdateDialog extends StatelessWidget {
     );
   }
 
+  /// What the dialog explains once the platform installer took over.
+  String _handOffText(AppLocalizations l10n) {
+    if (defaultTargetPlatform != TargetPlatform.linux) {
+      return l10n.updatesInstallFromDmg;
+    }
+    return controller.installHandedOffAppImage
+        ? l10n.updatesRestartAfterUpdate
+        : l10n.updatesDebHandedOff;
+  }
+
   List<Widget> _actions(BuildContext context, UpdatePhase phase) {
     final l10n = AppLocalizations.of(context);
+    // The hand-off state comes first: `install()` leaves the phase at
+    // `installing`, and the early return below used to leave the dialog
+    // without a single button after the DMG was opened.
+    if (controller.installHandedOff && _handOffShown) {
+      return [
+        if (defaultTargetPlatform == TargetPlatform.macOS)
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            onPressed: () async {
+              try {
+                await Process.run('/usr/bin/open', ['/Applications']);
+              } on Object {
+                // The folder always exists on macOS; nothing to explain.
+              }
+              if (context.mounted) Navigator.of(context).pop();
+            },
+            child: Text(l10n.updatesOpenApplications),
+          ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.actionClose),
+        ),
+      ];
+    }
     if (phase == UpdatePhase.downloading ||
         phase == UpdatePhase.verifying ||
         phase == UpdatePhase.installing) {
@@ -150,27 +193,6 @@ class UpdateDialog extends StatelessWidget {
     final secondary = TextButton.styleFrom(
       foregroundColor: scheme.onSurfaceVariant,
     );
-    if (controller.installHandedOff &&
-        defaultTargetPlatform == TargetPlatform.macOS) {
-      return [
-        TextButton(
-          style: secondary,
-          onPressed: () async {
-            try {
-              await Process.run('/usr/bin/open', ['/Applications']);
-            } on Object {
-              // The folder always exists on macOS; nothing to explain.
-            }
-            if (context.mounted) Navigator.of(context).pop();
-          },
-          child: Text(l10n.updatesOpenApplications),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.actionClose),
-        ),
-      ];
-    }
     if (controller.error?.kind == UpdateErrorKind.permission) {
       return [
         TextButton(

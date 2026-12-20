@@ -53,7 +53,10 @@ void main() {
 
   UpdateInfo info(AppVersion version) => UpdateInfo(
     manifest: UpdateManifest(version: version, artifacts: const {}),
-    artifact: const UpdateArtifact(url: 'https://example.com/app.dmg', sha256: ''),
+    artifact: const UpdateArtifact(
+      url: 'https://example.com/app.dmg',
+      sha256: '',
+    ),
     platformKey: 'macos-aarch64',
   );
 
@@ -87,5 +90,56 @@ void main() {
     await controller.install();
     expect(controller.installHandedOff, isTrue);
     expect(await cache.read('updater.handedoff'), '2.4.0');
+  });
+
+  test('an AppImage install on Linux exits the old instance', () async {
+    var exitedWith = -1;
+    controller
+      ..isLinuxHost = true
+      ..restartGrace = Duration.zero
+      ..onExit = ((code) {
+        exitedWith = code;
+      })
+      ..info = UpdateInfo(
+        manifest: UpdateManifest(
+          version: AppVersion.parse('2.4.0'),
+          artifacts: const {},
+        ),
+        artifact: const UpdateArtifact(
+          url: 'https://example.com/diagnostics-2.4.0-linux-x86_64.AppImage',
+          sha256: '',
+        ),
+        platformKey: 'linux-x86_64-appimage',
+      )
+      ..phase = UpdatePhase.readyToInstall;
+    await controller.install();
+    expect(controller.installHandedOffAppImage, isTrue);
+    expect(exitedWith, 0);
+  });
+
+  test('a .deb install on Linux keeps the app running', () async {
+    var exitedWith = -1;
+    controller
+      ..isLinuxHost = true
+      ..restartGrace = Duration.zero
+      ..onExit = ((code) {
+        exitedWith = code;
+      })
+      ..info = UpdateInfo(
+        manifest: UpdateManifest(
+          version: AppVersion.parse('2.4.0'),
+          artifacts: const {},
+        ),
+        artifact: const UpdateArtifact(
+          url: 'https://example.com/diagnostics-2.4.0-linux-x86_64.deb',
+          sha256: '',
+        ),
+        platformKey: 'linux-x86_64-deb',
+      )
+      ..phase = UpdatePhase.readyToInstall;
+    await controller.install();
+    expect(controller.installHandedOffAppImage, isFalse);
+    expect(controller.installHandedOff, isTrue);
+    expect(exitedWith, -1);
   });
 }

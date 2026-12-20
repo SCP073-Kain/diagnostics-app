@@ -963,6 +963,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get updatesOpenApplications => 'Открыть «Программы»';
 
   @override
+  String get updatesRestartAfterUpdate =>
+      'Обновление установлено, запускаем новую версию. Это окно закроется само.';
+
+  @override
+  String get updatesDebHandedOff =>
+      'Пакет обновления открыт в системном установщике. Завершите установку и запустите приложение заново.';
+
+  @override
   String get updatesBetaWarningTitle => 'Перейти на бету?';
 
   @override

@@ -61,9 +61,7 @@ void main() {
   testWidgets('device cards render for emulated devices', (tester) async {
     final detector = DeviceDetector();
     detector.rebuildForTest(
-      adb: const [
-        AdbDeviceLine(serial: 'RF8N20ABCD', state: 'unauthorized'),
-      ],
+      adb: const [AdbDeviceLine(serial: 'RF8N20ABCD', state: 'unauthorized')],
       attached: {
         '00008101-UDID': const UsbmuxdAttachment(
           deviceId: 1,
@@ -74,7 +72,13 @@ void main() {
     );
 
     await tester.pumpWidget(
-      _host(DeviceInfoCards(detector: detector, statsProvider: const _StubProvider())),    );
+      _host(
+        DeviceInfoCards(
+          detector: detector,
+          statsProvider: const _StubProvider(),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(DeviceInfoCards));
     final l10n = AppLocalizations.of(context);
@@ -119,10 +123,12 @@ void main() {
       ),
     );
     await tester.pumpWidget(
-      _host(DeviceFirmwarePane(
-        detector: detector,
-        controllerFor: (_) => controller,
-      )),
+      _host(
+        DeviceFirmwarePane(
+          detector: detector,
+          controllerFor: (_) => controller,
+        ),
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));

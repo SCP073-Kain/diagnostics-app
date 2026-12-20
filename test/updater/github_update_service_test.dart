@@ -51,21 +51,18 @@ void main() {
 
   String base() => 'http://${server.address.host}:${server.port}';
 
-  String manifest({
-    String version = '0.1.1',
-    String? sha256,
-    int? size,
-  }) => jsonEncode({
-    'version': version,
-    'notes': 'Тестовое обновление',
-    'platforms': {
-      'android-arm64': {
-        'url': '${base()}/app-$version.apk',
-        'sha256': sha256 ?? payloadDigest,
-        'size': size ?? payload.length,
-      },
-    },
-  });
+  String manifest({String version = '0.1.1', String? sha256, int? size}) =>
+      jsonEncode({
+        'version': version,
+        'notes': 'Тестовое обновление',
+        'platforms': {
+          'android-arm64': {
+            'url': '${base()}/app-$version.apk',
+            'sha256': sha256 ?? payloadDigest,
+            'size': size ?? payload.length,
+          },
+        },
+      });
 
   Future<void> serve({
     String? body,
@@ -77,13 +74,16 @@ void main() {
     server.listen((request) async {
       final path = request.uri.path;
       if (path.endsWith('latest.json')) {
-        if (etag != null && request.headers.value(HttpHeaders.ifNoneMatchHeader) == etag) {
+        if (etag != null &&
+            request.headers.value(HttpHeaders.ifNoneMatchHeader) == etag) {
           request.response.statusCode = HttpStatus.notModified;
           await request.response.close();
           return;
         }
         request.response.statusCode = manifestStatus;
-        if (etag != null) request.response.headers.set(HttpHeaders.etagHeader, etag);
+        if (etag != null) {
+          request.response.headers.set(HttpHeaders.etagHeader, etag);
+        }
         request.response.write(body ?? manifest());
         await request.response.close();
         return;
@@ -97,7 +97,9 @@ void main() {
       }
       final range = request.headers.value(HttpHeaders.rangeHeader);
       if (range != null && !ignoreRange) {
-        final start = int.parse(RegExp(r'bytes=(\d+)-').firstMatch(range)!.group(1)!);
+        final start = int.parse(
+          RegExp(r'bytes=(\d+)-').firstMatch(range)!.group(1)!,
+        );
         request.response.statusCode = HttpStatus.partialContent;
         request.response.headers.set(
           HttpHeaders.contentRangeHeader,
@@ -111,15 +113,16 @@ void main() {
     });
   }
 
-  GithubUpdateService service({String version = '0.1.0'}) => GithubUpdateService(
-    manifestUrl: '${base()}/latest.json',
-    currentVersion: AppVersion.parse(version),
-    platformKey: 'android-arm64',
-    installer: installer,
-    cache: cache,
-    logger: logger,
-    downloadDirectory: Directory('${temp.path}/downloads'),
-  );
+  GithubUpdateService service({String version = '0.1.0'}) =>
+      GithubUpdateService(
+        manifestUrl: '${base()}/latest.json',
+        currentVersion: AppVersion.parse(version),
+        platformKey: 'android-arm64',
+        installer: installer,
+        cache: cache,
+        logger: logger,
+        downloadDirectory: Directory('${temp.path}/downloads'),
+      );
 
   test('reports an update when the manifest is newer', () async {
     await serve();
@@ -300,7 +303,8 @@ void main() {
 
   test('reports an unconfigured manifest URL instead of a network error', () async {
     final updater = GithubUpdateService(
-      manifestUrl: 'https://github.com/OWNER/repo/releases/latest/download/latest.json',
+      manifestUrl:
+          'https://github.com/OWNER/repo/releases/latest/download/latest.json',
       currentVersion: AppVersion.parse('0.1.0'),
       platformKey: 'android-arm64',
       installer: installer,

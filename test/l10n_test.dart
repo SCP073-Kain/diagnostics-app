@@ -133,14 +133,12 @@ void main() {
     late Map<String, dynamic> english;
 
     setUpAll(() {
-      source =
-          jsonDecode(File('assets/data/diagnostics.json').readAsStringSync())
-              as Map<String, dynamic>;
-      english =
-          jsonDecode(
-                File('assets/data/diagnostics_en.json').readAsStringSync(),
-              )
-              as Map<String, dynamic>;
+      source = jsonDecode(
+        File('assets/data/diagnostics.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      english = jsonDecode(
+        File('assets/data/diagnostics_en.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
     });
 
     test('the English dataset mirrors the Russian structure', () {
@@ -165,7 +163,10 @@ void main() {
           );
         }
       }
-      expect((english['shared'] as List).length, (source['shared'] as List).length);
+      expect(
+        (english['shared'] as List).length,
+        (source['shared'] as List).length,
+      );
       expect(
         (english['emptyValues'] as List).length,
         (source['emptyValues'] as List).length,
@@ -198,41 +199,49 @@ void main() {
   });
 
   group('records written before localization', () {
-    test('a Russian record keeps its keys and gets English display text',
-        () async {
-      final text = await DatasetText.loadEnglish();
-      final record = IntakeCase.fromJson({
-        'id': 'c1',
-        'complaint': 'Не заряжается',
-        'model': 'Redmi 9',
-        'desc': 'заряжает, если пошевелить кабель',
-        'date': '2026-01-02',
-        'st': {'Мусор или окисление в разъёме': 'да', 'Определяется на ПК': 'нет'},
-        'confirmed': 'Разъём',
-        'basis': 'замена разъёма',
-        'platform': 'Android',
-        'ex': {'client': 'Иван'},
-        'cost': '2500',
-        'hours': '1.5',
-      });
+    test(
+      'a Russian record keeps its keys and gets English display text',
+      () async {
+        final text = await DatasetText.loadEnglish();
+        final record = IntakeCase.fromJson({
+          'id': 'c1',
+          'complaint': 'Не заряжается',
+          'model': 'Redmi 9',
+          'desc': 'заряжает, если пошевелить кабель',
+          'date': '2026-01-02',
+          'st': {
+            'Мусор или окисление в разъёме': 'да',
+            'Определяется на ПК': 'нет',
+          },
+          'confirmed': 'Разъём',
+          'basis': 'замена разъёма',
+          'platform': 'Android',
+          'ex': {'client': 'Иван'},
+          'cost': '2500',
+          'hours': '1.5',
+        });
 
-      // Stored data is untouched: the engine and the journal still read it.
-      expect(record.complaint, 'Не заряжается');
-      expect(record.confirmed, 'Разъём');
-      expect(record.answers['Мусор или окисление в разъёме'], 'да');
-      expect(record.extra['client'], 'Иван');
+        // Stored data is untouched: the engine and the journal still read it.
+        expect(record.complaint, 'Не заряжается');
+        expect(record.confirmed, 'Разъём');
+        expect(record.answers['Мусор или окисление в разъёме'], 'да');
+        expect(record.extra['client'], 'Иван');
 
-      // Only the display is translated.
-      expect(text(record.complaint), 'Not charging');
-      expect(text(record.confirmed), 'Port');
-      expect(text('Мусор или окисление в разъёме'), 'Debris or corrosion in the port');
+        // Only the display is translated.
+        expect(text(record.complaint), 'Not charging');
+        expect(text(record.confirmed), 'Port');
+        expect(
+          text('Мусор или окисление в разъёме'),
+          'Debris or corrosion in the port',
+        );
 
-      // And the record survives a JSON round-trip unchanged.
-      final restored = IntakeCase.fromJson(record.toJson());
-      expect(restored.complaint, record.complaint);
-      expect(restored.answers, record.answers);
-      expect(restored.confirmed, record.confirmed);
-    });
+        // And the record survives a JSON round-trip unchanged.
+        final restored = IntakeCase.fromJson(record.toJson());
+        expect(restored.complaint, record.complaint);
+        expect(restored.answers, record.answers);
+        expect(restored.confirmed, record.confirmed);
+      },
+    );
 
     test('unknown strings fall back to the canonical text', () async {
       final text = await DatasetText.loadEnglish();

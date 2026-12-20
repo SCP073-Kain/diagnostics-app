@@ -7,7 +7,10 @@ import 'package:phone_intake_flutter/services/updater/update_manifest.dart';
 import 'package:phone_intake_flutter/services/updater/update_service.dart';
 
 UpdateInfo _info(String url) => UpdateInfo(
-  manifest: UpdateManifest(version: AppVersion.parse('1.1.5'), artifacts: const {}),
+  manifest: UpdateManifest(
+    version: AppVersion.parse('1.1.5'),
+    artifacts: const {},
+  ),
   artifact: UpdateArtifact(url: url, sha256: ''),
   platformKey: 'linux-x86_64-appimage',
 );
@@ -33,7 +36,10 @@ void main() {
       currentExecutablePath: '/Applications/Intake.app/Contents/MacOS/Intake',
     );
     await expectLater(
-      installer.install(file('Intake.app.tar.gz'), _info('https://x/Intake.app.tar.gz')),
+      installer.install(
+        file('Intake.app.tar.gz'),
+        _info('https://x/Intake.app.tar.gz'),
+      ),
       throwsA(
         isA<UpdateException>().having(
           (error) => error.kind,
@@ -50,19 +56,14 @@ void main() {
       linuxHost: true,
     );
     await expectLater(
-      installer.install(file('new.AppImage', 'new'), _info('https://x/new.AppImage')),
+      installer.install(
+        file('new.AppImage', 'new'),
+        _info('https://x/new.AppImage'),
+      ),
       throwsA(
         isA<UpdateException>()
-            .having(
-              (error) => error.kind,
-              'kind',
-              UpdateErrorKind.install,
-            )
-            .having(
-              (error) => error.message,
-              'message',
-              contains('APPIMAGE'),
-            ),
+            .having((error) => error.kind, 'kind', UpdateErrorKind.install)
+            .having((error) => error.message, 'message', contains('APPIMAGE')),
       ),
     );
   });
@@ -80,8 +81,11 @@ void main() {
 
     await installer.install(archive, _info('https://x/app.AppImage'));
 
-    expect(await File('${target.path}.new').exists(), isFalse,
-        reason: 'the staged file must be gone after the swap');
+    expect(
+      await File('${target.path}.new').exists(),
+      isFalse,
+      reason: 'the staged file must be gone after the swap',
+    );
     expect(await target.readAsString(), 'new contents');
     expect(await File('${target.path}.old').readAsString(), 'old contents');
     expect(launched, [target.path]);
@@ -133,37 +137,37 @@ void main() {
     );
   });
 
-  test('a .deb without xdg-open and pkexec asks for a manual install',
-      () async {
-    final archive = file('diagnostics-2.3.1-linux-x86_64.deb', 'package');
-    final installer = DesktopUpdateInstaller(
-      currentExecutablePath: '/opt/diagnostics-app/diagnostics',
-      isDebInstall: true,
-      linuxHost: true,
-      // Neither helper exists in the sandbox; both paths point into temp.
-      xdgOpenPath: '${temp.path}/missing-xdg-open',
-      pkexecPath: '${temp.path}/missing-pkexec',
-    );
-    await expectLater(
-      installer.install(archive, _info('https://x/diagnostics-2.3.1-linux-x86_64.deb')),
-      throwsA(
-        isA<UpdateException>()
-            .having(
-              (error) => error.kind,
-              'kind',
-              UpdateErrorKind.install,
-            )
-            .having(
-              (error) => error.message,
-              'message',
-              contains('manually'),
-            ),
-      ),
-    );
-  });
+  test(
+    'a .deb without xdg-open and pkexec asks for a manual install',
+    () async {
+      final archive = file('diagnostics-2.3.1-linux-x86_64.deb', 'package');
+      final installer = DesktopUpdateInstaller(
+        currentExecutablePath: '/opt/diagnostics-app/diagnostics',
+        isDebInstall: true,
+        linuxHost: true,
+        // Neither helper exists in the sandbox; both paths point into temp.
+        xdgOpenPath: '${temp.path}/missing-xdg-open',
+        pkexecPath: '${temp.path}/missing-pkexec',
+      );
+      await expectLater(
+        installer.install(
+          archive,
+          _info('https://x/diagnostics-2.3.1-linux-x86_64.deb'),
+        ),
+        throwsA(
+          isA<UpdateException>()
+              .having((error) => error.kind, 'kind', UpdateErrorKind.install)
+              .having(
+                (error) => error.message,
+                'message',
+                contains('manually'),
+              ),
+        ),
+      );
+    },
+  );
 
-  test('a .deb with a failing xdg-open falls back to pkexec apt-get',
-      () async {
+  test('a .deb with a failing xdg-open falls back to pkexec apt-get', () async {
     final archive = file('diagnostics-2.3.1-linux-x86_64.deb', 'package');
     final calls = <String>[];
     final installer = DesktopUpdateInstaller(
@@ -174,10 +178,18 @@ void main() {
       pkexecPath: '/bin/echo',
       runCommand: (exe, args) async {
         calls.add('$exe ${args.join(' ')}');
-        return ProcessResult(0, exe == '/bin/echo' && args.length == 1 ? 3 : 0, '', '');
+        return ProcessResult(
+          0,
+          exe == '/bin/echo' && args.length == 1 ? 3 : 0,
+          '',
+          '',
+        );
       },
     );
-    await installer.install(archive, _info('https://x/diagnostics-2.3.1-linux-x86_64.deb'));
+    await installer.install(
+      archive,
+      _info('https://x/diagnostics-2.3.1-linux-x86_64.deb'),
+    );
     expect(calls.first, startsWith('/bin/echo '));
     expect(calls.last, contains('apt-get install -y'));
   });

@@ -1811,6 +1811,18 @@ abstract class AppLocalizations {
   /// **'Открыть «Программы»'**
   String get updatesOpenApplications;
 
+  /// No description provided for @updatesRestartAfterUpdate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновление установлено, запускаем новую версию. Это окно закроется само.'**
+  String get updatesRestartAfterUpdate;
+
+  /// No description provided for @updatesDebHandedOff.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пакет обновления открыт в системном установщике. Завершите установку и запустите приложение заново.'**
+  String get updatesDebHandedOff;
+
   /// No description provided for @updatesBetaWarningTitle.
   ///
   /// In ru, this message translates to:

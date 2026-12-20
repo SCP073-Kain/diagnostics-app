@@ -59,7 +59,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-
   /// Reveals [finder] for a tap: `ensureVisible` aligns the target with the
   /// viewport top, which the floating header capsule overlays; aligning at
   /// 0.3 of the viewport keeps the target clear of the capsule.

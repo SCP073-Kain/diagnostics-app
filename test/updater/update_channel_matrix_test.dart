@@ -105,8 +105,9 @@ void main() {
   Future<void> serveApk(HttpRequest request) async {
     final range = request.headers.value(HttpHeaders.rangeHeader);
     if (range != null) {
-      final start =
-          int.parse(RegExp(r'bytes=(\d+)-').firstMatch(range)!.group(1)!);
+      final start = int.parse(
+        RegExp(r'bytes=(\d+)-').firstMatch(range)!.group(1)!,
+      );
       request.response.statusCode = HttpStatus.partialContent;
       request.response.headers.set(
         HttpHeaders.contentRangeHeader,
@@ -146,8 +147,10 @@ void main() {
       return;
     }
     if (path.startsWith('/manifests/')) {
-      final tag =
-          path.substring('/manifests/'.length, path.length - '.json'.length);
+      final tag = path.substring(
+        '/manifests/'.length,
+        path.length - '.json'.length,
+      );
       if (noVersionCode.contains(tag)) {
         request.response.statusCode = HttpStatus.notFound;
         await request.response.close();
@@ -221,84 +224,100 @@ void main() {
   );
 
   group('stable -> beta', () {
-    test('the stable channel sees its own release and skips the newer beta',
-        () async {
-      final updater = service();
-      expect(await updater.check(), isNull);
-      expect(
-        requestedPaths,
-        contains('/repos/SCP073-Kain/diagnostics-app/releases/latest'),
-      );
-      // The stable channel never lists pre-releases.
-      expect(requestedPaths.any((path) => path.endsWith('/releases')), isFalse);
-      expect(installer.installed, isEmpty);
-    });
+    test(
+      'the stable channel sees its own release and skips the newer beta',
+      () async {
+        final updater = service();
+        expect(await updater.check(), isNull);
+        expect(
+          requestedPaths,
+          contains('/repos/SCP073-Kain/diagnostics-app/releases/latest'),
+        );
+        // The stable channel never lists pre-releases.
+        expect(
+          requestedPaths.any((path) => path.endsWith('/releases')),
+          isFalse,
+        );
+        expect(installer.installed, isEmpty);
+      },
+    );
 
-    test('switching to beta finds the pre-release and installs it end to end',
-        () async {
-      final updater = service()..channel = UpdateChannel.beta;
-      final info = await updater.check();
-      expect(info!.version.toString(), '1.2.0-beta.6');
-      final file = await updater.download(info);
-      expect(await file.readAsBytes(), payload);
-      expect(await updater.verify(file, info), isTrue);
-      await updater.install(file, info);
-      expect(installer.installed, hasLength(1));
-    });
+    test(
+      'switching to beta finds the pre-release and installs it end to end',
+      () async {
+        final updater = service()..channel = UpdateChannel.beta;
+        final info = await updater.check();
+        expect(info!.version.toString(), '1.2.0-beta.6');
+        final file = await updater.download(info);
+        expect(await file.readAsBytes(), payload);
+        expect(await updater.verify(file, info), isTrue);
+        await updater.install(file, info);
+        expect(installer.installed, hasLength(1));
+      },
+    );
   });
 
   group('beta -> stable', () {
-    test('after the promote the beta build switches back and updates', () async {
-      releases = [
-        ...releases,
-        const _Rel('1.2.0', prerelease: false, code: 19),
-      ];
-      final updater = service(version: '1.2.0-beta.6+18');
-      final info = await updater.check();
-      expect(info!.version.toString(), '1.2.0');
-      final file = await updater.download(info);
-      expect(await file.readAsBytes(), payload);
-      expect(await updater.verify(file, info), isTrue);
-      await updater.install(file, info);
-      expect(installer.installed, hasLength(1));
-    });
+    test(
+      'after the promote the beta build switches back and updates',
+      () async {
+        releases = [
+          ...releases,
+          const _Rel('1.2.0', prerelease: false, code: 19),
+        ];
+        final updater = service(version: '1.2.0-beta.6+18');
+        final info = await updater.check();
+        expect(info!.version.toString(), '1.2.0');
+        final file = await updater.download(info);
+        expect(await file.readAsBytes(), payload);
+        expect(await updater.verify(file, info), isTrue);
+        await updater.install(file, info);
+        expect(installer.installed, hasLength(1));
+      },
+    );
 
-    test('a beta user is moved to the newer stable, not the older beta',
-        () async {
-      releases = [
-        const _Rel('1.3.0', prerelease: false, code: 20),
-        const _Rel('1.2.0-beta.9', prerelease: true, code: 19),
-      ];
-      final updater =
-          service(version: '1.2.0-beta.6+18', channel: UpdateChannel.beta);
-      final info = await updater.check();
-      expect(info!.version.toString(), '1.3.0');
-      expect(installer.installed, isEmpty);
-    });
+    test(
+      'a beta user is moved to the newer stable, not the older beta',
+      () async {
+        releases = [
+          const _Rel('1.3.0', prerelease: false, code: 20),
+          const _Rel('1.2.0-beta.9', prerelease: true, code: 19),
+        ];
+        final updater = service(
+          version: '1.2.0-beta.6+18',
+          channel: UpdateChannel.beta,
+        );
+        final info = await updater.check();
+        expect(info!.version.toString(), '1.3.0');
+        expect(installer.installed, isEmpty);
+      },
+    );
   });
 
   group('rollback-needed channel', () {
-    test('returning to an older stable demands the wizard, never an install',
-        () async {
-      final updater = service(version: '1.2.0-beta.6+18');
-      expect(await updater.check(), isNull);
+    test(
+      'returning to an older stable demands the wizard, never an install',
+      () async {
+        final updater = service(version: '1.2.0-beta.6+18');
+        expect(await updater.check(), isNull);
 
-      final latest = await updater.releases!.latestStable();
-      final move = await updater.classifyCandidate(latest!);
-      expect(move, ChannelMove.rollbackNeeded);
-      expect(
-        planChannelSwitch(
-          ChannelStatus(
-            channel: UpdateChannel.stable,
-            move: move,
-            candidateVersion: latest.version,
-            candidateBuildNumber: 14,
+        final latest = await updater.releases!.latestStable();
+        final move = await updater.classifyCandidate(latest!);
+        expect(move, ChannelMove.rollbackNeeded);
+        expect(
+          planChannelSwitch(
+            ChannelStatus(
+              channel: UpdateChannel.stable,
+              move: move,
+              candidateVersion: latest.version,
+              candidateBuildNumber: 14,
+            ),
           ),
-        ),
-        SwitchAction.wizard,
-      );
-      expect(installer.installed, isEmpty);
-    });
+          SwitchAction.wizard,
+        );
+        expect(installer.installed, isEmpty);
+      },
+    );
 
     test('rollback is delegated to the platform installer', () async {
       final updater = service();
@@ -308,16 +327,18 @@ void main() {
   });
 
   group('downgrade', () {
-    test('a release without version_code is refused via SemVer fallback',
-        () async {
-      final updater = service(version: '1.2.0-beta.6+18');
-      expect(await updater.check(), isNull);
-      expect(
-        requestedPaths.any((path) => path.startsWith('/manifests/1.1.6')),
-        isTrue,
-      );
-      expect(installer.installed, isEmpty);
-    });
+    test(
+      'a release without version_code is refused via SemVer fallback',
+      () async {
+        final updater = service(version: '1.2.0-beta.6+18');
+        expect(await updater.check(), isNull);
+        expect(
+          requestedPaths.any((path) => path.startsWith('/manifests/1.1.6')),
+          isTrue,
+        );
+        expect(installer.installed, isEmpty);
+      },
+    );
   });
 
   group('network drop', () {
@@ -354,66 +375,73 @@ void main() {
       );
     });
 
-    test('a download cut mid-stream keeps the partial file and resumes',
-        () async {
-      // A raw server that answers the request with half the body and then
-      // destroys the connection: a real TCP reset, not a graceful early end.
-      dropServer = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      final dropPort = dropServer!.port;
-      dropServer!.listen((socket) async {
-        var head = '';
-        await for (final chunk in socket) {
-          head += utf8.decode(chunk, allowMalformed: true);
-          if (head.contains('\r\n\r\n')) break;
-        }
-        socket.add(utf8.encode(
-          'HTTP/1.1 200 OK\r\n'
-          'Content-Type: application/octet-stream\r\n'
-          'Content-Length: ${payload.length}\r\n'
-          'Connection: close\r\n\r\n',
-        ));
-        socket.add(payload.sublist(0, payload.length ~/ 2));
-        await socket.flush();
-        socket.destroy();
-      });
-      // Same file basename as the main server, so the retry resumes the
-      // very same .part file.
-      apkBaseOverride = 'http://127.0.0.1:$dropPort';
+    test(
+      'a download cut mid-stream keeps the partial file and resumes',
+      () async {
+        // A raw server that answers the request with half the body and then
+        // destroys the connection: a real TCP reset, not a graceful early end.
+        dropServer = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+        final dropPort = dropServer!.port;
+        dropServer!.listen((socket) async {
+          var head = '';
+          await for (final chunk in socket) {
+            head += utf8.decode(chunk, allowMalformed: true);
+            if (head.contains('\r\n\r\n')) break;
+          }
+          socket.add(
+            utf8.encode(
+              'HTTP/1.1 200 OK\r\n'
+              'Content-Type: application/octet-stream\r\n'
+              'Content-Length: ${payload.length}\r\n'
+              'Connection: close\r\n\r\n',
+            ),
+          );
+          socket.add(payload.sublist(0, payload.length ~/ 2));
+          await socket.flush();
+          socket.destroy();
+        });
+        // Same file basename as the main server, so the retry resumes the
+        // very same .part file.
+        apkBaseOverride = 'http://127.0.0.1:$dropPort';
 
-      final updater = service(version: '1.1.6+14', channel: UpdateChannel.beta);
-      final info = await updater.check();
-      expect(info!.version.toString(), '1.2.0-beta.6');
+        final updater = service(
+          version: '1.1.6+14',
+          channel: UpdateChannel.beta,
+        );
+        final info = await updater.check();
+        expect(info!.version.toString(), '1.2.0-beta.6');
 
-      await expectLater(
-        updater.download(info),
-        throwsA(
-          isA<UpdateException>().having(
-            (error) => error.kind,
-            'kind',
-            UpdateErrorKind.network,
+        await expectLater(
+          updater.download(info),
+          throwsA(
+            isA<UpdateException>().having(
+              (error) => error.kind,
+              'kind',
+              UpdateErrorKind.network,
+            ),
           ),
-        ),
-      );
+        );
 
-      final part = File('${temp.path}/downloads/1.2.0-beta.6.apk.part');
-      expect(await part.exists(), isTrue);
-      final partialLength = await part.length();
-      expect(partialLength, greaterThan(0));
-      expect(partialLength, lessThan(payload.length));
+        final part = File('${temp.path}/downloads/1.2.0-beta.6.apk.part');
+        expect(await part.exists(), isTrue);
+        final partialLength = await part.length();
+        expect(partialLength, greaterThan(0));
+        expect(partialLength, lessThan(payload.length));
 
-      // Back online: the release is served by the main server again and the
-      // retry resumes instead of restarting.
-      apkBaseOverride = '';
-      await dropServer!.close();
-      dropServer = null;
-      final info2 = await updater.check();
-      expect(info2!.version.toString(), '1.2.0-beta.6');
-      final file = await updater.download(info2);
-      expect(await file.readAsBytes(), payload);
-      expect(await part.exists(), isFalse);
-      expect(await updater.verify(file, info), isTrue);
-      await updater.install(file, info);
-      expect(await installer.installed.single.length(), payload.length);
-    });
+        // Back online: the release is served by the main server again and the
+        // retry resumes instead of restarting.
+        apkBaseOverride = '';
+        await dropServer!.close();
+        dropServer = null;
+        final info2 = await updater.check();
+        expect(info2!.version.toString(), '1.2.0-beta.6');
+        final file = await updater.download(info2);
+        expect(await file.readAsBytes(), payload);
+        expect(await part.exists(), isFalse);
+        expect(await updater.verify(file, info), isTrue);
+        await updater.install(file, info);
+        expect(await installer.installed.single.length(), payload.length);
+      },
+    );
   });
 }

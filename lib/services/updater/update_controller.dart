@@ -77,6 +77,19 @@ class UpdateController extends ChangeNotifier {
   /// True once the platform installer took over (the macOS DMG is mounted).
   bool installHandedOff = false;
 
+  /// True when the handed-off install replaced the AppImage in place: the
+  /// new build was started detached and this instance has to exit.
+  bool installHandedOffAppImage = false;
+
+  /// Host flag and exit hook for the Linux in-place restart; injectable so
+  /// tests can drive the Linux path anywhere.
+  bool isLinuxHost = Platform.isLinux;
+  void Function(int code)? onExit;
+
+  /// Grace period between the handoff notification and the exit, so the
+  /// dialog can show the «restarting» state for a moment.
+  Duration restartGrace = const Duration(seconds: 2);
+
   Timer? _timer;
   bool _downloading = false;
   bool _cancelRequested = false;
@@ -389,10 +402,20 @@ class UpdateController extends ChangeNotifier {
       final file = File('${directory.path}/$artifactName');
       await service.install(file, pending);
       installHandedOff = true;
+      installHandedOffAppImage =
+          isLinuxHost &&
+          pending.artifact.url.toLowerCase().endsWith('.appimage');
       // Remember the offered version: the next launch decides from it whether
       // the handed-off update was actually applied.
       await service.cache.write(_handedOffKey, '${pending.version}');
       _notify();
+      if (installHandedOffAppImage) {
+        // The installer already started the new build detached; two copies
+        // of the app must not run at once.
+        await logger.info('AppImage replaced in place; restarting.');
+        await Future<void>.delayed(restartGrace);
+        (onExit ?? exit)(0);
+      }
     } on UpdateException catch (exception) {
       error = exception;
       _setPhase(UpdatePhase.failed);

@@ -51,10 +51,7 @@ void main() {
 
     test('a stable release outranks its own pre-releases', () {
       final picked = selectRelease(
-        releases: [
-          release('1.4.0-beta.3', prerelease: true),
-          release('1.4.0'),
-        ],
+        releases: [release('1.4.0-beta.3', prerelease: true), release('1.4.0')],
         channel: ReleaseChannel.beta,
       );
       expect(picked?.version.toString(), '1.4.0');

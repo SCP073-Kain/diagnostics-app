@@ -40,28 +40,27 @@ void main() {
     required String tag,
     required bool prerelease,
     required String apkName,
-  }) =>
-      jsonEncode({
-        'tag_name': tag,
-        'name': tag,
-        'prerelease': prerelease,
-        'draft': false,
-        'body': 'notes',
-        'published_at': '2026-12-14T08:36:24Z',
-        'assets': [
-          {
-            'name': apkName,
-            'browser_download_url': 'https://example.com/$apkName',
-            'size': 1024,
-            'digest': 'sha256:abc',
-          },
-          {
-            'name': 'latest.json',
-            'browser_download_url': 'http://127.0.0.1:${server.port}/$tag.json',
-            'size': 200,
-          },
-        ],
-      });
+  }) => jsonEncode({
+    'tag_name': tag,
+    'name': tag,
+    'prerelease': prerelease,
+    'draft': false,
+    'body': 'notes',
+    'published_at': '2026-12-14T08:36:24Z',
+    'assets': [
+      {
+        'name': apkName,
+        'browser_download_url': 'https://example.com/$apkName',
+        'size': 1024,
+        'digest': 'sha256:abc',
+      },
+      {
+        'name': 'latest.json',
+        'browser_download_url': 'http://127.0.0.1:${server.port}/$tag.json',
+        'size': 200,
+      },
+    ],
+  });
 
   String stableJson() => releaseJson(
     tag: 'v1.1.6',
@@ -99,8 +98,10 @@ void main() {
       }
       final body = switch (path) {
         _ when path.endsWith('/releases/latest') => stableJson(),
-        _ when path.endsWith('/releases') =>
-            jsonEncode([jsonDecode(betaJson()), jsonDecode(stableJson())]),
+        _ when path.endsWith('/releases') => jsonEncode([
+          jsonDecode(betaJson()),
+          jsonDecode(stableJson()),
+        ]),
         _ => '[]',
       };
       request.response.statusCode = HttpStatus.ok;
@@ -134,21 +135,27 @@ void main() {
     ),
   );
 
-  test('the stable channel checks releases/latest and sees no update', () async {
-    final updater = service();
-    expect(await updater.check(force: true), isNull);
-    expect(requestedPaths, contains('/repos/SCP073-Kain/diagnostics-app/releases/latest'));
-    expect(
-      requestedPaths.any((path) => path.endsWith('/releases')),
-      isFalse,
-    );
-  });
+  test(
+    'the stable channel checks releases/latest and sees no update',
+    () async {
+      final updater = service();
+      expect(await updater.check(force: true), isNull);
+      expect(
+        requestedPaths,
+        contains('/repos/SCP073-Kain/diagnostics-app/releases/latest'),
+      );
+      expect(requestedPaths.any((path) => path.endsWith('/releases')), isFalse);
+    },
+  );
 
   test('switching the service channel makes the check read the list', () async {
     final updater = service()..channel = UpdateChannel.beta;
     final info = await updater.check(force: true);
     expect(info?.version.toString(), '1.2.0-beta.4');
-    expect(requestedPaths, contains('/repos/SCP073-Kain/diagnostics-app/releases'));
+    expect(
+      requestedPaths,
+      contains('/repos/SCP073-Kain/diagnostics-app/releases'),
+    );
   });
 
   test('the controller forwards its channel to the service', () async {

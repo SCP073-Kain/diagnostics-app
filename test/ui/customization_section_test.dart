@@ -76,8 +76,7 @@ void main() {
     await scrollIntoBand(tester, find.text('Кастомизация'));
     // pumpWidget reuses the State across iterations of the mode matrix, so
     // the section may already be expanded from a previous iteration.
-    final alreadyExpanded =
-        find
+    final alreadyExpanded = find
         .byKey(const ValueKey('accent-swatch-default'))
         .evaluate()
         .isNotEmpty;
@@ -269,16 +268,22 @@ void main() {
         );
         // Выбранная пилюля сайдбара: подпись на заливке, страница.
         final page = contrast(scheme.onPrimary, scheme.primary);
-        expect(page, greaterThanOrEqualTo(4.5),
-            reason: '${palette.id}/${brightness.name}: onPrimary/primary');
+        expect(
+          page,
+          greaterThanOrEqualTo(4.5),
+          reason: '${palette.id}/${brightness.name}: onPrimary/primary',
+        );
         // Под затемнением порог 3:1 (скрим составляется так же, как в
         // glass_contrast_report_test).
         final scrimmed = contrast(
           scheme.onPrimary,
           Color.alphaBlend(AppTokens.scrim(brightness), scheme.primary),
         );
-        expect(scrimmed, greaterThanOrEqualTo(3.0),
-            reason: '${palette.id}/${brightness.name}: under scrim');
+        expect(
+          scrimmed,
+          greaterThanOrEqualTo(3.0),
+          reason: '${palette.id}/${brightness.name}: under scrim',
+        );
       }
     }
   });
@@ -304,11 +309,17 @@ void main() {
       });
       await pumpApp(tester);
       await openCustomization(tester);
-      expect(tester.takeException(), isNull,
-          reason: 'mode $mode: unexpected exception');
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'mode $mode: unexpected exception',
+      );
       // Все группы и выбор режима отрисованы.
       expect(find.text('Жидкое стекло'), findsOneWidget);
-      expect(find.byKey(const ValueKey('accent-swatch-default')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('accent-swatch-default')),
+        findsOneWidget,
+      );
     }
   });
 }

@@ -41,9 +41,7 @@ void main() {
 
   Future<void> scrollDown(WidgetTester tester, double width) async {
     for (var i = 0; i < 3; i++) {
-      final gesture = await tester.startGesture(
-        Offset(width / 2, 400),
-      );
+      final gesture = await tester.startGesture(Offset(width / 2, 400));
       await gesture.moveBy(const Offset(0, -500));
       await tester.pump(const Duration(milliseconds: 200));
       await gesture.up();
@@ -61,8 +59,9 @@ void main() {
 
   for (final entry in sizes.entries) {
     for (final scale in <double>[1.0, 1.3]) {
-      testWidgets(
-        '${entry.key} @ ${scale}x text: no overflow on any tab', (tester) async {
+      testWidgets('${entry.key} @ ${scale}x text: no overflow on any tab', (
+        tester,
+      ) async {
         SharedPreferences.setMockInitialValues(<String, Object>{
           'diag_scroll_hint_intake_v1': true,
           'diag_scroll_hint_journal_v1': true,
@@ -70,8 +69,11 @@ void main() {
           'diag_scroll_hint_about_v1': true,
           'diag_scroll_hint_glass_v1': true,
         });
-        TestWidgetsFlutterBinding.instance.platformDispatcher
-            .textScaleFactorTestValue = scale;
+        TestWidgetsFlutterBinding
+                .instance
+                .platformDispatcher
+                .textScaleFactorTestValue =
+            scale;
         addTearDown(() {
           tester.binding.setSurfaceSize(null);
           TestWidgetsFlutterBinding.instance.platformDispatcher

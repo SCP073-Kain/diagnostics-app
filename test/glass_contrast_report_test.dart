@@ -27,15 +27,16 @@ void main() {
     final report = ContrastReport.build();
     final dir = Directory('build/regression')..createSync(recursive: true);
     File('${dir.path}/contrast.md').writeAsStringSync(report.markdown);
-    File(
-      '${dir.path}/contrast.json',
-    ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report.json));
+    File('${dir.path}/contrast.json').writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert(report.json),
+    );
 
     final failed = report.pairs.where((pair) => pair.enforced && !pair.ok);
     expect(
       failed,
       isEmpty,
-      reason: 'Enforced contrast pairs below threshold:\n'
+      reason:
+          'Enforced contrast pairs below threshold:\n'
           '${failed.map((pair) => '  ${pair.row}').join('\n')}',
     );
   });
