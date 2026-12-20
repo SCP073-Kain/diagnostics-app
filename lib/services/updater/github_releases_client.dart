@@ -34,8 +34,23 @@ class GithubRelease {
   ///
   /// Assets are matched by file name, never by list position, so adding a new
   /// asset to a release cannot silently change what users download.
+  ///
+  /// Format-specific keys (`-appimage`, `-deb`, `-tar.gz`) additionally
+  /// require the asset name to end with the corresponding extension: a
+  /// tarball must never be matched as an installable AppImage, and an
+  /// AppImage must never be matched for a `.deb` install. The legacy
+  /// "first token" fallback does not apply to such keys.
   GithubAsset? assetFor(String platformKey) {
     final tokens = platformKey.split('-');
+    final formatSuffix = _formatSuffix(platformKey);
+    if (formatSuffix != null) {
+      for (final asset in assets) {
+        final name = asset.name.toLowerCase();
+        final matchesPlatform = tokens.every(name.contains);
+        if (matchesPlatform && name.endsWith(formatSuffix)) return asset;
+      }
+      return null;
+    }
     for (final asset in assets) {
       final name = asset.name.toLowerCase();
       final matchesPlatform = tokens.every(name.contains);
@@ -47,6 +62,17 @@ class GithubRelease {
       final name = asset.name.toLowerCase();
       if (name.contains(tokens.first) && _looksInstallable(name)) return asset;
     }
+    return null;
+  }
+
+  /// File extension required for a format-specific key, or null.
+  ///
+  /// `.tar.gz` stays installable only for `-tar.gz` keys and for the legacy
+  /// macOS bundle archives (`*.app.tar.gz`) handled by [_looksInstallable].
+  static String? _formatSuffix(String platformKey) {
+    if (platformKey.endsWith('-appimage')) return '.appimage';
+    if (platformKey.endsWith('-deb')) return '.deb';
+    if (platformKey.endsWith('-tar.gz')) return '.tar.gz';
     return null;
   }
 
