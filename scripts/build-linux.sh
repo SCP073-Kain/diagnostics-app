@@ -135,6 +135,8 @@ echo "  -> $APPIMAGE"
 
 echo "== Packaging .deb (dpkg-deb) =="
 rm -rf "$DEB_STAGE"
+mkdir -p "$DEB_STAGE/DEBIAN" \
+   "$DEB_STAGE/opt/diagnostics-app" \
 mkdir -p "$DEB_STAGE/opt/diagnostics-app" \
   "$DEB_STAGE/usr/bin" \
   "$DEB_STAGE/usr/share/applications" \
