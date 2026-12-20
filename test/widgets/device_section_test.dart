@@ -178,6 +178,52 @@ void main() {
     expect(find.byType(AppNotice), findsOneWidget);
   });
 
+  testWidgets('export button is visible and hands the report to save', (
+    tester,
+  ) async {
+    final detector = DeviceDetector();
+    detector.setTrustProbe(null);
+    detector.rebuildForTest(
+      adb: const [
+        AdbDeviceLine(serial: 'RF8N20ABCD', state: 'unauthorized'),
+      ],
+    );
+    final saved = <(String, String)>[];
+    await tester.pumpWidget(
+      _host(DeviceInfoCards(
+        detector: detector,
+        statsProvider: const _StubProvider(),
+      )),
+    );
+    await tester.pumpAndSettle();
+    // Replace the default button with an injected save callback: rebuild the
+    // widget tree with the same detector and the test double.
+    await tester.pumpWidget(
+      _host(DeviceInfoCards(
+        detector: detector,
+        statsProvider: const _StubProvider(),
+        exportSave: (fileName, content) async {
+          saved.add((fileName, content));
+          return '/tmp/report.txt';
+        },
+      )),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(DeviceInfoCards));
+    final l10n = AppLocalizations.of(context);
+    expect(find.byType(DiagnosticsExportButton), findsOneWidget);
+    expect(find.text(l10n.deviceExportDiagnostics), findsOneWidget);
+    await tester.tap(find.byType(DiagnosticsExportButton));
+    await tester.pumpAndSettle();
+    expect(saved, hasLength(1));
+    expect(saved.single.$1, startsWith('diagnostics-report-'));
+    expect(saved.single.$1, endsWith('.txt'));
+    expect(saved.single.$2, contains('=== Diagnostics report ==='));
+    // The serial never reaches the report unmasked.
+    expect(saved.single.$2, contains('RF8N••••ABCD'));
+    expect(saved.single.$2, isNot(contains('RF8N20ABCD')));
+  });
+
   testWidgets('empty detector keeps the connect-a-device states', (
     tester,
   ) async {

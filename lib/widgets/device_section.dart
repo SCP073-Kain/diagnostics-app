@@ -1,14 +1,22 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/device.dart';
+import '../services/device/adb_binary.dart';
 import '../services/device/android_provider.dart';
 import '../services/device/device_detector.dart';
+import '../services/device/device_log.dart';
+import '../services/device/diagnostics_report.dart';
 import '../services/device/device_provider.dart';
 import '../services/device/ios_provider.dart';
 import '../services/device/restore/restore_controller.dart';
+import '../services/updater/update_bootstrap.dart';
 import '../theme/design_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
 import 'app_notice.dart';
@@ -67,6 +75,7 @@ class DeviceInfoCards extends StatelessWidget {
   const DeviceInfoCards({
     required this.detector,
     this.statsProvider,
+    this.exportSave,
     super.key,
   });
 
@@ -75,6 +84,10 @@ class DeviceInfoCards extends StatelessWidget {
   /// Overrides the platform provider (tests inject a stub; production uses
   /// [AndroidDeviceProvider] per card).
   final DeviceProvider? statsProvider;
+
+  /// Overrides the diagnostics save flow (tests inject a stub so no system
+  /// dialog opens; production uses [FilePicker.saveFile]).
+  final Future<Object?> Function(String fileName, String content)? exportSave;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +116,13 @@ class DeviceInfoCards extends StatelessWidget {
               child: Text(
                 l10n.deviceSectionTitle,
                 style: theme.textTheme.titleLarge,
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: DiagnosticsExportButton(
+                detector: detector,
+                saveReport: exportSave,
               ),
             ),
             for (final device in devices)
@@ -233,6 +253,96 @@ class DeviceEmptyState extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// «Экспорт диагностики»: collects the [DiagnosticsReport] text and saves
+/// it through the same `FilePicker.saveFile` flow the journal/JSON export
+/// uses ([saveReport] injection keeps widget tests off the system dialog).
+/// The same plain TextButton look the device pane already uses for actions.
+class DiagnosticsExportButton extends StatelessWidget {
+  const DiagnosticsExportButton({
+    required this.detector,
+    this.saveReport,
+    this.appVersion,
+    super.key,
+  });
+
+  final DeviceDetector detector;
+
+  /// Overrides the save flow (tests); production uses [FilePicker.saveFile]
+  /// (returns the picked [Uri], null on cancel — same as the journal export).
+  final Future<Object?> Function(String fileName, String content)? saveReport;
+
+  /// Overrides the baked app version (tests); defaults to the same
+  /// [UpdateBootstrap.versionString] the About pane shows.
+  final String? appVersion;
+
+  Future<void> _export(BuildContext context) async {
+    final adb = AdbBinaryResolver();
+    await adb.resolve();
+    final stats = <String, DeviceStats>{};
+    for (final device in detector.devices) {
+      if (device.mode != DeviceMode.normal) continue;
+      final DeviceProvider provider;
+      switch (device.platform) {
+        case DetectedPlatform.android:
+          provider = AndroidDeviceProvider();
+        case DetectedPlatform.ios:
+          provider = IosDeviceProvider();
+        case DetectedPlatform.unknown:
+          continue;
+      }
+      stats[device.key] = (await provider.stats(device)) ?? const DeviceStats();
+    }
+    final content = DiagnosticsReport.build(
+      appVersion: appVersion ?? UpdateBootstrap.versionString,
+      platform: Platform.operatingSystem,
+      adbPath: adb.lastPath,
+      adbSource: adb.resolvedFrom,
+      devices: detector.devices,
+      statsOf: (device) => stats[device.key],
+      log: DeviceLog.instance,
+    );
+    final now = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final fileName =
+        'diagnostics-report-${now.year}-${two(now.month)}-${two(now.day)}'
+        '-${two(now.hour)}${two(now.minute)}.txt';
+    try {
+      final Future<Object?> Function(String, String) save =
+          saveReport ?? ((fileName, content) => _saveThroughFilePicker(context, fileName, content));
+      await save(fileName, content);
+    } on Object {
+      // Saving is best-effort: a cancelled/failed dialog stays silent here,
+      // the same way the journal export degrades without crashing.
+    }
+  }
+
+  Future<Object?> _saveThroughFilePicker(
+    BuildContext context,
+    String fileName,
+    String content,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    return FilePicker.saveFile(
+      dialogTitle: l10n.deviceExportDiagnostics,
+      fileName: fileName,
+      bytes: Uint8List.fromList(utf8.encode(content)),
+      mimeType: 'text/plain',
+      darwinOptions: const DarwinOptions(saveExtensions: ['txt']),
+      windowsOptions: const WindowsOptions(saveExtensions: ['txt']),
+      linuxOptions: const LinuxOptions(saveExtensions: ['txt']),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return TextButton(
+      onPressed: () => unawaited(_export(context)),
+      child: Text(l10n.deviceExportDiagnostics),
     );
   }
 }

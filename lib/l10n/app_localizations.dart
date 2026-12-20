@@ -515,6 +515,12 @@ abstract class AppLocalizations {
   /// **'не удалось запустить adb'**
   String get deviceReasonShellUnavailable;
 
+  /// No description provided for @deviceExportDiagnostics.
+  ///
+  /// In ru, this message translates to:
+  /// **'Экспорт диагностики'**
+  String get deviceExportDiagnostics;
+
   /// No description provided for @deviceFirmwareNormal.
   ///
   /// In ru, this message translates to:

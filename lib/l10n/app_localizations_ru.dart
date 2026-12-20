@@ -229,6 +229,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deviceReasonShellUnavailable => 'не удалось запустить adb';
 
   @override
+  String get deviceExportDiagnostics => 'Экспорт диагностики';
+
+  @override
   String deviceFirmwareNormal(String device) {
     return '$device подключён в обычном режиме. Восстановление прошивки появится в следующем обновлении приложения.';
   }

@@ -80,6 +80,7 @@
   "deviceReasonCommandFailed": "команда завершилась с ошибкой",
   "deviceReasonNotSupported": "устройство не отдаёт эти данные",
   "deviceReasonShellUnavailable": "не удалось запустить adb",
+  "deviceExportDiagnostics": "Экспорт диагностики",
   "deviceFirmwareNormal": "{device} подключён в обычном режиме. Восстановление прошивки появится в следующем обновлении приложения.",
   "@deviceFirmwareNormal": {
     "placeholders": {

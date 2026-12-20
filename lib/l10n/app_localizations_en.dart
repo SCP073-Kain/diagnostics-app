@@ -229,6 +229,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceReasonShellUnavailable => 'could not start adb';
 
   @override
+  String get deviceExportDiagnostics => 'Export diagnostics';
+
+  @override
   String deviceFirmwareNormal(String device) {
     return '$device is connected in normal mode. Firmware restore arrives in an upcoming app update.';
   }

@@ -80,6 +80,7 @@
   "deviceReasonCommandFailed": "command failed",
   "deviceReasonNotSupported": "device does not report this data",
   "deviceReasonShellUnavailable": "could not start adb",
+  "deviceExportDiagnostics": "Export diagnostics",
   "deviceFirmwareNormal": "{device} is connected in normal mode. Firmware restore arrives in an upcoming app update.",
   "@deviceFirmwareNormal": {
     "placeholders": {
