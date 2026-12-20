@@ -156,6 +156,10 @@ class UpdateBootstrap {
         androidInstaller ??
         DesktopUpdateInstaller(
           currentExecutablePath: Platform.resolvedExecutable,
+          appImagePath: _appImagePath(),
+          isDebInstall: Platform.resolvedExecutable.startsWith(
+            '/opt/diagnostics-app/',
+          ),
         );
 
     final downloadDirectory = await resolveDownloadDirectory();
@@ -213,5 +217,12 @@ class UpdateBootstrap {
     // `android-arm64` for devices and `android-universal` for everything else.
     const abi = String.fromEnvironment('ANDROID_ABI', defaultValue: 'arm64');
     return abi;
+  }
+
+  /// Path of the running `.AppImage`, or null when the app was started
+  /// without one (an extracted build, or a `.deb` install).
+  static String? _appImagePath() {
+    final value = Platform.environment['APPIMAGE']?.trim() ?? '';
+    return value.isEmpty ? null : value;
   }
 }
