@@ -57,9 +57,11 @@ void main() {
     'stdoutHead is truncated to 400 characters, full stdout preserved',
     () async {
       const runner = ProcessRunner();
+      // awk, not /bin/sh brace expansion: {1..1000} is bash-only and CI's
+      // /bin/sh is dash, which would print the literal word.
       final record = await runner.runRecorded('/bin/sh', [
         '-c',
-        "printf 'y%.0s' {1..1000}",
+        """awk 'BEGIN { for (i = 0; i < 1000; i++) printf "y" }'""",
       ]);
       expect(record.stdoutHead.length, 400);
       expect(record.stdout?.length, 1000);
