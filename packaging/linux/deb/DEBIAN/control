@@ -1,0 +1,12 @@
+Package: diagnostics-app
+Version: __VERSION__
+Architecture: amd64
+Maintainer: SCP073-Kain
+Depends: libgtk-3-0 | libgtk-3-0t64, libusb-1.0-0 | libusb-1.0-0t64, libimobiledevice-1.0-6 | libimobiledevice-1.0-6t64, libusbmuxd-2.0-6 | libusbmuxd-2.0-6t64, libplist-2.0-4 | libplist3, libfuse2 | libfuse2t64
+Description: Phone intake and diagnostics tool
+ Bundled device tools (adb, libimobiledevice) and a GTK frontend for
+ phone intake diagnostics. NOT VERIFIED: the exact Depends alternatives for
+ Ubuntu 22.04/24.04 and Debian 12 must be confirmed by the CI smoke test
+ (apt-get install ./diagnostics-*.deb); libfuse2 is only needed for running
+ AppImages without --appimage-extract-and-run and may be dropped from the
+ deb Depends later.

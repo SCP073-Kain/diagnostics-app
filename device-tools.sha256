@@ -1,0 +1,4 @@
+# Pinned SHA-256 of the downloaded device-tool archives used by
+# scripts/collect-device-tools.sh (one `<sha256>  <archive name>` per line).
+# Update the hash deliberately when bumping a tool source.
+214548146cadb2ca3508143d8a1d4be4c59de5bb837253e3ede89ed74cf450d1  platform-tools-latest-linux.zip

@@ -1,0 +1,19 @@
+#!/bin/sh
+# postinst for diagnostics-app: make sure the plugdev group exists and let
+# udev pick up the shipped rules file (/usr/lib/udev/rules.d/, managed by
+# dpkg). Every udev command is guarded: a headless container without a
+# running systemd-udevd must not fail the package installation.
+set -e
+
+if ! getent group plugdev >/dev/null 2>&1; then
+    groupadd --system plugdev || echo "postinst: warning: could not create plugdev group" >&2
+fi
+
+if command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload-rules || echo "postinst: warning: udevadm control --reload-rules failed" >&2
+    udevadm trigger || echo "postinst: warning: udevadm trigger failed" >&2
+else
+    echo "postinst: note: udevadm not available; udev rules will load on the next boot" >&2
+fi
+
+exit 0
