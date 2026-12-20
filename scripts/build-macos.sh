@@ -42,9 +42,15 @@ if "$ROOT/scripts/collect-device-tools.sh"; then
   TOOLS="$ROOT/build/device-tools/macos"
   if [ -d "$TOOLS/bin" ] && [ -n "$(ls "$TOOLS/bin" 2>/dev/null)" ]; then
     mkdir -p "$APP/Contents/Resources/bin" "$APP/Contents/Resources/licenses"
-    cp "$TOOLS"/bin/* "$APP/Contents/Resources/bin/"
+cp "$TOOLS"/bin/* "$APP/Contents/Resources/bin/"
     [ -d "$TOOLS/licenses" ] && cp "$TOOLS"/licenses/* "$APP/Contents/Resources/licenses/" 2>/dev/null || true
     echo "   bundled: $(ls "$APP/Contents/Resources/bin" | tr '\n' ' ')"
+    # The tools are added after Flutter signed the bundle, so the seal no
+    # longer covers Resources/: re-sign ad hoc (nested items first) or
+    # Gatekeeper/sandbox reject the app as damaged. Local builds stay ad hoc
+    # — a Developer ID signature is applied by the release pipeline.
+    codesign --force --deep --sign - --timestamp=none "$APP" >/dev/null
+    echo "   re-signed (ad hoc) after bundling the tools"
   else
     echo "   no tools collected — the app keeps the «tools missing» states"
   fi
