@@ -11,7 +11,9 @@ import 'process_runner.dart';
 /// null («недоступно»), never to zero and never to an exception.
 class AndroidDeviceProvider implements DeviceProvider {
   AndroidDeviceProvider({ProcessRunner? runner, AdbBinaryResolver? adb})
-    : _runner = runner ?? const ProcessRunner(),
+    : _runner =
+          runner ??
+          const ProcessRunner(environment: AdbBinaryResolver.serverEnvironment),
       _adb = adb ?? AdbBinaryResolver();
 
   /// Result of one adb shell source: stdout when the command succeeded,

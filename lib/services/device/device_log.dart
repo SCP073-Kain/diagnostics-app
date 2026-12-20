@@ -60,8 +60,7 @@ class DeviceLog {
   @visibleForTesting
   void clear() => _lines.clear();
 
-  static String _clip(String text) =>
-      text.length <= ProcessRunRecord.headLength
+  static String _clip(String text) => text.length <= ProcessRunRecord.headLength
       ? text
       : text.substring(0, ProcessRunRecord.headLength);
 
@@ -69,8 +68,9 @@ class DeviceLog {
     ProcessOutcome.ok => 'exit 0',
     ProcessOutcome.nonZeroExit => 'exit ${r.exitCode ?? '?'}',
     ProcessOutcome.timeout => 'timeout',
-    ProcessOutcome.startFailed => 'start failed'
-        '${r.error == null ? '' : ': ${r.error}'}',
+    ProcessOutcome.startFailed =>
+      'start failed'
+          '${r.error == null ? '' : ': ${r.error}'}',
   };
 
   /// Masks serials: any argument that follows `-s` directly is treated as a
@@ -87,4 +87,3 @@ class DeviceLog {
     return [executable, ...masked].join(' ');
   }
 }
-

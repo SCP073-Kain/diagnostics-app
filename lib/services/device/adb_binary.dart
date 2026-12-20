@@ -15,6 +15,14 @@ import 'process_runner.dart';
 /// A positive result is cached for the session; a negative one is NOT —
 /// tools may appear (adb server start, SDK install) without a restart.
 class AdbBinaryResolver {
+  /// Environment for every adb invocation: an explicit loopback server
+  /// socket. Under the macOS sandbox adb cannot resolve `localhost`, which
+  /// is the default `tcp:5037` server spec — the client then falls back to
+  /// forking a server that the sandbox forbids to listen.
+  static const Map<String, String> serverEnvironment = {
+    'ADB_SERVER_SOCKET': 'tcp:127.0.0.1:5037',
+  };
+
   AdbBinaryResolver({
     this.bundleCandidates,
     String? sdkRoot = _fromEnvironment,
@@ -24,7 +32,11 @@ class AdbBinaryResolver {
            ? Platform.environment['ANDROID_HOME']
            : sdkRoot,
        home = home == _fromEnvironment ? Platform.environment['HOME'] : home,
-       _runner = runner ?? const ProcessRunner();
+       _runner =
+           runner ??
+           const ProcessRunner(
+             environment: AdbBinaryResolver.serverEnvironment,
+           );
 
   /// Sentinel: «read [Platform.environment]» — passing an explicit null
   /// instead disables that lookup entirely (deterministic tests).

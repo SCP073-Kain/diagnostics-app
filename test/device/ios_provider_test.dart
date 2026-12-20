@@ -97,6 +97,8 @@ void main() {
 class _StubRunner implements ProcessRunner {
   @override
   void Function(ProcessRunRecord record)? get observer => null;
+  @override
+  Map<String, String> get environment => const {};
 
   @override
   Future<ProcessRunRecord> runRecorded(
@@ -139,6 +141,8 @@ class _StubRunner implements ProcessRunner {
 class _UntrustedRunner implements ProcessRunner {
   @override
   void Function(ProcessRunRecord record)? get observer => null;
+  @override
+  Map<String, String> get environment => const {};
 
   @override
   Future<ProcessRunRecord> runRecorded(
@@ -171,6 +175,8 @@ class _UntrustedRunner implements ProcessRunner {
 class _MissingRunner implements ProcessRunner {
   @override
   void Function(ProcessRunRecord record)? get observer => null;
+  @override
+  Map<String, String> get environment => const {};
 
   @override
   Future<ProcessRunRecord> runRecorded(

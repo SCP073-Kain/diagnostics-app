@@ -8,6 +8,8 @@ import 'package:phone_intake_flutter/services/device/process_runner.dart';
 class _FakeRunner implements ProcessRunner {
   @override
   void Function(ProcessRunRecord record)? get observer => null;
+  @override
+  Map<String, String> get environment => const {};
 
   @override
   Future<ProcessRunRecord> runRecorded(
@@ -125,18 +127,21 @@ void main() {
     expect(resolver.resolvedFrom, isNull);
   });
 
-  test('negative result is not cached: a later resolve() finds the tool', () async {
-    final dir = await Directory.systemTemp.createTemp('adb_binary_test');
-    addTearDown(() => dir.delete(recursive: true));
-    final adb = File('${dir.path}/adb');
-    final resolver = AdbBinaryResolver(
-      bundleCandidates: [adb.path],
-      sdkRoot: null,
-      home: null,
-      runner: const _FailingRunner(),
-    );
-    expect(await resolver.resolve(), isNull);
-    adb.writeAsStringSync('#!/bin/sh\n');
-    expect(await resolver.resolve(), adb.path);
-  });
+  test(
+    'negative result is not cached: a later resolve() finds the tool',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('adb_binary_test');
+      addTearDown(() => dir.delete(recursive: true));
+      final adb = File('${dir.path}/adb');
+      final resolver = AdbBinaryResolver(
+        bundleCandidates: [adb.path],
+        sdkRoot: null,
+        home: null,
+        runner: const _FailingRunner(),
+      );
+      expect(await resolver.resolve(), isNull);
+      adb.writeAsStringSync('#!/bin/sh\n');
+      expect(await resolver.resolve(), adb.path);
+    },
+  );
 }

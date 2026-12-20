@@ -4,7 +4,12 @@ import 'package:phone_intake_flutter/services/device/process_runner.dart';
 
 void main() {
   ProcessRunRecord record({
-    List<String> arguments = const ['-s', 'AE3UVB6311002931', 'shell', 'getprop'],
+    List<String> arguments = const [
+      '-s',
+      'AE3UVB6311002931',
+      'shell',
+      'getprop',
+    ],
     ProcessOutcome outcome = ProcessOutcome.ok,
     int? exitCode = 0,
     String stdout = 'ro.product.manufacturer: HONOR',
@@ -31,7 +36,16 @@ void main() {
 
   test('arguments not after -s are left unmasked', () {
     final log = DeviceLog();
-    log.record(record(arguments: const ['-s', 'AE3UVB6311002931', 'shell', 'dumpsysbatterykey']));
+    log.record(
+      record(
+        arguments: const [
+          '-s',
+          'AE3UVB6311002931',
+          'shell',
+          'dumpsysbatterykey',
+        ],
+      ),
+    );
     final line = log.lines().single;
     expect(line, contains('dumpsysbatterykey'));
   });
@@ -39,9 +53,24 @@ void main() {
   test('outcome verdicts: exit code, timeout, start failed', () {
     final log = DeviceLog();
     log.record(record());
-    log.record(record(outcome: ProcessOutcome.nonZeroExit, exitCode: 7, stdout: '', stderr: 'denied'));
-    log.record(record(outcome: ProcessOutcome.timeout, stdout: '', error: 'timeout'));
-    log.record(record(outcome: ProcessOutcome.startFailed, stdout: '', error: 'No such file'));
+    log.record(
+      record(
+        outcome: ProcessOutcome.nonZeroExit,
+        exitCode: 7,
+        stdout: '',
+        stderr: 'denied',
+      ),
+    );
+    log.record(
+      record(outcome: ProcessOutcome.timeout, stdout: '', error: 'timeout'),
+    );
+    log.record(
+      record(
+        outcome: ProcessOutcome.startFailed,
+        stdout: '',
+        error: 'No such file',
+      ),
+    );
     final lines = log.lines(max: 10).reversed.toList();
     expect(lines[0], contains('exit 0 (123 ms)'));
     expect(lines[1], contains('exit 7'));

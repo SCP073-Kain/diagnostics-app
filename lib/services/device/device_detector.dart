@@ -32,7 +32,11 @@ class DeviceDetector extends ChangeNotifier {
     ProcessRunner? runner,
     this.pollInterval = const Duration(seconds: 4),
     @visibleForTesting String? irecoveryPath,
-  }) : _runner = runner ?? const ProcessRunner(),
+  }) : _runner =
+           runner ??
+           const ProcessRunner(
+             environment: AdbBinaryResolver.serverEnvironment,
+           ),
        // Tests inject a concrete path and skip the lookup entirely;
        // production resolves through [BinaryLookup] once per session.
        _irecovery = irecoveryPath,

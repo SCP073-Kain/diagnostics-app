@@ -8,6 +8,7 @@ class ProcessRunner {
   const ProcessRunner({
     this.timeout = const Duration(seconds: 5),
     this.observer,
+    this.environment = const {},
   });
 
   final Duration timeout;
@@ -16,6 +17,14 @@ class ProcessRunner {
   /// the structured log tap (device command journal). Never throws into the
   /// caller: wrap observer errors at the call site.
   final void Function(ProcessRunRecord record)? observer;
+
+  /// Extra environment variables merged over the parent environment for
+  /// every spawned process. The adb client needs
+  /// `ADB_SERVER_SOCKET=tcp:127.0.0.1:5037` under the macOS sandbox: the
+  /// default `tcp:5037` resolves through `localhost`, which the sandbox
+  /// refuses to resolve, so adb believes no server runs and tries (and
+  /// fails) to fork its own.
+  final Map<String, String> environment;
 
   /// Runs [executable] with [arguments]; returns stdout, or null when the
   /// binary is missing, times out or exits non-zero. Failures are reported
@@ -38,7 +47,11 @@ class ProcessRunner {
     void Function(Object error)? onError,
   }) async {
     try {
-      final result = await Process.run(executable, arguments).timeout(timeout);
+      final result = await Process.run(
+        executable,
+        arguments,
+        environment: environment,
+      ).timeout(timeout);
       return ProcessResultInfo(
         stdout: result.stdout.toString(),
         stderr: result.stderr.toString(),
@@ -66,7 +79,11 @@ class ProcessRunner {
     final started = DateTime.now();
     ProcessRunRecord record;
     try {
-      final result = await Process.run(executable, arguments).timeout(timeout);
+      final result = await Process.run(
+        executable,
+        arguments,
+        environment: environment,
+      ).timeout(timeout);
       final durationMs = DateTime.now().difference(started).inMilliseconds;
       record = ProcessRunRecord(
         executable: executable,

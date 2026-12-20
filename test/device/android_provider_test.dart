@@ -306,6 +306,8 @@ class _ScriptedRunner implements ProcessRunner {
 
   @override
   void Function(ProcessRunRecord record)? get observer => null;
+  @override
+  Map<String, String> get environment => const {};
 
   @override
   Future<ProcessRunRecord> runRecorded(
@@ -351,6 +353,8 @@ class _FailingProbeRunner implements ProcessRunner {
 
   @override
   void Function(ProcessRunRecord record)? get observer => null;
+  @override
+  Map<String, String> get environment => const {};
 
   @override
   Future<String?> run(
