@@ -49,7 +49,11 @@ cp "$TOOLS"/bin/* "$APP/Contents/Resources/bin/"
     # longer covers Resources/: re-sign ad hoc (nested items first) or
     # Gatekeeper/sandbox reject the app as damaged. Local builds stay ad hoc
     # — a Developer ID signature is applied by the release pipeline.
-    codesign --force --deep --sign - --timestamp=none "$APP" >/dev/null
+    # Outer bundle only: the frameworks are already signed by Xcode; the
+    # entitlements must be passed explicitly or codesign drops them (and
+    # the app silently leaves the sandbox).
+    codesign --force --sign - --timestamp=none \
+      --entitlements "$ROOT/macos/Runner/Release.entitlements" "$APP" >/dev/null
     echo "   re-signed (ad hoc) after bundling the tools"
   else
     echo "   no tools collected — the app keeps the «tools missing» states"
