@@ -246,6 +246,9 @@ jobs:
         run: |
           mkdir -p dist
           find artifacts -type f -exec cp {} dist/ \;
+          # The smoke job ships its diagnostics as artifacts; they must not
+          # leak into the published release.
+          rm -f dist/apt-*.log dist/ldd.log dist/run-*.log
           ls -la dist
       - name: Extract release notes from CHANGELOG
         run: |
