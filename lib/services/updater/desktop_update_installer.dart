@@ -79,9 +79,11 @@ class DesktopUpdateInstaller implements UpdateInstaller {
 
   @override
   Future<void> install(File file, UpdateInfo info) async {
+    // The Linux check comes first so tests can force the Linux path on any
+    // host; on a real desktop exactly one flag is true.
+    if (isLinux) return _installLinux(file);
     if (isMacOs) return _installMacOs(file);
     if (isWindows) return _installWindows(file);
-    if (isLinux) return _installLinux(file);
     throw UpdateException(
       UpdateErrorKind.install,
       'Installation is not supported on this platform',
