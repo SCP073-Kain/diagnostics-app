@@ -4,9 +4,9 @@ Architecture: amd64
 Maintainer: SCP073-Kain
 Depends: libgtk-3-0 | libgtk-3-0t64, libgl1, libegl1
 Description: Phone intake and diagnostics tool
-Bundled device tools (adb, libimobiledevice) and a GTK frontend for phone
-intake diagnostics. The bundled tools ship with their own libraries under
-/opt/diagnostics-app/bin; the /usr/bin/diagnostics-app wrapper puts that
- directory on LD_LIBRARY_PATH, so the package does not depend on distro
- libimobiledevice packages (their names differ between Ubuntu 22.04,
- 24.04 and Debian 12).
+ Bundled device tools (adb, libimobiledevice) and a GTK frontend for
+ phone intake diagnostics. The bundled tools ship with their own
+ libraries under /opt/diagnostics-app/bin; the /usr/bin/diagnostics-app
+ wrapper puts that directory on LD_LIBRARY_PATH, so the package does not
+ depend on distro libimobiledevice packages (their names differ between
+ Ubuntu 22.04, 24.04 and Debian 12).
