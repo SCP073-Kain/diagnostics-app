@@ -56,7 +56,9 @@ void main() {
     var probes = 0;
     final installer = DesktopUpdateInstaller(
       currentExecutablePath: '/Applications/Intake.app/Contents/MacOS/Intake',
+      linuxHost: false,
       macOsHost: true,
+      windowsHost: false,
       macOsVolumeName: 'Diagnostics',
       runCommand: (exe, args) async {
         commands.add('${exe.split('/').last} ${args.join(' ')}');
@@ -78,10 +80,7 @@ void main() {
       file('Intake-2.dmg'),
       _info('https://x/Intake-2.dmg'),
     );
-    expect(
-      commands.where((c) => c.contains('xattr -d ')),
-      hasLength(2),
-    );
+    expect(commands.where((c) => c.contains('xattr -d ')), hasLength(2));
     expect(commands.any((c) => c.startsWith('open ')), isTrue);
     expect(
       commands.any(
@@ -103,7 +102,9 @@ void main() {
     final logs = <String>[];
     final installer = DesktopUpdateInstaller(
       currentExecutablePath: '/Applications/Intake.app/Contents/MacOS/Intake',
+      linuxHost: false,
       macOsHost: true,
+      windowsHost: false,
       runCommand: (exe, args) async {
         commands.add('${exe.split('/').last} ${args.join(' ')}');
         return ProcessResult(0, 0, '', '');
