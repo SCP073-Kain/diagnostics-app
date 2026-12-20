@@ -77,10 +77,25 @@ class UpdateController extends ChangeNotifier {
   /// True once the platform installer took over (the macOS DMG is mounted).
   bool installHandedOff = false;
 
+  /// True when the handed-off install replaced the AppImage in place: the
+  /// new build was started detached and this instance has to exit.
+  bool installHandedOffAppImage = false;
+
+  /// Host flag and exit hook for the Linux in-place restart; injectable so
+  /// tests can drive the Linux path anywhere.
+  bool isLinuxHost = Platform.isLinux;
+  void Function(int code)? onExit;
+
+  /// Grace period between the handoff notification and the exit, so the
+  /// dialog can show the «restarting» state for a moment.
+  Duration restartGrace = const Duration(seconds: 2);
+
   Timer? _timer;
   bool _downloading = false;
   bool _cancelRequested = false;
   bool _disposed = false;
+
+  static const _handedOffKey = 'updater.handedoff';
 
   AppVersion get currentVersion => service.currentVersion;
 
@@ -89,10 +104,33 @@ class UpdateController extends ChangeNotifier {
   /// Never blocks the UI: the first check runs after the first frame so the
   /// window paints before any network work starts.
   void start() {
+    unawaited(reconcileHandedOff());
     _timer?.cancel();
     if (!autoCheck) return;
     _timer = Timer.periodic(checkInterval, (_) => unawaited(check()));
     unawaited(check());
+  }
+
+  /// Closes the DMG handoff bookkeeping.
+  ///
+  /// After the user handed a DMG off ([install] recorded the offered version
+  /// in `updater.handedoff`), the next launch compares it with the running
+  /// version: the same or newer means the update was applied, so the marker
+  /// is cleared with an INFO log. An older running version means the update
+  /// was not applied — the marker stays and a regular check offers the
+  /// update again (the "skip version" choice is a separate decision).
+  Future<void> reconcileHandedOff() async {
+    final stored = await service.cache.read(_handedOffKey);
+    if (stored == null || stored.isEmpty) return;
+    final version = AppVersion.tryParse(stored);
+    if (version == null) {
+      // A broken marker must not stick around forever.
+      await service.cache.remove(_handedOffKey);
+      return;
+    }
+    if (version.isNewerThan(currentVersion)) return;
+    await logger.info('Update to $version completed.');
+    await service.cache.remove(_handedOffKey);
   }
 
   void stop() {
@@ -364,7 +402,20 @@ class UpdateController extends ChangeNotifier {
       final file = File('${directory.path}/$artifactName');
       await service.install(file, pending);
       installHandedOff = true;
+      installHandedOffAppImage =
+          isLinuxHost &&
+          pending.artifact.url.toLowerCase().endsWith('.appimage');
+      // Remember the offered version: the next launch decides from it whether
+      // the handed-off update was actually applied.
+      await service.cache.write(_handedOffKey, '${pending.version}');
       _notify();
+      if (installHandedOffAppImage) {
+        // The installer already started the new build detached; two copies
+        // of the app must not run at once.
+        await logger.info('AppImage replaced in place; restarting.');
+        await Future<void>.delayed(restartGrace);
+        (onExit ?? exit)(0);
+      }
     } on UpdateException catch (exception) {
       error = exception;
       _setPhase(UpdatePhase.failed);

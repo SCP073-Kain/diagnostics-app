@@ -255,10 +255,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('bottom-nav-journal')));
     await tester.pumpAndSettle();
     expect(headerKey, findsOneWidget);
-    expect(
-      tester.getRect(headerKey).top,
-      AppDimens.headerCapsuleTopGap,
-    );
+    expect(tester.getRect(headerKey).top, AppDimens.headerCapsuleTopGap);
 
     // Back to the very top: the header returns there too.
     await tester.fling(find.byType(ListView), const Offset(0, -400), 800);

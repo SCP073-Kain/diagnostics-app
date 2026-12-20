@@ -48,7 +48,9 @@ void main() {
       expect(asset.sha256, hasLength(64), reason: 'GitHub digest is missing');
       expect(
         asset.downloadUrl,
-        contains('${UpdateBootstrap.releasesOwner}/${UpdateBootstrap.releasesRepo}'),
+        contains(
+          '${UpdateBootstrap.releasesOwner}/${UpdateBootstrap.releasesRepo}',
+        ),
       );
 
       // The release channel must point at the newest stable build, which the

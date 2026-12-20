@@ -44,19 +44,17 @@ void main() {
 
   for (final mode in [LiquidGlassMode.off, LiquidGlassMode.frosted]) {
     for (final dark in [false, true]) {
-      final name =
-          'pill-pressed-${mode.name}-${dark ? 'dark' : 'light'}.png';
+      final name = 'pill-pressed-${mode.name}-${dark ? 'dark' : 'light'}.png';
       testWidgets('pressed pill: $name', (tester) async {
-        final gesture = await tester.createGesture(kind: PointerDeviceKind.touch);
+        final gesture = await tester.createGesture(
+          kind: PointerDeviceKind.touch,
+        );
         await tester.pumpWidget(
           wrap(
             AppPillButton(
               label: 'Не включается',
               mode: mode,
-              quality: LiquidGlassTheme.maxQuality(
-                mode,
-                defaultTargetPlatform,
-              ),
+              quality: LiquidGlassTheme.maxQuality(mode, defaultTargetPlatform),
               onPressed: () {},
               leading: const Icon(Icons.power_settings_new, size: 20),
             ),

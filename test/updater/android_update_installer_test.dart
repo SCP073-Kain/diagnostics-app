@@ -20,9 +20,9 @@ void main() {
   void answer(Future<Object?> Function(MethodCall call) handler) {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      calls.add(call.method);
-      return handler(call);
-    });
+          calls.add(call.method);
+          return handler(call);
+        });
   }
 
   tearDown(() {
@@ -35,7 +35,10 @@ void main() {
       version: AppVersion.parse(version),
       artifacts: const {},
     ),
-    artifact: const UpdateArtifact(url: 'https://example.test/app.apk', sha256: ''),
+    artifact: const UpdateArtifact(
+      url: 'https://example.test/app.apk',
+      sha256: '',
+    ),
     platformKey: 'android-arm64',
   );
 

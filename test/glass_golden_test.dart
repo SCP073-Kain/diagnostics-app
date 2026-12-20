@@ -23,8 +23,7 @@ import 'package:phone_intake_flutter/widgets/app_controls.dart';
 void main() {
   const goldensDir = 'test/goldens';
 
-  bool hasGolden(String name) =>
-      File('$goldensDir/$name.png').existsSync();
+  bool hasGolden(String name) => File('$goldensDir/$name.png').existsSync();
 
   // Baselines are rasterized by the host engine, so they are only comparable
   // on the machine that generated them. The build machine is macOS; CI runs
@@ -48,18 +47,13 @@ void main() {
         useMaterial3: true,
       ),
       home: Scaffold(
-        body: Center(
-          child: SizedBox(width: 380, child: child),
-        ),
+        body: Center(child: SizedBox(width: 380, child: child)),
       ),
     ),
   );
 
   for (final mode in LiquidGlassMode.values) {
-    final quality = LiquidGlassTheme.maxQuality(
-      mode,
-      TargetPlatform.macOS,
-    );
+    final quality = LiquidGlassTheme.maxQuality(mode, TargetPlatform.macOS);
 
     testWidgets(
       'bottom bar matches golden — ${mode.name}',
@@ -146,44 +140,43 @@ void main() {
       },
     );
 
-    testWidgets(
-      'control heights are equal in every mode — ${mode.name}',
-      (tester) async {
-        // Cheap invariant that never needs a baseline: geometry must not
-        // depend on the glass mode.
-        await tester.pumpWidget(
-          wrap(
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppSegmentedControl(
-                  options: const ['—', 'да', 'нет'],
-                  selectedIndex: 1,
-                  mode: mode,
-                  quality: quality,
-                  onSelected: (_) {},
-                ),
-                const SizedBox(height: 8),
-                AppPillButton(
-                  label: 'Не заряжается',
-                  mode: mode,
-                  quality: quality,
-                  onPressed: () {},
-                ),
-              ],
-            ),
+    testWidgets('control heights are equal in every mode — ${mode.name}', (
+      tester,
+    ) async {
+      // Cheap invariant that never needs a baseline: geometry must not
+      // depend on the glass mode.
+      await tester.pumpWidget(
+        wrap(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppSegmentedControl(
+                options: const ['—', 'да', 'нет'],
+                selectedIndex: 1,
+                mode: mode,
+                quality: quality,
+                onSelected: (_) {},
+              ),
+              const SizedBox(height: 8),
+              AppPillButton(
+                label: 'Не заряжается',
+                mode: mode,
+                quality: quality,
+                onPressed: () {},
+              ),
+            ],
           ),
-        );
-        await tester.pump(const Duration(milliseconds: 700));
-        expect(
-          tester.getSize(find.byType(AppSegmentedControl)).height,
-          AppDimens.segmentedHeight,
-        );
-        expect(
-          tester.getSize(find.byType(AppPillButton)).height,
-          AppDimens.controlHeight,
-        );
-      },
-    );
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(
+        tester.getSize(find.byType(AppSegmentedControl)).height,
+        AppDimens.segmentedHeight,
+      );
+      expect(
+        tester.getSize(find.byType(AppPillButton)).height,
+        AppDimens.controlHeight,
+      );
+    });
   }
 }

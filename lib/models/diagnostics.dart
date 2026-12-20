@@ -60,10 +60,7 @@ class DiagnosticScenario {
   final List<DiagnosticQuestion> questions;
   final List<DiagnosticRule> rules;
 
-  factory DiagnosticScenario.fromJson(
-    String name,
-    Map<String, dynamic> json,
-  ) {
+  factory DiagnosticScenario.fromJson(String name, Map<String, dynamic> json) {
     final rawRules = json['R'] as List;
     return DiagnosticScenario(
       name: name,
@@ -81,8 +78,8 @@ class DiagnosticScenario {
   }
 
   Map<String, Hypothesis> get hypothesisByName => {
-        for (final hypothesis in hypotheses) hypothesis.name: hypothesis,
-      };
+    for (final hypothesis in hypotheses) hypothesis.name: hypothesis,
+  };
 }
 
 class Hypothesis {
@@ -97,10 +94,10 @@ class Hypothesis {
   final String next;
 
   factory Hypothesis.fromJson(List json) => Hypothesis(
-        name: json[0] as String,
-        prior: (json[1] as num).toDouble(),
-        next: json[2] as String,
-      );
+    name: json[0] as String,
+    prior: (json[1] as num).toDouble(),
+    next: json[2] as String,
+  );
 }
 
 class DiagnosticQuestion {
@@ -137,8 +134,9 @@ class DiagnosticRule {
       if (separator <= 0) {
         throw FormatException('Invalid score entry: $entry');
       }
-      points[entry.substring(0, separator)] =
-          int.parse(entry.substring(separator + 1));
+      points[entry.substring(0, separator)] = int.parse(
+        entry.substring(separator + 1),
+      );
     }
     return DiagnosticRule(
       points: points,

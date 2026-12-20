@@ -14,12 +14,9 @@ import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
 ///   scrim.
 /// * The `off` outline contrast never drops below the fixed baseline.
 double _luminance(Color c) {
-  double channel(double v) => v <= 0.03928
-      ? v / 12.92
-      : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
-  return 0.2126 * channel(c.r) +
-      0.7152 * channel(c.g) +
-      0.0722 * channel(c.b);
+  double channel(double v) =>
+      v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
 }
 
 double _contrast(Color a, Color b) {
@@ -64,21 +61,15 @@ void main() {
         final body = s.onSurface;
         final secondary = s.onSurfaceVariant;
 
-        test(
-          '${mode.name}/${brightness.name}: body text ≥ 4.5:1 '
-          '(${_contrast(body, panel).toStringAsFixed(2)})',
-          () {
-            expect(_contrast(body, panel), greaterThanOrEqualTo(4.5));
-          },
-        );
+        test('${mode.name}/${brightness.name}: body text ≥ 4.5:1 '
+            '(${_contrast(body, panel).toStringAsFixed(2)})', () {
+          expect(_contrast(body, panel), greaterThanOrEqualTo(4.5));
+        });
 
-        test(
-          '${mode.name}/${brightness.name}: secondary text ≥ 4.5:1 '
-          '(${_contrast(secondary, panel).toStringAsFixed(2)})',
-          () {
-            expect(_contrast(secondary, panel), greaterThanOrEqualTo(4.5));
-          },
-        );
+        test('${mode.name}/${brightness.name}: secondary text ≥ 4.5:1 '
+            '(${_contrast(secondary, panel).toStringAsFixed(2)})', () {
+          expect(_contrast(secondary, panel), greaterThanOrEqualTo(4.5));
+        });
 
         test(
           '${mode.name}/${brightness.name}: rim ≥ 3:1 '
@@ -102,13 +93,10 @@ void main() {
       // Selected sidebar pill: solid primary with onPrimary content, seen
       // through the modal scrim.
       final pill = _blend(AppTokens.scrim(brightness), s.primary);
-      test(
-        '${brightness.name}: selected pill label ≥ 3:1 under scrim '
-        '(${_contrast(s.onPrimary, pill).toStringAsFixed(2)})',
-        () {
-          expect(_contrast(s.onPrimary, pill), greaterThanOrEqualTo(3.0));
-        },
-      );
+      test('${brightness.name}: selected pill label ≥ 3:1 under scrim '
+          '(${_contrast(s.onPrimary, pill).toStringAsFixed(2)})', () {
+        expect(_contrast(s.onPrimary, pill), greaterThanOrEqualTo(3.0));
+      });
     }
   });
 

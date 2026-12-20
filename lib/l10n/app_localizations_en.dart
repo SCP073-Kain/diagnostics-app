@@ -982,6 +982,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'The update image is open. Drag the app into Applications, replace the old version and start the app again.';
 
   @override
+  String get updatesOpenApplications => 'Open Applications';
+
+  @override
+  String get updatesRestartAfterUpdate =>
+      'The update is installed, starting the new version. This window closes on its own.';
+
+  @override
+  String get updatesDebHandedOff =>
+      'The update package is open in the system installer. Finish the installation and start the app again.';
+
+  @override
   String get updatesBetaWarningTitle => 'Switch to beta?';
 
   @override

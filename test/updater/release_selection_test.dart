@@ -51,10 +51,7 @@ void main() {
 
     test('a stable release outranks its own pre-releases', () {
       final picked = selectRelease(
-        releases: [
-          release('1.4.0-beta.3', prerelease: true),
-          release('1.4.0'),
-        ],
+        releases: [release('1.4.0-beta.3', prerelease: true), release('1.4.0')],
         channel: ReleaseChannel.beta,
       );
       expect(picked?.version.toString(), '1.4.0');
@@ -147,6 +144,93 @@ void main() {
 
     test('returns null when the platform is not published', () {
       expect(withAssets.assetFor('linux-x86_64'), isNull);
+    });
+
+    test('a format-specific key picks the matching AppImage asset', () {
+      final linux = release(
+        '2.3.1',
+        assets: const [
+          GithubAsset(
+            name: 'diagnostics-2.3.1-linux-x86_64.AppImage',
+            downloadUrl: 'https://example.com/linux.AppImage',
+          ),
+          GithubAsset(
+            name: 'diagnostics-2.3.1-linux-x86_64.deb',
+            downloadUrl: 'https://example.com/linux.deb',
+          ),
+          GithubAsset(
+            name: 'diagnostics-2.3.1-linux-x86_64.tar.gz',
+            downloadUrl: 'https://example.com/linux.tar.gz',
+          ),
+        ],
+      );
+      expect(
+        linux.assetFor('linux-x86_64-appimage')?.downloadUrl,
+        'https://example.com/linux.AppImage',
+      );
+    });
+
+    test('a format-specific key picks the matching .deb asset', () {
+      final linux = release(
+        '2.3.1',
+        assets: const [
+          GithubAsset(
+            name: 'diagnostics-2.3.1-linux-x86_64.AppImage',
+            downloadUrl: 'https://example.com/linux.AppImage',
+          ),
+          GithubAsset(
+            name: 'diagnostics-2.3.1-linux-x86_64.deb',
+            downloadUrl: 'https://example.com/linux.deb',
+          ),
+          GithubAsset(
+            name: 'diagnostics-2.3.1-linux-x86_64.tar.gz',
+            downloadUrl: 'https://example.com/linux.tar.gz',
+          ),
+        ],
+      );
+      expect(
+        linux.assetFor('linux-x86_64-deb')?.downloadUrl,
+        'https://example.com/linux.deb',
+      );
+    });
+
+    test('a format-specific key picks the matching tarball', () {
+      final linux = release(
+        '2.3.1',
+        assets: const [
+          GithubAsset(
+            name: 'diagnostics-2.3.1-linux-x86_64.AppImage',
+            downloadUrl: 'https://example.com/linux.AppImage',
+          ),
+          GithubAsset(
+            name: 'diagnostics-2.3.1-linux-x86_64.deb',
+            downloadUrl: 'https://example.com/linux.deb',
+          ),
+          GithubAsset(
+            name: 'diagnostics-2.3.1-linux-x86_64.tar.gz',
+            downloadUrl: 'https://example.com/linux.tar.gz',
+          ),
+        ],
+      );
+      expect(
+        linux.assetFor('linux-x86_64-tar.gz')?.downloadUrl,
+        'https://example.com/linux.tar.gz',
+      );
+    });
+
+    test('a release with only a tarball has no installable AppImage', () {
+      final linux = release(
+        '2.3.1',
+        assets: const [
+          GithubAsset(
+            name: 'diagnostics-2.3.1-linux-x86_64.tar.gz',
+            downloadUrl: 'https://example.com/linux.tar.gz',
+          ),
+        ],
+      );
+      // The old behavior matched the tarball as an "AppImage" and then copied
+      // it over the running executable, which broke the installation.
+      expect(linux.assetFor('linux-x86_64-appimage'), isNull);
     });
   });
 

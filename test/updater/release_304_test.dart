@@ -88,13 +88,14 @@ void main() {
     await temp.delete(recursive: true);
   });
 
-  GithubReleasesClient client({UpdateCacheStore? store}) => GithubReleasesClient(
-    owner: 'SCP073-Kain',
-    repo: 'diagnostics-app-releases',
-    logger: logger,
-    cache: store,
-    baseUrl: 'http://${server.address.host}:${server.port}',
-  );
+  GithubReleasesClient client({UpdateCacheStore? store}) =>
+      GithubReleasesClient(
+        owner: 'SCP073-Kain',
+        repo: 'diagnostics-app-releases',
+        logger: logger,
+        cache: store,
+        baseUrl: 'http://${server.address.host}:${server.port}',
+      );
 
   test('a 304 with a cached body still returns the releases', () async {
     final api = client(store: cache);
@@ -104,7 +105,11 @@ void main() {
     // The next conditional call is answered with 304.
     final second = await api.list(etag: etag);
     expect(conditionalRequests, 1);
-    expect(second, hasLength(1), reason: '304 must not look like "no releases"');
+    expect(
+      second,
+      hasLength(1),
+      reason: '304 must not look like "no releases"',
+    );
     expect(second.first.tagName, 'v1.1.0-beta.1');
     expect(second.first.assetFor('android-arm64'), isNotNull);
   });

@@ -984,6 +984,17 @@ class AppLocalizationsRu extends AppLocalizations {
       'Образ обновления открыт. Перетащите приложение в папку «Программы», замените старую версию и запустите приложение заново.';
 
   @override
+  String get updatesOpenApplications => 'Открыть «Программы»';
+
+  @override
+  String get updatesRestartAfterUpdate =>
+      'Обновление установлено, запускаем новую версию. Это окно закроется само.';
+
+  @override
+  String get updatesDebHandedOff =>
+      'Пакет обновления открыт в системном установщике. Завершите установку и запустите приложение заново.';
+
+  @override
   String get updatesBetaWarningTitle => 'Перейти на бету?';
 
   @override

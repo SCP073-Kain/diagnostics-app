@@ -76,10 +76,7 @@ void main() {
             );
             final reference = resolved[LiquidGlassMode.full]!;
             // The resolved structure itself is correct…
-            expect(
-              reference.solidColor,
-              selected ? scheme.primary : null,
-            );
+            expect(reference.solidColor, selected ? scheme.primary : null);
             expect(
               reference.tintColor,
               selected ? scheme.primary.withValues(alpha: 0.82) : null,
@@ -97,18 +94,29 @@ void main() {
             // …and identical in every other mode.
             for (final mode in LiquidGlassMode.values) {
               final other = resolved[mode]!;
-              expect(other.solidColor, reference.solidColor,
-                  reason: '$mode solidColor');
-              expect(other.tintColor, reference.tintColor,
-                  reason: '$mode tintColor');
-              expect(other.foregroundColor, reference.foregroundColor,
-                  reason: '$mode foregroundColor');
+              expect(
+                other.solidColor,
+                reference.solidColor,
+                reason: '$mode solidColor',
+              );
+              expect(
+                other.tintColor,
+                reference.tintColor,
+                reason: '$mode tintColor',
+              );
+              expect(
+                other.foregroundColor,
+                reference.foregroundColor,
+                reason: '$mode foregroundColor',
+              );
               expect(other.width, reference.width, reason: '$mode width');
               expect(other.height, reference.height, reason: '$mode height');
-              expect(other.borderRadius, reference.borderRadius,
-                  reason: '$mode borderRadius');
-              expect(other.padding, reference.padding,
-                  reason: '$mode padding');
+              expect(
+                other.borderRadius,
+                reference.borderRadius,
+                reason: '$mode borderRadius',
+              );
+              expect(other.padding, reference.padding, reason: '$mode padding');
             }
           },
         );
@@ -118,10 +126,7 @@ void main() {
 
   group('bottom bar indicator (defect C)', () {
     for (final mode in LiquidGlassMode.values) {
-      final quality = LiquidGlassTheme.maxQuality(
-        mode,
-        TargetPlatform.macOS,
-      );
+      final quality = LiquidGlassTheme.maxQuality(mode, TargetPlatform.macOS);
 
       testWidgets(
         '${mode.name}: indicator settles exactly on the selected tab',
@@ -151,8 +156,7 @@ void main() {
           final barWidth = tester
               .getSize(find.byType(AppBottomNavigationBar))
               .width;
-          final innerWidth =
-              barWidth - GlassTokens.barHorizontalPadding * 2;
+          final innerWidth = barWidth - GlassTokens.barHorizontalPadding * 2;
           final tabCount = find
               .descendant(
                 of: find.byType(AppBottomNavigationBar),
@@ -190,10 +194,7 @@ void main() {
           );
           expect(
             positioned.width,
-            closeTo(
-              slotWidth - GlassTokens.barIndicatorInset * 2,
-              0.01,
-            ),
+            closeTo(slotWidth - GlassTokens.barIndicatorInset * 2, 0.01),
           );
           expect(
             positioned.height,

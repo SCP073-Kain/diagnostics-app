@@ -23,7 +23,9 @@ void main() {
 
   test('an up-to-date channel switches right away', () {
     expect(
-      planChannelSwitch(status(ChannelMove.alreadyNewest, version: '1.2.0-beta.2')),
+      planChannelSwitch(
+        status(ChannelMove.alreadyNewest, version: '1.2.0-beta.2'),
+      ),
       SwitchAction.switchOnly,
     );
   });

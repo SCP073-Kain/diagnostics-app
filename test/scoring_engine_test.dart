@@ -74,22 +74,25 @@ void main() {
     expect(result.ranked.first.score, 11.9);
   });
 
-  test('USB data troubleshooting ranks the cable first when another cable works',
-      () {
-    final result = engine.evaluate('Нет данных по USB', {
-      'Другой кабель с данными не помог': 'нет',
-      'Телефон заряжается от этого кабеля': 'да',
-      'На другом ПК то же': 'да',
-      'Выбран режим передачи файлов': 'да',
-    });
+  test(
+    'USB data troubleshooting ranks the cable first when another cable works',
+    () {
+      final result = engine.evaluate('Нет данных по USB', {
+        'Другой кабель с данными не помог': 'нет',
+        'Телефон заряжается от этого кабеля': 'да',
+        'На другом ПК то же': 'да',
+        'Выбран режим передачи файлов': 'да',
+      });
 
-    expect(result.ranked.first.name, 'Кабель');
-    expect(result.ranked.first.score, 7.6);
-  });
+      expect(result.ranked.first.name, 'Кабель');
+      expect(result.ranked.first.score, 7.6);
+    },
+  );
 
   test('conditions retain HTML AND/OR grouping and numeric comparisons', () {
-    final condition =
-        engine.compileCond('A=да И B=да ИЛИ C=да И Напряжение<4.5');
+    final condition = engine.compileCond(
+      'A=да И B=да ИЛИ C=да И Напряжение<4.5',
+    );
 
     expect(
       condition({'A': 'да', 'B': 'нет', 'C': 'да', 'Напряжение': 4.4}),

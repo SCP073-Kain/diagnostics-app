@@ -56,10 +56,7 @@ void main() {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (banner.isNotEmpty) Text(banner),
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: child,
-                    ),
+                    Padding(padding: const EdgeInsets.all(16), child: child),
                   ],
                 ),
               ),
@@ -97,9 +94,7 @@ void main() {
       final titleRect = tester.getRect(find.text('Заголовок секции'));
       titleTops[mode] = titleRect.top;
       titleLefts[mode] = titleRect.left;
-      markerHeights[mode] = tester
-          .getSize(find.byKey(contentMarker))
-          .height;
+      markerHeights[mode] = tester.getSize(find.byKey(contentMarker)).height;
       expect(tester.takeException(), isNull, reason: mode.name);
     }
 
@@ -303,9 +298,7 @@ void main() {
   testWidgets('interrupting the spring mid-flight keeps state consistent', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      harness(section(), mode: LiquidGlassMode.off),
-    );
+    await tester.pumpWidget(harness(section(), mode: LiquidGlassMode.off));
     await tester.pumpAndSettle();
     final expandedHeight = sectionHeight(tester);
 
