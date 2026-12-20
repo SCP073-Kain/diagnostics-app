@@ -208,6 +208,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'ADB was not found: install Android platform-tools or check PATH.';
 
   @override
+  String get deviceReasonAdbNotFound => 'adb not bundled with the app';
+
+  @override
+  String get deviceReasonNotAuthorized => 'debugging not authorized';
+
+  @override
+  String get deviceReasonOffline => 'device is offline';
+
+  @override
+  String get deviceReasonTimeout => 'timed out';
+
+  @override
+  String get deviceReasonCommandFailed => 'command failed';
+
+  @override
+  String get deviceReasonNotSupported => 'device does not report this data';
+
+  @override
+  String get deviceReasonShellUnavailable => 'could not start adb';
+
+  @override
   String deviceFirmwareNormal(String device) {
     return '$device is connected in normal mode. Firmware restore arrives in an upcoming app update.';
   }

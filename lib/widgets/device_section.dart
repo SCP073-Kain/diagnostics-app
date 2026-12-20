@@ -298,7 +298,7 @@ class _DeviceCardState extends State<_DeviceCard> {
     final rows = <_DeviceRow>[
       _DeviceRow(
         l10n.deviceRowManufacturer,
-        stats?.manufacturer ?? _notAvailable(l10n),
+        stats?.manufacturer ?? _notAvailable(l10n, stats, 'getprop'),
       ),
       _DeviceRow(l10n.deviceRowOs, _osValue(stats, l10n)),
       _DeviceRow(l10n.deviceRowId, device.id),
@@ -353,31 +353,51 @@ class _DeviceCardState extends State<_DeviceCard> {
 
   // ── Statistics value formatting (null → «недоступно») ────────────────────
 
-  String _notAvailable(AppLocalizations l10n) => l10n.deviceUnavailable;
+  /// «недоступно», plus the per-source reason when the provider reported
+  /// one («недоступно · adb не найден в приложении»). Same row, same style.
+  String _notAvailable(AppLocalizations l10n, DeviceStats? stats, String source) {
+    final reason = stats?.unavailable[source];
+    if (reason == null) return l10n.deviceUnavailable;
+    return '${l10n.deviceUnavailable} · ${_reasonText(l10n, reason)}';
+  }
+
+  static String _reasonText(AppLocalizations l10n, StatsUnavailableReason reason) =>
+      switch (reason) {
+        StatsUnavailableReason.adbNotFound => l10n.deviceReasonAdbNotFound,
+        StatsUnavailableReason.notAuthorized => l10n.deviceReasonNotAuthorized,
+        StatsUnavailableReason.offline => l10n.deviceReasonOffline,
+        StatsUnavailableReason.timeout => l10n.deviceReasonTimeout,
+        StatsUnavailableReason.commandFailed => l10n.deviceReasonCommandFailed,
+        StatsUnavailableReason.notSupported => l10n.deviceReasonNotSupported,
+        StatsUnavailableReason.shellUnavailable =>
+          l10n.deviceReasonShellUnavailable,
+      };
 
   String _osValue(DeviceStats? stats, AppLocalizations l10n) {
     final parts = <String>[
       if (stats?.osVersion != null) stats!.osVersion!,
       if (stats?.osSdk != null) 'API ${stats!.osSdk!}',
     ];
-    return parts.isEmpty ? _notAvailable(l10n) : parts.join(' · ');
+    return parts.isEmpty ? _notAvailable(l10n, stats, 'getprop') : parts.join(' · ');
   }
 
   String _batteryValue(DeviceStats? stats, AppLocalizations l10n) {
-    if (stats == null) return _notAvailable(l10n);
+    if (stats == null) return _notAvailable(l10n, stats, 'battery');
     final parts = <String>[
       if (stats.batteryLevel != null) '${stats.batteryLevel}%',
       if (stats.batteryTemperatureC != null)
         '${stats.batteryTemperatureC!.toStringAsFixed(1)} °C',
       if (stats.batteryHealth != null) _healthLabel(l10n, stats.batteryHealth!),
     ];
-    return parts.isEmpty ? _notAvailable(l10n) : parts.join(' · ');
+    return parts.isEmpty
+        ? _notAvailable(l10n, stats, 'battery')
+        : parts.join(' · ');
   }
 
   String _chargingValue(DeviceStats? stats, AppLocalizations l10n) {
-    if (stats == null) return _notAvailable(l10n);
+    if (stats == null) return _notAvailable(l10n, stats, 'battery');
     if (stats.charging == null && stats.chargeStatus == null) {
-      return _notAvailable(l10n);
+      return _notAvailable(l10n, stats, 'battery');
     }
     if (stats.charging == true) return l10n.deviceChargingViaPower;
     return switch (stats.chargeStatus) {
@@ -390,16 +410,16 @@ class _DeviceCardState extends State<_DeviceCard> {
   }
 
   String _cyclesValue(DeviceStats? stats, AppLocalizations l10n) =>
-      stats?.batteryCycles?.toString() ?? _notAvailable(l10n);
+      stats?.batteryCycles?.toString() ?? _notAvailable(l10n, stats, 'battery');
 
   String _capacityValue(DeviceStats? stats, AppLocalizations l10n) =>
       stats?.batteryCapacityMah == null
-      ? _notAvailable(l10n)
+      ? _notAvailable(l10n, stats, 'battery')
       : '${stats!.batteryCapacityMah} ${l10n.deviceUnitMah}';
 
   String _ramValue(DeviceStats? stats, AppLocalizations l10n) {
     final total = stats?.ramTotalKb;
-    if (total == null) return _notAvailable(l10n);
+    if (total == null) return _notAvailable(l10n, stats, 'meminfo');
     final available = stats?.ramAvailableKb;
     final free = available == null
         ? null
@@ -410,7 +430,7 @@ class _DeviceCardState extends State<_DeviceCard> {
 
   String _storageValue(DeviceStats? stats, AppLocalizations l10n) {
     final total = stats?.storageTotalBytes;
-    if (total == null) return _notAvailable(l10n);
+    if (total == null) return _notAvailable(l10n, stats, 'storage');
     final freeText = stats?.storageFreeBytes == null
         ? null
         : _formatBytes(stats!.storageFreeBytes!, l10n);
@@ -419,18 +439,18 @@ class _DeviceCardState extends State<_DeviceCard> {
   }
 
   String _wifiValue(DeviceStats? stats, AppLocalizations l10n) {
-    if (stats == null) return _notAvailable(l10n);
+    if (stats == null) return _notAvailable(l10n, stats, 'wifi');
     if (stats.wifiEnabled == false) return l10n.deviceWifiOff;
     final parts = <String>[
       if (stats.wifiSsid != null) '"${stats.wifiSsid!}"',
       if (stats.wifiIp != null) stats.wifiIp!,
     ];
-    return parts.isEmpty ? _notAvailable(l10n) : parts.join(' · ');
+    return parts.isEmpty ? _notAvailable(l10n, stats, 'wifi') : parts.join(' · ');
   }
 
   String _uptimeValue(DeviceStats? stats, AppLocalizations l10n) {
     final seconds = stats?.uptimeSeconds;
-    if (seconds == null) return _notAvailable(l10n);
+    if (seconds == null) return _notAvailable(l10n, stats, 'uptime');
     return l10n.deviceUptimeFormat(seconds ~/ 3600, (seconds % 3600) ~/ 60);
   }
 

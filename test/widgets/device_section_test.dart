@@ -50,6 +50,23 @@ class _StubProvider implements DeviceProvider {
   }
 }
 
+/// Provider reporting adbNotFound for every source.
+class _AdbMissingProvider implements DeviceProvider {
+  const _AdbMissingProvider();
+
+  @override
+  Future<DeviceStats?> stats(DeviceIdentity device) async => const DeviceStats(
+    unavailable: {
+      'getprop': StatsUnavailableReason.adbNotFound,
+      'battery': StatsUnavailableReason.adbNotFound,
+      'meminfo': StatsUnavailableReason.adbNotFound,
+      'storage': StatsUnavailableReason.adbNotFound,
+      'wifi': StatsUnavailableReason.adbNotFound,
+      'uptime': StatsUnavailableReason.adbNotFound,
+    },
+  );
+}
+
 Widget _host(Widget child) => MaterialApp(
   locale: const Locale('ru'),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -108,6 +125,31 @@ void main() {
     // (7) + the Android cycle count (1) that this ROM class does not report.
     expect(find.text(l10n.deviceUnavailable), findsNWidgets(8));
     expect(find.byType(AppNotice), findsOneWidget);
+  });
+
+  testWidgets('an unavailable field shows its reason', (tester) async {
+    final detector = DeviceDetector();
+    detector.rebuildForTest(
+      adb: const [
+        AdbDeviceLine(serial: 'RF8N20ABCD', state: 'unauthorized'),
+      ],
+    );
+    await tester.pumpWidget(
+      _host(DeviceInfoCards(
+        detector: detector,
+        statsProvider: const _AdbMissingProvider(),
+      )),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(DeviceInfoCards));
+    final l10n = AppLocalizations.of(context);
+    // «недоступно · adb не найден в приложении» on every statistics row.
+    expect(
+      find.text(
+        '${l10n.deviceUnavailable} · ${l10n.deviceReasonAdbNotFound}',
+      ),
+      findsNWidgets(10),
+    );
   });
 
   testWidgets('firmware pane offers the restore flow for Recovery', (

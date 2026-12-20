@@ -120,6 +120,31 @@ class DeviceIdentity {
   }
 }
 
+/// Why one statistics source answered nothing (the UI explains the
+/// «недоступно» marker instead of leaving it mute).
+enum StatsUnavailableReason {
+  /// The adb executable itself was not found (sandboxed bundle lookups too).
+  adbNotFound,
+
+  /// The device refuses commands: debugging not authorized yet.
+  notAuthorized,
+
+  /// The device state is offline.
+  offline,
+
+  /// The command ran into its timeout.
+  timeout,
+
+  /// The command exited non-zero.
+  commandFailed,
+
+  /// Exit 0 but the parser found nothing the field needs.
+  notSupported,
+
+  /// The command process could not be started at all.
+  shellUnavailable,
+}
+
 /// Numeric/statistics payload of one device, filled by a [DeviceProvider].
 /// Every field is nullable: «недоступно» is null, never zero — the UI shows
 /// the unavailable marker for missing fields (navigation spec).
@@ -146,6 +171,7 @@ class DeviceStats {
     this.wifiIp,
     this.uptimeSeconds,
     this.capabilities = const [],
+    this.unavailable = const {},
   });
 
   final String? model;
@@ -171,6 +197,11 @@ class DeviceStats {
   /// Feature flags the UI uses to enable sub-sections (firmware, logs).
   final List<String> capabilities;
 
+  /// Per-source unavailability reasons, keyed by source name
+  /// (`getprop`, `battery`, `meminfo`, `storage`, `wifi`, `uptime`).
+  /// Empty when every field resolved.
+  final Map<String, StatsUnavailableReason> unavailable;
+
   DeviceStats copyWith({
     String? model,
     String? manufacturer,
@@ -192,6 +223,7 @@ class DeviceStats {
     String? wifiIp,
     int? uptimeSeconds,
     List<String>? capabilities,
+    Map<String, StatsUnavailableReason>? unavailable,
   }) => DeviceStats(
     model: model ?? this.model,
     manufacturer: manufacturer ?? this.manufacturer,
@@ -213,5 +245,6 @@ class DeviceStats {
     wifiIp: wifiIp ?? this.wifiIp,
     uptimeSeconds: uptimeSeconds ?? this.uptimeSeconds,
     capabilities: capabilities ?? this.capabilities,
+    unavailable: unavailable ?? this.unavailable,
   );
 }

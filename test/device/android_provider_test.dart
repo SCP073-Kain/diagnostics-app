@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phone_intake_flutter/models/device.dart';
+import 'package:phone_intake_flutter/services/device/adb_binary.dart';
 import 'package:phone_intake_flutter/services/device/android_provider.dart';
+import 'package:phone_intake_flutter/services/device/process_runner.dart';
 
 const _fixtures = 'test/device/fixtures';
 
@@ -133,4 +135,222 @@ mWifiInfo SSID: <unknown ssid>, IP: /0.0.0.0
       );
     });
   });
+
+  group('AndroidDeviceProvider outcomes (injected runner/resolver)', () {
+  const device = DeviceIdentity(
+    id: 'RF8N20ABCD',
+    platform: DetectedPlatform.android,
+    mode: DeviceMode.normal,
+    connection: DeviceConnection.usb,
+  );
+
+  ProcessRunRecord ok(String command, String stdout) => ProcessRunRecord(
+    executable: 'adb',
+    arguments: ['-s', device.id, 'shell', ...command.split(' ')],
+    outcome: ProcessOutcome.ok,
+    exitCode: 0,
+    durationMs: 5,
+    stdoutHead: stdout.substring(0, stdout.length > 400 ? 400 : stdout.length),
+    stdout: stdout,
+  );
+
+  /// Runs the matching fixture for every adb shell command; [overrides]
+  /// replaces the record for commands whose text contains the key.
+  ProcessRunner script(Map<String, ProcessRunRecord> overrides) =>
+      _ScriptedRunner({
+        'getprop': ok(
+          'getprop',
+          fixture('getprop_honor.txt'),
+        ),
+        'dumpsys battery': ok('dumpsys battery', fixture('dumpsys_battery_honor.txt')),
+        'cat /proc/meminfo': ok('cat /proc/meminfo', fixture('meminfo_honor.txt')),
+        'df -h': ok('df -h', fixture('df_honor.txt')),
+        'dumpsys wifi': ok('dumpsys wifi', fixture('dumpsys_wifi_honor.txt')),
+        'cat /proc/uptime': ok('cat /proc/uptime', fixture('uptime_honor.txt')),
+      }..addAll(overrides));
+
+  test('(a) all six commands succeed → fields filled, unavailable empty',
+      () async {
+    final stats = await AndroidDeviceProvider(
+      runner: script(const {}),
+      adb: _resolvedAdb(),
+    ).stats(device);
+    expect(stats, isNotNull);
+    expect(stats!.manufacturer, isNotNull);
+    expect(stats.batteryLevel, 80);
+    expect(stats.uptimeSeconds, 19439);
+    expect(stats.unavailable, isEmpty);
+  });
+
+  test('(b) adb not found → non-null stats, every source adbNotFound',
+      () async {
+    final stats = await AndroidDeviceProvider(
+      runner: script(const {}),
+      adb: AdbBinaryResolver(
+        bundleCandidates: const [],
+        sdkRoot: null,
+        home: null,
+        runner: _FailingProbeRunner(),
+      ),
+    ).stats(device);
+    expect(stats, isNotNull);
+    expect(stats!.unavailable.length, 6);
+    expect(
+      stats.unavailable.values.toSet(),
+      {StatsUnavailableReason.adbNotFound},
+    );
+  });
+
+  test('(c) one command times out → only its fields carry timeout', () async {
+    final stats = await AndroidDeviceProvider(
+      runner: script({
+        'dumpsys battery': const ProcessRunRecord(
+          executable: 'adb',
+          arguments: ['-s', 'RF8N20ABCD', 'shell', 'dumpsys', 'battery'],
+          outcome: ProcessOutcome.timeout,
+          durationMs: 5000,
+          error: 'timeout',
+        ),
+      }),
+      adb: _resolvedAdb(),
+    ).stats(device);
+    expect(stats!.unavailable.entries.single.key, 'battery');
+    expect(
+      stats.unavailable.entries.single.value,
+      StatsUnavailableReason.timeout,
+    );
+    expect(stats.manufacturer, isNotNull);
+    expect(stats.uptimeSeconds, 19439);
+  });
+
+  test('(d) exit 0 with empty stdout → notSupported for that source',
+      () async {
+    final stats = await AndroidDeviceProvider(
+      runner: script({
+        'df -h': const ProcessRunRecord(
+          executable: 'adb',
+          arguments: ['-s', 'RF8N20ABCD', 'shell', 'df', '-h'],
+          outcome: ProcessOutcome.ok,
+          exitCode: 0,
+          durationMs: 5,
+        ),
+      }),
+      adb: _resolvedAdb(),
+    ).stats(device);
+    expect(stats!.unavailable.entries.single.key, 'storage');
+    expect(
+      stats.unavailable.entries.single.value,
+      StatsUnavailableReason.notSupported,
+    );
+    expect(stats.storageTotalBytes, isNull);
+  });
+
+  test('unauthorized device never runs commands', () async {
+    final stats = await AndroidDeviceProvider(
+      runner: _FailingProbeRunner(),
+      adb: _resolvedAdb(),
+    ).stats(
+      const DeviceIdentity(
+        id: 'RF8N20ABCD',
+        platform: DetectedPlatform.android,
+        mode: DeviceMode.normal,
+        connection: DeviceConnection.usb,
+        issue: DeviceIssue.androidUnauthorized,
+        state: 'unauthorized',
+      ),
+    );
+    expect(stats!.unavailable.length, 6);
+    expect(
+      stats.unavailable.values.toSet(),
+      {StatsUnavailableReason.notAuthorized},
+    );
+  });
+});
+}
+
+/// Resolved bundle path (a temp file) so the resolver never probes PATH.
+AdbBinaryResolver _resolvedAdb() {
+  final adb = File(
+    '${Directory.systemTemp.createTempSync('adb_provider_test').path}/adb',
+  )..writeAsStringSync('#!/bin/sh\n');
+  return AdbBinaryResolver(
+    bundleCandidates: [adb.path],
+    sdkRoot: null,
+    home: null,
+    runner: _FailingProbeRunner(),
+  );
+}
+
+/// Fake runner replaying scripted [ProcessRunRecord]s by substring match.
+class _ScriptedRunner implements ProcessRunner {
+  _ScriptedRunner(this._scripts);
+
+  final Map<String, ProcessRunRecord> _scripts;
+
+  @override
+  Duration get timeout => const Duration(seconds: 5);
+
+  @override
+  void Function(ProcessRunRecord record)? get observer => null;
+
+  @override
+  Future<ProcessRunRecord> runRecorded(
+    String executable,
+    List<String> arguments,
+  ) async {
+    final command = arguments.join(' ');
+    for (final entry in _scripts.entries) {
+      if (command.contains(entry.key)) return entry.value;
+    }
+    throw StateError('unexpected command: $command');
+  }
+
+  @override
+  Future<String?> run(
+    String executable,
+    List<String> arguments, {
+    void Function(Object error)? onError,
+  }) => Future.error(StateError('run not expected in this test'));
+
+  @override
+  Future<ProcessResultInfo?> runDetailed(
+    String executable,
+    List<String> arguments, {
+    void Function(Object error)? onError,
+  }) => Future.error(StateError('runDetailed not expected in this test'));
+}
+
+/// Fails every PATH probe (binary missing).
+class _FailingProbeRunner implements ProcessRunner {
+  @override
+  Duration get timeout => const Duration(seconds: 5);
+
+  @override
+  void Function(ProcessRunRecord record)? get observer => null;
+
+  @override
+  Future<String?> run(
+    String executable,
+    List<String> arguments, {
+    void Function(Object error)? onError,
+  }) async => null;
+
+  @override
+  Future<ProcessResultInfo?> runDetailed(
+    String executable,
+    List<String> arguments, {
+    void Function(Object error)? onError,
+  }) async => null;
+
+  @override
+  Future<ProcessRunRecord> runRecorded(
+    String executable,
+    List<String> arguments,
+  ) async => ProcessRunRecord(
+    executable: executable,
+    arguments: arguments,
+    outcome: ProcessOutcome.startFailed,
+    durationMs: 0,
+    error: 'missing',
+  );
 }
