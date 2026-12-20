@@ -50,6 +50,75 @@ void main() {
     );
   });
 
+  test('macOS strips quarantine, verifies it and strips the volume', () async {
+    final commands = <String>[];
+    final logs = <String>[];
+    var probes = 0;
+    final installer = DesktopUpdateInstaller(
+      currentExecutablePath: '/Applications/Intake.app/Contents/MacOS/Intake',
+      macOsHost: true,
+      macOsVolumeName: 'Diagnostics',
+      runCommand: (exe, args) async {
+        commands.add('${exe.split('/').last} ${args.join(' ')}');
+        // The first `xattr -p` probe reports the attribute as still present
+        // (exit 0); afterwards it is gone.
+        if (exe.endsWith('xattr') && args.first == '-p') {
+          probes += 1;
+          return ProcessResult(0, probes == 1 ? 0 : 1, '', '');
+        }
+        return ProcessResult(0, 0, '', '');
+      },
+      onLog: logs.add,
+      volumePresent: (path) async {
+        commands.add('volumePresent $path');
+        return true;
+      },
+    );
+    await installer.install(
+      file('Intake-2.dmg'),
+      _info('https://x/Intake-2.dmg'),
+    );
+    expect(
+      commands.where((c) => c.contains('xattr -d ')),
+      hasLength(2),
+    );
+    expect(commands.any((c) => c.startsWith('open ')), isTrue);
+    expect(
+      commands.any(
+        (c) =>
+            c.contains('xattr -dr com.apple.quarantine /Volumes/Diagnostics'),
+      ),
+      isTrue,
+    );
+    expect(logs.any((l) => l.contains('still present')), isTrue);
+    expect(logs.any((l) => l.contains('quarantine cleared for')), isTrue);
+    expect(
+      logs.any((l) => l.contains('quarantine cleared on /Volumes/Diagnostics')),
+      isTrue,
+    );
+  });
+
+  test('macOS skips the volume strip when the volume never mounts', () async {
+    final commands = <String>[];
+    final logs = <String>[];
+    final installer = DesktopUpdateInstaller(
+      currentExecutablePath: '/Applications/Intake.app/Contents/MacOS/Intake',
+      macOsHost: true,
+      runCommand: (exe, args) async {
+        commands.add('${exe.split('/').last} ${args.join(' ')}');
+        return ProcessResult(0, 0, '', '');
+      },
+      onLog: logs.add,
+      volumePresent: (path) async => false,
+    );
+    await installer.install(
+      file('Intake-3.dmg'),
+      _info('https://x/Intake-3.dmg'),
+    );
+    expect(commands.any((c) => c.contains('xattr -dr')), isFalse);
+    expect(logs.any((l) => l.contains('did not mount')), isTrue);
+  });
+
   test('reports an unknown AppImage path instead of touching files', () async {
     final installer = DesktopUpdateInstaller(
       currentExecutablePath: '/tmp/squashfs/usr/bin/app',

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -26,6 +27,8 @@ class DesktopUpdateInstaller implements UpdateInstaller {
     this.startDetached,
     this.runCommand,
     this.onLog,
+    this.macOsVolumeName = 'Diagnostics',
+    this.volumePresent,
     this.xdgOpenPath = '/usr/bin/xdg-open',
     this.pkexecPath = '/usr/bin/pkexec',
     this.aptGetPath = '/usr/bin/apt-get',
@@ -60,6 +63,13 @@ class DesktopUpdateInstaller implements UpdateInstaller {
 
   /// Diagnostic sink (a nonzero `xattr` exit code is logged, not fatal).
   final void Function(String message)? onLog;
+
+  /// Volume name the release DMG is mounted under (`/Volumes/<name>`).
+  final String macOsVolumeName;
+
+  /// Whether `/Volumes/<macOsVolumeName>` is mounted; injectable for tests.
+  /// Defaults to a bounded poll of the real file system.
+  final Future<bool> Function(String volumePath)? volumePresent;
 
   /// Absolute paths of the Linux helper binaries; injectable for tests.
   final String xdgOpenPath;
@@ -102,20 +112,17 @@ class DesktopUpdateInstaller implements UpdateInstaller {
         'The macOS update must be a .dmg image',
       );
     }
-    // A DMG downloaded by the app carries the quarantine flag, and Gatekeeper
-    // refuses to start the ad-hoc signed build inside it until it is cleared.
-    // The file is already verified against the manifest SHA-256. A nonzero
-    // exit code is not fatal: the attribute may simply be absent.
-    final xattr = await _run('/usr/bin/xattr', [
-      '-d',
-      'com.apple.quarantine',
-      archive.path,
-    ]);
-    if (xattr.exitCode != 0) {
-      onLog?.call(
-        'xattr exited with ${xattr.exitCode}: ${xattr.stderr}'.trim(),
-      );
-    }
+    // A DMG written by this sandboxed app carries the quarantine flag, and
+    // Gatekeeper refuses to start the ad-hoc signed build inside it until it
+    // is cleared. Observed in the field (2026-12-21, macOS 26): deleting the
+    // attribute from inside the sandbox silently fails to stick, and the
+    // quarantine propagates onto the mounted volume, so the drag-installed
+    // copy is blocked on first launch with "не удалось открыть программу".
+    // Strip, then VERIFY the attribute is really gone; if it persists, keep
+    // going (the user gets the «Открыть в любом случае» guidance in the
+    // dialog) and also try to clear the mounted volume recursively below —
+    // best effort everywhere, every step logged.
+    await _stripQuarantine(archive.path);
     final open = await _run('/usr/bin/open', [archive.path]);
     if (open.exitCode != 0) {
       throw UpdateException(
@@ -123,6 +130,65 @@ class DesktopUpdateInstaller implements UpdateInstaller {
         'Could not open the disk image: ${open.stderr}',
       );
     }
+    // Awaited: the strip must land before the user drags the app; the poll
+    // is bounded (~10 s) and every step is logged.
+    await _stripQuarantineFromVolume();
+  }
+
+  Future<void> _stripQuarantine(String path) async {
+    for (var attempt = 1; attempt <= 2; attempt++) {
+      await _run('/usr/bin/xattr', ['-d', 'com.apple.quarantine', path]);
+      final still = await _run('/usr/bin/xattr', [
+        '-p',
+        'com.apple.quarantine',
+        path,
+      ]);
+      if (still.exitCode != 0) {
+        onLog?.call('quarantine cleared for $path (attempt $attempt)');
+        return;
+      }
+      onLog?.call(
+        'quarantine still present on $path after attempt $attempt '
+        '(sandboxed apps may be unable to remove it)',
+      );
+    }
+  }
+
+  /// Best effort: once the DMG is mounted, clear the propagated quarantine
+  /// on the volume so the app the user drags to /Applications is clean.
+  Future<void> _stripQuarantineFromVolume() async {
+    final volumePath = '/Volumes/$macOsVolumeName';
+    final check = volumePresent ?? _defaultVolumePresent;
+    try {
+      if (!await check(volumePath)) {
+        onLog?.call('volume $volumePath did not mount in time; skipping');
+        return;
+      }
+      final strip = await _run('/usr/bin/xattr', [
+        '-dr',
+        'com.apple.quarantine',
+        volumePath,
+      ]);
+      onLog?.call(
+        strip.exitCode == 0
+            ? 'quarantine cleared on $volumePath'
+            : 'quarantine strip on $volumePath exited '
+                  '${strip.exitCode} (expected for read-only tool files)',
+      );
+    } on Object catch (error) {
+      onLog?.call('volume quarantine strip failed: $error');
+    }
+  }
+
+  static const _volumePollInterval = Duration(milliseconds: 200);
+  static const _volumePollAttempts = 50;
+
+  Future<bool> _defaultVolumePresent(String volumePath) async {
+    for (var i = 0; i < _volumePollAttempts; i++) {
+      if (Directory(volumePath).existsSync()) return true;
+      await Future<void>.delayed(_volumePollInterval);
+    }
+    return false;
   }
 
   Future<void> _installWindows(File installer) async {

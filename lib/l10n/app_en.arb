@@ -533,7 +533,7 @@
   },
   "updatesVerifying": "Verifying the checksum…",
   "updatesInstalling": "Handing the update to the installer…",
-  "updatesInstallFromDmg": "The update image is open. Drag the app into Applications, replace the old version and start the app again.",
+  "updatesInstallFromDmg": "The update image is open. Drag the app into Applications, replace the old version and start the app again. If macOS says the app could not be opened: System Settings → Privacy & Security → Open Anyway.",
   "updatesOpenApplications": "Open Applications",
   "updatesRestartAfterUpdate": "The update is installed, starting the new version. This window closes on its own.",
   "updatesDebHandedOff": "The update package is open in the system installer. Finish the installation and start the app again.",

@@ -46,6 +46,9 @@ if "$ROOT/scripts/collect-device-tools.sh"; then
     # build's copies, so the directory starts empty.
     rm -f "$APP/Contents/Resources/bin"/*
     cp "$TOOLS"/bin/* "$APP/Contents/Resources/bin/"
+    # Mode 0555 (Homebrew default) blocks removing per-file quarantine
+    # attributes after install (xattr needs write access); keep tools 0755.
+    chmod 755 "$APP/Contents/Resources/bin"/*
     [ -d "$TOOLS/licenses" ] && cp "$TOOLS"/licenses/* "$APP/Contents/Resources/licenses/" 2>/dev/null || true
     echo "   bundled: $(ls "$APP/Contents/Resources/bin" | tr '\n' ' ')"
     # The tools are added after Flutter signed the bundle, so the seal no
