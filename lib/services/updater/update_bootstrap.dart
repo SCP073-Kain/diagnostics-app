@@ -1,3 +1,4 @@
+import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -86,8 +87,42 @@ class UpdateBootstrap {
       return _isArm64() ? 'macos-aarch64' : 'macos-x86_64';
     }
     if (Platform.isWindows) return 'windows-x86_64';
-    if (Platform.isLinux) return 'linux-x86_64';
+    if (Platform.isLinux) {
+      // The package format decides how the update is installed, so the key
+      // must name the format the running build actually is.
+      return linuxPlatformKey(
+        appImage: (Platform.environment['APPIMAGE'] ?? '').trim().isNotEmpty,
+        debInstall: Platform.resolvedExecutable.startsWith(
+          '/opt/diagnostics-app/',
+        ),
+        arm64: isArm64Host(),
+      );
+    }
     return 'unknown';
+  }
+
+  /// Whether the running binary is an ARM64 build.
+  ///
+  /// `Abi.current()` reports the ABI of the compiled binary, which matches
+  /// the architecture of the published packages.
+  static bool isArm64Host() {
+    final abi = Abi.current().toString();
+    return abi.contains('arm64') || abi.contains('aarch64');
+  }
+
+  /// Format-specific Linux platform key: `linux-<arch>-<format>`.
+  ///
+  /// * `appimage` — the app runs from an `.AppImage` (`APPIMAGE` is set);
+  /// * `deb` — the app is installed under `/opt/diagnostics-app/`;
+  /// * `tar.gz` — anything else, which does not support auto-update.
+  static String linuxPlatformKey({
+    required bool appImage,
+    required bool debInstall,
+    required bool arm64,
+  }) {
+    final arch = arm64 ? 'aarch64' : 'x86_64';
+    final format = appImage ? 'appimage' : (debInstall ? 'deb' : 'tar.gz');
+    return 'linux-$arch-$format';
   }
 
   /// Directory where installers are downloaded and later installed from.
