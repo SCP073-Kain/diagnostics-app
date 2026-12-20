@@ -123,7 +123,12 @@ void main() {
     expect(find.text('87%'), findsOneWidget);
     // Unavailable: iPhone charging/cycles/capacity/ram/storage/wifi/uptime
     // (7) + the Android cycle count (1) that this ROM class does not report.
-    expect(find.text(l10n.deviceUnavailable), findsNWidgets(8));
+    // The provider answered (stats != null) but left these empty, so each
+    // marker now carries the «device does not report it» reason.
+    expect(
+      find.text('${l10n.deviceUnavailable} · ${l10n.deviceReasonNotSupported}'),
+      findsNWidgets(8),
+    );
     expect(find.byType(AppNotice), findsOneWidget);
   });
 

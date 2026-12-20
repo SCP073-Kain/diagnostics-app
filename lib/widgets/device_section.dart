@@ -466,7 +466,12 @@ class _DeviceCardState extends State<_DeviceCard> {
   /// «недоступно», plus the per-source reason when the provider reported
   /// one («недоступно · adb не найден в приложении»). Same row, same style.
   String _notAvailable(AppLocalizations l10n, DeviceStats? stats, String source) {
-    final reason = stats?.unavailable[source];
+    // A provider that answered (stats != null) but left this field empty
+    // means the device itself does not report it (e.g. cycle count on most
+    // Android ROMs) — that is a reason too, not a mute marker.
+    final reason =
+        stats?.unavailable[source] ??
+        (stats == null ? null : StatsUnavailableReason.notSupported);
     if (reason == null) return l10n.deviceUnavailable;
     return '${l10n.deviceUnavailable} · ${_reasonText(l10n, reason)}';
   }
