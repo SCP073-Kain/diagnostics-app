@@ -96,6 +96,17 @@ void main() {
 
 class _StubRunner implements ProcessRunner {
   @override
+  void Function(ProcessRunRecord record)? get observer => null;
+  @override
+  Map<String, String> get environment => const {};
+
+  @override
+  Future<ProcessRunRecord> runRecorded(
+    String executable,
+    List<String> arguments,
+  ) => Future.error(StateError('runRecorded not expected in this test'));
+
+  @override
   Duration get timeout => const Duration(seconds: 5);
 
   @override
@@ -129,6 +140,17 @@ class _StubRunner implements ProcessRunner {
 
 class _UntrustedRunner implements ProcessRunner {
   @override
+  void Function(ProcessRunRecord record)? get observer => null;
+  @override
+  Map<String, String> get environment => const {};
+
+  @override
+  Future<ProcessRunRecord> runRecorded(
+    String executable,
+    List<String> arguments,
+  ) => Future.error(StateError('runRecorded not expected in this test'));
+
+  @override
   Duration get timeout => const Duration(seconds: 5);
 
   @override
@@ -151,6 +173,17 @@ class _UntrustedRunner implements ProcessRunner {
 }
 
 class _MissingRunner implements ProcessRunner {
+  @override
+  void Function(ProcessRunRecord record)? get observer => null;
+  @override
+  Map<String, String> get environment => const {};
+
+  @override
+  Future<ProcessRunRecord> runRecorded(
+    String executable,
+    List<String> arguments,
+  ) => Future.error(StateError('runRecorded not expected in this test'));
+
   @override
   Duration get timeout => const Duration(seconds: 5);
 

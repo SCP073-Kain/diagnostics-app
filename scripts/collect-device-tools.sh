@@ -37,6 +37,8 @@ CHECK_ONLY=0
 copy_binary() { # copy_binary <src> — binary + its dylibs + license
   local src="$1" name lib dep dir
   name="$(basename "$src")"
+  # Homebrew ships tools mode 0555: drop the previous copy first.
+  rm -f "$BIN_DIR/$name"
   cp "$src" "$BIN_DIR/$name"
   ( cd "$BIN_DIR" && shasum -a 256 "$name" >> "$SUMS" )
   # Non-system dylibs the binary links (otool -L): copy next to it.
@@ -49,7 +51,7 @@ copy_binary() { # copy_binary <src> — binary + its dylibs + license
       cp "$dep" "$BIN_DIR/"
       ( cd "$BIN_DIR" && shasum -a 256 "$(basename "$dep")" >> "$SUMS" )
     fi
-  done < <(otool -L "$src" 2>/dev/null | awk '{print $1}' | tail -n +2)
+  done < <(otool -L "$src" 2>/dev/null | awk '$2 ~ /^\(compatibility/ {print $1}')
   echo "   + $name"
 }
 
@@ -85,6 +87,9 @@ collect_adb() {
     return
   fi
   copy_binary "$adb"
+  # The SDK ships no license text for platform-tools: the canonical
+  # Apache-2.0 text is kept in the repository for the bundle.
+  cp "$ROOT/packaging/licenses/Apache-2.0.txt" "$LIC_DIR/adb-LICENSE-Apache-2.0.txt"
 }
 
 collect_idevice() {
@@ -100,11 +105,35 @@ collect_idevice() {
   for formula in libimobiledevice libirecovery libusbmuxd libplist; do
     prefix="$(brew --prefix "$formula" 2>/dev/null || true)"
     [[ -z "$prefix" || ! -d "$prefix" ]] && continue
-    find "$prefix" -maxdepth 3 -iname "LICENSE*" -o -iname "COPYING*" 2>/dev/null |
+    find -L "$prefix" -maxdepth 3 \( -iname "LICENSE*" -o -iname "COPYING*" \) 2>/dev/null |
       while IFS= read -r f; do
         cp "$f" "$LIC_DIR/${formula}-$(basename "$f")"
       done
   done
+}
+
+# Homebrew links every tool and library by an absolute Cellar path
+# (/opt/homebrew/Cellar/... or /opt/homebrew/opt/...). Inside the app sandbox
+# those paths are unreadable (the real app logged `deny file-read-data
+# /opt/homebrew/Cellar/libirecovery/.../libirecovery-1.0.5.dylib`), so every
+# non-system dependency and every library ID is repointed at the copy that
+# sits in this directory.
+relink_cellar_paths() {
+  local file dep
+  for file in "$BIN_DIR"/*; do
+    file "$(readlink -f "$file")" | grep -q Mach-O || continue
+    while IFS= read -r dep; do
+      case "$dep" in
+        /usr/lib/*|/System/*|@executable_path/*) continue ;;
+        *) ;;
+      esac
+      install_name_tool -change "$dep" "@executable_path/$(basename "$dep")" "$file" 2>/dev/null || true
+    done < <(otool -L "$file" 2>/dev/null | awk '$2 ~ /^\(compatibility/ {print $1}')
+    case "$(basename "$file")" in
+      *.dylib) install_name_tool -id "@executable_path/$(basename "$file")" "$file" 2>/dev/null || true ;;
+    esac
+  done
+
 }
 
 if [[ $CHECK_ONLY -eq 0 ]]; then
@@ -112,9 +141,21 @@ if [[ $CHECK_ONLY -eq 0 ]]; then
   echo "== Collecting device tools for $OS_NAME =="
   collect_adb
   collect_idevice
+  relink_cellar_paths
+  # install_name_tool invalidates the Homebrew signatures of the tools it
+  # touched; Apple Silicon refuses to exec unsigned code, so every bundled
+  # Mach-O is re-signed ad hoc (the app bundle re-sign covers the seal).
+  for file in "$BIN_DIR"/*; do
+    file "$(readlink -f "$file")" | grep -q Mach-O || continue
+    codesign --force --sign - --timestamp=none "$file" 2>/dev/null || true
+  done
+  # The hashes must describe the files as shipped, i.e. after relinking
+  # and re-signing: regenerate the list from the final contents.
+  : > "$SUMS"
+  ( cd "$BIN_DIR" && shasum -a 256 * > "$SUMS" )
   echo "== Tools in $BIN_DIR =="
   ls "$BIN_DIR" 2>/dev/null || echo "   (none — the app keeps the honest «tools missing» states)"
 else
   echo "== Verifying $SUMS =="
-  ( cd "$BIN_DIR" && shasum -a 256 -c SHA256SUMS )
+  ( cd "$BIN_DIR" && shasum -a 256 -c "$SUMS" )
 fi

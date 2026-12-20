@@ -473,6 +473,54 @@ abstract class AppLocalizations {
   /// **'ADB не найден: установите Android platform-tools или проверьте PATH.'**
   String get deviceIssueToolsMissing;
 
+  /// No description provided for @deviceReasonAdbNotFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'adb не найден в приложении'**
+  String get deviceReasonAdbNotFound;
+
+  /// No description provided for @deviceReasonNotAuthorized.
+  ///
+  /// In ru, this message translates to:
+  /// **'нет авторизации отладки'**
+  String get deviceReasonNotAuthorized;
+
+  /// No description provided for @deviceReasonOffline.
+  ///
+  /// In ru, this message translates to:
+  /// **'устройство не в сети'**
+  String get deviceReasonOffline;
+
+  /// No description provided for @deviceReasonTimeout.
+  ///
+  /// In ru, this message translates to:
+  /// **'превышено время ожидания'**
+  String get deviceReasonTimeout;
+
+  /// No description provided for @deviceReasonCommandFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'команда завершилась с ошибкой'**
+  String get deviceReasonCommandFailed;
+
+  /// No description provided for @deviceReasonNotSupported.
+  ///
+  /// In ru, this message translates to:
+  /// **'устройство не отдаёт эти данные'**
+  String get deviceReasonNotSupported;
+
+  /// No description provided for @deviceReasonShellUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'не удалось запустить adb'**
+  String get deviceReasonShellUnavailable;
+
+  /// No description provided for @deviceExportDiagnostics.
+  ///
+  /// In ru, this message translates to:
+  /// **'Экспорт диагностики'**
+  String get deviceExportDiagnostics;
+
   /// No description provided for @deviceFirmwareNormal.
   ///
   /// In ru, this message translates to:

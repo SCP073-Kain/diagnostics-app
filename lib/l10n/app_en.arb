@@ -73,6 +73,14 @@
   "deviceIssueDebuggingDisabled": "Enable USB debugging in the phone's developer settings.",
   "deviceIssueTrust": "Tap \"Trust\" on the iPhone and unlock it.",
   "deviceIssueToolsMissing": "ADB was not found: install Android platform-tools or check PATH.",
+  "deviceReasonAdbNotFound": "adb not bundled with the app",
+  "deviceReasonNotAuthorized": "debugging not authorized",
+  "deviceReasonOffline": "device is offline",
+  "deviceReasonTimeout": "timed out",
+  "deviceReasonCommandFailed": "command failed",
+  "deviceReasonNotSupported": "device does not report this data",
+  "deviceReasonShellUnavailable": "could not start adb",
+  "deviceExportDiagnostics": "Export diagnostics",
   "deviceFirmwareNormal": "{device} is connected in normal mode. Firmware restore arrives in an upcoming app update.",
   "@deviceFirmwareNormal": {
     "placeholders": {

@@ -1,14 +1,22 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/device.dart';
+import '../services/device/adb_binary.dart';
 import '../services/device/android_provider.dart';
 import '../services/device/device_detector.dart';
+import '../services/device/device_log.dart';
+import '../services/device/diagnostics_report.dart';
 import '../services/device/device_provider.dart';
 import '../services/device/ios_provider.dart';
 import '../services/device/restore/restore_controller.dart';
+import '../services/updater/update_bootstrap.dart';
 import '../theme/design_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
 import 'app_notice.dart';
@@ -67,6 +75,7 @@ class DeviceInfoCards extends StatelessWidget {
   const DeviceInfoCards({
     required this.detector,
     this.statsProvider,
+    this.exportSave,
     super.key,
   });
 
@@ -75,6 +84,10 @@ class DeviceInfoCards extends StatelessWidget {
   /// Overrides the platform provider (tests inject a stub; production uses
   /// [AndroidDeviceProvider] per card).
   final DeviceProvider? statsProvider;
+
+  /// Overrides the diagnostics save flow (tests inject a stub so no system
+  /// dialog opens; production uses [FilePicker.saveFile]).
+  final Future<Object?> Function(String fileName, String content)? exportSave;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +116,13 @@ class DeviceInfoCards extends StatelessWidget {
               child: Text(
                 l10n.deviceSectionTitle,
                 style: theme.textTheme.titleLarge,
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: DiagnosticsExportButton(
+                detector: detector,
+                saveReport: exportSave,
               ),
             ),
             for (final device in devices)
@@ -237,6 +257,96 @@ class DeviceEmptyState extends StatelessWidget {
   }
 }
 
+/// «Экспорт диагностики»: collects the [DiagnosticsReport] text and saves
+/// it through the same `FilePicker.saveFile` flow the journal/JSON export
+/// uses ([saveReport] injection keeps widget tests off the system dialog).
+/// The same plain TextButton look the device pane already uses for actions.
+class DiagnosticsExportButton extends StatelessWidget {
+  const DiagnosticsExportButton({
+    required this.detector,
+    this.saveReport,
+    this.appVersion,
+    super.key,
+  });
+
+  final DeviceDetector detector;
+
+  /// Overrides the save flow (tests); production uses [FilePicker.saveFile]
+  /// (returns the picked [Uri], null on cancel — same as the journal export).
+  final Future<Object?> Function(String fileName, String content)? saveReport;
+
+  /// Overrides the baked app version (tests); defaults to the same
+  /// [UpdateBootstrap.versionString] the About pane shows.
+  final String? appVersion;
+
+  Future<void> _export(BuildContext context) async {
+    final adb = AdbBinaryResolver();
+    await adb.resolve();
+    final stats = <String, DeviceStats>{};
+    for (final device in detector.devices) {
+      if (device.mode != DeviceMode.normal) continue;
+      final DeviceProvider provider;
+      switch (device.platform) {
+        case DetectedPlatform.android:
+          provider = AndroidDeviceProvider();
+        case DetectedPlatform.ios:
+          provider = IosDeviceProvider();
+        case DetectedPlatform.unknown:
+          continue;
+      }
+      stats[device.key] = (await provider.stats(device)) ?? const DeviceStats();
+    }
+    final content = DiagnosticsReport.build(
+      appVersion: appVersion ?? UpdateBootstrap.versionString,
+      platform: Platform.operatingSystem,
+      adbPath: adb.lastPath,
+      adbSource: adb.resolvedFrom,
+      devices: detector.devices,
+      statsOf: (device) => stats[device.key],
+      log: DeviceLog.instance,
+    );
+    final now = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final fileName =
+        'diagnostics-report-${now.year}-${two(now.month)}-${two(now.day)}'
+        '-${two(now.hour)}${two(now.minute)}.txt';
+    try {
+      final Future<Object?> Function(String, String) save =
+          saveReport ?? ((fileName, content) => _saveThroughFilePicker(context, fileName, content));
+      await save(fileName, content);
+    } on Object {
+      // Saving is best-effort: a cancelled/failed dialog stays silent here,
+      // the same way the journal export degrades without crashing.
+    }
+  }
+
+  Future<Object?> _saveThroughFilePicker(
+    BuildContext context,
+    String fileName,
+    String content,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    return FilePicker.saveFile(
+      dialogTitle: l10n.deviceExportDiagnostics,
+      fileName: fileName,
+      bytes: Uint8List.fromList(utf8.encode(content)),
+      mimeType: 'text/plain',
+      darwinOptions: const DarwinOptions(saveExtensions: ['txt']),
+      windowsOptions: const WindowsOptions(saveExtensions: ['txt']),
+      linuxOptions: const LinuxOptions(saveExtensions: ['txt']),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return TextButton(
+      onPressed: () => unawaited(_export(context)),
+      child: Text(l10n.deviceExportDiagnostics),
+    );
+  }
+}
+
 /// One device card: model (or platform fallback) as the title, the mode in
 /// the summary, identity rows, a statistics block collected by the platform
 /// provider and — when present — the state guidance notice.
@@ -298,7 +408,7 @@ class _DeviceCardState extends State<_DeviceCard> {
     final rows = <_DeviceRow>[
       _DeviceRow(
         l10n.deviceRowManufacturer,
-        stats?.manufacturer ?? _notAvailable(l10n),
+        stats?.manufacturer ?? _notAvailable(l10n, stats, 'getprop'),
       ),
       _DeviceRow(l10n.deviceRowOs, _osValue(stats, l10n)),
       _DeviceRow(l10n.deviceRowId, device.id),
@@ -353,31 +463,56 @@ class _DeviceCardState extends State<_DeviceCard> {
 
   // ── Statistics value formatting (null → «недоступно») ────────────────────
 
-  String _notAvailable(AppLocalizations l10n) => l10n.deviceUnavailable;
+  /// «недоступно», plus the per-source reason when the provider reported
+  /// one («недоступно · adb не найден в приложении»). Same row, same style.
+  String _notAvailable(AppLocalizations l10n, DeviceStats? stats, String source) {
+    // A provider that answered (stats != null) but left this field empty
+    // means the device itself does not report it (e.g. cycle count on most
+    // Android ROMs) — that is a reason too, not a mute marker.
+    final reason =
+        stats?.unavailable[source] ??
+        (stats == null ? null : StatsUnavailableReason.notSupported);
+    if (reason == null) return l10n.deviceUnavailable;
+    return '${l10n.deviceUnavailable} · ${_reasonText(l10n, reason)}';
+  }
+
+  static String _reasonText(AppLocalizations l10n, StatsUnavailableReason reason) =>
+      switch (reason) {
+        StatsUnavailableReason.adbNotFound => l10n.deviceReasonAdbNotFound,
+        StatsUnavailableReason.notAuthorized => l10n.deviceReasonNotAuthorized,
+        StatsUnavailableReason.offline => l10n.deviceReasonOffline,
+        StatsUnavailableReason.timeout => l10n.deviceReasonTimeout,
+        StatsUnavailableReason.commandFailed => l10n.deviceReasonCommandFailed,
+        StatsUnavailableReason.notSupported => l10n.deviceReasonNotSupported,
+        StatsUnavailableReason.shellUnavailable =>
+          l10n.deviceReasonShellUnavailable,
+      };
 
   String _osValue(DeviceStats? stats, AppLocalizations l10n) {
     final parts = <String>[
       if (stats?.osVersion != null) stats!.osVersion!,
       if (stats?.osSdk != null) 'API ${stats!.osSdk!}',
     ];
-    return parts.isEmpty ? _notAvailable(l10n) : parts.join(' · ');
+    return parts.isEmpty ? _notAvailable(l10n, stats, 'getprop') : parts.join(' · ');
   }
 
   String _batteryValue(DeviceStats? stats, AppLocalizations l10n) {
-    if (stats == null) return _notAvailable(l10n);
+    if (stats == null) return _notAvailable(l10n, stats, 'battery');
     final parts = <String>[
       if (stats.batteryLevel != null) '${stats.batteryLevel}%',
       if (stats.batteryTemperatureC != null)
         '${stats.batteryTemperatureC!.toStringAsFixed(1)} °C',
       if (stats.batteryHealth != null) _healthLabel(l10n, stats.batteryHealth!),
     ];
-    return parts.isEmpty ? _notAvailable(l10n) : parts.join(' · ');
+    return parts.isEmpty
+        ? _notAvailable(l10n, stats, 'battery')
+        : parts.join(' · ');
   }
 
   String _chargingValue(DeviceStats? stats, AppLocalizations l10n) {
-    if (stats == null) return _notAvailable(l10n);
+    if (stats == null) return _notAvailable(l10n, stats, 'battery');
     if (stats.charging == null && stats.chargeStatus == null) {
-      return _notAvailable(l10n);
+      return _notAvailable(l10n, stats, 'battery');
     }
     if (stats.charging == true) return l10n.deviceChargingViaPower;
     return switch (stats.chargeStatus) {
@@ -390,16 +525,16 @@ class _DeviceCardState extends State<_DeviceCard> {
   }
 
   String _cyclesValue(DeviceStats? stats, AppLocalizations l10n) =>
-      stats?.batteryCycles?.toString() ?? _notAvailable(l10n);
+      stats?.batteryCycles?.toString() ?? _notAvailable(l10n, stats, 'battery');
 
   String _capacityValue(DeviceStats? stats, AppLocalizations l10n) =>
       stats?.batteryCapacityMah == null
-      ? _notAvailable(l10n)
+      ? _notAvailable(l10n, stats, 'battery')
       : '${stats!.batteryCapacityMah} ${l10n.deviceUnitMah}';
 
   String _ramValue(DeviceStats? stats, AppLocalizations l10n) {
     final total = stats?.ramTotalKb;
-    if (total == null) return _notAvailable(l10n);
+    if (total == null) return _notAvailable(l10n, stats, 'meminfo');
     final available = stats?.ramAvailableKb;
     final free = available == null
         ? null
@@ -410,7 +545,7 @@ class _DeviceCardState extends State<_DeviceCard> {
 
   String _storageValue(DeviceStats? stats, AppLocalizations l10n) {
     final total = stats?.storageTotalBytes;
-    if (total == null) return _notAvailable(l10n);
+    if (total == null) return _notAvailable(l10n, stats, 'storage');
     final freeText = stats?.storageFreeBytes == null
         ? null
         : _formatBytes(stats!.storageFreeBytes!, l10n);
@@ -419,18 +554,18 @@ class _DeviceCardState extends State<_DeviceCard> {
   }
 
   String _wifiValue(DeviceStats? stats, AppLocalizations l10n) {
-    if (stats == null) return _notAvailable(l10n);
+    if (stats == null) return _notAvailable(l10n, stats, 'wifi');
     if (stats.wifiEnabled == false) return l10n.deviceWifiOff;
     final parts = <String>[
       if (stats.wifiSsid != null) '"${stats.wifiSsid!}"',
       if (stats.wifiIp != null) stats.wifiIp!,
     ];
-    return parts.isEmpty ? _notAvailable(l10n) : parts.join(' · ');
+    return parts.isEmpty ? _notAvailable(l10n, stats, 'wifi') : parts.join(' · ');
   }
 
   String _uptimeValue(DeviceStats? stats, AppLocalizations l10n) {
     final seconds = stats?.uptimeSeconds;
-    if (seconds == null) return _notAvailable(l10n);
+    if (seconds == null) return _notAvailable(l10n, stats, 'uptime');
     return l10n.deviceUptimeFormat(seconds ~/ 3600, (seconds % 3600) ~/ 60);
   }
 

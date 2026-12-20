@@ -50,6 +50,23 @@ class _StubProvider implements DeviceProvider {
   }
 }
 
+/// Provider reporting adbNotFound for every source.
+class _AdbMissingProvider implements DeviceProvider {
+  const _AdbMissingProvider();
+
+  @override
+  Future<DeviceStats?> stats(DeviceIdentity device) async => const DeviceStats(
+    unavailable: {
+      'getprop': StatsUnavailableReason.adbNotFound,
+      'battery': StatsUnavailableReason.adbNotFound,
+      'meminfo': StatsUnavailableReason.adbNotFound,
+      'storage': StatsUnavailableReason.adbNotFound,
+      'wifi': StatsUnavailableReason.adbNotFound,
+      'uptime': StatsUnavailableReason.adbNotFound,
+    },
+  );
+}
+
 Widget _host(Widget child) => MaterialApp(
   locale: const Locale('ru'),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -60,6 +77,9 @@ Widget _host(Widget child) => MaterialApp(
 void main() {
   testWidgets('device cards render for emulated devices', (tester) async {
     final detector = DeviceDetector();
+    // No real lockdown probe: the default probe spawns ideviceinfo and its
+    // 5 s timeout timer stays pending in fake_async (environment-dependent).
+    detector.setTrustProbe(null);
     detector.rebuildForTest(
       adb: const [
         AdbDeviceLine(serial: 'RF8N20ABCD', state: 'unauthorized'),
@@ -103,8 +123,38 @@ void main() {
     expect(find.text('87%'), findsOneWidget);
     // Unavailable: iPhone charging/cycles/capacity/ram/storage/wifi/uptime
     // (7) + the Android cycle count (1) that this ROM class does not report.
-    expect(find.text(l10n.deviceUnavailable), findsNWidgets(8));
+    // The provider answered (stats != null) but left these empty, so each
+    // marker now carries the «device does not report it» reason.
+    expect(
+      find.text('${l10n.deviceUnavailable} · ${l10n.deviceReasonNotSupported}'),
+      findsNWidgets(8),
+    );
     expect(find.byType(AppNotice), findsOneWidget);
+  });
+
+  testWidgets('an unavailable field shows its reason', (tester) async {
+    final detector = DeviceDetector();
+    detector.rebuildForTest(
+      adb: const [
+        AdbDeviceLine(serial: 'RF8N20ABCD', state: 'unauthorized'),
+      ],
+    );
+    await tester.pumpWidget(
+      _host(DeviceInfoCards(
+        detector: detector,
+        statsProvider: const _AdbMissingProvider(),
+      )),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(DeviceInfoCards));
+    final l10n = AppLocalizations.of(context);
+    // «недоступно · adb не найден в приложении» on every statistics row.
+    expect(
+      find.text(
+        '${l10n.deviceUnavailable} · ${l10n.deviceReasonAdbNotFound}',
+      ),
+      findsNWidgets(10),
+    );
   });
 
   testWidgets('firmware pane offers the restore flow for Recovery', (
@@ -131,6 +181,52 @@ void main() {
     // binary the version query degrades to a typed notice).
     expect(find.byType(RestorePane), findsOneWidget);
     expect(find.byType(AppNotice), findsOneWidget);
+  });
+
+  testWidgets('export button is visible and hands the report to save', (
+    tester,
+  ) async {
+    final detector = DeviceDetector();
+    detector.setTrustProbe(null);
+    detector.rebuildForTest(
+      adb: const [
+        AdbDeviceLine(serial: 'RF8N20ABCD', state: 'unauthorized'),
+      ],
+    );
+    final saved = <(String, String)>[];
+    await tester.pumpWidget(
+      _host(DeviceInfoCards(
+        detector: detector,
+        statsProvider: const _StubProvider(),
+      )),
+    );
+    await tester.pumpAndSettle();
+    // Replace the default button with an injected save callback: rebuild the
+    // widget tree with the same detector and the test double.
+    await tester.pumpWidget(
+      _host(DeviceInfoCards(
+        detector: detector,
+        statsProvider: const _StubProvider(),
+        exportSave: (fileName, content) async {
+          saved.add((fileName, content));
+          return '/tmp/report.txt';
+        },
+      )),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(DeviceInfoCards));
+    final l10n = AppLocalizations.of(context);
+    expect(find.byType(DiagnosticsExportButton), findsOneWidget);
+    expect(find.text(l10n.deviceExportDiagnostics), findsOneWidget);
+    await tester.tap(find.byType(DiagnosticsExportButton));
+    await tester.pumpAndSettle();
+    expect(saved, hasLength(1));
+    expect(saved.single.$1, startsWith('diagnostics-report-'));
+    expect(saved.single.$1, endsWith('.txt'));
+    expect(saved.single.$2, contains('=== Diagnostics report ==='));
+    // The serial never reaches the report unmasked.
+    expect(saved.single.$2, contains('RF8N••••ABCD'));
+    expect(saved.single.$2, isNot(contains('RF8N20ABCD')));
   });
 
   testWidgets('empty detector keeps the connect-a-device states', (

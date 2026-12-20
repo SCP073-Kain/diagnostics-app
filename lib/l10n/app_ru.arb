@@ -73,6 +73,14 @@
   "deviceIssueDebuggingDisabled": "Включите отладку по USB в настройках разработчика телефона.",
   "deviceIssueTrust": "Нажмите «Доверять» на iPhone и разблокируйте его.",
   "deviceIssueToolsMissing": "ADB не найден: установите Android platform-tools или проверьте PATH.",
+  "deviceReasonAdbNotFound": "adb не найден в приложении",
+  "deviceReasonNotAuthorized": "нет авторизации отладки",
+  "deviceReasonOffline": "устройство не в сети",
+  "deviceReasonTimeout": "превышено время ожидания",
+  "deviceReasonCommandFailed": "команда завершилась с ошибкой",
+  "deviceReasonNotSupported": "устройство не отдаёт эти данные",
+  "deviceReasonShellUnavailable": "не удалось запустить adb",
+  "deviceExportDiagnostics": "Экспорт диагностики",
   "deviceFirmwareNormal": "{device} подключён в обычном режиме. Восстановление прошивки появится в следующем обновлении приложения.",
   "@deviceFirmwareNormal": {
     "placeholders": {

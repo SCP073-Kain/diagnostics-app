@@ -208,6 +208,30 @@ class AppLocalizationsRu extends AppLocalizations {
       'ADB не найден: установите Android platform-tools или проверьте PATH.';
 
   @override
+  String get deviceReasonAdbNotFound => 'adb не найден в приложении';
+
+  @override
+  String get deviceReasonNotAuthorized => 'нет авторизации отладки';
+
+  @override
+  String get deviceReasonOffline => 'устройство не в сети';
+
+  @override
+  String get deviceReasonTimeout => 'превышено время ожидания';
+
+  @override
+  String get deviceReasonCommandFailed => 'команда завершилась с ошибкой';
+
+  @override
+  String get deviceReasonNotSupported => 'устройство не отдаёт эти данные';
+
+  @override
+  String get deviceReasonShellUnavailable => 'не удалось запустить adb';
+
+  @override
+  String get deviceExportDiagnostics => 'Экспорт диагностики';
+
+  @override
   String deviceFirmwareNormal(String device) {
     return '$device подключён в обычном режиме. Восстановление прошивки появится в следующем обновлении приложения.';
   }
