@@ -87,6 +87,9 @@ collect_adb() {
     return
   fi
   copy_binary "$adb"
+  # The SDK ships no license text for platform-tools: the canonical
+  # Apache-2.0 text is kept in the repository for the bundle.
+  cp "$ROOT/packaging/licenses/Apache-2.0.txt" "$LIC_DIR/adb-LICENSE-Apache-2.0.txt"
 }
 
 collect_idevice() {
@@ -102,7 +105,7 @@ collect_idevice() {
   for formula in libimobiledevice libirecovery libusbmuxd libplist; do
     prefix="$(brew --prefix "$formula" 2>/dev/null || true)"
     [[ -z "$prefix" || ! -d "$prefix" ]] && continue
-    find "$prefix" -maxdepth 3 -iname "LICENSE*" -o -iname "COPYING*" 2>/dev/null |
+    find -L "$prefix" -maxdepth 3 \( -iname "LICENSE*" -o -iname "COPYING*" \) 2>/dev/null |
       while IFS= read -r f; do
         cp "$f" "$LIC_DIR/${formula}-$(basename "$f")"
       done
