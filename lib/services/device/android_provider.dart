@@ -14,9 +14,9 @@ class AndroidDeviceProvider implements DeviceProvider {
     : _runner = runner ?? const ProcessRunner(),
       _adb = adb ?? AdbBinaryResolver();
 
-/// Result of one adb shell source: stdout when the command succeeded,
-/// otherwise the structured failure reason (never both meaningful).
-/// Null stdout + null failure = exit 0 with empty output (not supported).
+  /// Result of one adb shell source: stdout when the command succeeded,
+  /// otherwise the structured failure reason (never both meaningful).
+  /// Null stdout + null failure = exit 0 with empty output (not supported).
 
   final ProcessRunner _runner;
   final AdbBinaryResolver _adb;
@@ -119,14 +119,16 @@ class AndroidDeviceProvider implements DeviceProvider {
   }
 
   /// The same reason for all six sources (device-level refusals).
-  DeviceStats _allSources(StatsUnavailableReason reason) => DeviceStats(
-    unavailable: {
-      for (final key in _sourceKeys) key: reason,
-    },
-  );
+  DeviceStats _allSources(StatsUnavailableReason reason) =>
+      DeviceStats(unavailable: {for (final key in _sourceKeys) key: reason});
 
   static const List<String> _sourceKeys = [
-    'getprop', 'battery', 'meminfo', 'storage', 'wifi', 'uptime',
+    'getprop',
+    'battery',
+    'meminfo',
+    'storage',
+    'wifi',
+    'uptime',
   ];
 
   /// Per-source reason: timeout/startFailed/nonZeroExit from the record,
@@ -153,7 +155,16 @@ class AndroidDeviceProvider implements DeviceProvider {
   }
 
   Future<_Source> _shell(String adb, String serial, String command) async {
-    final record = await _runner.runRecorded(adb, ['-s', serial, ...command.split(' ')]);
+    // `shell` is mandatory, and the command travels as ONE argument: adb
+    // hands the whole string to the device shell, so pipes and quotes
+    // (`dumpsys wifi | grep -E '…'`) survive. Splitting it on the host
+    // turns every call into `adb <cmd>` ("unknown command getprop").
+    final record = await _runner.runRecorded(adb, [
+      '-s',
+      serial,
+      'shell',
+      command,
+    ]);
     DeviceLog.instance.record(record);
     return switch (record.outcome) {
       ProcessOutcome.ok => _Source(stdout: record.stdout ?? record.stdoutHead),
