@@ -1,0 +1,13 @@
+#!/bin/sh
+# postrm for diagnostics-app. The udev rules file is shipped inside the
+# package at /usr/lib/udev/rules.d/, so dpkg removes it automatically on
+# purge; here we only ask udev to drop the stale in-memory rules. Guarded:
+# udev may be absent in a container or already torn down.
+set -e
+
+if [ "$1" = purge ] && command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload-rules || echo "postrm: warning: udevadm control --reload-rules failed" >&2
+    udevadm trigger || echo "postrm: warning: udevadm trigger failed" >&2
+fi
+
+exit 0

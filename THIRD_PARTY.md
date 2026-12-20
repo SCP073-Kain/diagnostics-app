@@ -27,6 +27,15 @@
 | irecovery (libirecovery) | Recovery/DFU | LGPL-2.1 | отдельные процессы из bundle |
 | idevicerestore (этап F) | прошивка iPhone | LGPL-2.1 | отдельный процесс из bundle |
 
+На Linux те же компоненты берутся иначе (`scripts/collect-device-tools.sh`,
+ветка linux): adb — из официального
+`platform-tools-latest-linux.zip` (dl.google.com, sha256 зафиксирован в
+`device-tools.sha256`, лицензии Apache-2.0 поставляются в zip);
+idevice-утилиты (`ideviceinfo`, `idevice_id`, `idevicediagnostics`,
+`irecovery`) — из apt-пакетов дистрибутива
+`libimobiledevice-utils` / `libirecovery-utils` с их `copyright`-файлами
+в `licenses/` (те же LGPL-2.1, отдельные процессы).
+
 Версии бинарников фиксируются в скриптах сборки (этап H); обновления —
 только осознанной правкой версии с повторной проверкой форматов вывода
 (протокол Apple закрытый, отказ функции на новой iOS не должен ломать

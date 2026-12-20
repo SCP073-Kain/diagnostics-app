@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Diagnostics
+Name[ru]=Диагностика
+GenericName=Phone intake and diagnostics tool
+Comment=Приёмка и диагностика телефонов
+Exec=diagnostics-app
+Icon=diagnostics-app
+Categories=Utility;
+Terminal=false

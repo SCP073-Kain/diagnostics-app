@@ -49,9 +49,15 @@ git commit -am "chore(release): 1.0.1"
 |---|---|
 | macOS | `diagnostics-<v>-macos-aarch64.dmg` |
 | Android | `diagnostics-<v>-android-arm64.apk` (подписанный) |
+| Linux | `diagnostics-<v>-linux-x86_64.tar.gz`, `diagnostics-<v>-linux-x86_64.AppImage`, `diagnostics-<v>-linux-x86_64.deb` |
 | Все | `SHA256SUMS`; `latest.json` — генерируется `scripts/generate-latest-json.sh` |
 
-Windows и Linux сейчас не выпускаются; их код и job в `release.yml` сохранены.
+Linux-артефакты собирает `scripts/build-linux.sh` (только на Linux; на macOS
+выходит с кодом 2), CI — job `linux` в `release.yml` на `ubuntu-22.04`.
+Сборка на ubuntu-22.04 означает **минимальную glibc 2.35** на машине
+пользователя (Ubuntu 22.04+, Debian 12+, Fedora 36+).
+
+Windows сейчас не выпускается; его job в `release.yml` не добавлен.
 
 
 ## Каналы обновлений и теги
@@ -244,9 +250,49 @@ version: 1.2.0+15   # versionName+versionCode, код выше всех бета
 
 ## 5. Linux
 
-Сборка сейчас не выпускается; для AppImage/`.deb` добавьте соответствующий шаг;
-`DesktopUpdateInstaller` уже умеет заменять AppImage на месте и открывать
-`.deb` через системный менеджер пакетов.
+Linux-сборка выпускается в трёх форматах (все собирает
+`scripts/build-linux.sh` в CI, job `linux` на `ubuntu-22.04`):
+
+| Артефакт | Для чего | Устройства (adb/idevice) |
+|---|---|---|
+| `diagnostics-<v>-linux-x86_64.tar.gz` | распаковать в любой каталог | инструменты внутри `bundle/bin/` |
+| `diagnostics-<v>-linux-x86_64.AppImage` | «портативный» запуск | инструменты внутри образа, рядом с бинарем |
+| `diagnostics-<v>-linux-x86_64.deb` | установка в систему | инструменты в `/opt/diagnostics-app/bin/` |
+
+Инструменты adb и libimobiledevice встроены в каждый формат (бинари в
+`<exe>/bin/`, лицензии в `licenses/`; см. `docs/DEVICE-STACK.md`).
+
+Минимальные требования: glibc ≥ 2.35 (сборка на ubuntu-22.04), GTK3,
+libusb-1.0; без FUSE AppImage запускается как
+`./diagnostics-<v>-linux-x86_64.AppImage --appimage-extract-and-run`.
+
+### Установка .deb
+
+```sh
+sudo apt install ./diagnostics-<v>-linux-x86_64.deb
+```
+
+Пакет ставит приложение в `/opt/diagnostics-app/`, симлинк
+`/usr/bin/diagnostics-app`, `.desktop`-файл, иконку и udev-правила
+(`/usr/lib/udev/rules.d/51-diagnostics-app.rules`, ставит **только .deb**).
+В пакет включены Depends на `libgtk-3`, `libusb`, `libimobiledevice`,
+`libusbmuxd`, `libplist` — точные имена альтернатив для Ubuntu 22.04/24.04
+и Debian 12 сверяются smoke-тестом CI (job `linux-smoke`, контейнеры
+ubuntu:22.04, ubuntu:24.04, debian:12).
+
+### Установка AppImage
+
+AppImage ничего не ставит в систему, поэтому udev-правила нужно добавить
+вручную (иначе устройство в разделе «Устройства» не появится без root):
+
+```sh
+sudo cp packaging/linux/udev/51-diagnostics-app.rules /etc/udev/rules.d/
+sudo usermod -aG plugdev "$USER"   # выйти и зайти снова
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+tar.gz — то же самое: распаковать, запустить `bundle/phone_intake_flutter`,
+udev-правила добавить вручную по блоку выше.
 
 ## 6. Android
 
@@ -276,10 +322,18 @@ version: 1.2.0+15   # versionName+versionCode, код выше всех бета
   "notes": "…",
   "platforms": {
     "android-arm64": {"url": "…apk", "sha256": "…", "size": 61797516},
-    "macos-aarch64": {"url": "…macos-aarch64.dmg", "sha256": "…"}
+    "macos-aarch64": {"url": "…macos-aarch64.dmg", "sha256": "…"},
+    "linux-x86_64-appimage": {"url": "…linux-x86_64.AppImage", "sha256": "…"},
+    "linux-x86_64-deb": {"url": "…linux-x86_64.deb", "sha256": "…"},
+    "linux-x86_64-tar.gz": {"url": "…linux-x86_64.tar.gz", "sha256": "…"}
   }
 }
 ```
+
+Ключи Linux раздельные по формату пакета (`linux-x86_64-appimage`,
+`linux-x86_64-deb`, `linux-x86_64-tar.gz`): один общий ключ приводил к тому,
+что `.deb` перезаписывал AppImage в манифесте. Для arm64-сборок —
+`linux-aarch64-{appimage,deb,tar.gz}`.
 
 Локально:
 

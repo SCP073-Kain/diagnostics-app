@@ -1,0 +1,29 @@
+# udev rules for the Diagnostics app device section (adb / libimobiledevice).
+# The .deb installs this file into /usr/lib/udev/rules.d/; AppImage users must
+# copy it manually (see docs/RELEASING.md, section 5).
+# Android device vendors: MODE 0664 + plugdev group so a desktop user can
+# access the USB device without root.
+
+# Honor / Huawei
+SUBSYSTEM=="usb", ATTR{idVendor}=="12d1", MODE="0664", GROUP="plugdev"
+# Samsung
+SUBSYSTEM=="usb", ATTR{idVendor}=="04e8", MODE="0664", GROUP="plugdev"
+# Google
+SUBSYSTEM=="usb", ATTR{idVendor}=="18d1", MODE="0664", GROUP="plugdev"
+# Xiaomi
+SUBSYSTEM=="usb", ATTR{idVendor}=="2717", MODE="0664", GROUP="plugdev"
+# LG
+SUBSYSTEM=="usb", ATTR{idVendor}=="1004", MODE="0664", GROUP="plugdev"
+# Motorola
+SUBSYSTEM=="usb", ATTR{idVendor}=="22b8", MODE="0664", GROUP="plugdev"
+# OnePlus
+SUBSYSTEM=="usb", ATTR{idVendor}=="2a70", MODE="0664", GROUP="plugdev"
+# Sony
+SUBSYSTEM=="usb", ATTR{idVendor}=="0fce", MODE="0664", GROUP="plugdev"
+
+# Apple (usbmuxd / libimobiledevice). NOT VERIFIED: the exact upstream rule
+# lives in the usbmuxd package (e.g. debian/udev/85-usbmuxd.rules in the
+# usbmuxd sources); cross-check against the distro's usbmuxd package before
+# relying on it — smoke tests in CI cover only dependency resolution, not the
+# rule content.
+SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", MODE="0664", GROUP="plugdev"

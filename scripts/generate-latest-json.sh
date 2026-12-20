@@ -7,10 +7,15 @@
 #
 # The artifact file names decide the platform key:
 #   *-android-*.apk            -> android-arm64
+#   *-macos-x86_64-*.dmg       -> macos-x86_64 (legacy, not built anymore)
 #   *-macos-*.dmg              -> macos-aarch64
-#   *-macos-x86_64-*.app.tar.gz-> macos-x86_64 (legacy, not built anymore)
 #   *-windows-*.exe|*.msi      -> windows-x86_64
-#   *-linux-*.AppImage|*.deb   -> linux-x86_64
+# Linux gets one key per package format — a single key made AppImage and .deb
+# overwrite each other:
+#   *linux-x86_64*.AppImage    -> linux-x86_64-appimage
+#   *.deb                      -> linux-x86_64-deb
+#   *linux-x86_64*.tar.gz      -> linux-x86_64-tar.gz
+#   the same with aarch64|arm64 in the name -> linux-aarch64-{appimage,deb,tar.gz}
 #
 # The versionCode (the "+N" of pubspec.yaml) is written into version_code: it
 # is what the updater and release-preflight compare across channels.
@@ -67,8 +72,17 @@ def platform_key(name: str):
         return "android-arm64"
     if lower.endswith(".exe") or lower.endswith(".msi"):
         return "windows-x86_64"
-    if lower.endswith(".appimage") or lower.endswith(".deb"):
-        return "linux-x86_64"
+    # Linux: one key per package format so distinct assets never overwrite
+    # each other under a single linux-x86_64 key.
+    if lower.endswith(".deb"):
+        arch = "aarch64" if ("aarch64" in lower or "arm64" in lower) else "x86_64"
+        return f"linux-{arch}-deb"
+    if lower.endswith(".appimage"):
+        arch = "aarch64" if ("aarch64" in lower or "arm64" in lower) else "x86_64"
+        return f"linux-{arch}-appimage"
+    if "linux" in lower and lower.endswith(".tar.gz"):
+        arch = "aarch64" if ("aarch64" in lower or "arm64" in lower) else "x86_64"
+        return f"linux-{arch}-tar.gz"
     return None
 
 

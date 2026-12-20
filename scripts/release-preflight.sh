@@ -172,6 +172,44 @@ print(f"  ok: latest.json matches {len(platforms)} artifact(s) and their hashes"
 PY
 fi
 
+# --- Linux artifacts --------------------------------------------------------
+# Linux packages get one latest.json key per format; a missing key means the
+# installed Linux client cannot see its artifact. Run on macOS, dpkg-deb is
+# absent and the metadata check is skipped with a note.
+LINUX_KEYS_NEEDED=""
+if ls "$DIR"/*linux*.AppImage >/dev/null 2>&1; then LINUX_KEYS_NEEDED="$LINUX_KEYS_NEEDED linux-x86_64-appimage"; fi
+if ls "$DIR"/*.deb >/dev/null 2>&1; then LINUX_KEYS_NEEDED="$LINUX_KEYS_NEEDED linux-x86_64-deb"; fi
+if ls "$DIR"/*linux-x86_64*.tar.gz >/dev/null 2>&1; then LINUX_KEYS_NEEDED="$LINUX_KEYS_NEEDED linux-x86_64-tar.gz"; fi
+if [ -n "$LINUX_KEYS_NEEDED" ]; then
+  if [ -f "$MANIFEST" ]; then
+    for KEY in $LINUX_KEYS_NEEDED; do
+      if python3 -c "import json,sys; sys.exit(0 if '$KEY' in json.load(open(sys.argv[1]))['platforms'] else 1)" "$MANIFEST"; then
+        ok "latest.json has the $KEY key"
+      else
+        fail "latest.json has no '$KEY' entry although the directory ships that artifact"
+      fi
+    done
+  else
+    fail "Linux artifacts present but latest.json is missing (needed keys:$LINUX_KEYS_NEEDED)"
+  fi
+  for APPIMAGE in "$DIR"/*linux*.AppImage; do
+    [ -e "$APPIMAGE" ] || continue
+    [ -x "$APPIMAGE" ] || fail "$APPIMAGE has no executable bit (AppImages must be uploaded 0755)"
+    ok "AppImage is executable: $(basename "$APPIMAGE")"
+  done
+  if command -v dpkg-deb >/dev/null 2>&1; then
+    for DEB in "$DIR"/*.deb; do
+      [ -e "$DEB" ] || continue
+      META="$(dpkg-deb -f "$DEB" Package Version Architecture)"
+      echo "  $(basename "$DEB"): $META"
+      printf '%s\n' "$META" | grep -q "Version: $VERSION_NAME" \
+        || fail "$(basename "$DEB") reports a version other than $VERSION_NAME ($META)"
+    done
+  else
+    echo "  note: dpkg-deb not available, skipped .deb metadata check"
+  fi
+fi
+
 # --- published versionCode -------------------------------------------------
 if [ "$CHECK_PUBLISHED" -eq 1 ]; then
   echo "== comparing with the published releases =="

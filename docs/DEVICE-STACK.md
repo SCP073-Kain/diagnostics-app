@@ -60,6 +60,18 @@ system_profiler/lsusb/PowerShell + irecovery), и он работает лишь
 `Contents/Resources/licenses`. Резолвер ищет bundle-first
 (`binary_lookup.dart`), PATH — fallback для dev-запусков.
 
+На Linux резолвер ищет `<каталог исполняемого файла>/bin/<имя>`
+(`binary_lookup.dart:23`, `candidates.add('$exeDir/bin/$name')`), поэтому
+`scripts/build-linux.sh` кладёт инструменты в `bundle/bin/` рядом с
+`phone_intake_flutter`. Раскладка в собранных форматах:
+
+* tar.gz / bundle: `bundle/phone_intake_flutter`, `bundle/bin/adb`,
+  `bundle/bin/ideviceinfo`, … лицензии — `bundle/licenses/`;
+* AppImage (AppDir): `usr/bin/phone_intake_flutter`,
+  `usr/bin/bin/adb` — то же правило `<exeDir>/bin/`;
+* .deb: `/opt/diagnostics-app/phone_intake_flutter`,
+  `/opt/diagnostics-app/bin/`, симлинк `/usr/bin/diagnostics-app`.
+
 ## Контроль качества
 
 - Парсеры и детектор: тесты на сохранённых образцах вывода и
