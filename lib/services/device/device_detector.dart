@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../models/device.dart';
 import 'adb_binary.dart';
 import 'adb_source.dart';
+import 'binary_lookup.dart';
 import 'ios_provider.dart';
 import 'irecovery_source.dart';
 import 'process_runner.dart';
@@ -30,10 +31,25 @@ class DeviceDetector extends ChangeNotifier {
   DeviceDetector({
     ProcessRunner? runner,
     this.pollInterval = const Duration(seconds: 4),
-  }) : _runner = runner ?? const ProcessRunner();
+    @visibleForTesting String? irecoveryPath,
+  }) : _runner =
+           runner ??
+           const ProcessRunner(
+             environment: AdbBinaryResolver.serverEnvironment,
+           ),
+       // Tests inject a concrete path and skip the lookup entirely;
+       // production resolves through [BinaryLookup] once per session.
+       _irecovery = irecoveryPath,
+       _irecoveryResolved = irecoveryPath != null;
 
   final ProcessRunner _runner;
   final AdbBinaryResolver _adbResolver = AdbBinaryResolver();
+
+  /// Resolved irecovery path; the sentinel `_irecoveryResolved` marks a
+  /// finished (possibly negative) resolution so tools are not re-probed
+  /// every 4 s poll — they do not appear mid-session.
+  String? _irecovery;
+  bool _irecoveryResolved = false;
   final Duration pollInterval;
 
   final List<DeviceIdentity> devices = [];
@@ -63,6 +79,22 @@ class DeviceDetector extends ChangeNotifier {
   @visibleForTesting
   void setTrustProbe(Future<bool?> Function(String udid)? probe) =>
       _trustProbe = probe;
+
+  /// Test hook: forces a fresh irecovery resolution on the next poll.
+  @visibleForTesting
+  void resetIrecoveryResolution() => _irecoveryResolved = false;
+
+  /// Resolves irecovery once per session (bundle first, then PATH).
+  Future<String?> _resolveIrecovery() async {
+    if (_irecoveryResolved) return _irecovery;
+    _irecoveryResolved = true;
+    _irecovery = await BinaryLookup.resolve(
+      'irecovery',
+      probeArguments: const ['-q'],
+      runner: _runner,
+    );
+    return _irecovery;
+  }
 
   Future<void> _probeTrust(String serial) async {
     final probe = _trustProbe;
@@ -217,7 +249,10 @@ class DeviceDetector extends ChangeNotifier {
     _polling = true;
     try {
       _usb = await UsbEnumerator(_runner).list();
-      final recoveryOutput = await _runner.run('irecovery', const ['-q']);
+      final irecovery = await _resolveIrecovery();
+      final recoveryOutput = irecovery == null
+          ? null
+          : await _runner.run(irecovery, const ['-q']);
       _recovery = IrecoveryInfo.parse(recoveryOutput);
       _rebuild();
     } finally {

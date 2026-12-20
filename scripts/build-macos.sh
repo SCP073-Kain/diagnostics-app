@@ -42,9 +42,26 @@ if "$ROOT/scripts/collect-device-tools.sh"; then
   TOOLS="$ROOT/build/device-tools/macos"
   if [ -d "$TOOLS/bin" ] && [ -n "$(ls "$TOOLS/bin" 2>/dev/null)" ]; then
     mkdir -p "$APP/Contents/Resources/bin" "$APP/Contents/Resources/licenses"
+    # Homebrew tools are mode 0555: a plain cp cannot overwrite the previous
+    # build's copies, so the directory starts empty.
+    rm -f "$APP/Contents/Resources/bin"/*
     cp "$TOOLS"/bin/* "$APP/Contents/Resources/bin/"
     [ -d "$TOOLS/licenses" ] && cp "$TOOLS"/licenses/* "$APP/Contents/Resources/licenses/" 2>/dev/null || true
     echo "   bundled: $(ls "$APP/Contents/Resources/bin" | tr '\n' ' ')"
+    # The tools are added after Flutter signed the bundle, so the seal no
+    # longer covers Resources/.
+    # Re-sign:
+    # --deep also refreshes the nested frameworks — after an incremental
+    # build App.framework's own signature no longer matches its contents
+    # and `codesign --verify --deep --strict` rejects the bundle. The
+    # entitlements apply to the main executable only (verified: the
+    # frameworks carry none afterwards). Local builds stay ad hoc — a
+    # Developer ID signature is applied by the release pipeline.
+    codesign --force --deep --sign - --timestamp=none \
+      --entitlements "$ROOT/macos/Runner/Release.entitlements" "$APP" >/dev/null
+    codesign --verify --deep --strict "$APP" \
+      || { echo "ERROR: bundle signature is invalid after re-signing" >&2; exit 1; }
+    echo "   re-signed (ad hoc) after bundling the tools"
   else
     echo "   no tools collected — the app keeps the «tools missing» states"
   fi

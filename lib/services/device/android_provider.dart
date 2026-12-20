@@ -1,5 +1,6 @@
 import '../../models/device.dart';
 import 'adb_binary.dart';
+import 'device_log.dart';
 import 'device_provider.dart';
 import 'process_runner.dart';
 
@@ -10,8 +11,14 @@ import 'process_runner.dart';
 /// null («недоступно»), never to zero and never to an exception.
 class AndroidDeviceProvider implements DeviceProvider {
   AndroidDeviceProvider({ProcessRunner? runner, AdbBinaryResolver? adb})
-    : _runner = runner ?? const ProcessRunner(),
+    : _runner =
+          runner ??
+          const ProcessRunner(environment: AdbBinaryResolver.serverEnvironment),
       _adb = adb ?? AdbBinaryResolver();
+
+  /// Result of one adb shell source: stdout when the command succeeded,
+  /// otherwise the structured failure reason (never both meaningful).
+  /// Null stdout + null failure = exit 0 with empty output (not supported).
 
   final ProcessRunner _runner;
   final AdbBinaryResolver _adb;
@@ -19,31 +26,76 @@ class AndroidDeviceProvider implements DeviceProvider {
   @override
   Future<DeviceStats?> stats(DeviceIdentity device) async {
     final adb = await _adb.resolve();
-    if (adb == null) return null;
+    if (adb == null) {
+      // adb is simply not here (sandbox + no SDK + no PATH): explain every
+      // field instead of showing a mute «недоступно».
+      DeviceLog.instance.record(
+        const ProcessRunRecord(
+          executable: 'adb',
+          arguments: ['version'],
+          outcome: ProcessOutcome.startFailed,
+          durationMs: 0,
+          error: 'adb not found: bundle, ANDROID_HOME and PATH all missed',
+        ),
+      );
+      return const DeviceStats(
+        unavailable: {
+          'getprop': StatsUnavailableReason.adbNotFound,
+          'battery': StatsUnavailableReason.adbNotFound,
+          'meminfo': StatsUnavailableReason.adbNotFound,
+          'storage': StatsUnavailableReason.adbNotFound,
+          'wifi': StatsUnavailableReason.adbNotFound,
+          'uptime': StatsUnavailableReason.adbNotFound,
+        },
+      );
+    }
+    if (device.issue == DeviceIssue.androidUnauthorized ||
+        device.state == 'unauthorized') {
+      return _allSources(StatsUnavailableReason.notAuthorized);
+    }
+    if (device.state == 'offline') {
+      return _allSources(StatsUnavailableReason.offline);
+    }
     final serial = device.id;
 
-    final props = AndroidParsers.parseGetprop(
-      await _shell(adb, serial, 'getprop'),
-    );
-    final battery = AndroidParsers.parseBattery(
-      await _shell(adb, serial, 'dumpsys battery'),
-    );
-    final mem = AndroidParsers.parseMeminfo(
-      await _shell(adb, serial, 'cat /proc/meminfo'),
-    );
-    final storage = AndroidParsers.parseDf(await _shell(adb, serial, 'df -h'));
-    final wifi = AndroidParsers.parseWifi(
-      await _shell(
+    // All six commands in parallel: a hung source times out on its own
+    // deadline instead of stretching the whole snapshot (6 x 5 s serially).
+    final results = await Future.wait([
+      _shell(adb, serial, 'getprop'),
+      _shell(adb, serial, 'dumpsys battery'),
+      _shell(adb, serial, 'cat /proc/meminfo'),
+      _shell(adb, serial, 'df -h'),
+      _shell(
         adb,
         serial,
         "dumpsys wifi | grep -E 'mWifiInfo SSID|Wi-Fi is (enabled|disabled)'",
       ),
-    );
-    final uptime = AndroidParsers.parseUptime(
-      await _shell(adb, serial, 'cat /proc/uptime'),
-    );
+      _shell(adb, serial, 'cat /proc/uptime'),
+    ]);
+    final props = AndroidParsers.parseGetprop(results[0].stdout);
+    final battery = AndroidParsers.parseBattery(results[1].stdout);
+    final mem = AndroidParsers.parseMeminfo(results[2].stdout);
+    final storage = AndroidParsers.parseDf(results[3].stdout);
+    final wifi = AndroidParsers.parseWifi(results[4].stdout);
+    final uptime = AndroidParsers.parseUptime(results[5].stdout);
 
     return DeviceStats(
+      unavailable: _reasons(results, [
+        props.manufacturer != null ||
+            props.release != null ||
+            props.sdk != null,
+        battery.level != null ||
+            battery.health != null ||
+            battery.temperatureC != null ||
+            battery.cycles != null ||
+            battery.capacityMah != null ||
+            battery.charging != null ||
+            battery.status != null,
+        mem.totalKb != null || mem.availableKb != null,
+        storage.totalBytes != null || storage.freeBytes != null,
+        wifi.enabled != null || wifi.ssid != null || wifi.ip != null,
+        uptime != null,
+      ]),
       manufacturer: props.manufacturer,
       osVersion: props.release,
       osSdk: props.sdk,
@@ -68,8 +120,75 @@ class AndroidDeviceProvider implements DeviceProvider {
     );
   }
 
-  Future<String?> _shell(String adb, String serial, String command) =>
-      _runner.run(adb, ['-s', serial, 'shell', command]);
+  /// The same reason for all six sources (device-level refusals).
+  DeviceStats _allSources(StatsUnavailableReason reason) =>
+      DeviceStats(unavailable: {for (final key in _sourceKeys) key: reason});
+
+  static const List<String> _sourceKeys = [
+    'getprop',
+    'battery',
+    'meminfo',
+    'storage',
+    'wifi',
+    'uptime',
+  ];
+
+  /// Per-source reason: timeout/startFailed/nonZeroExit from the record,
+  /// notSupported when exit 0 yielded nothing the parser recognized.
+  Map<String, StatsUnavailableReason> _reasons(
+    List<_Source> results,
+    List<bool> parsedSomething,
+  ) {
+    final reasons = <String, StatsUnavailableReason>{};
+    for (var i = 0; i < results.length; i++) {
+      final source = results[i];
+      if (source.failure != null) {
+        reasons[_sourceKeys[i]] = switch (source.failure!) {
+          ProcessOutcome.timeout => StatsUnavailableReason.timeout,
+          ProcessOutcome.startFailed => StatsUnavailableReason.shellUnavailable,
+          _ => StatsUnavailableReason.commandFailed,
+        };
+        continue;
+      }
+      if (parsedSomething[i]) continue;
+      reasons[_sourceKeys[i]] = StatsUnavailableReason.notSupported;
+    }
+    return reasons;
+  }
+
+  Future<_Source> _shell(String adb, String serial, String command) async {
+    // `shell` is mandatory, and the command travels as ONE argument: adb
+    // hands the whole string to the device shell, so pipes and quotes
+    // (`dumpsys wifi | grep -E '…'`) survive. Splitting it on the host
+    // turns every call into `adb <cmd>` ("unknown command getprop").
+    final record = await _runner.runRecorded(adb, [
+      '-s',
+      serial,
+      'shell',
+      command,
+    ]);
+    DeviceLog.instance.record(record);
+    return switch (record.outcome) {
+      ProcessOutcome.ok => _Source(stdout: record.stdout ?? record.stdoutHead),
+      ProcessOutcome.timeout => const _Source(failure: ProcessOutcome.timeout),
+      ProcessOutcome.startFailed => const _Source(
+        failure: ProcessOutcome.startFailed,
+      ),
+      ProcessOutcome.nonZeroExit => _Source(
+        failure: ProcessOutcome.nonZeroExit,
+        exitCode: record.exitCode,
+      ),
+    };
+  }
+}
+
+/// One adb shell source's outcome (see [_shell]).
+class _Source {
+  const _Source({this.stdout, this.failure, this.exitCode});
+
+  final String? stdout;
+  final ProcessOutcome? failure;
+  final int? exitCode;
 }
 
 /// Parse results for the individual sources, kept public for tests.
