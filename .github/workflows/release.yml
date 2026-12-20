@@ -129,8 +129,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
-            libstdc++-12-dev dpkg-dev \
-            libimobiledevice-utils libirecovery-utils
+            libstdc++-12-dev dpkg-dev libimobiledevice-utils
+      # irecovery has no package on Ubuntu 22.04 / Debian 12 (libirecovery-utils
+      # only exists in newer suites); its absence is reported by
+      # collect-device-tools.sh and leaves Recovery/DFU detection without the
+      # tool on Linux. Kept as a best-effort step on purpose.
+      - run: |
+          sudo apt-get install -y libirecovery-utils \
+            || echo "::notice::libirecovery-utils is not available on this runner image; Linux packages ship without irecovery"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -157,7 +163,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        container: [ubuntu:22.04, ubuntu:24.04, debian:12]
+        include:
+          - container: ubuntu:22.04
+            label: ubuntu-22.04
+          - container: ubuntu:24.04
+            label: ubuntu-24.04
+          - container: debian:12
+            label: debian-12
     container: ${{ matrix.container }}
     steps:
       - name: Install test harness
@@ -204,7 +216,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: linux-smoke-logs-${{ matrix.container }}
+          # Artifact names must not contain ':'.
+          name: linux-smoke-logs-${{ matrix.label }}
           path: |
             apt-*.log
             ldd.log
