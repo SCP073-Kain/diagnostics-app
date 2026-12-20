@@ -118,30 +118,98 @@ jobs:
           path: dist/*
 
   linux:
-    name: Linux tarball
-    runs-on: ubuntu-latest
+    name: Linux tarball + AppImage + deb
+    # Pinned to 22.04: the published packages require glibc >= 2.35
+    # (whatever older runner image may raise the floor).
+    runs-on: ubuntu-22.04
     needs: prepare
     steps:
       - uses: actions/checkout@v4
       - run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+          sudo apt-get install -y \
+            clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libstdc++-12-dev dpkg-dev \
+            libimobiledevice-utils libirecovery-utils
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: |
-          flutter build linux --release \
-            --dart-define=APP_VERSION="${{ needs.prepare.outputs.version }}"
-      - name: Package tarball
+      # Builds the bundle, bundles device tools and packages tar.gz,
+      # AppImage (linuxdeploy) and .deb (dpkg-deb) into dist/linux/.
+      - name: Build and package Linux artifacts
+        env:
+          APP_VERSION_BUILD: ${{ needs.prepare.outputs.version }}
         run: |
-          tar -czf "diagnostics-${{ needs.prepare.outputs.version }}-linux-x86_64.tar.gz" \
-            -C build/linux/x64/release bundle
+          # build-linux.sh derives APP_VERSION from pubspec.yaml; CI builds
+          # the checked-in version, same as the local flow.
+          scripts/build-linux.sh
       - uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: diagnostics-*-linux-x86_64.tar.gz
+          path: dist/linux/*
+
+  linux-smoke:
+    name: Smoke test Linux packages
+    # Runs even for publish=false dispatches so every build gets verified.
+    needs: [prepare, linux]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        container: [ubuntu:22.04, ubuntu:24.04, debian:12]
+    container: ${{ matrix.container }}
+    steps:
+      - name: Install test harness
+        run: |
+          apt-get update | tee apt-update.log
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            xvfb xauth libgl1 ca-certificates | tee apt-install.log
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: .
+      # Installing the deb resolves the Depends list on this distro —
+      # that is the check for the package name alternatives.
+      - name: Install .deb (resolves Depends)
+        run: |
+          DEB="$(ls diagnostics-*-linux-x86_64.deb)"
+          DEBIAN_FRONTEND=noninteractive apt-get install -y "./$DEB" | tee apt-install-deb.log
+      - name: Check shared libraries resolve
+        run: |
+          ldd /opt/diagnostics-app/phone_intake_flutter | tee ldd.log
+          if ldd /opt/diagnostics-app/phone_intake_flutter | grep -qi "not found"; then
+            echo "::error::missing shared libraries" ; exit 1
+          fi
+      # A GUI app under xvfb has no way to exit: living for the whole
+      # timeout (exit code 124) proves the binary starts; any other code is
+      # a crash.
+      - name: Run deb binary under xvfb (expect exit 124)
+        run: |
+          set +e
+          timeout 20 xvfb-run -a diagnostics-app | tee run-deb.log
+          CODE=${PIPESTATUS[0]}
+          echo "exit code: $CODE"
+          [ "$CODE" -eq 124 ] || { echo "::error::deb binary exited $CODE, expected 124"; exit 1; }
+      - name: Run AppImage under xvfb (expect exit 124)
+        run: |
+          set +e
+          chmod +x diagnostics-*-linux-x86_64.AppImage
+          timeout 20 xvfb-run -a ./*.AppImage --appimage-extract-and-run | tee run-appimage.log
+          CODE=${PIPESTATUS[0]}
+          echo "exit code: $CODE"
+          [ "$CODE" -eq 124 ] || { echo "::error::AppImage exited $CODE, expected 124"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-smoke-logs-${{ matrix.container }}
+          path: |
+            apt-*.log
+            ldd.log
+            run-*.log
+          if-no-files-found: ignore
 
   publish:
     name: Publish release + latest.json
@@ -221,7 +289,10 @@ jobs:
           RELEASE_REPO="$MIRROR_REPO" ./scripts/generate-latest-json.sh dist "$VERSION" dist-mirror/latest.json release-notes.md
           # Mirror gets the same assets, but latest.json with mirror URLs.
           mkdir -p upload
-          cp dist/*.apk dist/*.dmg dist/*.tar.gz dist/SHA256SUMS upload/ 2>/dev/null || true
+          # The deb/AppImage names carry linux-x86_64, so a plain glob per
+          # extension covers every platform artifact.
+          cp dist/*.apk dist/*.dmg dist/*.tar.gz dist/*.AppImage dist/*.deb \
+            dist/SHA256SUMS upload/ 2>/dev/null || true
           cp dist-mirror/latest.json upload/latest.json
           cd upload
           find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' \
