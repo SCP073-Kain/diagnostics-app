@@ -17,9 +17,13 @@
 #              official platform-tools zip (dl.google.com) when neither
 #              exists; a repo-side device-tools.sha256 entry (if present)
 #              must match the download.
-#   idevice  — Homebrew-installed libimobiledevice/libirecovery
+#   idevice  — macOS: Homebrew-installed libimobiledevice/libirecovery
 #              (`brew install libimobiledevice libirecovery` is a manual,
 #              user-approved step per AGENTS.md).
+#              Linux: distro packages libimobiledevice-utils /
+#              libirecovery-utils (paths under /usr/bin), binaries plus the
+#              non-glibc libraries they link (collected via ldd) and the
+#              packages' copyright files as licenses.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -88,6 +92,10 @@ collect_adb() {
 }
 
 collect_idevice() {
+  if [ "$OS_NAME" = "linux" ]; then
+    collect_idevice_linux
+    return
+  fi
   local prefix tools=()
   for formula in libimobiledevice libirecovery; do
     prefix="$(brew --prefix "$formula" 2>/dev/null || true)"
@@ -104,6 +112,51 @@ collect_idevice() {
       while IFS= read -r f; do
         cp "$f" "$LIC_DIR/${formula}-$(basename "$f")"
       done
+  done
+}
+
+# Linux: copy a binary plus every linked library that is not a base system
+# library (glibc/libgcc) — the shipped bundle must be self-contained when the
+# target machine lacks the -dev stack. NOT VERIFIED locally: the exact ldd
+# output and package paths are validated by the CI linux job.
+copy_binary_linux() { # copy_binary_linux <src>
+  local src="$1" name lib dep
+  name="$(basename "$src")"
+  cp "$src" "$BIN_DIR/$name"
+  ( cd "$BIN_DIR" && shasum -a 256 "$name" >> "$SUMS" )
+  while IFS= read -r dep; do
+    case "$dep" in
+      linux-vdso*) continue ;;
+      /lib/x86_64-linux-gnu/libc.so*|/lib/x86_64-linux-gnu/libpthread.so*|\
+/lib/x86_64-linux-gnu/libdl.so*|/lib/x86_64-linux-gnu/libm.so*|\
+/lib/x86_64-linux-gnu/librt.so*|/lib/x86_64-linux-gnu/libgcc_s.so*|\
+/lib64/ld-linux-x86-64.so*) continue ;;
+      *) ;;
+    esac
+    if [[ -f "$dep" && ! -f "$BIN_DIR/$(basename "$dep")" ]]; then
+      cp "$dep" "$BIN_DIR/"
+      ( cd "$BIN_DIR" && shasum -a 256 "$(basename "$dep")" >> "$SUMS" )
+    fi
+  done < <(ldd "$src" 2>/dev/null | awk '$2=="=>"{print $3} $1~/^\//{print $1}')
+  echo "   + $name"
+}
+
+collect_idevice_linux() {
+  local tool
+  for tool in ideviceinfo idevice_id idevicediagnostics irecovery; do
+    if [ -x "/usr/bin/$tool" ]; then
+      copy_binary_linux "/usr/bin/$tool"
+    else
+      echo "   ⚠ /usr/bin/$tool not found — install libimobiledevice-utils / libirecovery-utils" >&2
+    fi
+  done
+  # License files from the distro packages.
+  local pkg
+  for pkg in libimobiledevice-utils libimobiledevice libirecovery-utils \
+             libusbmuxd-tools libusbmuxd-2.0-6 libplist3 libplist-2.0-4; do
+    if [ -f "/usr/share/doc/$pkg/copyright" ]; then
+      cp "/usr/share/doc/$pkg/copyright" "$LIC_DIR/$pkg-copyright"
+    fi
   done
 }
 
