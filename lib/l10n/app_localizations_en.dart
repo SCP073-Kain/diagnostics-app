@@ -979,7 +979,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updatesInstallFromDmg =>
-      'The update image is open. Drag the app into Applications, replace the old version and start the app again.';
+      'The update image is open. Drag the app into Applications, replace the old version and start the app again. If macOS says the app could not be opened: System Settings → Privacy & Security → Open Anyway.';
 
   @override
   String get updatesOpenApplications => 'Open Applications';

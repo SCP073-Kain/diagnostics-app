@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ffi' show Abi;
 import 'dart:io';
 
@@ -152,6 +153,7 @@ class UpdateBootstrap {
     final androidInstaller = Platform.isAndroid
         ? AndroidUpdateInstaller()
         : null;
+    final logger = await resolveLogger();
     final UpdateInstaller installer =
         androidInstaller ??
         DesktopUpdateInstaller(
@@ -160,10 +162,12 @@ class UpdateBootstrap {
           isDebInstall: Platform.resolvedExecutable.startsWith(
             '/opt/diagnostics-app/',
           ),
+          // Install steps are best effort (quarantine stripping, volume
+          // cleanup); their outcome must reach updater.log for diagnostics.
+          onLog: (message) => unawaited(logger.info(message)),
         );
 
     final downloadDirectory = await resolveDownloadDirectory();
-    final logger = await resolveLogger();
 
     // One store for the ETag, the skipped version and the cached release
     // payload, so a `304 Not Modified` can be resolved without a second request.

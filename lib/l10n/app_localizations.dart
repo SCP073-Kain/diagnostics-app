@@ -1850,7 +1850,7 @@ abstract class AppLocalizations {
   /// No description provided for @updatesInstallFromDmg.
   ///
   /// In ru, this message translates to:
-  /// **'Образ обновления открыт. Перетащите приложение в папку «Программы», замените старую версию и запустите приложение заново.'**
+  /// **'Образ обновления открыт. Перетащите приложение в папку «Программы», замените старую версию и запустите приложение заново. Если macOS сообщит, что программу открыть не удалось: Системные настройки → Конфиденциальность и безопасность → «Открыть в любом случае».'**
   String get updatesInstallFromDmg;
 
   /// No description provided for @updatesOpenApplications.
