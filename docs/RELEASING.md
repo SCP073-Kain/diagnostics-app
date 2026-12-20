@@ -104,6 +104,12 @@ cp dist/android/diagnostics-1.2.0-beta.1-android-arm64.apk \
    dist/macos/diagnostics-1.2.0-beta.1-macos-aarch64.dmg dist/release-1.2.0-beta.1/
 scripts/generate-latest-json.sh dist/release-1.2.0-beta.1 1.2.0-beta.1 \
   dist/release-1.2.0-beta.1/latest.json notes.md
+# ВНИМАНИЕ: всегда задавайте RELEASE_REPO явно — и для основного
+# репозитория (RELEASE_REPO=SCP073-Kain/diagnostics-app), и для зеркала
+# (RELEASE_REPO=SCP073-Kain/diagnostics-app-releases). Без переменной
+# скрипт вне CI подставляет плейсхолдер вместо владельца репозитория
+# в URL внутри latest.json, и клиент не сможет скачать обновление
+# (ошибка замечена в 2.3.1, исправлена повторной генерацией и загрузкой).
 ( cd dist/release-1.2.0-beta.1 && shasum -a 256 *.apk *.dmg > SHA256SUMS )
 scripts/release-preflight.sh dist/release-1.2.0-beta.1
 # Основной репозиторий — полный релиз:
