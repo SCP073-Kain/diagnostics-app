@@ -60,6 +60,9 @@ Widget _host(Widget child) => MaterialApp(
 void main() {
   testWidgets('device cards render for emulated devices', (tester) async {
     final detector = DeviceDetector();
+    // No real lockdown probe: the default probe spawns ideviceinfo and its
+    // 5 s timeout timer stays pending in fake_async (environment-dependent).
+    detector.setTrustProbe(null);
     detector.rebuildForTest(
       adb: const [
         AdbDeviceLine(serial: 'RF8N20ABCD', state: 'unauthorized'),

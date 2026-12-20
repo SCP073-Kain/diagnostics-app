@@ -5,9 +5,17 @@ import 'dart:io';
 /// testable without spawning real processes and every call carries a
 /// timeout (the navigation spec: no blocking calls without a deadline).
 class ProcessRunner {
-  const ProcessRunner({this.timeout = const Duration(seconds: 5)});
+  const ProcessRunner({
+    this.timeout = const Duration(seconds: 5),
+    this.observer,
+  });
 
   final Duration timeout;
+
+  /// Called with a [ProcessRunRecord] for every [runRecorded] invocation —
+  /// the structured log tap (device command journal). Never throws into the
+  /// caller: wrap observer errors at the call site.
+  final void Function(ProcessRunRecord record)? observer;
 
   /// Runs [executable] with [arguments]; returns stdout, or null when the
   /// binary is missing, times out or exits non-zero. Failures are reported
@@ -48,6 +56,107 @@ class ProcessRunner {
       return null;
     }
   }
+
+  /// Like [run] but never loses the reason: a timeout or a start failure
+  /// still returns a [ProcessRunRecord] carrying the [ProcessOutcome].
+  Future<ProcessRunRecord> runRecorded(
+    String executable,
+    List<String> arguments,
+  ) async {
+    final started = DateTime.now();
+    ProcessRunRecord record;
+    try {
+      final result = await Process.run(executable, arguments).timeout(timeout);
+      final durationMs = DateTime.now().difference(started).inMilliseconds;
+      record = ProcessRunRecord(
+        executable: executable,
+        arguments: arguments,
+        outcome: result.exitCode == 0
+            ? ProcessOutcome.ok
+            : ProcessOutcome.nonZeroExit,
+        exitCode: result.exitCode,
+        durationMs: durationMs,
+        stdoutHead: _head(result.stdout.toString()),
+        stderrHead: _head(result.stderr.toString()),
+        stdout: result.stdout.toString(),
+      );
+    } on TimeoutException catch (error) {
+      record = ProcessRunRecord(
+        executable: executable,
+        arguments: arguments,
+        outcome: ProcessOutcome.timeout,
+        durationMs: DateTime.now().difference(started).inMilliseconds,
+        error: error.message == null || error.message!.isEmpty
+            ? 'timeout'
+            : error.message,
+      );
+    } on ProcessException catch (error) {
+      record = ProcessRunRecord(
+        executable: executable,
+        arguments: arguments,
+        outcome: ProcessOutcome.startFailed,
+        durationMs: DateTime.now().difference(started).inMilliseconds,
+        error: error.message,
+      );
+    } on Object catch (error) {
+      record = ProcessRunRecord(
+        executable: executable,
+        arguments: arguments,
+        outcome: ProcessOutcome.startFailed,
+        durationMs: DateTime.now().difference(started).inMilliseconds,
+        error: error.toString(),
+      );
+    }
+    observer?.call(record);
+    return record;
+  }
+}
+
+String _head(String text) {
+  final trimmed = text.trim();
+  return trimmed.length <= ProcessRunRecord.headLength
+      ? trimmed
+      : trimmed.substring(0, ProcessRunRecord.headLength);
+}
+
+/// Why a recorded process run ended the way it did.
+enum ProcessOutcome { ok, timeout, startFailed, nonZeroExit }
+
+/// Structured outcome of one process run, with bounded stdout/stderr heads
+/// (logs stay readable: the first 400 characters only).
+class ProcessRunRecord {
+  const ProcessRunRecord({
+    required this.executable,
+    required this.arguments,
+    required this.outcome,
+    this.exitCode,
+    required this.durationMs,
+    this.stdoutHead = '',
+    this.stderrHead = '',
+    this.error,
+    this.stdout,
+  });
+
+  final String executable;
+  final List<String> arguments;
+  final ProcessOutcome outcome;
+  final int? exitCode;
+  final int durationMs;
+  final String stdoutHead;
+  final String stderrHead;
+  final String? error;
+
+  /// Full stdout when the process actually ran (null on timeout/start
+  /// failure). [stdoutHead] is the 400-char log excerpt; consumers that
+  /// parse the output (device providers) read this instead.
+  final String? stdout;
+
+  static const int headLength = 400;
+
+  @override
+  String toString() =>
+      '$executable ${arguments.join(' ')} -> ${outcome.name}'
+      '${exitCode == null ? '' : ' $exitCode'} ($durationMs ms)';
 }
 
 /// stdout/stderr/exitCode triple of a finished process.

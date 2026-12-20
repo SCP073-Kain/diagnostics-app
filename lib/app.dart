@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
@@ -28,7 +29,9 @@ import 'models/diagnostics.dart';
 import 'models/device.dart';
 import 'models/intake_case.dart';
 import 'services/data_backup.dart';
+import 'core/app_logger.dart';
 import 'services/device/device_detector.dart';
+import 'services/device/device_log.dart';
 import 'services/device/restore/restore_controller.dart';
 import 'services/window_close_guard.dart';
 import 'theme/app_dimens.dart';
@@ -488,6 +491,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// request starts; failures are only logged and never block the app.
   Future<void> _startUpdater(SharedPreferences preferences) async {
     try {
+      unawaited(_attachDeviceLog());
       final controller = await UpdateBootstrap.create(preferences: preferences);
       if (!mounted) {
         controller.dispose();
@@ -503,6 +507,23 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       });
     } on Object {
       // An unavailable updater must not prevent the app from starting.
+    }
+  }
+
+  /// Duplicates the device command journal into `<logs>/device.log` — the
+  /// same logs directory the updater logger uses (next to `updates/`).
+  /// File logging is best-effort: a failure must not break startup.
+  Future<void> _attachDeviceLog() async {
+    try {
+      final updates = await UpdateBootstrap.resolveDownloadDirectory();
+      DeviceLog.instance.attach(
+        AppLogger(
+          directory: Directory('${updates.parent.path}${Platform.pathSeparator}logs'),
+          fileName: 'device.log',
+        ),
+      );
+    } on Object {
+      // No support directory (tests, missing plugin) — keep in-memory only.
     }
   }
 

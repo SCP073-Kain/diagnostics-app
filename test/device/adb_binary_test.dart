@@ -6,6 +6,15 @@ import 'package:phone_intake_flutter/services/device/process_runner.dart';
 
 /// Base fake: every member fails loudly unless overridden.
 class _FakeRunner implements ProcessRunner {
+  @override
+  void Function(ProcessRunRecord record)? get observer => null;
+
+  @override
+  Future<ProcessRunRecord> runRecorded(
+    String executable,
+    List<String> arguments,
+  ) => Future.error(StateError('runRecorded not expected in this test'));
+
   const _FakeRunner();
 
   @override

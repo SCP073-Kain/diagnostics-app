@@ -1,5 +1,6 @@
 import '../../models/device.dart';
 import 'adb_binary.dart';
+import 'device_log.dart';
 import 'device_provider.dart';
 import 'process_runner.dart';
 
@@ -13,6 +14,11 @@ class AndroidDeviceProvider implements DeviceProvider {
     : _runner = runner ?? const ProcessRunner(),
       _adb = adb ?? AdbBinaryResolver();
 
+  /// Result of one adb shell source: stdout when the command succeeded,
+  /// otherwise the structured failure reason (never both meaningful).
+  /// Null stdout + null failure = exit 0 with empty output (not supported).
+
+
   final ProcessRunner _runner;
   final AdbBinaryResolver _adb;
 
@@ -22,26 +28,26 @@ class AndroidDeviceProvider implements DeviceProvider {
     if (adb == null) return null;
     final serial = device.id;
 
-    final props = AndroidParsers.parseGetprop(
-      await _shell(adb, serial, 'getprop'),
-    );
-    final battery = AndroidParsers.parseBattery(
-      await _shell(adb, serial, 'dumpsys battery'),
-    );
-    final mem = AndroidParsers.parseMeminfo(
-      await _shell(adb, serial, 'cat /proc/meminfo'),
-    );
-    final storage = AndroidParsers.parseDf(await _shell(adb, serial, 'df -h'));
-    final wifi = AndroidParsers.parseWifi(
-      await _shell(
+    // All six commands in parallel: a hung source times out on its own
+    // deadline instead of stretching the whole snapshot (6 x 5 s serially).
+    final results = await Future.wait([
+      _shell(adb, serial, 'getprop'),
+      _shell(adb, serial, 'dumpsys battery'),
+      _shell(adb, serial, 'cat /proc/meminfo'),
+      _shell(adb, serial, 'df -h'),
+      _shell(
         adb,
         serial,
         "dumpsys wifi | grep -E 'mWifiInfo SSID|Wi-Fi is (enabled|disabled)'",
       ),
-    );
-    final uptime = AndroidParsers.parseUptime(
-      await _shell(adb, serial, 'cat /proc/uptime'),
-    );
+      _shell(adb, serial, 'cat /proc/uptime'),
+    ]);
+    final props = AndroidParsers.parseGetprop(results[0].stdout);
+    final battery = AndroidParsers.parseBattery(results[1].stdout);
+    final mem = AndroidParsers.parseMeminfo(results[2].stdout);
+    final storage = AndroidParsers.parseDf(results[3].stdout);
+    final wifi = AndroidParsers.parseWifi(results[4].stdout);
+    final uptime = AndroidParsers.parseUptime(results[5].stdout);
 
     return DeviceStats(
       manufacturer: props.manufacturer,
@@ -68,8 +74,30 @@ class AndroidDeviceProvider implements DeviceProvider {
     );
   }
 
-  Future<String?> _shell(String adb, String serial, String command) =>
-      _runner.run(adb, ['-s', serial, 'shell', command]);
+  Future<_Source> _shell(String adb, String serial, String command) async {
+    final record = await _runner.runRecorded(adb, ['-s', serial, ...command.split(' ')]);
+    DeviceLog.instance.record(record);
+    return switch (record.outcome) {
+      ProcessOutcome.ok => _Source(stdout: record.stdout ?? record.stdoutHead),
+      ProcessOutcome.timeout => const _Source(failure: ProcessOutcome.timeout),
+      ProcessOutcome.startFailed => const _Source(
+        failure: ProcessOutcome.startFailed,
+      ),
+      ProcessOutcome.nonZeroExit => _Source(
+        failure: ProcessOutcome.nonZeroExit,
+        exitCode: record.exitCode,
+      ),
+    };
+  }
+}
+
+/// One adb shell source's outcome (see [_shell]).
+class _Source {
+  const _Source({this.stdout, this.failure, this.exitCode});
+
+  final String? stdout;
+  final ProcessOutcome? failure;
+  final int? exitCode;
 }
 
 /// Parse results for the individual sources, kept public for tests.
