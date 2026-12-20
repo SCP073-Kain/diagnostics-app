@@ -82,6 +82,8 @@ class UpdateController extends ChangeNotifier {
   bool _cancelRequested = false;
   bool _disposed = false;
 
+  static const _handedOffKey = 'updater.handedoff';
+
   AppVersion get currentVersion => service.currentVersion;
 
   /// Starts the periodic background check and runs the first one immediately.
@@ -89,10 +91,33 @@ class UpdateController extends ChangeNotifier {
   /// Never blocks the UI: the first check runs after the first frame so the
   /// window paints before any network work starts.
   void start() {
+    unawaited(reconcileHandedOff());
     _timer?.cancel();
     if (!autoCheck) return;
     _timer = Timer.periodic(checkInterval, (_) => unawaited(check()));
     unawaited(check());
+  }
+
+  /// Closes the DMG handoff bookkeeping.
+  ///
+  /// After the user handed a DMG off ([install] recorded the offered version
+  /// in `updater.handedoff`), the next launch compares it with the running
+  /// version: the same or newer means the update was applied, so the marker
+  /// is cleared with an INFO log. An older running version means the update
+  /// was not applied — the marker stays and a regular check offers the
+  /// update again (the "skip version" choice is a separate decision).
+  Future<void> reconcileHandedOff() async {
+    final stored = await service.cache.read(_handedOffKey);
+    if (stored == null || stored.isEmpty) return;
+    final version = AppVersion.tryParse(stored);
+    if (version == null) {
+      // A broken marker must not stick around forever.
+      await service.cache.remove(_handedOffKey);
+      return;
+    }
+    if (version.isNewerThan(currentVersion)) return;
+    await logger.info('Update to $version completed.');
+    await service.cache.remove(_handedOffKey);
   }
 
   void stop() {
@@ -364,6 +389,9 @@ class UpdateController extends ChangeNotifier {
       final file = File('${directory.path}/$artifactName');
       await service.install(file, pending);
       installHandedOff = true;
+      // Remember the offered version: the next launch decides from it whether
+      // the handed-off update was actually applied.
+      await service.cache.write(_handedOffKey, '${pending.version}');
       _notify();
     } on UpdateException catch (exception) {
       error = exception;

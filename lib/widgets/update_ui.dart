@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
@@ -151,6 +153,18 @@ class UpdateDialog extends StatelessWidget {
     if (controller.installHandedOff &&
         defaultTargetPlatform == TargetPlatform.macOS) {
       return [
+        TextButton(
+          style: secondary,
+          onPressed: () async {
+            try {
+              await Process.run('/usr/bin/open', ['/Applications']);
+            } on Object {
+              // The folder always exists on macOS; nothing to explain.
+            }
+            if (context.mounted) Navigator.of(context).pop();
+          },
+          child: Text(l10n.updatesOpenApplications),
+        ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.actionClose),

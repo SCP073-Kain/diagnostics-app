@@ -1805,6 +1805,12 @@ abstract class AppLocalizations {
   /// **'Образ обновления открыт. Перетащите приложение в папку «Программы», замените старую версию и запустите приложение заново.'**
   String get updatesInstallFromDmg;
 
+  /// No description provided for @updatesOpenApplications.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть «Программы»'**
+  String get updatesOpenApplications;
+
   /// No description provided for @updatesBetaWarningTitle.
   ///
   /// In ru, this message translates to:

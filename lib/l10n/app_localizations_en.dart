@@ -958,6 +958,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The update image is open. Drag the app into Applications, replace the old version and start the app again.';
 
   @override
+  String get updatesOpenApplications => 'Open Applications';
+
+  @override
   String get updatesBetaWarningTitle => 'Switch to beta?';
 
   @override
