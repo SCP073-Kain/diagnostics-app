@@ -103,6 +103,17 @@ cp "$ROOT/packaging/linux/diagnostics-app.desktop" \
 cp "$ROOT/packaging/linux/icon/diagnostics-app.png" \
   "$APPDIR/usr/share/icons/hicolor/256x256/apps/diagnostics-app.png"
 chmod +x "$LINUXDEPLOY"
+# linuxdeploy resolves the desktop entry's Exec= against AppDir/usr/bin and
+# AppRun starts that name, so the launcher is a tiny wrapper next to the
+# Flutter binary. Platform.resolvedExecutable stays the real binary (exec),
+# hence <exeDir>/bin/<name> keeps resolving for the device tools.
+cat > "$APPDIR/usr/bin/diagnostics-app" <<'WRAP'
+#!/bin/sh
+DIR="$(cd "$(dirname "$0")" && pwd)"
+export LD_LIBRARY_PATH="$DIR/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$DIR/phone_intake_flutter" "$@"
+WRAP
+chmod +x "$APPDIR/usr/bin/diagnostics-app"
 # APPIMAGE_EXTRACT_AND_RUN: no FUSE required (CI runners have /dev/fuse
 # disabled; the same flag documents that end users may need
 # --appimage-extract-and-run on systems without FUSE).
@@ -130,7 +141,15 @@ mkdir -p "$DEB_STAGE/opt/diagnostics-app" \
   "$DEB_STAGE/usr/share/icons/hicolor/256x256/apps" \
   "$DEB_STAGE/usr/lib/udev/rules.d"
 cp -R "$BUILD_DIR/." "$DEB_STAGE/opt/diagnostics-app/"
-ln -s /opt/diagnostics-app/phone_intake_flutter "$DEB_STAGE/usr/bin/diagnostics-app"
+# The wrapper exposes the bundled tool libraries (collected via ldd into
+# bin/) to the idevice binaries the device section spawns; the Flutter
+# binary itself stays the resolved executable.
+cat > "$DEB_STAGE/usr/bin/diagnostics-app" <<'WRAP'
+#!/bin/sh
+export LD_LIBRARY_PATH="/opt/diagnostics-app/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec /opt/diagnostics-app/phone_intake_flutter "$@"
+WRAP
+chmod 755 "$DEB_STAGE/usr/bin/diagnostics-app"
 cp "$ROOT/packaging/linux/diagnostics-app.desktop" \
   "$DEB_STAGE/usr/share/applications/diagnostics-app.desktop"
 cp "$ROOT/packaging/linux/icon/diagnostics-app.png" \

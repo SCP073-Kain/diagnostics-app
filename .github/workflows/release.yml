@@ -139,8 +139,6 @@ jobs:
       # Builds the bundle, bundles device tools and packages tar.gz,
       # AppImage (linuxdeploy) and .deb (dpkg-deb) into dist/linux/.
       - name: Build and package Linux artifacts
-        env:
-          APP_VERSION_BUILD: ${{ needs.prepare.outputs.version }}
         run: |
           # build-linux.sh derives APP_VERSION from pubspec.yaml; CI builds
           # the checked-in version, same as the local flow.
@@ -164,9 +162,11 @@ jobs:
     steps:
       - name: Install test harness
         run: |
+          # Deliberately no GTK/GL packages here: the .deb Depends list must
+          # pull in everything the Flutter binary needs on its own.
           apt-get update | tee apt-update.log
           DEBIAN_FRONTEND=noninteractive apt-get install -y \
-            xvfb xauth libgl1 ca-certificates | tee apt-install.log
+            xvfb xauth ca-certificates | tee apt-install.log
       - uses: actions/download-artifact@v4
         with:
           name: linux
