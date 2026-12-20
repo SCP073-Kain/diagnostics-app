@@ -187,7 +187,10 @@ class GithubReleasesClient {
     this.userAgent = 'diagnostics-app-updater',
     this.token,
     this.baseUrl = 'https://api.github.com',
-  }) : _client = client ?? HttpClient();
+    this.requestTimeout = const Duration(seconds: 30),
+  }) : _client =
+           client ??
+           (HttpClient()..connectionTimeout = const Duration(seconds: 30));
 
   final String owner;
   final String repo;
@@ -213,6 +216,10 @@ class GithubReleasesClient {
   /// REST API root; overridable so tests can point the client at a local
   /// server (and enterprise installs at their own host).
   final String baseUrl;
+
+  /// Time a single request may take before it is reported as a network
+  /// failure; injectable for tests.
+  final Duration requestTimeout;
 
   static const _perPage = 20;
   static const _maxBytes = 2 * 1024 * 1024;
@@ -332,14 +339,37 @@ class GithubReleasesClient {
     if (token != null && token.isNotEmpty) {
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
     }
-    final response = await request.close();
-    await logger.info('GET $url → ${response.statusCode}');
+    final response = await request.close().timeout(
+      requestTimeout,
+      onTimeout: () => throw UpdateException(
+        UpdateErrorKind.network,
+        'Timed out requesting $url after ${requestTimeout.inSeconds} s',
+      ),
+    );
+    // The anonymous API quota is tight; surface the remaining budget so a
+    // "rate limited" report can be diagnosed from the log alone.
+    await logger.info(
+      'GET $url → ${response.statusCode} '
+      '(X-RateLimit-Remaining: '
+      '${response.headers.value('x-ratelimit-remaining') ?? 'n/a'})',
+    );
     return response;
   }
 
   Future<String> _read(HttpClientResponse response) async {
     final builder = BytesBuilder(copy: false);
-    await for (final chunk in response) {
+    await for (final chunk in response.timeout(
+      requestTimeout,
+      onTimeout: (sink) {
+        sink.addError(
+          UpdateException(
+            UpdateErrorKind.network,
+            'No data for ${requestTimeout.inSeconds} s',
+          ),
+        );
+        sink.close();
+      },
+    )) {
       builder.add(chunk);
       if (builder.length > _maxBytes) {
         throw UpdateException(

@@ -336,4 +336,43 @@ void main() {
       ),
     );
   });
+
+  test('reports a stalled download as a network error', () async {
+    server.listen((request) async {
+      if (request.uri.path.endsWith('latest.json')) {
+        request.response.statusCode = HttpStatus.ok;
+        request.response.write(manifest());
+        await request.response.close();
+        return;
+      }
+      // Payload endpoint: headers plus a first chunk, then silence. Without
+      // a stall watchdog the download would hang forever.
+      request.response.statusCode = HttpStatus.ok;
+      request.response.write('part');
+      await request.response.flush();
+    });
+    final stalled = GithubUpdateService(
+      manifestUrl: '${base()}/latest.json',
+      currentVersion: AppVersion.parse('0.1.0'),
+      platformKey: 'android-arm64',
+      installer: installer,
+      cache: cache,
+      logger: logger,
+      downloadDirectory: Directory('${temp.path}/downloads'),
+      requestTimeout: const Duration(seconds: 2),
+      stallTimeout: const Duration(seconds: 1),
+    );
+    final info = await stalled.check();
+    final started = DateTime.now();
+    await expectLater(
+      stalled.download(info!),
+      throwsA(
+        isA<UpdateException>()
+            .having((error) => error.kind, 'kind', UpdateErrorKind.network)
+            .having((error) => error.message, 'message', contains('stalled')),
+      ),
+    );
+    final elapsed = DateTime.now().difference(started);
+    expect(elapsed, lessThan(const Duration(seconds: 10)));
+  });
 }

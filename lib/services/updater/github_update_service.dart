@@ -41,7 +41,11 @@ class GithubUpdateService implements UpdateService {
     this.channel = UpdateChannel.stable,
     this.releases,
     HttpClient? client,
-  }) : _client = client ?? HttpClient();
+    this.requestTimeout = const Duration(seconds: 30),
+    this.stallTimeout = const Duration(seconds: 60),
+  }) : _client =
+           client ??
+           (HttpClient()..connectionTimeout = const Duration(seconds: 30));
 
   /// Absolute URL of `latest.json`.
   final String manifestUrl;
@@ -70,6 +74,14 @@ class GithubUpdateService implements UpdateService {
   /// Directory where installers are downloaded.
   final Directory downloadDirectory;
   final HttpClient _client;
+
+  /// Time a single request may take before it is reported as a network
+  /// failure; injectable for tests.
+  final Duration requestTimeout;
+
+  /// Time a download may receive no data before it is considered stalled;
+  /// injectable for tests.
+  final Duration stallTimeout;
 
   static const _etagKey = 'updater.etag';
   static const _skippedKey = 'updater.skipped';
@@ -380,7 +392,7 @@ class GithubUpdateService implements UpdateService {
     var windowBytes = 0;
     final sink = part.openWrite(mode: FileMode.append);
     try {
-      await for (final chunk in response) {
+      await for (final chunk in _watchdog(response, stallTimeout)) {
         sink.add(chunk);
         received += chunk.length;
         windowBytes += chunk.length;
@@ -491,12 +503,34 @@ class GithubUpdateService implements UpdateService {
       request.headers.set(HttpHeaders.ifNoneMatchHeader, etag);
     }
     headers.forEach(request.headers.set);
-    return request.close();
+    return request.close().timeout(
+      requestTimeout,
+      onTimeout: () => throw UpdateException(
+        UpdateErrorKind.network,
+        'Timed out requesting $url after ${requestTimeout.inSeconds} s',
+      ),
+    );
   }
+
+  /// Wraps [response] so a silent stream (no data for [timeout]) fails
+  /// instead of hanging forever.
+  Stream<List<int>> _watchdog(HttpClientResponse response, Duration timeout) =>
+      response.timeout(
+        timeout,
+        onTimeout: (sink) {
+          sink.addError(
+            UpdateException(
+              UpdateErrorKind.network,
+              'Download stalled: no data for ${timeout.inSeconds} s',
+            ),
+          );
+          sink.close();
+        },
+      );
 
   Future<String> _readLimited(HttpClientResponse response, int limit) async {
     final builder = BytesBuilder(copy: false);
-    await for (final chunk in response) {
+    await for (final chunk in _watchdog(response, requestTimeout)) {
       builder.add(chunk);
       if (builder.length > limit) {
         throw UpdateException(
