@@ -24,3 +24,6 @@ release/
 # Test and tool output
 coverage/
 test/failures/
+
+# Manager progress notes stay out of the repository
+docs/progress-*.md
