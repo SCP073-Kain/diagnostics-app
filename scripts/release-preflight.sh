@@ -98,7 +98,7 @@ if [ "$IS_PRERELEASE" -eq 0 ]; then
   [ -f "$MANIFEST" ] || fail "a stable release needs latest.json: the installed 1.0.x client updates only through releases/latest/download/latest.json"
   ok "latest.json present (stable release)"
 else
-  [ -f "$MANIFEST" ] && echo "  note: pre-release also ships latest.json (harmless, never served as latest)"
+  [ -f "$MANIFEST" ] && echo "  note: pre-release also ships latest.json (private beta only — never upload it to public GitHub Releases)"
 fi
 
 # --- APK metadata and signature -------------------------------------------

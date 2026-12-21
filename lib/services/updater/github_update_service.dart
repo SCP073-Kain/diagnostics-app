@@ -224,6 +224,15 @@ class GithubUpdateService implements UpdateService {
         await logger.info('No releases for the ${channel.name} channel.');
         return null;
       }
+      // Belt and braces: GitHub already excludes pre-releases from
+      // `releases/latest`, but a misbehaving endpoint must not leak a beta
+      // (any `-beta`/`-rc` suffix) into a stable-only build either.
+      if (channel == UpdateChannel.stable && picked.version.isPreRelease) {
+        await logger.info(
+          'Pre-release ${picked.version} is not for the stable channel.',
+        );
+        return null;
+      }
       final move = await classifyCandidate(picked);
       if (move != ChannelMove.updateAvailable) {
         await logger.info(

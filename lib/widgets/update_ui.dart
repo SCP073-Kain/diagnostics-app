@@ -342,27 +342,35 @@ class _UpdateSettingsTileState extends State<UpdateSettingsTile> {
               widget.controller.restartSchedule();
             },
           ),
-          ListTile(
-            title: Text(l10n.updatesChannel),
-            subtitle: Text(l10n.updatesChannelHint),
-          ),
-          RadioGroup<UpdateChannel>(
-            groupValue: controller.channel,
-            onChanged: (UpdateChannel? value) {
-              if (value == null) return;
-              if (controller.phase == UpdatePhase.checking ||
-                  controller.phase == UpdatePhase.downloading) {
-                return;
-              }
-              _switchChannel(context, value);
-            },
-            child: Column(
-              children: [
-                _channelRow(context, UpdateChannel.stable, l10n),
-                _channelRow(context, UpdateChannel.beta, l10n),
-              ],
+          // Public builds follow stable only: no channel picker at all.
+          // Private beta builds (`UPDATE_CHANNEL=beta`) keep the picker.
+          if (FeatureFlags.privateBetaChannel) ...[
+            ListTile(
+              title: Text(l10n.updatesChannel),
+              subtitle: Text(l10n.updatesChannelHint),
             ),
-          ),
+            RadioGroup<UpdateChannel>(
+              groupValue: controller.channel,
+              onChanged: (UpdateChannel? value) {
+                if (value == null) return;
+                if (controller.phase == UpdatePhase.checking ||
+                    controller.phase == UpdatePhase.downloading) {
+                  return;
+                }
+                _switchChannel(context, value);
+              },
+              child: Column(
+                children: [
+                  _channelRow(context, UpdateChannel.stable, l10n),
+                  _channelRow(context, UpdateChannel.beta, l10n),
+                ],
+              ),
+            ),
+          ] else
+            ListTile(
+              title: Text(l10n.updatesChannel),
+              subtitle: Text(l10n.updatesChannelStable),
+            ),
           if (_statusesLoading)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),

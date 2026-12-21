@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../../core/app_logger.dart';
+import '../../core/feature_flags.dart';
 import '../../core/semver.dart';
 import 'android_update_installer.dart';
 import 'github_releases_client.dart' show GithubRelease, ReleaseChannel;
@@ -239,7 +240,10 @@ class UpdateController extends ChangeNotifier {
   Future<void> refreshChannelStatuses() async {
     channelStatuses = [
       await previewChannelSwitch(UpdateChannel.stable),
-      await previewChannelSwitch(UpdateChannel.beta),
+      // Public builds follow stable only: the beta picker is compiled out
+      // and no beta status is requested (or shown).
+      if (FeatureFlags.privateBetaChannel)
+        await previewChannelSwitch(UpdateChannel.beta),
     ];
     _notify();
   }

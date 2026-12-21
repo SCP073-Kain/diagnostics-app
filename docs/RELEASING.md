@@ -62,25 +62,33 @@ Windows сейчас не выпускается; его job в `release.yml` н
 
 ## Каналы обновлений и теги
 
-| Канал | Тег | GitHub Release | Ветка |
-|---|---|---|---|
-| Релиз | `vX.Y.Z` | обычный | `main` |
-| Бета | `vX.Y.Z-beta.N` | **Pre-release** | рабочая ветка `feat/*` от `main` |
+Публичные GitHub Releases обоих репозиториев (`SCP073-Kain/diagnostics-app`
+и зеркало `diagnostics-app-releases`) содержат **только стабильные релизы**.
 
-Бета выпускается из рабочей ветки, отпочкованной от текущего `main`; её
-`versionCode` обязан быть выше кода последнего стабильного релиза (раздел 0,
-пункт 6). Перед promote ветка мержится в `main` (PR, как №13 для 1.2.0).
+| Канал | Тег | GitHub Release | Где публикуется |
+|---|---|---|---|
+| Релиз | `vX.Y.Z` | обычный | публичные Releases обоих репозиториев |
+| Бета | `vX.Y.Z-beta.N` | **никогда** | приватно: закрытый репозиторий или закрытый пост (Boosty/Telegram) |
+
+Бета-сборки собираются **локально** и распространяются приватно (закрытый
+пост на Boosty, закрытый Telegram-чат). Бета не должна быть ни находима, ни
+предлагаема публичным приложением: updater публичной сборки ходит только за
+stable и игнорирует пре-релизы (скрытый приватный канал включается только
+`--dart-define=UPDATE_CHANNEL=beta` при сборке). `versionCode` беты всё равно
+обязан быть выше кода последнего стабильного релиза (раздел 0, пункт 6), чтобы
+promote и возврат на стабильный канал оставались обычными обновлениями вперёд.
 
 Приложение читает GitHub REST API репозитория релизов:
 
 * канал «Релиз» — `releases/latest` (GitHub сам исключает черновики и
-  пререлизы);
-* канал «Бета» — список `releases`, из которого выбирается **максимальная
-  версия по SemVer** среди бета и стабильных. Так бета-пользователь не
-  застревает на старой бете, если вышел новый стабильный релиз.
+  пререлизы; публичная сборка дополнительно отбрасывает любой пре-релиз);
+* в приватных бета-сборках (`UPDATE_CHANNEL=beta`) — список `releases`,
+  из которого выбирается максимальная версия по SemVer среди бета и
+  стабильных приватного источника.
 
-Флаг «Pre-release» — основной признак канала; суффикс `-beta` в теге
-дополнительный.
+Флаг «Pre-release» у релиза — маркер беты; суффикс `-beta`/`-rc` в теге
+дополнительный. Такой релиз не должен появляться в публичных Releases:
+`release.yml` отклоняет публикацию тега с суффиксом.
 
 ### Имя файла важнее расположения
 
@@ -96,7 +104,7 @@ Windows сейчас не выпускается; его job в `release.yml` н
 поверх. Проверка: `apksigner verify --print-certs` и
 `adb shell dumpsys package com.example.phone_intake_flutter`.
 
-### Ручная публикация
+### Ручная публикация стабильного релиза
 
 Нужен `gh auth login` с правом на репозиторий (и на зеркало до конца
 переходного периода). Артефакты обеих платформ собираются
@@ -105,30 +113,30 @@ Windows сейчас не выпускается; его job в `release.yml` н
 ```sh
 scripts/build-android.sh release
 scripts/build-macos.sh
-mkdir -p dist/release-1.2.0-beta.1
-cp dist/android/diagnostics-1.2.0-beta.1-android-arm64.apk \
-   dist/macos/diagnostics-1.2.0-beta.1-macos-aarch64.dmg dist/release-1.2.0-beta.1/
-scripts/generate-latest-json.sh dist/release-1.2.0-beta.1 1.2.0-beta.1 \
-  dist/release-1.2.0-beta.1/latest.json notes.md
+mkdir -p dist/release-1.1.6
+cp dist/android/diagnostics-1.1.6-android-arm64.apk \
+   dist/macos/diagnostics-1.1.6-macos-aarch64.dmg dist/release-1.1.6/
+scripts/generate-latest-json.sh dist/release-1.1.6 1.1.6 \
+  dist/release-1.1.6/latest.json notes.md
 # ВНИМАНИЕ: всегда задавайте RELEASE_REPO явно — и для основного
 # репозитория (RELEASE_REPO=SCP073-Kain/diagnostics-app), и для зеркала
 # (RELEASE_REPO=SCP073-Kain/diagnostics-app-releases). Без переменной
 # скрипт вне CI подставляет плейсхолдер вместо владельца репозитория
 # в URL внутри latest.json, и клиент не сможет скачать обновление
 # (ошибка замечена в 2.3.1, исправлена повторной генерацией и загрузкой).
-( cd dist/release-1.2.0-beta.1 && shasum -a 256 *.apk *.dmg > SHA256SUMS )
-scripts/release-preflight.sh dist/release-1.2.0-beta.1
+( cd dist/release-1.1.6 && shasum -a 256 *.apk *.dmg > SHA256SUMS )
+scripts/release-preflight.sh dist/release-1.1.6
 # Основной репозиторий — полный релиз:
-gh release create v1.2.0-beta.1 dist/release-1.2.0-beta.1/*.apk \
-  dist/release-1.2.0-beta.1/*.dmg dist/release-1.2.0-beta.1/latest.json \
-  dist/release-1.2.0-beta.1/SHA256SUMS \
+gh release create v1.1.6 dist/release-1.1.6/*.apk \
+  dist/release-1.1.6/*.dmg dist/release-1.1.6/latest.json \
+  dist/release-1.1.6/SHA256SUMS \
   --repo SCP073-Kain/diagnostics-app \
-  --title v1.2.0-beta.1 --notes-file notes.md --prerelease --latest=false
+  --title v1.1.6 --notes-file notes.md
 # Зеркало (переходный период) — те же assets, но latest.json со ссылками на
 # зеркало (сгенерировать отдельно: RELEASE_REPO=SCP073-Kain/diagnostics-app-releases
 # scripts/generate-latest-json.sh …):
-gh release create v1.2.0-beta.1 … --repo SCP073-Kain/diagnostics-app-releases \
-  --title v1.2.0-beta.1 --notes-file notes.md --prerelease --latest=false
+gh release create v1.1.6 … --repo SCP073-Kain/diagnostics-app-releases \
+  --title v1.1.6 --notes-file notes.md
 ```
 
 `--notes-file` — тот же текст, что раздел CHANGELOG данной версии: он
@@ -141,15 +149,28 @@ CI-путь (`release.yml`) использует секреты `ANDROID_KEYSTOR
 предупреждением.
 
 
-### Как выпустить бету
+### Как выпустить бету (приватно)
 
-Локально, по блоку выше: `pubspec.yaml` получает суффикс `-beta.N`
-(`version: 1.2.0-beta.1+11`), релиз публикуется с `--prerelease` и
-`--latest=false`. Пользователи канала «Бета» получат её, канал «Релиз» — нет.
+Бета — приватный канал: GitHub Releases публичных репозиториев не используется.
 
-CI-путь: пуш тега с `-beta` в имени — `release.yml` соберёт ассеты; publishing
-открывается только через `workflow_dispatch` с `publish=true` (см.
-«Проверка до публикации»).
+1. `pubspec.yaml` получает суффикс `-beta.N` (`version: 1.2.0-beta.1+11`),
+   код выше последнего стабильного релиза (раздел 0, пункт 6).
+2. Сборка локально: `scripts/build-android.sh release`, `scripts/build-macos.sh`.
+3. `scripts/generate-latest-json.sh` можно запустить для личной проверки, но
+   **файл не выкладывается ни в основное публичное хранилище, ни в зеркало**:
+   updater публичных сборок ходит только за stable, а бета распространяется
+   файлом напрямую.
+4. Публикация — только вне публичных Releases: в **приватный репозиторий**
+   беты (или закрытый пост на Boosty / закрытый Telegram-чат), артефакты
+   приложением к посту вместе с SHA256SUMS.
+5. Тестировщик устанавливает APK/DMG вручную; обратный переход на стабильный
+   канал — через следующий стабильный релиз с кодом выше беты.
+
+CI-путь для беты **запрещён**: пуш тега с суффиксом (`-beta`, `-rc`, любой
+`-`) доходит до шага публикации в `release.yml` и там же падает с ошибкой
+«Beta/pre-release versions are private» — ассеты останутся только в артефактах
+workflow, в Releases ничего не попадёт. Сборку под проверку можно запускать
+через `workflow_dispatch` с `publish=false` (см. «Проверка до публикации»).
 
 ### Проверка до публикации
 

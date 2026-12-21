@@ -41,6 +41,13 @@ if [ ! -d "$ARTIFACTS_DIR" ]; then
   exit 1
 fi
 
+if [[ "$VERSION" == *-* ]]; then
+  echo "WARNING: $VERSION is a pre-release. Beta builds are private:" >&2
+  echo "  this latest.json must NOT be uploaded to public GitHub Releases" >&2
+  echo "  (diagnostics-app or diagnostics-app-releases). Publish the beta to" >&2
+  echo "  the private repository or the closed post instead." >&2
+fi
+
 # Repository that actually hosts the artifacts (the public mirror in CI).
 RELEASE_REPO="${RELEASE_REPO:-${GITHUB_REPOSITORY:-OWNER/diagnostics-app}}"
 

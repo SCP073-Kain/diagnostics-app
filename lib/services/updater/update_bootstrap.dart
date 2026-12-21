@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_logger.dart';
+import '../../core/feature_flags.dart';
 import '../../core/semver.dart';
 import 'android_update_installer.dart';
 import 'desktop_update_installer.dart';
@@ -197,19 +198,39 @@ class UpdateBootstrap {
       ),
     );
 
-    return UpdateController(
+    final savedChannel = preferences.getString('updater.channel');
+    final controller = UpdateController(
       service: service,
       logger: logger,
       // Check on launch, then at most every 12 hours.
       checkInterval: const Duration(hours: 12),
       autoCheck: preferences.getBool('updater.autoCheck') ?? true,
-    )..channel = _channelFrom(preferences.getString('updater.channel'));
+    )..channel = normalizeSavedChannel(savedChannel);
+
+    // Public build: silently migrate a leftover beta preference to stable,
+    // so the stored value matches the channel the checks actually follow.
+    if (!FeatureFlags.privateBetaChannel &&
+        savedChannel == UpdateChannel.beta.name) {
+      await preferences.setString('updater.channel', UpdateChannel.stable.name);
+      await logger.info(
+        'The beta channel is not available in this build: the saved '
+        'preference was migrated to stable.',
+      );
+    }
+    return controller;
   }
 
-  static UpdateChannel _channelFrom(String? name) =>
-      name == UpdateChannel.beta.name
-      ? UpdateChannel.beta
-      : UpdateChannel.stable;
+  /// Maps a saved `updater.channel` to the channel this build follows.
+  ///
+  /// Public builds always follow stable: a leftover `beta` preference is
+  /// dropped (the caller rewrites the stored value to `stable`). Private
+  /// beta builds (`--dart-define=UPDATE_CHANNEL=beta`) keep the saved choice.
+  static UpdateChannel normalizeSavedChannel(String? name) {
+    if (!FeatureFlags.privateBetaChannel) return UpdateChannel.stable;
+    return name == UpdateChannel.beta.name
+        ? UpdateChannel.beta
+        : UpdateChannel.stable;
+  }
 
   static bool _isArm64() {
     final arch = Platform.environment['PROCESSOR_ARCHITECTURE'];

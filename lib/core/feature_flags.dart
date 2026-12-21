@@ -19,6 +19,22 @@ class FeatureFlags {
   /// Build that introduced the channel switch and the rollback wizard.
   static const int channelSwitchSinceBuild = 13;
 
+  /// Build-time update channel define (`--dart-define=UPDATE_CHANNEL=beta`).
+  ///
+  /// Public builds leave it unset: they follow stable only, the channel
+  /// picker is compiled out of the UI and a leftover `beta` preference is
+  /// silently migrated to stable. Private beta builds set `beta` to restore
+  /// the channel switch and the beta-aware update check.
+  static const String updateChannelDefine = String.fromEnvironment(
+    'UPDATE_CHANNEL',
+  );
+
+  /// Whether this build was compiled with the private beta channel enabled.
+  ///
+  /// A `const` so the compiler tree-shakes the whole beta surface (the
+  /// channel picker, the beta preview statuses) out of public builds.
+  static const bool privateBetaChannel = updateChannelDefine == 'beta';
+
   /// Whether the running build knows how to switch update channels.
   static bool get channelSwitching => _since(channelSwitchSinceBuild);
 

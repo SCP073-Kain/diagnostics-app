@@ -238,6 +238,18 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Beta releases are private: they are built locally and published
+      # outside this repository's Releases (closed Boosty post / private
+      # chat). Public GitHub Releases of both repositories carry stable
+      # builds only, so a beta tag must never reach the publish step.
+      - name: Refuse pre-release tags
+        run: |
+          VERSION="${{ needs.prepare.outputs.version }}"
+          if [ "${VERSION#*-}" != "$VERSION" ]; then
+            echo "::error::Beta/pre-release versions are private and must not be published to public GitHub Releases."
+            echo "Build the beta locally (scripts/build-android.sh / build-macos.sh) and publish it to the private repository or the closed post."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
