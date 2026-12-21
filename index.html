@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диагностика приёмки — приёмка и диагностика телефонов для сервисного центра</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="https://avatars.githubusercontent.com/u/311173295?v=4">
+<script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/two.js@0.8.14/build/two.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tweenjs/1.0.2/tweenjs.min.js"></script>
+<script src="https://unpkg.com/ola"></script>
+<script src="https://unpkg.com/motion@10.16.2/dist/motion.min.js"></script>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<main class="wrap">
+
+  <!-- ГЕРОЙ -->
+  <header class="hero glass">
+    <div class="app-badge" id="badge"><div id="lottieBadge"></div><span>📱</span></div>
+    <div class="hero-text">
+      <h1>Диагностика приёмки</h1>
+      <p class="tagline">Приёмка телефона в сервисном центре за минуты: управляемый опрос клиента,
+      движок скоринга гипотез, печатный акт приёма и журнал — без «на глаз».</p>
+      <div class="cta-row">
+        <a class="btn" href="diagnose.html">🔍 Веб-пробник устройства</a>
+        <a class="btn ghost" href="https://github.com/SCP073-Kain/diagnostics-app-releases/releases" target="_blank" rel="noopener">⬇ Скачать релиз</a>
+      </div>
+      <div class="chips platform-chips">
+        <span class="chip">Android</span><span class="chip">macOS</span><span class="chip">Windows</span><span class="chip">Linux</span><span class="chip lang">Flutter / Dart</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ЧТО ДЕЛАЕТ -->
+  <section class="glass panel">
+    <h3>Как работает</h3>
+    <div class="steps">
+      <div class="step"><b>1 · Опрос</b><span>Гид ведёт приёмку: факты со слов клиента, флаги осмотров и измерения USB-тестера — всё фиксируется в журнале.</span></div>
+      <div class="step"><b>2 · Скоринг</b><span>Rule-движок начисляет баллы гипотезам по правкам и фактам, показывает доверие (confidence) и приоритет причины.</span></div>
+      <div class="step"><b>3 · Акт</b><span>Печатный акт приёма с найденными симптомами и оценками; экспорт в JSON/CSV для учёта и статистики.</span></div>
+    </div>
+  </section>
+
+  <!-- 14 СЦЕНАРИЕВ -->
+  <section class="glass panel">
+    <h3>14 сценариев диагностики <small>как в приложении — из assets/data/diagnostics.json</small></h3>
+    <div class="scen-grid" id="scenGrid"></div>
+  </section>
+
+  <!-- СКОРИНГ НА ПРИМЕРЕ -->
+  <section class="glass panel">
+    <h3>Движок скоринга · сценарий «Не заряжается» <small>реальные веса гипотез из сценария</small></h3>
+    <div class="hypo-list" id="hypoList"></div>
+    <p class="hint">Приоритет гипотезы = её априорная вероятность × подтверждённые правки фактов. Формулы и константы (α=20, k=1.5, вес модели) — в JSON-сценарии, правится без изменения кода.</p>
+  </section>
+
+  <!-- ВОЗМОЖНОСТИ -->
+  <section class="cards">
+    <div class="glass card">
+      <h2>💧 Жидкое стекло</h2>
+      <p>Шейдерное стекло с преломлением, бликом и откликом на касание. Четыре режима качества (Полное / Упрощённое / Матовое / Выключено) — приложение само понижает качество, если кадры не укладываются в бюджет.</p>
+    </div>
+    <div class="glass card">
+      <h2>📜 Акт приёма</h2>
+      <p>Печатный акт собирается из журнала автоматически: симптомы, причины с оценками, рекомендации. Экспорт JSON и CSV.</p>
+    </div>
+    <div class="glass card">
+      <h2>📈 Статистика</h2>
+      <p>Накопленная статистика приёмок и замеров кадров: производительность по режимам стекла сохраняется в журнал.</p>
+    </div>
+    <div class="glass card">
+      <h2>🔄 Автообновление</h2>
+      <p>Встроенный обновлятор читает latest.json из релизов и ставит новую версию без ручной переустановки, с проверкой подписи.</p>
+    </div>
+    <div class="glass card">
+      <h2>🌍 RU / EN</h2>
+      <p>Полная локализация интерфейса и сценариев диагностики на два языка (ARB-каталоги).</p>
+    </div>
+    <div class="glass card">
+      <h2>🧪 Прозрачное качество</h2>
+      <p>flutter analyze = 0 замечаний, unit/widget/golden-тесты, визуальная регрессия стекла и замеры кадров в profile-режиме.</p>
+    </div>
+  </section>
+
+  <footer>
+    <a class="btn" href="diagnose.html">🔍 Проверить своё устройство онлайн →</a>
+    <a class="btn ghost" href="https://github.com/SCP073-Kain/diagnostics-app" target="_blank" rel="noopener">Исходный код · GitHub</a>
+    <div id="lumeHolder" style="height:220px"></div>
+    <small>v1.0.1 → v2.4.1 · 23 релиза · MIT License<br>
+    Сайт собран на open-source анимациях из поста: anime.js · two.js · ola · motion · konva · lottie-web · shifty · TweenJS · lume · gifenc<br>
+    (Remotion, Motion Canvas, Manim и Blender — инструменты рендера видео/3D, в статичную страницу не встраиваются)</small>
+  </footer>
+</main>
+
+<script>
+/* ---------- данные 14 сценариев (реальный icons из diagnostics.json) ---------- */
+const SCEN = [
+  ['🔌','Не заряжается'],['⏻','Не включается'],['🔊','Звук и микрофон'],['📱','Дисплей и изображение'],
+  ['👆','Сенсор'],['📶','Сеть и SIM'],['📡','Wi-Fi и Bluetooth'],['🔋','Разряд и отключения'],
+  ['🌡️','Перегрев'],['📷','Камеры'],['🔄','Зависает или перезагружается'],['🎛️','Кнопки и датчики'],
+  ['💧','Залитие'],['🔗','Нет данных по USB']
+];
+document.getElementById('scenGrid').innerHTML = SCEN.map(s =>
+  '<div class="scen"><span class="icn">' + s[0] + '</span>' + s[1] + '</div>').join('');
+
+/* ---------- реальные веса гипотез «Не заряжается» ---------- */
+const HYPO = [
+  ['Разъём', 42, 'Осмотр порта под лупой и фонарём, люфт, обе ориентации штекера'],
+  ['Кабель или БП', 18, 'Заведомо исправная пара кабель + БП, замер под нагрузкой'],
+  ['Нижняя плата', 9, 'После вскрытия: прозвонка VBUS / CC / D± от разъёма до платы'],
+  ['ПО', 10, 'Зарядка выключенным и в recovery; обновление после бэкапа'],
+  ['Аккумулятор', 8, 'Вздутие, зазор у дисплея, износ по данным системы'],
+  ['Влага', 8, 'Индикатор влаги, окисление порта'],
+  ['Цепь зарядки', 5, 'Нагрев, ток от ЛБП, КЗ по VBUS'],
+];
+document.getElementById('hypoList').innerHTML = HYPO.map(h =>
+  '<div class="hypo"><b>' + h[0] + '</b><div class="bar"><i style="width:0" data-w="' + h[1] + '"></i></div><span>' + h[1] + '%</span></div>').join('');
+
+/* ---------- two.js: орбиты фона ---------- */
+try {
+  if (window.Two) {
+    const two = new Two({ type: Two.Types.canvas, width: innerWidth, height: innerHeight }).attach(document.getElementById('bg'));
+    const cx = innerWidth * .78, cy = innerHeight * .22, rings = [];
+    for (let i = 0; i < 3; i++) {
+      const r = two.makeCircle(cx, cy, 150 + i * 85);
+      r.stroke = 'rgba(140,180,255,' + (0.10 - i * 0.025) + ')'; r.linewidth = 1; r.noFill();
+      const dot = two.makeCircle(cx + 150 + i * 85, cy, 3 + i * 2);
+      dot.fill = 'rgba(160,200,255,.35)'; dot.noStroke();
+      rings.push(dot);
+    }
+    two.bind('update', f => rings.forEach((d, i) => {
+      const a = f * (0.6 - i * 0.18), R = 150 + i * 85;
+      d.translation.set(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+    })).play();
+  }
+} catch (e) { console.warn('two.js', e); }
+
+/* ---------- anime.js: сцены ---------- */
+try {
+  const A = window.anime;
+  if (A) {
+    A({ targets: '.scen', opacity: [0, 1], scale: [.8, 1], delay: A.stagger(45), duration: 600, easing: 'easeOutBack' });
+    A({ targets: '.step', opacity: [0, 1], translateX: [-20, 0], delay: A.stagger(120), easing: 'easeOutQuad' });
+    A({ targets: '.hypo .bar i', width: el => el.dataset.w + '%', delay: A.stagger(90), duration: 1200, easing: 'easeOutExpo' });
+    A({ targets: '.app-badge', rotate: [{ value: -8, duration: 700 }, { value: 8, duration: 700 }], loop: true, direction: 'alternate', easing: 'easeInOutSine' });
+  }
+} catch (e) { console.warn('anime.js', e); }
+
+/* ---------- motion: лёгкий вход панелей ---------- */
+try {
+  const m = window.motion;
+  if (m?.animate) m.animate(document.querySelectorAll('.glass'), { opacity: [0, 1] }, { duration: .6, delay: m.stagger ? m.stagger(.08) : 0, easing: 'ease-out' });
+} catch (e) { console.warn('motion', e); }
+
+/* ---------- ola: пружина бейджа приложения ---------- */
+try {
+  const O = window.Ola;
+  if (O) {
+    const badge = document.getElementById('badge');
+    const o = new O({ s: 0 }, 600);
+    badge.addEventListener('mouseenter', () => { o.set({ s: 1 }); (function t(){ badge.style.transform = 'scale(' + (1 + 0.12 * o.s) + ')'; if (o.s > 0.01) requestAnimationFrame(t); })(); });
+    badge.addEventListener('mouseleave', () => { o.set({ s: 0 }); (function t(){ badge.style.transform = 'scale(' + (1 + 0.12 * o.s) + ')'; if (o.s > 0.01) requestAnimationFrame(t); })(); });
+  }
+} catch (e) { console.warn('ola', e); }
+
+/* ---------- lottie-web: пульсирующее кольцо за бейджем (inline-сцена, без внешнего JSON) ---------- */
+try {
+  if (window.lottie) {
+    const pulse = {"v":"5.7.4","fr":30,"ip":0,"op":60,"w":120,"h":120,"nm":"pulse","assets":[],
+      "layers":[{"ddd":0,"ind":1,"ty":4,"nm":"ring","sr":1,
+        "ks":{"o":{"a":0,"k":70},"r":{"a":0,"k":0},"p":{"a":0,"k":[60,60,0]},"a":{"a":0,"k":[0,0,0]},
+          "s":{"a":1,"k":[{"t":0,"s":[60,60,100]},{"t":30,"s":[112,112,100]},{"t":59,"s":[60,60,100]}]}},
+        "ao":0,
+        "shapes":[{"ty":"gr","it":[
+          {"ty":"el","p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[80,80]}},
+          {"ty":"st","c":{"a":0,"k":[0.5,0.7,1,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":5},"lc":2,"lj":2},
+          {"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}],
+        "ip":0,"op":60,"st":0,"bm":0}]};
+    lottie.loadAnimation({ container: document.getElementById('lottieBadge'), renderer: 'svg', loop: true, autoplay: true,
+      animationData: JSON.parse(JSON.stringify(pulse)) });
+  }
+} catch (e) { console.warn('lottie', e); }
+
+/* ---------- TweenJS: мягкое свечение номеров шагов ---------- */
+try {
+  if (window.createjs?.Tween) {
+    document.querySelectorAll('.step b').forEach((el, i) => {
+      const o = { p: 0 };
+      createjs.Tween.get(o, { loop: true }).wait(i * 350).to({ p: 1 }, 700, createjs.Ease.sineInOut).to({ p: 0 }, 700, createjs.Ease.sineInOut);
+      createjs.Ticker.on('tick', () => { el.style.textShadow = '0 0 ' + (12 * o.p) + 'px rgba(127,178,255,.9)'; });
+    });
+  }
+} catch (e) { console.warn('tweenjs', e); }
+</script>
+
+<script type="module">
+/* ---------- lume: настоящая 3D-сцена в футере ---------- */
+try {
+  await import('https://cdn.jsdelivr.net/npm/lume@1/+esm');
+  const scene = document.createElement('lume-scene');
+  scene.style.cssText = 'width:220px;height:220px;margin:0 auto;display:block';
+  scene.setAttribute('perspective', '700');
+  const mesh = document.createElement('lume-mesh');
+  mesh.setAttribute('geometry', 'box');
+  mesh.setAttribute('material', 'basic');
+  mesh.setAttribute('color', '#7fb2ff');
+  mesh.setAttribute('size', '110,110,110');
+  scene.append(mesh);
+  document.getElementById('lumeHolder').append(scene);
+  let t = 0;
+  (function spin() { mesh.rotation.set(0.45, t += 0.015, 0); requestAnimationFrame(spin); })();
+} catch (e) { console.warn('lume', e); }
+</script>
+</body>
+</html>
