@@ -6,10 +6,9 @@
 <title>Диагностика приёмки — приёмка и диагностика телефонов для сервисного центра</title>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="https://avatars.githubusercontent.com/u/311173295?v=4">
+<script src="data.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/two.js@0.8.14/build/two.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/tweenjs/1.0.2/tweenjs.min.js"></script>
 <script src="https://unpkg.com/ola"></script>
 <script src="https://unpkg.com/motion@10.16.2/dist/motion.min.js"></script>
 </head>
@@ -20,111 +19,227 @@
 
   <!-- ГЕРОЙ -->
   <header class="hero glass">
-    <div class="app-badge" id="badge"><div id="lottieBadge"></div><span>📱</span></div>
+    <div class="app-badge" id="badge"><span>📱</span></div>
     <div class="hero-text">
       <h1>Диагностика приёмки</h1>
-      <p class="tagline">Приёмка телефона в сервисном центре за минуты: управляемый опрос клиента,
-      движок скоринга гипотез, печатный акт приёма и журнал — без «на глаз».</p>
+      <p class="tagline">Приёмка телефона в сервисном центре — не угадывание. Приёмщик отвечает на проверки,
+      <b>rule-движок</b> начисляет баллы вероятным причинам и формирует печатный акт.
+      Ниже — этот же движок, работающий прямо на сайте, на тех же правилах.</p>
       <div class="cta-row">
-        <a class="btn" href="diagnose.html">🔍 Веб-пробник устройства</a>
-        <a class="btn ghost" href="https://github.com/SCP073-Kain/diagnostics-app-releases/releases" target="_blank" rel="noopener">⬇ Скачать релиз</a>
+        <a class="btn" href="#demo">▶ Попробовать приёмку</a>
+        <a class="btn ghost" href="diagnose.html">🔍 Веб-пробник устройства</a>
+        <a class="btn ghost" href="https://github.com/SCP073-Kain/diagnostics-app-releases/releases" target="_blank" rel="noopener">⬇ Скачать</a>
       </div>
       <div class="chips platform-chips">
-        <span class="chip">Android</span><span class="chip">macOS</span><span class="chip">Windows</span><span class="chip">Linux</span><span class="chip lang">Flutter / Dart</span>
+        <span class="chip">Android</span><span class="chip">macOS</span><span class="chip">Windows</span><span class="chip">Linux</span><span class="chip lang">Flutter / Dart</span><span class="chip lang">RU / EN</span>
       </div>
     </div>
   </header>
 
-  <!-- ЧТО ДЕЛАЕТ -->
-  <section class="glass panel">
-    <h3>Как работает</h3>
-    <div class="steps">
-      <div class="step"><b>1 · Опрос</b><span>Гид ведёт приёмку: факты со слов клиента, флаги осмотров и измерения USB-тестера — всё фиксируется в журнале.</span></div>
-      <div class="step"><b>2 · Скоринг</b><span>Rule-движок начисляет баллы гипотезам по правкам и фактам, показывает доверие (confidence) и приоритет причины.</span></div>
-      <div class="step"><b>3 · Акт</b><span>Печатный акт приёма с найденными симптомами и оценками; экспорт в JSON/CSV для учёта и статистики.</span></div>
+  <!-- ЖИВОЕ ДЕМО ПРИЁМКИ -->
+  <section class="glass panel" id="demo">
+    <h3>Демо: примите «звонок» клиента <small>данные и правила — из движка приложения (assets/data/diagnostics.json, 218 правил)</small></h3>
+
+    <!-- Шаг 1: жалоба -->
+    <div id="stepComplaint">
+      <p class="step-label">1 · Клиент называет проблему — выберите сценарий приёмки:</p>
+      <div class="scen-grid" id="scenGrid"></div>
+    </div>
+
+    <!-- Шаг 2: опрос -->
+    <div id="stepForm" hidden>
+      <p class="step-label" id="formTitle">2 · Проверки при приёмке</p>
+      <div class="qa-grid" id="qaShared"></div>
+      <div class="qa-grid" id="qaScenario"></div>
+      <div class="cta-row">
+        <button class="btn" id="evalBtn">⚖ Оценить причины</button>
+        <button class="btn ghost" id="resetBtn">← Другая жалоба</button>
+      </div>
+    </div>
+
+    <!-- Шаг 3: скоринг -->
+    <div id="stepResult" hidden>
+      <p class="step-label">3 · Вердикт движка: вероятные причины</p>
+      <div class="hypo-list" id="hypoList"></div>
+      <p class="hint">Балл — сумма очков правил, подтверждённых ответами. Доверие — доля положительного балла между причинами.
+      В приложении список дополнительно калибруется статистикой журнала и моделью устройства.</p>
+      <div class="cta-row">
+        <button class="btn" id="actBtn">📄 Сформировать акт приёма</button>
+        <button class="btn ghost" id="backBtn">← Изменить ответы</button>
+      </div>
+    </div>
+
+    <!-- Шаг 4: акт -->
+    <div id="stepAct" hidden>
+      <p class="step-label">4 · Акт приёма</p>
+      <div class="act-model"><label>Модель устройства: <input id="modelInput" placeholder="например, iPhone 13 Pro" size="28"></label></div>
+      <pre id="actText" class="act"></pre>
+      <div class="cta-row">
+        <button class="btn ghost" id="printActBtn">🖨 Печать</button>
+        <button class="btn ghost" id="copyActBtn">📋 Копировать</button>
+      </div>
     </div>
   </section>
 
-  <!-- 14 СЦЕНАРИЕВ -->
-  <section class="glass panel">
-    <h3>14 сценариев диагностики <small>как в приложении — из assets/data/diagnostics.json</small></h3>
-    <div class="scen-grid" id="scenGrid"></div>
-  </section>
-
-  <!-- СКОРИНГ НА ПРИМЕРЕ -->
-  <section class="glass panel">
-    <h3>Движок скоринга · сценарий «Не заряжается» <small>реальные веса гипотез из сценария</small></h3>
-    <div class="hypo-list" id="hypoList"></div>
-    <p class="hint">Приоритет гипотезы = её априорная вероятность × подтверждённые правки фактов. Формулы и константы (α=20, k=1.5, вес модели) — в JSON-сценарии, правится без изменения кода.</p>
-  </section>
-
-  <!-- ВОЗМОЖНОСТИ -->
+  <!-- ЧЕМ ЭТО ПОДДЕРЖЕНО В ПРИЛОЖЕНИИ -->
   <section class="cards">
     <div class="glass card">
+      <h2>📓 Журнал и калибровка</h2>
+      <p>Каждая приёмка сохраняется в журнал. Статистика прошлых случаев и модель устройства сдвигают априорные вероятности гипотез — движок становится точнее с каждой приёмкой.</p>
+    </div>
+    <div class="glass card">
+      <h2>📄 Печатный акт</h2>
+      <p>Акт приёма собирается автоматически: симптомы со слов клиента, результаты осмотров и измерений, оценка причин. Экспорт JSON и CSV.</p>
+    </div>
+    <div class="glass card">
       <h2>💧 Жидкое стекло</h2>
-      <p>Шейдерное стекло с преломлением, бликом и откликом на касание. Четыре режима качества (Полное / Упрощённое / Матовое / Выключено) — приложение само понижает качество, если кадры не укладываются в бюджет.</p>
-    </div>
-    <div class="glass card">
-      <h2>📜 Акт приёма</h2>
-      <p>Печатный акт собирается из журнала автоматически: симптомы, причины с оценками, рекомендации. Экспорт JSON и CSV.</p>
-    </div>
-    <div class="glass card">
-      <h2>📈 Статистика</h2>
-      <p>Накопленная статистика приёмок и замеров кадров: производительность по режимам стекла сохраняется в журнал.</p>
+      <p>Шейдерное стекло с преломлением и бликом; четыре режима качества, приложение само понижает качество, если кадры не укладываются в бюджет.</p>
     </div>
     <div class="glass card">
       <h2>🔄 Автообновление</h2>
-      <p>Встроенный обновлятор читает latest.json из релизов и ставит новую версию без ручной переустановки, с проверкой подписи.</p>
-    </div>
-    <div class="glass card">
-      <h2>🌍 RU / EN</h2>
-      <p>Полная локализация интерфейса и сценариев диагностики на два языка (ARB-каталоги).</p>
-    </div>
-    <div class="glass card">
-      <h2>🧪 Прозрачное качество</h2>
-      <p>flutter analyze = 0 замечаний, unit/widget/golden-тесты, визуальная регрессия стекла и замеры кадров в profile-режиме.</p>
+      <p>Обновлятор читает latest.json из релизов и ставит новую версию с проверкой подписи — без ручной переустановки.</p>
     </div>
   </section>
 
   <footer>
-    <a class="btn" href="diagnose.html">🔍 Проверить своё устройство онлайн →</a>
-    <a class="btn ghost" href="https://github.com/SCP073-Kain/diagnostics-app" target="_blank" rel="noopener">Исходный код · GitHub</a>
-    <div id="lumeHolder" style="height:220px"></div>
-    <small>v1.0.1 → v2.4.1 · 23 релиза · MIT License<br>
-    Сайт собран на open-source анимациях из поста: anime.js · two.js · ola · motion · konva · lottie-web · shifty · TweenJS · lume · gifenc<br>
-    (Remotion, Motion Canvas, Manim и Blender — инструменты рендера видео/3D, в статичную страницу не встраиваются)</small>
+    <a class="btn" href="https://github.com/SCP073-Kain/diagnostics-app-releases/releases" target="_blank" rel="noopener">⬇ Скачать для Android / macOS / Windows / Linux</a>
+    <a class="btn ghost" href="diagnose.html">🔍 Веб-пробник устройства</a>
+    <small>v1.0.1 → v2.4.1 · MIT License · исходники: <a href="https://github.com/SCP073-Kain/diagnostics-app" style="color:var(--acc)">github.com/SCP073-Kain/diagnostics-app</a><br>
+    Страница собрана на open-source анимациях: anime.js · two.js · ola · motion · konva (в пробнике)</small>
   </footer>
 </main>
 
 <script>
-/* ---------- данные 14 сценариев (реальный icons из diagnostics.json) ---------- */
-const SCEN = [
-  ['🔌','Не заряжается'],['⏻','Не включается'],['🔊','Звук и микрофон'],['📱','Дисплей и изображение'],
-  ['👆','Сенсор'],['📶','Сеть и SIM'],['📡','Wi-Fi и Bluetooth'],['🔋','Разряд и отключения'],
-  ['🌡️','Перегрев'],['📷','Камеры'],['🔄','Зависает или перезагружается'],['🎛️','Кнопки и датчики'],
-  ['💧','Залитие'],['🔗','Нет данных по USB']
-];
-document.getElementById('scenGrid').innerHTML = SCEN.map(s =>
-  '<div class="scen"><span class="icn">' + s[0] + '</span>' + s[1] + '</div>').join('');
+/* =================== данные сценарной сетки =================== */
+const SCEN = window.DIAG.scenarios;
+document.getElementById('scenGrid').innerHTML = SCEN.map((s, i) =>
+  '<button class="scen" data-i="' + i + '"><span class="icn">' + s.icon + '</span>' + s.name + '</button>').join('');
 
-/* ---------- реальные веса гипотез «Не заряжается» ---------- */
-const HYPO = [
-  ['Разъём', 42, 'Осмотр порта под лупой и фонарём, люфт, обе ориентации штекера'],
-  ['Кабель или БП', 18, 'Заведомо исправная пара кабель + БП, замер под нагрузкой'],
-  ['Нижняя плата', 9, 'После вскрытия: прозвонка VBUS / CC / D± от разъёма до платы'],
-  ['ПО', 10, 'Зарядка выключенным и в recovery; обновление после бэкапа'],
-  ['Аккумулятор', 8, 'Вздутие, зазор у дисплея, износ по данным системы'],
-  ['Влага', 8, 'Индикатор влаги, окисление порта'],
-  ['Цепь зарядки', 5, 'Нагрев, ток от ЛБП, КЗ по VBUS'],
-];
-document.getElementById('hypoList').innerHTML = HYPO.map(h =>
-  '<div class="hypo"><b>' + h[0] + '</b><div class="bar"><i style="width:0" data-w="' + h[1] + '"></i></div><span>' + h[1] + '%</span></div>').join('');
+/* =================== движок: компиляция условий (зеркало scoring_engine.dart) =================== */
+function atomOk(ans, atom) {
+  const m = atom.match(/^(.+?)(<=|>=|=|<|>)(.+)$/);
+  if (!m) return false;
+  const label = m[1].trim(), op = m[2], want = m[3].trim();
+  const got = ans[label];
+  if (got === undefined || got === null || got === '' || got === 'не проверено' || got === 'не замерено' || got === 'не замерялся') return false;
+  if (op === '=') return String(got) === want;
+  const g = parseFloat(got), w = parseFloat(want);
+  if (isNaN(g) || isNaN(w)) return false;
+  return op === '<' ? g < w : op === '>' ? g > w : op === '<=' ? g <= w : g >= w;
+}
+function compileCond(cond) {
+  const groups = cond.split(' ИЛИ ').map(g => g.split(' И ').map(a => a.trim()));
+  return ans => groups.some(gr => gr.every(a => atomOk(ans, a)));
+}
 
-/* ---------- two.js: орбиты фона ---------- */
+/* =================== состояние =================== */
+const state = { idx: -1, answers: {}, result: null };
+
+function showStep(id) {
+  ['stepComplaint', 'stepForm', 'stepResult', 'stepAct'].forEach(s => document.getElementById(s).hidden = s !== id);
+  if (window.anime) anime({ targets: '#' + id, opacity: [0, 1], translateY: [14, 0], duration: 500, easing: 'easeOutQuad' });
+  if (id !== 'stepAct') document.getElementById('stepAct').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* шаг 1 → 2 */
+document.getElementById('scenGrid').addEventListener('click', e => {
+  const b = e.target.closest('.scen'); if (!b) return;
+  state.idx = +b.dataset.i; state.answers = {};
+  const s = SCEN[state.idx];
+  document.getElementById('formTitle').textContent = '2 · «' + s.icon + ' ' + s.name + '» — проверки при приёмке';
+  const qhtml = q => {
+    if (q.type === 'bool') return '<div class="qa"><label>' + q.label + '</label><div class="seg"><button data-q="' + q.id + '" data-v="да">Да</button><button data-q="' + q.id + '" data-v="нет">Нет</button></div></div>';
+    if (q.type === 'number') return '<div class="qa"><label>' + q.label + '</label><input type="number" step="0.01" data-q="' + q.id + '" placeholder="' + q.unit + '"></div>';
+    return '<div class="qa"><label>' + q.label + '</label><select data-q="' + q.id + '"><option value="">— не проверено —</option>' +
+      q.options.map(o => '<option>' + o + '</option>').join('') + '</select></div>';
+  };
+  document.getElementById('qaShared').innerHTML = window.DIAG.shared.map(n => qhtml({ id: n, label: n, type: 'bool' })).join('');
+  document.getElementById('qaScenario').innerHTML = s.questions.map(qhtml).join('');
+  showStep('stepForm');
+  if (window.anime) anime({ targets: '.scen', backgroundColor: [{ value: 'rgba(127,178,255,0)' }] });
+  b.style.borderColor = 'var(--acc)';
+});
+
+/* сегменты да/нет */
+document.getElementById('stepForm').addEventListener('click', e => {
+  const b = e.target.closest('.seg button'); if (!b) return;
+  const seg = b.parentElement;
+  seg.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  state.answers[b.dataset.q] = b.dataset.v;
+});
+
+/* шаг 2 → 3 */
+document.getElementById('evalBtn').addEventListener('click', () => {
+  const s = SCEN[state.idx];
+  document.querySelectorAll('#stepForm input[type=number], #stepForm select').forEach(el => {
+    if (el.value !== '') state.answers[el.dataset.q] = el.value;
+  });
+  const scores = {}, reasons = {};
+  Object.keys(s.priors).forEach(h => { scores[h] = 0; reasons[h] = []; });
+  for (const r of s.rules) {
+    if (!compileCond(r.cond)(state.answers)) continue;
+    for (const [h, p] of Object.entries(r.points)) {
+      if (h in scores) { scores[h] += p; reasons[h].push({ p, text: r.text }); }
+    }
+  }
+  const sumPos = Object.values(scores).filter(v => v > 0).reduce((a, b) => a + b, 0);
+  const order = Object.keys(scores).sort((a, b) => scores[b] - scores[a] || s.priors[b] - s.priors[a]);
+  const max = Math.max(1, ...order.map(h => scores[h]));
+  state.result = { scores, order, sumPos, s };
+  document.getElementById('hypoList').innerHTML = order.map((h, i) => {
+    const sc = scores[h], conf = sumPos > 0 && sc > 0 ? Math.round(sc / sumPos * 100) : 0;
+    const why = reasons[h].slice(0, 3).map(r => '· ' + r.text).join('<br>');
+    const color = sc > 0 ? 'var(--acc)' : 'var(--dim)';
+    return '<div class="hypo big"><div class="hypo-head"><b>' + (i + 1) + '. ' + h + '</b><span style="color:' + color + '">' +
+      (sc > 0 ? 'балл ' + sc + ' · доверие ' + conf + '%' : 'подтверждений нет') + '</span></div>' +
+      '<div class="bar"><i style="width:0" data-w="' + (sc > 0 ? sc / max * 100 : 0) + '"></i></div>' +
+      (why ? '<div class="why">' + why + '</div>' : '') + '</div>';
+  }).join('');
+  showStep('stepResult');
+  if (window.anime) anime({ targets: '#hypoList .bar i',
+    width: el => el.dataset.w + '%', duration: 1100, delay: anime.stagger(70), easing: 'easeOutExpo' });
+});
+
+document.getElementById('backBtn').onclick = () => showStep('stepForm');
+document.getElementById('resetBtn').onclick = () => { state.idx = -1; showStep('stepComplaint'); };
+
+/* шаг 3 → 4: акт */
+document.getElementById('actBtn').addEventListener('click', () => {
+  const { scores, order, s } = state.result;
+  const top = order.filter(h => scores[h] > 0).slice(0, 3);
+  const date = new Date().toLocaleDateString('ru-RU');
+  const facts = Object.entries(state.answers)
+    .filter(([k, v]) => v === 'да' || (v && v !== 'нет'))
+    .map(([k, v]) => '  — ' + k + (['да', 'нет'].includes(v) ? '' : ': ' + v));
+  const lines = [
+    'АКТ ПРИЁМА УСТРОЙСТВА', 'от ' + date,
+    'Модель: ' + (document.getElementById('modelInput').value || '—'),
+    '', 'Жалоба клиента: ' + s.name,
+    facts.length ? 'Установлено при приёмке:' : 'Установлено при приёмке: подтверждённых фактов нет',
+    ...facts, '',
+    'Вероятные причины (оценка движка):',
+    ...(top.length ? top.map((h, i) => '  ' + (i + 1) + '. ' + h + ' — балл ' + scores[h]) : ['  подтверждённых причин нет — требуется углублённая диагностика']),
+    '', 'Рекомендация по ведущей причине:',
+    top.length ? '  ' + s.tips[top[0]] : '  —',
+    '', 'Подпись приёмщика: ____________'
+  ];
+  document.getElementById('actText').textContent = lines.join('\n');
+  showStep('stepAct');
+});
+document.getElementById('printActBtn').onclick = () => window.print();
+document.getElementById('copyActBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(document.getElementById('actText').textContent);
+    document.getElementById('copyActBtn').textContent = '✅ Скопировано';
+    setTimeout(() => document.getElementById('copyActBtn').textContent = '📋 Копировать', 1500);
+  } catch (e) {}
+};
+
+/* =================== two.js: орбиты фона =================== */
 try {
   if (window.Two) {
     const two = new Two({ type: Two.Types.canvas, width: innerWidth, height: innerHeight }).attach(document.getElementById('bg'));
-    const cx = innerWidth * .78, cy = innerHeight * .22, rings = [];
+    const cx = innerWidth * .8, cy = innerHeight * .18, rings = [];
     for (let i = 0; i < 3; i++) {
       const r = two.makeCircle(cx, cy, 150 + i * 85);
       r.stroke = 'rgba(140,180,255,' + (0.10 - i * 0.025) + ')'; r.linewidth = 1; r.noFill();
@@ -139,24 +254,18 @@ try {
   }
 } catch (e) { console.warn('two.js', e); }
 
-/* ---------- anime.js: сцены ---------- */
+/* =================== anime.js / motion / ola =================== */
 try {
   const A = window.anime;
   if (A) {
-    A({ targets: '.scen', opacity: [0, 1], scale: [.8, 1], delay: A.stagger(45), duration: 600, easing: 'easeOutBack' });
-    A({ targets: '.step', opacity: [0, 1], translateX: [-20, 0], delay: A.stagger(120), easing: 'easeOutQuad' });
-    A({ targets: '.hypo .bar i', width: el => el.dataset.w + '%', delay: A.stagger(90), duration: 1200, easing: 'easeOutExpo' });
+    A({ targets: '.scen', opacity: [0, 1], scale: [.85, 1], delay: A.stagger(40), duration: 500, easing: 'easeOutBack' });
     A({ targets: '.app-badge', rotate: [{ value: -8, duration: 700 }, { value: 8, duration: 700 }], loop: true, direction: 'alternate', easing: 'easeInOutSine' });
   }
-} catch (e) { console.warn('anime.js', e); }
-
-/* ---------- motion: лёгкий вход панелей ---------- */
+} catch (e) { console.warn('anime', e); }
 try {
   const m = window.motion;
-  if (m?.animate) m.animate(document.querySelectorAll('.glass'), { opacity: [0, 1] }, { duration: .6, delay: m.stagger ? m.stagger(.08) : 0, easing: 'ease-out' });
+  if (m?.animate) m.animate(document.querySelectorAll('.glass'), { opacity: [0, 1] }, { duration: .6, easing: 'ease-out' });
 } catch (e) { console.warn('motion', e); }
-
-/* ---------- ola: пружина бейджа приложения ---------- */
 try {
   const O = window.Ola;
   if (O) {
@@ -166,54 +275,6 @@ try {
     badge.addEventListener('mouseleave', () => { o.set({ s: 0 }); (function t(){ badge.style.transform = 'scale(' + (1 + 0.12 * o.s) + ')'; if (o.s > 0.01) requestAnimationFrame(t); })(); });
   }
 } catch (e) { console.warn('ola', e); }
-
-/* ---------- lottie-web: пульсирующее кольцо за бейджем (inline-сцена, без внешнего JSON) ---------- */
-try {
-  if (window.lottie) {
-    const pulse = {"v":"5.7.4","fr":30,"ip":0,"op":60,"w":120,"h":120,"nm":"pulse","assets":[],
-      "layers":[{"ddd":0,"ind":1,"ty":4,"nm":"ring","sr":1,
-        "ks":{"o":{"a":0,"k":70},"r":{"a":0,"k":0},"p":{"a":0,"k":[60,60,0]},"a":{"a":0,"k":[0,0,0]},
-          "s":{"a":1,"k":[{"t":0,"s":[60,60,100]},{"t":30,"s":[112,112,100]},{"t":59,"s":[60,60,100]}]}},
-        "ao":0,
-        "shapes":[{"ty":"gr","it":[
-          {"ty":"el","p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[80,80]}},
-          {"ty":"st","c":{"a":0,"k":[0.5,0.7,1,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":5},"lc":2,"lj":2},
-          {"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}],
-        "ip":0,"op":60,"st":0,"bm":0}]};
-    lottie.loadAnimation({ container: document.getElementById('lottieBadge'), renderer: 'svg', loop: true, autoplay: true,
-      animationData: JSON.parse(JSON.stringify(pulse)) });
-  }
-} catch (e) { console.warn('lottie', e); }
-
-/* ---------- TweenJS: мягкое свечение номеров шагов ---------- */
-try {
-  if (window.createjs?.Tween) {
-    document.querySelectorAll('.step b').forEach((el, i) => {
-      const o = { p: 0 };
-      createjs.Tween.get(o, { loop: true }).wait(i * 350).to({ p: 1 }, 700, createjs.Ease.sineInOut).to({ p: 0 }, 700, createjs.Ease.sineInOut);
-      createjs.Ticker.on('tick', () => { el.style.textShadow = '0 0 ' + (12 * o.p) + 'px rgba(127,178,255,.9)'; });
-    });
-  }
-} catch (e) { console.warn('tweenjs', e); }
-</script>
-
-<script type="module">
-/* ---------- lume: настоящая 3D-сцена в футере ---------- */
-try {
-  await import('https://cdn.jsdelivr.net/npm/lume@1/+esm');
-  const scene = document.createElement('lume-scene');
-  scene.style.cssText = 'width:220px;height:220px;margin:0 auto;display:block';
-  scene.setAttribute('perspective', '700');
-  const mesh = document.createElement('lume-mesh');
-  mesh.setAttribute('geometry', 'box');
-  mesh.setAttribute('material', 'basic');
-  mesh.setAttribute('color', '#7fb2ff');
-  mesh.setAttribute('size', '110,110,110');
-  scene.append(mesh);
-  document.getElementById('lumeHolder').append(scene);
-  let t = 0;
-  (function spin() { mesh.rotation.set(0.45, t += 0.015, 0); requestAnimationFrame(spin); })();
-} catch (e) { console.warn('lume', e); }
 </script>
 </body>
 </html>
