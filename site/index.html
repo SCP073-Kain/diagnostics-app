@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Диагностика приёмки — приёмка и диагностика телефонов для сервисного центра</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 <link rel="icon" href="https://avatars.githubusercontent.com/u/311173295?v=4">
 <script src="data.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
@@ -39,6 +39,13 @@
   <!-- ЖИВОЕ ДЕМО ПРИЁМКИ -->
   <section class="glass panel" id="demo">
     <h3>Демо: примите «звонок» клиента <small>данные и правила — из движка приложения (assets/data/diagnostics.json, 218 правил)</small></h3>
+
+    <div class="steps-nav" id="stepsNav">
+      <div class="st" data-s="stepComplaint"><i>1</i> Жалоба</div>
+      <div class="st" data-s="stepForm"><i>2</i> Проверки</div>
+      <div class="st" data-s="stepResult"><i>3</i> Вердикт движка</div>
+      <div class="st" data-s="stepAct"><i>4</i> Акт приёма</div>
+    </div>
 
     <!-- Шаг 1: жалоба -->
     <div id="stepComplaint">
@@ -138,7 +145,14 @@ const state = { idx: -1, answers: {}, result: null };
 function showStep(id) {
   ['stepComplaint', 'stepForm', 'stepResult', 'stepAct'].forEach(s => document.getElementById(s).hidden = s !== id);
   if (window.anime) anime({ targets: '#' + id, opacity: [0, 1], translateY: [14, 0], duration: 500, easing: 'easeOutQuad' });
-  if (id !== 'stepAct') document.getElementById('stepAct').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const seq = ['stepComplaint', 'stepForm', 'stepResult', 'stepAct'];
+  document.querySelectorAll('#stepsNav .st').forEach(st => {
+    const i = seq.indexOf(st.dataset.s), cur = seq.indexOf(id);
+    st.classList.toggle('on', st.dataset.s === id);
+    st.classList.toggle('done', i < cur);
+    st.querySelector('i').textContent = i < cur ? '✓' : (i + 1);
+  });
+  document.getElementById('demo').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /* шаг 1 → 2 */
@@ -149,15 +163,15 @@ document.getElementById('scenGrid').addEventListener('click', e => {
   document.getElementById('formTitle').textContent = '2 · «' + s.icon + ' ' + s.name + '» — проверки при приёмке';
   const qhtml = q => {
     if (q.type === 'bool') return '<div class="qa"><label>' + q.label + '</label><div class="seg"><button data-q="' + q.id + '" data-v="да">Да</button><button data-q="' + q.id + '" data-v="нет">Нет</button></div></div>';
-    if (q.type === 'number') return '<div class="qa"><label>' + q.label + '</label><input type="number" step="0.01" data-q="' + q.id + '" placeholder="' + q.unit + '"></div>';
+    if (q.type === 'number') return '<div class="qa"><label>' + q.label + '</label><div class="input-row"><input type="number" step="0.01" data-q="' + q.id + '" placeholder="—"><span class="unit">' + q.unit + '</span></div></div>';
     return '<div class="qa"><label>' + q.label + '</label><select data-q="' + q.id + '"><option value="">— не проверено —</option>' +
       q.options.map(o => '<option>' + o + '</option>').join('') + '</select></div>';
   };
   document.getElementById('qaShared').innerHTML = window.DIAG.shared.map(n => qhtml({ id: n, label: n, type: 'bool' })).join('');
   document.getElementById('qaScenario').innerHTML = s.questions.map(qhtml).join('');
   showStep('stepForm');
-  if (window.anime) anime({ targets: '.scen', backgroundColor: [{ value: 'rgba(127,178,255,0)' }] });
-  b.style.borderColor = 'var(--acc)';
+  document.querySelectorAll('.scen').forEach(x => x.classList.remove('sel'));
+  b.classList.add('sel');
 });
 
 /* сегменты да/нет */
@@ -191,7 +205,7 @@ document.getElementById('evalBtn').addEventListener('click', () => {
     const sc = scores[h], conf = sumPos > 0 && sc > 0 ? Math.round(sc / sumPos * 100) : 0;
     const why = reasons[h].slice(0, 3).map(r => '· ' + r.text).join('<br>');
     const color = sc > 0 ? 'var(--acc)' : 'var(--dim)';
-    return '<div class="hypo big"><div class="hypo-head"><b>' + (i + 1) + '. ' + h + '</b><span style="color:' + color + '">' +
+    return '<div class="hypo big' + (i === 0 && sc > 0 ? ' leader' : '') + '"><div class="hypo-head"><b>' + (i === 0 && sc > 0 ? '🎯 ' : '') + (i + 1) + '. ' + h + '</b><span style="color:' + color + '">' +
       (sc > 0 ? 'балл ' + sc + ' · доверие ' + conf + '%' : 'подтверждений нет') + '</span></div>' +
       '<div class="bar"><i style="width:0" data-w="' + (sc > 0 ? sc / max * 100 : 0) + '"></i></div>' +
       (why ? '<div class="why">' + why + '</div>' : '') + '</div>';
