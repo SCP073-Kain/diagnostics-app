@@ -17,11 +17,13 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'act/intake_act_writer.dart';
 import 'core/data_schema.dart';
 import 'core/feature_flags.dart';
 import 'core/locale_controller.dart';
+import 'core/support_link.dart';
 import 'engine/scoring_engine.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/dataset_text.dart';
@@ -518,7 +520,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       final updates = await UpdateBootstrap.resolveDownloadDirectory();
       DeviceLog.instance.attach(
         AppLogger(
-          directory: Directory('${updates.parent.path}${Platform.pathSeparator}logs'),
+          directory: Directory(
+            '${updates.parent.path}${Platform.pathSeparator}logs',
+          ),
           fileName: 'device.log',
         ),
       );
@@ -602,6 +606,24 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         ),
       ),
     );
+  }
+
+  /// Opens the donation page in the system browser.
+  ///
+  /// The only entry point is the «Поддержать проект» button on «О тестере»;
+  /// the link never opens on its own (no startup prompts). Any failure —
+  /// no browser, platform rejection, missing plugin — degrades to a short
+  /// message instead of an unhandled error.
+  Future<void> _openBoosty() async {
+    try {
+      final launched = await launchUrl(
+        Uri.parse(kBoostyUrl),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) _showMessage(_l10n.supportOpenFailed);
+    } on Object {
+      _showMessage(_l10n.supportOpenFailed);
+    }
   }
 
   Future<void> _persist() {
@@ -4589,8 +4611,33 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             ),
           ),
           _entrance(
-            'about-self-check',
+            'about-support',
             5,
+            Padding(
+              // Keeps the shared card rhythm (theme cards carry a bottom
+              // margin).
+              padding: const EdgeInsets.only(bottom: AppTokens.space4),
+              child: AppSection(
+                id: 'about-support',
+                title: l10n.supportTitle,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.supportHint),
+                    const SizedBox(height: AppTokens.space3),
+                    FilledButton.icon(
+                      onPressed: _openBoosty,
+                      icon: const Icon(Icons.favorite_outline),
+                      label: Text(l10n.supportBoostyButton),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          _entrance(
+            'about-self-check',
+            6,
             _SelfCheckCard(
               dataset: widget.dataset,
               engine: _engine,
@@ -4603,7 +4650,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           ),
           _entrance(
             'about-faults',
-            6,
+            7,
             // The same two-level faults block as on the statistics tab; the
             // scenario data is shown without calibration numbers here.
             FaultsSection(

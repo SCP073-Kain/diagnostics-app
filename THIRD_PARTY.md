@@ -43,8 +43,7 @@ idevice-утилиты (`ideviceinfo`, `idevice_id`, `idevicediagnostics`,
 
 ## Пакеты pub
 
-Автоматический аудит `scripts/third-party-audit.sh` по `pubspec.lock`
-(90 пакетов + пакеты Flutter SDK): **GPL не обнаружен, 0 нераспознанных
+Автоматический аудит `scripts/third-party-audit.sh` по `pubspec.lock` (113 пакетов + пакеты Flutter SDK): **GPL не обнаружен, 0 нераспознанных
 лицензий**. Ниже — прямые зависимости и наиболее значимые транзитивные;
 полный список воспроизводится командой скрипта.
 
@@ -59,8 +58,9 @@ idevice-утилиты (`ideviceinfo`, `idevice_id`, `idevicediagnostics`,
 | pdf | 3.13.1 | Apache-2.0 |
 | printing | 5.15.1 | Apache-2.0 |
 | shared_preferences | 2.5.6 | BSD-3-Clause |
+| url_launcher | 6.3.3 | BSD-3-Clause |
 
-Полный вывод аудита (все 90 пакетов):
+Полный вывод аудита (все 113 пакетов):
 
 | Пакет | Версия | Лицензия |
 |---|---|---|
@@ -105,6 +105,7 @@ idevice-утилиты (`ideviceinfo`, `idevice_id`, `idevicediagnostics`,
 | jni | 1.2.1 | BSD-3-Clause |
 | jni_flutter | 1.1.0 | BSD-3-Clause |
 | jni_util | 1.0.0 | BSD-3-Clause |
+| json_annotation | 4.12.0 | BSD-3-Clause |
 | leak_tracker | 11.0.2 | BSD-3-Clause |
 | leak_tracker_flutter_testing | 3.0.10 | BSD-3-Clause |
 | leak_tracker_testing | 3.0.2 | BSD-3-Clause |
@@ -137,6 +138,11 @@ idevice-утилиты (`ideviceinfo`, `idevice_id`, `idevicediagnostics`,
 | pub_semver | 2.2.1 | BSD-3-Clause |
 | qr | 3.0.3 | BSD-3-Clause |
 | record_use | 1.1.1 | BSD-3-Clause |
+| screen_retriever | 0.2.2 | MIT |
+| screen_retriever_linux | 0.2.2 | MIT |
+| screen_retriever_macos | 0.2.2 | MIT |
+| screen_retriever_platform_interface | 0.2.2 | MIT |
+| screen_retriever_windows | 0.2.2 | MIT |
 | shared_preferences | 2.5.6 | BSD-3-Clause |
 | shared_preferences_android | 2.5.5 | BSD-3-Clause |
 | shared_preferences_foundation | 2.6.2 | BSD-3-Clause |
@@ -153,11 +159,20 @@ idevice-утилиты (`ideviceinfo`, `idevice_id`, `idevicediagnostics`,
 | term_glyph | 1.2.2 | BSD-3-Clause |
 | test_api | 0.7.14 | BSD-3-Clause |
 | typed_data | 1.4.0 | BSD-3-Clause |
+| url_launcher | 6.3.3 | BSD-3-Clause |
+| url_launcher_android | 6.3.35 | BSD-3-Clause |
+| url_launcher_ios | 6.4.2 | BSD-3-Clause |
+| url_launcher_linux | 3.2.3 | BSD-3-Clause |
+| url_launcher_macos | 3.2.6 | BSD-3-Clause |
+| url_launcher_platform_interface | 2.3.2 | BSD-3-Clause |
+| url_launcher_web | 2.4.3 | BSD-3-Clause |
+| url_launcher_windows | 3.1.7 | BSD-3-Clause |
 | vector_math | 2.4.3 | BSD-3-Clause |
 | vm_service | 15.4.0 | BSD-3-Clause |
 | web | 1.1.2 | BSD-3-Clause |
 | webdriver | 3.2.0 | Apache-2.0 |
 | win32 | 6.4.0 | BSD-3-Clause |
+| window_manager | 0.4.3 | MIT |
 | windows_file_picker | 2.2.0 | MIT |
 | xdg_directories | 1.1.0 | BSD-3-Clause |
 | xml | 7.2.0 | MIT |

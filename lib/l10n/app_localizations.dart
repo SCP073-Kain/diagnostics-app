@@ -3313,6 +3313,30 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Версия приложения: {version}'**
   String aboutVersion(String version);
+
+  /// No description provided for @supportTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поддержать проект'**
+  String get supportTitle;
+
+  /// No description provided for @supportHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Если приложение сэкономило вам время, можно поддержать его разработку на Boosty. Кнопка открывает страницу поддержки в браузере.'**
+  String get supportHint;
+
+  /// No description provided for @supportBoostyButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поддержать на Boosty'**
+  String get supportBoostyButton;
+
+  /// No description provided for @supportOpenFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось открыть ссылку. Проверьте, что доступен браузер, и попробуйте снова.'**
+  String get supportOpenFailed;
 }
 
 class _AppLocalizationsDelegate

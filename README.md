@@ -11,6 +11,9 @@ Features: guided intake, rule-based diagnostics with confidence scores,
 journal, statistics, printable intake act, JSON/CSV export, liquid-glass UI
 with four quality modes, and in-app auto-update.
 
+Support the project: [Boosty](https://boosty.to/scp073kain/donate) (the
+button also lives in the app, on the «О тестере» screen).
+
 ## Build and test
 
 ```sh

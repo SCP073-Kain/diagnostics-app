@@ -1913,4 +1913,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String aboutVersion(String version) {
     return 'Версия приложения: $version';
   }
+
+  @override
+  String get supportTitle => 'Поддержать проект';
+
+  @override
+  String get supportHint =>
+      'Если приложение сэкономило вам время, можно поддержать его разработку на Boosty. Кнопка открывает страницу поддержки в браузере.';
+
+  @override
+  String get supportBoostyButton => 'Поддержать на Boosty';
+
+  @override
+  String get supportOpenFailed =>
+      'Не удалось открыть ссылку. Проверьте, что доступен браузер, и попробуйте снова.';
 }

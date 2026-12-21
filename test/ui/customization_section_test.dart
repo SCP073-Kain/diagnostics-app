@@ -139,7 +139,11 @@ void main() {
     expect(find.byKey(const ValueKey('accent-swatch-default')), findsNothing);
     expect(find.textContaining('Тема:'), findsOneWidget);
 
-    // Expand: three groups render; collapse unloads again.
+    // Expand: three groups render; collapse unloads again. The support
+    // section increased the list height, so aligning display at the top
+    // edge scrolls customization out of view — bring it back first, or the
+    // tap misses the collapsed summary.
+    await scrollIntoBand(tester, customization);
     await tester.tap(customization);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('accent-swatch-default')), findsOneWidget);

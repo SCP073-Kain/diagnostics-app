@@ -859,5 +859,9 @@
   "actFindingGeneric": "Marked: {label}.",
   "calibrationReason": "practice frequency: prior {start}% → with the journal {current}%",
   "calibrationReasonStart": "practice frequency: prior estimate {start}%",
-  "aboutVersion": "App version: {version}"
+  "aboutVersion": "App version: {version}",
+  "supportTitle": "Support the project",
+  "supportHint": "If the app saved you time, you can support its development on Boosty. One click opens the donation page in your browser.",
+  "supportBoostyButton": "Support on Boosty",
+  "supportOpenFailed": "Could not open the link. Check that a browser is available and try again."
 }

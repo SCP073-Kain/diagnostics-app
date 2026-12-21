@@ -206,6 +206,17 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('navigation-about')));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump();
+    // The support section pushed the self-check card below the fold: the
+    // lazy list mounts it on demand, so scroll it into view (jump — a timed
+    // ensureVisible deadlocks the test clock).
+    for (
+      var i = 0;
+      i < 40 && find.text('Самопроверка правил').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+      await tester.pumpAndSettle();
+    }
     expect(find.text('Самопроверка правил'), findsOneWidget);
   });
 

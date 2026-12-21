@@ -1901,4 +1901,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String aboutVersion(String version) {
     return 'App version: $version';
   }
+
+  @override
+  String get supportTitle => 'Support the project';
+
+  @override
+  String get supportHint =>
+      'If the app saved you time, you can support its development on Boosty. One click opens the donation page in your browser.';
+
+  @override
+  String get supportBoostyButton => 'Support on Boosty';
+
+  @override
+  String get supportOpenFailed =>
+      'Could not open the link. Check that a browser is available and try again.';
 }
