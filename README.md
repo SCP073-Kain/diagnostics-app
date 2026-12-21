@@ -1,5 +1,7 @@
 # Diagnostics App
 
+🌐 **Лендинг и веб-пробник устройства:** https://scp073-kain.github.io/diagnostics-app/ (исходники в `site/`, публикуются из ветки `gh-pages`)
+
 Phone intake and diagnostics tool for a repair service center.
 Cross-platform: Android, macOS, Windows and Linux.
 

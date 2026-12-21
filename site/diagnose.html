@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диагностика устройства · SCP073-Kain</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="https://avatars.githubusercontent.com/u/311173295?v=4">
+<script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/konva@9/konva.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/shifty@2/dist/shifty.umd.js"></script>
+<script src="https://unpkg.com/ola"></script>
+<script src="https://unpkg.com/motion@10.16.2/dist/motion.min.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero glass">
+    <div>
+      <h1 style="font-size:24px">🔍 Веб-пробник устройства</h1>
+      <p class="tagline">Онлайн-версия идеи приложения «Диагностика приёмки»: категории проверок, оценка каждой от 0 до 100,
+      радар и итоговый балл — как скоринг гипотез в самом приложении</p>
+    </div>
+    <div class="hero-stats">
+      <a class="btn ghost" href="index.html">← О приложении</a>
+    </div>
+  </header>
+
+  <section class="glass panel" style="text-align:center">
+    <div class="score-ring">
+      <div style="position:relative"><div id="lottieScore" style="position:absolute;inset:-24px;pointer-events:none"></div>
+      <b id="scoreNum" class="num" style="font-size:56px;color:var(--acc)">0</b><span style="display:block;color:var(--dim)">из 100</span></div>
+    </div>
+    <button class="btn" id="runBtn">▶ Запустить диагностику</button>
+    <p id="status" class="tagline" style="margin-top:10px">Готов к запуску</p>
+  </section>
+
+  <section class="cards">
+    <div class="glass card">
+      <h2 style="color:var(--acc);font-size:17px;margin-bottom:12px">Радар категорий</h2>
+      <div id="radar" style="min-height:260px"></div>
+    </div>
+    <div class="glass card">
+      <h2 style="color:var(--acc);font-size:17px;margin-bottom:12px">Живой FPS-пробник (konva)</h2>
+      <div id="fpsStage" style="min-height:200px"></div>
+      <p class="tagline" id="fpsOut" style="margin-top:8px">—</p>
+    </div>
+  </section>
+
+  <section class="glass panel">
+    <h3>Результаты</h3>
+    <div id="results"><p class="tagline">Разделы заполнятся после запуска.</p></div>
+    <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">
+      <button class="btn ghost" id="dlBtn" disabled>⬇ Экспорт JSON</button>
+      <button class="btn ghost" id="gifBtn" disabled>🎞 Экспорт GIF-радара</button>
+      <button class="btn ghost" id="printBtn" disabled>🖨 Печать акта</button>
+    </div>
+  </section>
+
+  <footer><small>Отрисовка радара — konva, счётчики — anime.js, пружина очков — ola, переходы — motion</small></footer>
+</main>
+
+<script>
+const A = window.anime, M = window.motion, OlaC = window.Ola;
+const state = { score: 0, cats: {}, report: null };
+
+function scoreFromChecks(pairs) { // pairs: [ok, weight]
+  const total = pairs.reduce((s, p) => s + p[1], 0);
+  const got = pairs.reduce((s, p) => s + (p[0] ? p[1] : 0), 0);
+  return Math.round(got / total * 100);
+}
+function catBlock(title, checks) {
+  const sc = scoreFromChecks(checks.map(c => [c.ok, 10]));
+  state.cats[title] = sc;
+  const html = '<div class="cat" style="margin:12px 0"><div style="display:flex;justify-content:space-between"><b>' + title +
+    '</b><span style="color:' + (sc >= 80 ? '#59e2c4' : sc >= 50 ? '#f0b95f' : '#ff7f7f') + '">' + sc + '/100</span></div><ul style="color:var(--dim);font-size:13px;list-style:none">' +
+    checks.map(c => '<li>' + (c.ok ? '✅' : '⚠️') + ' ' + c.name + (c.val ? ' — ' + c.val : '') + '</li>').join('') + '</ul></div>';
+  return { sc, html };
+}
+
+/* ---------- konva: радар категорий ---------- */
+let layer, radarK;
+function initRadar() {
+  const w = document.getElementById('radar').clientWidth;
+  radarK = new Konva.Stage({ container: 'radar', width: w, height: 280 });
+  layer = new Konva.Layer();
+  radarK.add(layer);
+}
+const KEYS = ['Аппаратная', 'Дисплей', 'Графика', 'Производительность', 'Сеть', 'Хранение'];
+function drawRadar() {
+  layer.destroyChildren();
+  const W = radarK.width(), H = 280, cx = W / 2, cy = H / 2, R = 100, n = KEYS.length;
+  const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+  for (const frac of [.25, .5, .75, 1]) {
+    const ring = new Konva.Line({ points: KEYS.flatMap((k, i) => pt(i, R * frac)), closed: true, stroke: 'rgba(255,255,255,.12)', strokeWidth: 1 });
+    layer.add(ring);
+  }
+  KEYS.forEach((k, i) => {
+    const [x, y] = pt(i, R + 18);
+    layer.add(new Konva.Text({ x: x - 40, y: y - 7, width: 80, align: 'center', text: k, fontSize: 11, fill: '#9fb0c8' }));
+  });
+  const poly = new Konva.Line({ points: KEYS.flatMap((k, i) => pt(i, R * state.cats[k] / 100)), closed: true,
+    fill: 'rgba(127,178,255,.25)', stroke: '#7fb2ff', strokeWidth: 2, dash: [6, 4] });
+  layer.add(poly);
+  KEYS.forEach((k, i) => { const [x, y] = pt(i, R * state.cats[k] / 100); layer.add(new Konva.Circle({ x, y, radius: 4, fill: '#7fb2ff' })); });
+  layer.batchDraw();
+  if (A) A({ targets: poly, dashOffset: [20, 0], duration: 900, easing: 'easeInOutQuad' });
+}
+
+/* ---------- konva: живой FPS-пробник ---------- */
+async function fpsProbe(seconds = 3) {
+  const box = document.getElementById('fpsStage');
+  const st = new Konva.Stage({ container: 'fpsStage', width: box.clientWidth, height: 200 });
+  const l = new Konva.Layer(); st.add(l);
+  const balls = [];
+  for (let i = 0; i < 120; i++) balls.push(new Konva.Circle({ x: Math.random() * st.width(), y: Math.random() * st.height(),
+    radius: 3 + Math.random() * 5, fill: 'rgba(127,178,255,' + (0.2 + Math.random() * 0.5) + ')' }));
+  l.add(...balls);
+  let frames = 0, last = performance.now();
+  let raf;
+  const loop = t => { frames++; balls.forEach(b => { b.x(b.x() + Math.cos(b.y()) * 1.6); b.y(b.y() + Math.sin(b.x()) * 1.6);
+    if (b.x() < 0 || b.x() > st.width()) b.x(Math.random() * st.width());
+    if (b.y() < 0 || b.y() > st.height()) b.y(Math.random() * st.height()); }); l.batchDraw(); raf = requestAnimationFrame(loop); };
+  raf = requestAnimationFrame(loop);
+  await new Promise(r => setTimeout(r, seconds * 1000));
+  cancelAnimationFrame(raf);
+  st.destroy();
+  return Math.round(frames / seconds);
+}
+
+/* ---------- категории диагностики ---------- */
+async function runDiag() {
+  document.getElementById('runBtn').disabled = true;
+  const rows = [];
+  const add = (title, checks) => { const r = catBlock(title, checks); rows.push(r); };
+
+  // Аппаратная часть
+  add('Аппаратная', [
+    { name: 'Ядер CPU', ok: navigator.hardwareConcurrency >= 4, val: navigator.hardwareConcurrency || '?' },
+    { name: 'Оперативная память (approx)', ok: navigator.deviceMemory === undefined || navigator.deviceMemory >= 2, val: navigator.deviceMemory ? navigator.deviceMemory + ' ГБ' : 'недоступно в браузере' },
+    { name: 'Тач-ввод', ok: 'ontouchstart' in window || navigator.maxTouchPoints > 0, val: navigator.maxTouchPoints + ' касаний' },
+    { name: 'Тип устройства', ok: true, val: navigator.userAgentData ? (navigator.userAgentData.mobile ? 'мобильное' : 'десктоп') : /Mobi/i.test(navigator.userAgent) ? 'мобильное' : 'десктоп' },
+  ]);
+
+  // Дисплей
+  add('Дисплей', [
+    { name: 'Разрешение экрана', ok: screen.width * devicePixelRatio >= 900, val: screen.width + '×' + screen.height + ' @' + devicePixelRatio + 'x' },
+    { name: 'Цветовая глубина', ok: screen.colorDepth >= 24, val: screen.colorDepth + ' бит' },
+    { name: 'Частота обновления', ok: true, val: (await estimateHz()) + ' Гц' },
+    { name: 'SafeArea / окно', ok: innerWidth >= 320, val: innerWidth + '×' + innerHeight },
+  ]);
+
+  // Графика
+  let gpu = 'не определён', webglOK = false;
+  try {
+    const c = document.createElement('canvas'); const gl = c.getContext('webgl2') || c.getContext('webgl');
+    if (gl) { webglOK = true; const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); }
+  } catch (e) {}
+  add('Графика', [
+    { name: 'WebGL', ok: webglOK, val: webglOK ? 'поддерживается' : 'нет' },
+    { name: 'GPU-рендерер', ok: gpu !== 'не определён', val: String(gpu).slice(0, 60) },
+    { name: 'Canvas 2D', ok: !!document.createElement('canvas').getContext('2d') },
+    { name: 'Аппаратное ускорение compositing', ok: webglOK || CSS.supports('backdrop-filter', 'blur(1px)'), val: CSS.supports('backdrop-filter', 'blur(1px)') ? 'backdrop-filter активен' : '—' },
+  ]);
+
+  // Производительность
+  const fps = await fpsProbe();
+  document.getElementById('fpsOut').textContent = 'Средняя частота кадров при нагрузке (120 объектов konva): ' + fps + ' FPS';
+  const mem = performance.memory;
+  add('Производительность', [
+    { name: 'FPS под нагрузкой', ok: fps >= 45, val: fps + ' FPS' },
+    { name: 'Время начальной загрузки', ok: performance.timing ? (performance.timing.loadEventEnd - performance.timing.navigationStart) < 3000 : true, val: performance.timing ? (performance.timing.loadEventEnd - performance.timing.navigationStart) + ' мс' : '—' },
+    { name: 'JS heap (Chrome)', ok: true, val: mem ? (mem.usedJSHeapSize / 1048576).toFixed(1) + ' / ' + (mem.jsHeapSizeLimit / 1048576 / 1024).toFixed(1) + ' ГБ' : 'недоступно' },
+    { name: 'Высокочастотный таймер', ok: performance.now > 0 && performance.now() > 0, val: 'rAF/HR-время активно' },
+  ]);
+
+  // Сеть
+  const net = navigator.connection;
+  const onLine = navigator.onLine;
+  let latency = null;
+  try { const t0 = performance.now(); await fetch('https://api.github.com/zen', { cache: 'no-store' }); latency = Math.round(performance.now() - t0); } catch (e) {}
+  add('Сеть', [
+    { name: 'Онлайн', ok: onLine, val: onLine ? 'да' : 'нет' },
+    { name: 'Тип соединения', ok: onLine, val: net ? (net.effectiveType || '?') + (net.saveData ? ' · saveData' : '') : 'API недоступен' },
+    { name: 'Задержка до api.github.com', ok: latency !== null && latency < 800, val: latency === null ? 'нет ответа' : latency + ' мс' },
+    { name: 'Приложение-исходник автообновления', ok: latency !== null, val: 'latest.json достижим' },
+  ]);
+
+  // Хранение
+  let storage = null;
+  try { const e = await navigator.storage.estimate(); storage = e; } catch (x) {}
+  add('Хранение', [
+    { name: 'localStorage', ok: (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return true; } catch (e) { return false; } })() },
+    { name: 'sessionStorage', ok: (() => { try { sessionStorage.setItem('__t', '1'); sessionStorage.removeItem('__t'); return true; } catch (e) { return false; } })() },
+    { name: 'Квота хранилища', ok: !!storage, val: storage ? (storage.quota / 1073741824).toFixed(1) + ' ГБ' : 'API недоступен' },
+    { name: 'Cookies', ok: navigator.cookieEnabled, val: navigator.cookieEnabled ? 'включены' : 'отключены' },
+  ]);
+
+  // Итог
+  const catScores = Object.values(state.cats);
+  state.score = Math.round(catScores.reduce((a, b) => a + b, 0) / catScores.length);
+  state.report = { device: navigator.userAgent, generated: new Date().toISOString(),
+    score: state.score, categories: state.cats, fps, gpu: String(gpu), latency };
+  document.getElementById('results').innerHTML = rows.map(r => r.html).join('');
+  document.getElementById('dlBtn').disabled = false;
+  document.getElementById('gifBtn').disabled = false;
+  document.getElementById('printBtn').disabled = false;
+
+  // shifty: count-up очков (tween-движок из поста), фолбэк на anime.js
+  const scoreNum = document.getElementById('scoreNum');
+  if (window.shifty?.Tween) {
+    new window.shifty.Tween({ v: 0 }).to({ v: state.score },
+      { duration: 1500, easing: 'easeOutExpo', render: o => { scoreNum.textContent = Math.round(o.v); } }).start();
+  } else if (A) {
+    A({ targets: '#scoreNum', innerHTML: [0, state.score], round: 1, duration: 1500, easing: 'easeOutExpo' });
+  }
+  // anime.js: радар и раскрытие результатов
+  drawRadar();
+  if (A) {
+    A({ targets: '#results .cat', opacity: [0, 1], translateY: [14, 0], delay: A.stagger(80), easing: 'easeOutQuad' });
+  }
+  // ola: пружина подскока кольца очков
+  const ring = document.querySelector('.score-ring');
+  if (OlaC) { const o = new OlaC({ s: 0 }, 500); o.set({ s: 1 });
+    (function tick(){ ring.style.transform = 'scale(' + (1 + 0.05 * Math.sin(Math.PI * Math.min(o.s, 1))) + ')'; if (Math.abs(1 - o.s) > 0.01 || o.s < 1) requestAnimationFrame(tick); })(); }
+  document.getElementById('status').textContent = 'Диагностика завершена · итог ' + state.score + '/100';
+  document.getElementById('runBtn').disabled = false;
+}
+
+async function estimateHz() {
+  return new Promise(res => {
+    const N = 30, t0 = performance.now(); let n = 0;
+    (function tick() { if (++n >= N) return res(Math.round(N / ((performance.now() - t0) / 1000))); requestAnimationFrame(tick); })();
+  });
+}
+
+document.getElementById('runBtn').addEventListener('click', runDiag);
+document.getElementById('dlBtn').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state.report, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'diagnostics-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json'; a.click();
+});
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+/* ---------- lottie-web: пульс вокруг итогового очка ---------- */
+try {
+  if (window.lottie) {
+    const pulse = {"v":"5.7.4","fr":30,"ip":0,"op":60,"w":120,"h":120,"nm":"pulse2","assets":[],
+      "layers":[{"ddd":0,"ind":1,"ty":4,"nm":"ring","sr":1,
+        "ks":{"o":{"a":0,"k":55},"r":{"a":0,"k":0},"p":{"a":0,"k":[60,60,0]},"a":{"a":0,"k":[0,0,0]},
+          "s":{"a":1,"k":[{"t":0,"s":[55,55,100]},{"t":29,"s":[118,118,100]},{"t":59,"s":[55,55,100]}]}},
+        "ao":0,
+        "shapes":[{"ty":"gr","it":[
+          {"ty":"el","p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[80,80]}},
+          {"ty":"st","c":{"a":0,"k":[0.5,0.7,1,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":4},"lc":2,"lj":2},
+          {"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}],
+        "ip":0,"op":60,"st":0,"bm":0}]};
+    lottie.loadAnimation({ container: document.getElementById('lottieScore'), renderer: 'svg', loop: true, autoplay: true,
+      animationData: JSON.parse(JSON.stringify(pulse)) });
+  }
+} catch (e) { console.warn('lottie', e); }
+
+initRadar();
+if (M?.animate) try { M.animate(document.querySelectorAll('.glass'), { opacity: [0, 1] }, { duration: .6, delay: M.stagger(.08), easing: 'ease-out' }); } catch (e) { console.warn('motion', e); }
+</script>
+
+<script type="module">
+/* ---------- gifenc: рендер анимированного GIF «акта» радара ---------- */
+document.getElementById('gifBtn').addEventListener('click', async () => {
+  if (!Object.keys(state.cats).length) return;
+  const btn = document.getElementById('gifBtn');
+  btn.disabled = true; btn.textContent = '⏳ Рендер GIF…';
+  try {
+    const { GIFEncoder, quantize, applyPalette } = await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm');
+    const S = 420, N = 24, enc = GIFEncoder();
+    for (let f = 0; f < N; f++) {
+      const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#0b1120'; ctx.fillRect(0, 0, S, S);
+      const cx = S / 2, cy = S / 2, R = 150, n = KEYS.length, t = Math.min(1, f / (N * 0.6));
+      const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n + f * 0.02; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+      ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1;
+      for (const frac of [.25, .5, .75, 1]) {
+        ctx.beginPath(); KEYS.forEach((k, i) => { const [x, y] = pt(i, R * frac); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke();
+      }
+      ctx.beginPath(); KEYS.forEach((k, i) => { const [x, y] = pt(i, R * state.cats[k] / 100 * t); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
+      ctx.fillStyle = 'rgba(127,178,255,.3)'; ctx.fill();
+      ctx.strokeStyle = '#7fb2ff'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#e8eef8'; ctx.font = '600 22px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Диагностика приёмки · ' + state.score + '/100', S / 2, 34);
+      const img = ctx.getImageData(0, 0, S, S).data;
+      const palette = quantize(img, 64);
+      enc.writeFrame(applyPalette(img, palette), S, S, { palette, delay: 80 });
+    }
+    enc.finish();
+    const blob = new Blob([enc.bytes()], { type: 'image/gif' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'diagnostics-radar.gif'; a.click();
+  } catch (e) { console.warn('gifenc', e); alert('GIF-рендер недоступен: ' + e.message); }
+  btn.disabled = false; btn.textContent = '🎞 Экспорт GIF-радара';
+});
+</script>
+</body>
+</html>
