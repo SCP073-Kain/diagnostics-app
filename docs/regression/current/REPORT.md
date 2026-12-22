@@ -1,9 +1,9 @@
-# Визуальная регрессия — 2026-12-20 02:00 MSK
+# Визуальная регрессия — 2026-12-22 19:39 MSK
 
 | | |
 |---|---|
-| Ветка | `feat/reveal-polish` @ `7e2e5a7` |
-| Рабочее дерево | изменено (12 файлов) — снимки отражают незакоммиченные правки |
+| Ветка | `feat/device-layout-wide` @ `8b2ee38` |
+| Рабочее дерево | изменено (24 файлов) — снимки отражают незакоммиченные правки |
 | Flutter | Flutter 3.50.2 |
 | Устройство | `macos` |
 | Контраст | пар с порогом: 64; обязательных ниже порога: **0** |
@@ -21,7 +21,8 @@
 | Матовое | [mode-frosted-light-narrow.png](mode-frosted-light-narrow.png), 780×1600 | [mode-frosted-dark-narrow.png](mode-frosted-dark-narrow.png), 780×1600 |
 | Выключено | [mode-off-light-narrow.png](mode-off-light-narrow.png), 780×1600 | [mode-off-dark-narrow.png](mode-off-dark-narrow.png), 780×1600 |
 
-Скриншоты в этом прогоне не обновлялись (`--contrast`); файлы выше — от предыдущего прогона.
+Всего скопировано из `/var/folders/pf/bkc60s9x4r95sm4rmj59c7y40000gn/T/intake-screenshots`: 22 PNG (включая `01…13-*.png` —
+экраны в обеих темах, широкое и узкое окно, масштаб текста 200 %).
 
 ## Контраст пар
 
