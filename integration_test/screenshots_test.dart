@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -8,7 +9,10 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/services/device/adb_source.dart';
 import 'package:phone_intake_flutter/widgets/app_motion.dart';
+import 'package:phone_intake_flutter/widgets/device_section.dart'
+    show DeviceSectionScope;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Renders the app at fixed window sizes and writes PNG screenshots.
@@ -23,6 +27,18 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('capture app screenshots', (tester) async {
+    // The macOS runner launches the app without bringing its window to the
+    // front («Failed to foreground app»): the engine reports
+    // AppLifecycleState.hidden, the framework sets `framesEnabled = false`
+    // and every `tester.pump(duration)` waits for a frame that will never be
+    // produced — `flutter drive` hangs. Screenshots are rasterized from the
+    // RepaintBoundary, not read from the screen, so the test keeps frames
+    // enabled for its duration (see [_KeepFramesObserver]).
+    final keepFrames = _KeepFramesObserver(binding);
+    WidgetsBinding.instance.addObserver(keepFrames);
+    addTearDown(() => WidgetsBinding.instance.removeObserver(keepFrames));
+    keepFrames.ensureFrames();
+
     final dataset = await DiagnosticDataset.load();
     final preferences = await SharedPreferences.getInstance();
     // Screenshots must not be covered by a real "update available" dialog:
@@ -50,6 +66,27 @@ void main() {
       File('${output.path}/$name.png')
           .writeAsBytesSync(bytes!.buffer.asUint8List());
       debugPrint('SCREENSHOT $name');
+    }
+
+    // Every scenario runs under an explicit wall-clock deadline. In the live
+    // binding `tester.pump(duration)` waits for an engine frame, so a window
+    // that stops producing frames (or a platform call that never returns)
+    // would otherwise keep `flutter drive` waiting forever instead of failing
+    // the run with a readable error.
+    Future<void> scenario(
+      String name,
+      Future<void> Function() body, {
+      Duration limit = const Duration(seconds: 45),
+    }) async {
+      final watch = Stopwatch()..start();
+      await body().timeout(
+        limit,
+        onTimeout: () => fail(
+          'SCENARIO TIMEOUT: «$name» did not finish within '
+          '${limit.inSeconds}s',
+        ),
+      );
+      debugPrint('SCENARIO $name ${watch.elapsedMilliseconds} ms');
     }
 
     Future<void> show({
@@ -151,12 +188,47 @@ void main() {
     // Device section: narrow layout reaches it through the drawer (the
     // bottom bar keeps its four tabs). Long pumps let the drawer close,
     // the section transition and the header reveal finish before the shot.
-    await show(size: narrow, dark: false, id: 'device-light-narrow');
-    await tester.tap(find.byKey(const ValueKey('header-menu')));
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.tap(find.byKey(const ValueKey('drawer-device')));
-    await tester.pump(const Duration(milliseconds: 1500));
-    await shoot('12-device-light-narrow');
+    // The screenshot run must not depend on real hardware. Opening the
+    // section starts a live DeviceDetector (adb track-devices, usbmuxd,
+    // `system_profiler`, `idevice_id -l/-n` every 4 s). A Wi-Fi iPhone that
+    // keeps appearing/disappearing makes the captured state random, and a
+    // poll or trust probe still in flight when the next `show()` disposes
+    // the app resumes on the disposed detector (`notifyListeners` after
+    // `dispose`) and fails the run. DiagnosticApp has no injection seam, so
+    // the test reaches the detector it already mounted through the widget
+    // tree (DeviceSectionScope.detector), stops it, lets whatever was in
+    // flight land while the app is still alive, and seeds a deterministic
+    // fake Android device with the detector's own test hook. No real
+    // channel is consulted afterwards.
+    await scenario(
+      'device-light-narrow',
+      () async {
+        await show(size: narrow, dark: false, id: 'device-light-narrow');
+        await tester.tap(find.byKey(const ValueKey('header-menu')));
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.tap(find.byKey(const ValueKey('drawer-device')));
+        await tester.pump(const Duration(milliseconds: 1500));
+
+        final detector = tester
+            .widget<DeviceSectionScope>(find.byType(DeviceSectionScope))
+            .detector;
+        // No lockdown probes after the stop; the default probe would spawn
+        // `ideviceinfo` for a real network iPhone.
+        detector.setTrustProbe(null);
+        // Cancels the 4 s timer and closes the adb/usbmuxd sockets.
+        await detector.stop();
+        // A poll that had already started (the first one runs inside
+        // `start()`) finishes asynchronously and may still emit a snapshot;
+        // wait it out before pinning the fake device list.
+        await tester.pump(const Duration(seconds: 10));
+        detector.rebuildForTest(
+          adb: const [AdbDeviceLine(serial: 'RF8N20ABCD', state: 'device')],
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+        await shoot('12-device-light-narrow');
+      },
+      limit: const Duration(seconds: 45),
+    );
 
     // Complete act text inside an expanded journal card.
     await show(size: wide, dark: false, id: 'act-example');
@@ -207,4 +279,34 @@ void main() {
     debugPrint('SCREENSHOTS ${written.length}');
     expect(written, isNotEmpty);
   });
+}
+
+/// Keeps the live test binding's frame gate open while the screenshot run
+/// needs frames: see the call site in `main`.
+///
+/// Only the gate is reset (`resetInternalState` clears the lifecycle state
+/// and sets `framesEnabled = true`) instead of injecting a
+/// real «resumed» lifecycle event: a resumed event makes the app re-apply
+/// the display mode and re-fetch device statistics, which would start a live
+/// probe cycle right in the middle of the deterministic device shot.
+class _KeepFramesObserver with WidgetsBindingObserver {
+  _KeepFramesObserver(this.binding);
+
+  final IntegrationTestWidgetsFlutterBinding binding;
+
+  /// Re-enables frames if the engine reported the window as hidden.
+  void ensureFrames() {
+    if (binding.framesEnabled) return;
+    binding.resetInternalState();
+    binding.scheduleFrame();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The binding has already applied `framesEnabled = false` when the
+    // observers are notified; re-open the gate right after so the pending
+    // pump gets its frame.
+    if (binding.framesEnabled) return;
+    scheduleMicrotask(ensureFrames);
+  }
 }
