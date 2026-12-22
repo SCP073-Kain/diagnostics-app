@@ -62,6 +62,31 @@ class AppDimens {
   static const double headerActionSize = 44;
   static const double headerActionRadius = 16;
 
+  // ── Device screen layout («Устройство») ──────────────────────────────────
+  /// ≥: the summary panel rides on the right of the device cards («Информация»
+  /// pane); below it the summary is a compact strip above the cards.
+  static const double deviceSummaryBreakpoint = 900;
+
+  /// ≥: the whole «Информация» pane takes the full screen width and the
+  /// summary plus «Прошивка» move into a right-hand rail
+  /// ([deviceRailWidth]) instead of the 50/50 two-pane split.
+  static const double deviceRailBreakpoint = 1400;
+
+  /// ≥: a device card lays its groups («Общее / Батарея / Память и сеть»)
+  /// in one row instead of stacking them vertically.
+  static const double deviceGroupsRowBreakpoint = 1500;
+
+  /// Width of the summary panel column riding right of the cards.
+  static const double deviceSummaryPanelWidth = 320;
+
+  /// Width of the right-hand rail holding the summary and «Прошивка».
+  static const double deviceRailWidth = 380;
+
+  /// Diameter of the battery-health ring in the summary card; the compact
+  /// strip uses [deviceBatteryRingCompactSize].
+  static const double deviceBatteryRingSize = 96;
+  static const double deviceBatteryRingCompactSize = 64;
+
   // ── Floating header capsule (narrow layout) ──────────────────────────────
   /// Height of the floating «Диагностика» header capsule. The wide sidebar
   /// layout keeps the regular app bar.

@@ -2326,27 +2326,50 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 builder: (context, constraints) {
                   final twoPanes = constraints.maxWidth >= 900;
                   if (twoPanes) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: AppTokens.space4,
-                              right: AppTokens.space4,
+                    // Very wide windows (≥ deviceRailBreakpoint): the
+                    // «Информация» pane takes the full width (device cards
+                    // stop losing half the window to an almost-empty
+                    // «Прошивка» pane) and the summary + «Прошивка» share a
+                    // right-hand rail. When a Recovery/DFU iPhone needs the
+                    // full restore flow, the classic 50/50 two-pane split
+                    // stays so the restore pane keeps its width.
+                    return ListenableBuilder(
+                      listenable: _deviceDetector,
+                      builder: (context, _) {
+                        final railLayout = deviceUsesRailLayout(
+                          constraints.maxWidth,
+                          _deviceDetector.devices,
+                        );
+                        if (railLayout) {
+                          return DeviceInfoCards(
+                            detector: _deviceDetector,
+                            probeService: BatteryProbeService.production(),
+                            firmwareAside: _deviceFirmwareSection(context),
+                          );
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppTokens.space4,
+                                  right: AppTokens.space4,
+                                ),
+                                child: _deviceInfoSection(context),
+                              ),
                             ),
-                            child: _deviceInfoSection(context),
-                          ),
-                        ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: AppTokens.space4,
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: AppTokens.space4,
+                                ),
+                                child: _deviceFirmwareSection(context),
+                              ),
                             ),
-                            child: _deviceFirmwareSection(context),
-                          ),
-                        ),
-                      ],
+                          ],
+                        );
+                      },
                     );
                   }
                   return Column(

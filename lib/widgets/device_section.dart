@@ -19,12 +19,14 @@ import '../services/device/device_provider.dart';
 import '../services/device/ios_provider.dart';
 import '../services/device/restore/restore_controller.dart';
 import '../services/updater/update_bootstrap.dart';
+import '../theme/app_dimens.dart';
 import '../theme/design_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
 import '../ui/motion/motion.dart';
 import 'app_notice.dart';
 import 'app_section.dart';
 import 'app_motion.dart';
+import 'glass_surface.dart' show GlassModeScope, GlassSurfaceButton;
 import 'restore_pane.dart';
 
 /// Starts the [DeviceDetector] while the «Устройство» section is on screen
@@ -79,6 +81,37 @@ DeviceProvider providerFor(DeviceIdentity device, DeviceProvider? override) =>
       DetectedPlatform.unknown => override ?? AndroidDeviceProvider(),
     };
 
+/// Localized wording of a statistics-source failure, null when the source
+/// did not report an error. Shared by the value rows, the header key fields
+/// and the summary tiles so «—» never hides its reason.
+String? _statsReasonText(
+  AppLocalizations l10n,
+  StatsUnavailableReason? reason,
+) => switch (reason) {
+  null => null,
+  StatsUnavailableReason.adbNotFound => l10n.deviceReasonAdbNotFound,
+  StatsUnavailableReason.notAuthorized => l10n.deviceReasonNotAuthorized,
+  StatsUnavailableReason.offline => l10n.deviceReasonOffline,
+  StatsUnavailableReason.timeout => l10n.deviceReasonTimeout,
+  StatsUnavailableReason.commandFailed => l10n.deviceReasonCommandFailed,
+  StatsUnavailableReason.notSupported => l10n.deviceReasonNotSupported,
+  StatsUnavailableReason.restricted => l10n.deviceRestrictedAndroid,
+  StatsUnavailableReason.shellUnavailable => l10n.deviceReasonShellUnavailable,
+};
+
+/// Whether the «Устройство» screen uses the very-wide rail layout: the
+/// «Информация» pane takes the full width and the summary plus «Прошивка»
+/// share a right-hand rail. A Recovery/DFU iPhone keeps the classic 50/50
+/// split so the restore flow keeps its width.
+bool deviceUsesRailLayout(double width, Iterable<DeviceIdentity> devices) {
+  if (width < AppDimens.deviceRailBreakpoint) return false;
+  return !devices.any(
+    (device) =>
+        device.platform == DetectedPlatform.ios &&
+        (device.mode == DeviceMode.recovery || device.mode == DeviceMode.dfu),
+  );
+}
+
 /// «Информация об устройствах»: the pane heading plus glass cards per
 /// connected device. The stats snapshot lives HERE (one fetch per device),
 /// the cards and the right-side summary panel are views over it — a fetch
@@ -89,6 +122,7 @@ class DeviceInfoCards extends StatefulWidget {
     this.statsProvider,
     this.exportSave,
     this.probeService,
+    this.firmwareAside,
     super.key,
   });
 
@@ -106,6 +140,12 @@ class DeviceInfoCards extends StatefulWidget {
   /// the probe entirely — widget tests stay adb-free by default; production
   /// passes [BatteryProbeService.production] from app.dart.
   final BatteryProbeService? probeService;
+
+  /// «Прошивка» pane shown inside the right-hand rail under the summary on
+  /// very wide windows (≥ [AppDimens.deviceRailBreakpoint]). Null keeps the
+  /// two-pane split owned by the screen (app.dart). The pane widget stays
+  /// owned by the screen; only its placement moves into the rail.
+  final Widget? firmwareAside;
 
   @override
   State<DeviceInfoCards> createState() => _DeviceInfoCardsState();
@@ -188,7 +228,7 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
       listenable: widget.detector,
       builder: (context, _) {
         final devices = widget.detector.devices;
-        if (devices.isEmpty) {
+        if (devices.isEmpty && widget.firmwareAside == null) {
           return AppSection(
             id: 'device-info',
             title: l10n.deviceSectionTitle,
@@ -200,58 +240,69 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
           );
         }
         final theme = Theme.of(context);
-        final heading = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        // Heading: the pane title with the export actions as glass buttons
+        // on the same line, right-aligned (plan item 4). Wrap keeps the
+        // single line on wide windows and drops the buttons below the title
+        // instead of overflowing on a narrow phone.
+        final heading = Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: AppTokens.space2,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space4),
-              child: Text(
-                l10n.deviceSectionTitle,
-                style: theme.textTheme.titleLarge,
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: DiagnosticsExportButton(
-                detector: widget.detector,
-                saveReport: widget.exportSave,
-              ),
+            Text(l10n.deviceSectionTitle, style: theme.textTheme.titleLarge),
+            DiagnosticsExportButton(
+              detector: widget.detector,
+              saveReport: widget.exportSave,
             ),
           ],
         );
-        final cardsColumn = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final device in devices)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppTokens.space4),
-                child: _DeviceCard(
-                  device: device,
-                  stats: _stats[device.key],
-                  loading: _loading.contains(device.key),
-                  onRefresh: () => unawaited(_refresh(device)),
-                  probeControl:
-                      _probeService == null ||
-                          device.platform == DetectedPlatform.ios
-                      ? null
-                      : _ProbeControl(
-                          key: ValueKey('probe-${device.key}'),
-                          device: device,
-                          service: _probeService!,
-                          revision: _probeRevision,
-                        ),
+        // Cards depend on the window width (groups in a row on very wide
+        // windows), so they build inside the [LayoutBuilder].
+        Widget cardsColumnFor(bool groupsInRow) => devices.isEmpty
+            ? AppSection(
+                id: 'device-info',
+                title: null,
+                child: DeviceEmptyState(
+                  icon: Icons.usb,
+                  title: l10n.deviceEmptyTitle,
+                  body: l10n.deviceEmptyBody,
                 ),
-              ),
-          ],
-        );
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final device in devices)
+                    _DeviceCard(
+                      device: device,
+                      stats: _stats[device.key],
+                      loading: _loading.contains(device.key),
+                      onRefresh: () => unawaited(_refresh(device)),
+                      groupsInRow: groupsInRow,
+                      probeControl:
+                          _probeService == null ||
+                              device.platform == DetectedPlatform.ios
+                          ? null
+                          : _ProbeControl(
+                              key: ValueKey('probe-${device.key}'),
+                              device: device,
+                              service: _probeService!,
+                              revision: _probeRevision,
+                            ),
+                    ),
+                ],
+              );
         // The summary panel rides on the right on wide windows; on narrow
-        // ones it becomes a strip under the cards.
+        // ones it becomes a strip under the cards. On very wide windows
+        // (≥ deviceRailBreakpoint) the whole «Информация» pane takes the
+        // screen width and the summary plus «Прошивка» share a right-hand
+        // rail, so the cards stop losing half the window to an almost-empty
+        // firmware pane.
         return LayoutBuilder(
           builder: (context, constraints) {
-            // Wide: the panel rides on the right (320 px). Narrow: a
-            // compact summary strip sits ABOVE the cards so the key
-            // battery figures are visible without scrolling.
-            final wide = constraints.maxWidth >= 900;
+            final width = constraints.maxWidth;
+            final wide = width >= AppDimens.deviceSummaryBreakpoint;
+            final groupsInRow = width >= AppDimens.deviceGroupsRowBreakpoint;
+            final cardsColumn = cardsColumnFor(groupsInRow);
             final summary = _SummaryPanel(
               devices: devices,
               statsOf: (device) => _stats[device.key],
@@ -261,16 +312,33 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
               compact: !wide,
             );
             if (wide) {
+              final rail = widget.firmwareAside != null
+                  ? SizedBox(
+                      width: AppDimens.deviceRailWidth,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          summary,
+                          const SizedBox(height: AppTokens.space4),
+                          widget.firmwareAside!,
+                        ],
+                      ),
+                    )
+                  : SizedBox(
+                      width: AppDimens.deviceSummaryPanelWidth,
+                      child: summary,
+                    );
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   heading,
+                  const SizedBox(height: AppTokens.space4),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(child: cardsColumn),
                       const SizedBox(width: AppTokens.space4),
-                      SizedBox(width: 320, child: summary),
+                      rail,
                     ],
                   ),
                 ],
@@ -530,15 +598,30 @@ class DiagnosticsExportButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    final mode = GlassModeScope.of(context);
+    // Wrap, not Row: on a phone-width window the two glass buttons do not
+    // fit on one line and drop to the next line instead of overflowing.
+    // Secondary style: label only (no leading icon), so both buttons plus
+    // the RU heading still fit one line at 1100 px.
+    return Wrap(
+      spacing: AppTokens.space2,
+      runSpacing: AppTokens.space2,
       children: [
-        TextButton(
+        GlassSurfaceButton(
+          mode: mode,
+          quality: LiquidGlassTheme.scrollingContentQuality,
+          height: AppDimens.controlHeight,
+          padding: const EdgeInsets.symmetric(horizontal: AppTokens.space4),
+          semanticLabel: l10n.deviceExportDiagnostics,
           onPressed: () => unawaited(_export(context)),
           child: Text(l10n.deviceExportDiagnostics),
         ),
-        const SizedBox(width: AppTokens.space2),
-        TextButton(
+        GlassSurfaceButton(
+          mode: mode,
+          quality: LiquidGlassTheme.scrollingContentQuality,
+          height: AppDimens.controlHeight,
+          padding: const EdgeInsets.symmetric(horizontal: AppTokens.space4),
+          semanticLabel: l10n.deviceExportJson,
           onPressed: () => unawaited(_exportJson(context)),
           child: Text(l10n.deviceExportJson),
         ),
@@ -557,6 +640,7 @@ class _DeviceCard extends StatelessWidget {
     required this.stats,
     required this.loading,
     required this.onRefresh,
+    this.groupsInRow = false,
     this.probeControl,
   });
 
@@ -564,6 +648,11 @@ class _DeviceCard extends StatelessWidget {
   final DeviceStats? stats;
   final bool loading;
   final VoidCallback onRefresh;
+
+  /// Very wide window: the three groups («Общее / Батарея / Память и сеть»)
+  /// share one row instead of stacking, so the extra card width turns into
+  /// visible data instead of blank space.
+  final bool groupsInRow;
 
   /// Battery probe status/removal control (Android only, null when the
   /// probe is disabled).
@@ -587,12 +676,39 @@ class _DeviceCard extends StatelessWidget {
     }
 
     final issue = device.issue;
+    Widget groupPane(int index) => _StaggeredEntrance(
+      index: index + 1,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppTokens.space4),
+        child: AppSection(
+          id: 'device-${device.key}-group-$index',
+          title: visible[index].title,
+          child: loading && stats == null
+              ? const _ShimmerGroup(rows: 4)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var r = 0; r < visible[index].rows.length; r++)
+                      _DeviceValueRow(
+                        key: ValueKey(
+                          'device-row-${visible[index].rows[r].field ?? r}-$r',
+                        ),
+                        row: visible[index].rows[r],
+                        stats: stats,
+                      ),
+                  ],
+                ),
+        ),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: AppTokens.space4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header strip: model + mode + refresh.
+          // Header strip: model + mode + refresh + the compact key-fields
+          // line (manufacturer, OS) so the «Общее» values stay visible
+          // before the groups scroll into view.
           AppSection(
             id: 'device-${device.key}-header',
             title:
@@ -600,56 +716,63 @@ class _DeviceCard extends StatelessWidget {
                 stats?.model ??
                 _platformLabel(l10n, device.platform),
             summary: Text(_modeLabel(l10n, device.mode)),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (loading)
-                  const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                else
-                  const Icon(Icons.devices_other, size: 18),
-                const Spacer(),
-                if (probeControl != null)
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppTokens.space2),
-                    child: probeControl,
-                  ),
-                TextButton.icon(
-                  onPressed: loading ? null : onRefresh,
-                  icon: const Icon(Icons.refresh),
-                  label: Text(l10n.deviceRefresh),
+                Row(
+                  children: [
+                    if (loading)
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    else
+                      const Icon(Icons.devices_other, size: 18),
+                    const Spacer(),
+                    if (probeControl != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: AppTokens.space2),
+                        child: probeControl,
+                      ),
+                    TextButton.icon(
+                      onPressed: loading ? null : onRefresh,
+                      icon: const Icon(Icons.refresh),
+                      label: Text(l10n.deviceRefresh),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: AppTokens.space2),
+                _DeviceKeyFields(device: device, stats: stats),
               ],
             ),
           ),
-          for (var i = 0; i < visible.length; i++)
+          // The critical issue notice sits right under the device header —
+          // a probe that dropped mid-run must never hide under the battery
+          // groups — and carries the refresh action next to its icon.
+          if (issue != null)
             _StaggeredEntrance(
-              index: i + 1,
+              index: 1,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: AppTokens.space4),
-                child: AppSection(
-                  id: 'device-${device.key}-group-$i',
-                  title: visible[i].title,
-                  child: loading && stats == null
-                      ? const _ShimmerGroup(rows: 4)
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (var r = 0; r < visible[i].rows.length; r++)
-                              _DeviceValueRow(
-                                key: ValueKey(
-                                  'device-row-${visible[i].rows[r].field ?? r}-$r',
-                                ),
-                                row: visible[i].rows[r],
-                                stats: stats,
-                              ),
-                          ],
-                        ),
+                child: AppNotice(
+                  color: LiquidGlassTheme.warning(theme.brightness),
+                  text: _issueText(l10n, issue),
+                  actionLabel: l10n.deviceRefresh,
+                  onAction: loading ? null : onRefresh,
                 ),
               ),
             ),
+          if (groupsInRow)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < visible.length; i++)
+                  Expanded(child: groupPane(i)),
+              ],
+            )
+          else
+            for (var i = 0; i < visible.length; i++) groupPane(i),
           if (unavailableRows.isNotEmpty)
             _StaggeredEntrance(
               index: visible.length + 1,
@@ -663,17 +786,6 @@ class _DeviceCard extends StatelessWidget {
                     for (final row in unavailableRows)
                       _DeviceValueRow(row: row, stats: stats, muted: true),
                   ],
-                ),
-              ),
-            ),
-          if (issue != null)
-            _StaggeredEntrance(
-              index: visible.length + 2,
-              child: Padding(
-                padding: const EdgeInsets.only(top: AppTokens.space2),
-                child: AppNotice(
-                  color: LiquidGlassTheme.warning(theme.brightness),
-                  text: _issueText(l10n, issue),
                 ),
               ),
             ),
@@ -695,14 +807,9 @@ class _DeviceCard extends StatelessWidget {
         ? null
         : (100 - stats!.batteryWearPercent!).round();
     return [
+      // Manufacturer and OS live in the header's compact key-fields line;
+      // «Общее» keeps the identity and connectivity rows.
       _RowGroup(l10n.deviceGroupGeneral, [
-        _DeviceRow(
-          l10n.deviceRowManufacturer,
-          stats?.manufacturer ?? '—',
-          field: 'model',
-          unavailable: stats?.manufacturer == null,
-        ),
-        _DeviceRow(l10n.deviceRowOs, _osValue(stats, l10n), field: 'os'),
         _DeviceRow(
           l10n.deviceRowId,
           device.id,
@@ -806,16 +913,6 @@ class _DeviceCard extends StatelessWidget {
     ];
   }
 
-  String _osValue(DeviceStats? stats, AppLocalizations l10n) {
-    final parts = <String>[
-      if (stats?.osVersion != null) stats!.osVersion!,
-      if (stats?.osSdk != null) 'API ${stats!.osSdk!}',
-    ];
-    return parts.isEmpty
-        ? _notAvailable(l10n, stats, 'getprop')
-        : parts.join(' · ');
-  }
-
   String _batteryValue(DeviceStats? stats, AppLocalizations l10n) {
     if (stats == null) return _notAvailable(l10n, stats, 'battery');
     final parts = <String>[
@@ -889,7 +986,7 @@ class _DeviceCard extends StatelessWidget {
     for (final source in sources) {
       final reason = stats?.unavailable[source];
       if (reason != null) {
-        return '${l10n.deviceUnavailable} · ${_reasonText(l10n, reason)}';
+        return '${l10n.deviceUnavailable} · ${_statsReasonText(l10n, reason)}';
       }
     }
     return l10n.deviceUnavailable;
@@ -904,23 +1001,8 @@ class _DeviceCard extends StatelessWidget {
         stats?.unavailable[source] ??
         (stats == null ? null : StatsUnavailableReason.notSupported);
     if (reason == null) return l10n.deviceUnavailable;
-    return '${l10n.deviceUnavailable} · ${_reasonText(l10n, reason)}';
+    return '${l10n.deviceUnavailable} · ${_statsReasonText(l10n, reason)}';
   }
-
-  static String _reasonText(
-    AppLocalizations l10n,
-    StatsUnavailableReason reason,
-  ) => switch (reason) {
-    StatsUnavailableReason.adbNotFound => l10n.deviceReasonAdbNotFound,
-    StatsUnavailableReason.notAuthorized => l10n.deviceReasonNotAuthorized,
-    StatsUnavailableReason.offline => l10n.deviceReasonOffline,
-    StatsUnavailableReason.timeout => l10n.deviceReasonTimeout,
-    StatsUnavailableReason.commandFailed => l10n.deviceReasonCommandFailed,
-    StatsUnavailableReason.notSupported => l10n.deviceReasonNotSupported,
-    StatsUnavailableReason.restricted => l10n.deviceRestrictedAndroid,
-    StatsUnavailableReason.shellUnavailable =>
-      l10n.deviceReasonShellUnavailable,
-  };
 
   String _ramValue(DeviceStats? stats, AppLocalizations l10n) {
     final total = stats?.ramTotalKb;
@@ -1026,6 +1108,97 @@ class _DeviceCard extends StatelessWidget {
       );
     }
     return _DeviceRow(label, '—', field: field);
+  }
+}
+
+/// Compact key-fields line in the device header: the manufacturer and the
+/// OS version sit right under the model, so the «Общее» group no longer has
+/// to be scrolled into view for the basics. Unavailable values show «—»
+/// with a tooltip carrying the failure reason.
+class _DeviceKeyFields extends StatelessWidget {
+  const _DeviceKeyFields({required this.device, required this.stats});
+
+  final DeviceIdentity device;
+  final DeviceStats? stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final osParts = <String>[
+      if (stats?.osVersion != null) stats!.osVersion!,
+      if (stats?.osSdk != null) 'API ${stats!.osSdk!}',
+    ];
+    final fields = <({String label, String value, String? tooltip})>[
+      (
+        label: l10n.deviceRowManufacturer,
+        value: stats?.manufacturer ?? '—',
+        tooltip:
+            stats?.provenance['model']?.source ??
+            _statsReasonText(l10n, stats?.unavailable['model']),
+      ),
+      (
+        label: l10n.deviceRowOs,
+        value: osParts.isEmpty ? '—' : osParts.join(' · '),
+        tooltip:
+            stats?.provenance['os']?.source ??
+            _statsReasonText(l10n, stats?.unavailable['os']),
+      ),
+    ];
+    return Wrap(
+      spacing: AppTokens.space5,
+      runSpacing: AppTokens.space1,
+      children: [
+        for (final field in fields)
+          _DeviceKeyField(
+            label: field.label,
+            value: field.value,
+            tooltip: field.tooltip,
+          ),
+      ],
+    );
+  }
+}
+
+/// One key field: a muted label over the plain value; the tooltip explains
+/// where the value comes from (or why it is missing).
+class _DeviceKeyField extends StatelessWidget {
+  const _DeviceKeyField({
+    required this.label,
+    required this.value,
+    this.tooltip,
+  });
+
+  final String label;
+  final String value;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final valueText = Text(
+      value,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        fontWeight: FontWeight.w500,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(width: AppTokens.space2),
+        if (tooltip == null)
+          valueText
+        else
+          Tooltip(message: tooltip, child: valueText),
+      ],
+    );
   }
 }
 
@@ -1204,6 +1377,14 @@ class _SummaryCard extends StatelessWidget {
         stats!.unavailable.values.any(
           (reason) => reason == StatsUnavailableReason.commandFailed,
         );
+    // One geometry for every device: the ring column (with its charge
+    // caption) on the left, the «Циклы / Температура / Напряжение» tiles on
+    // the right — positions and spacings come from the shared tokens, so
+    // two cards never drift apart.
+    final ringSize = compact
+        ? AppDimens.deviceBatteryRingCompactSize
+        : AppDimens.deviceBatteryRingSize;
+    final unavailable = stats?.unavailable;
     return AppSection(
       id: 'device-summary-${device.key}',
       title: device.model ?? stats?.model ?? device.id,
@@ -1214,45 +1395,67 @@ class _SummaryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Column(
                       children: [
                         _BatteryHealthRing(
                           percent: ringPercent,
-                          size: compact ? 64 : 96,
+                          size: ringSize,
                           chargeMode: ringShowsCharge,
                         ),
                         if (ringShowsCharge) ...[
                           const SizedBox(height: AppTokens.space1),
-                          Text(
-                            l10n.deviceRingCharge,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                          SizedBox(
+                            width: ringSize,
+                            child: Text(
+                              l10n.deviceRingCharge,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                              textAlign: TextAlign.center,
                             ),
-                            textAlign: TextAlign.center,
                           ),
                         ],
                       ],
                     ),
-                    const Spacer(),
+                    const SizedBox(width: AppTokens.space4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _SummaryTile(
+                            label: l10n.deviceRowCycles,
+                            value: stats?.batteryCycles?.toString(),
+                            tooltip: _statsReasonText(
+                              l10n,
+                              unavailable?['battery'],
+                            ),
+                          ),
+                          _SummaryTile(
+                            label: l10n.deviceRowTemperature,
+                            value: stats?.batteryTemperatureC == null
+                                ? null
+                                : '${stats!.batteryTemperatureC!.toStringAsFixed(1)} °C',
+                            tooltip: _statsReasonText(
+                              l10n,
+                              unavailable?['battery'] ?? unavailable?['sysfs'],
+                            ),
+                          ),
+                          _SummaryTile(
+                            label: l10n.deviceRowVoltage,
+                            value: stats?.batteryVoltageMv == null
+                                ? null
+                                : '${(stats!.batteryVoltageMv! / 1000).toStringAsFixed(2)} В',
+                            tooltip: _statsReasonText(
+                              l10n,
+                              unavailable?['sysfs'],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
-                ),
-                const SizedBox(height: AppTokens.space3),
-                _SummaryTile(
-                  label: l10n.deviceRowCycles,
-                  value: stats?.batteryCycles?.toString(),
-                ),
-                _SummaryTile(
-                  label: l10n.deviceRowTemperature,
-                  value: stats?.batteryTemperatureC == null
-                      ? null
-                      : '${stats!.batteryTemperatureC!.toStringAsFixed(1)} °C',
-                ),
-                _SummaryTile(
-                  label: l10n.deviceRowVoltage,
-                  value: stats?.batteryVoltageMv == null
-                      ? null
-                      : '${(stats!.batteryVoltageMv! / 1000).toStringAsFixed(2)} В',
                 ),
                 if (hasError) ...[
                   const SizedBox(height: AppTokens.space2),
@@ -1363,18 +1566,29 @@ class _RingPainter extends CustomPainter {
       oldDelegate.percent != percent || oldDelegate.color != color;
 }
 
-/// One summary tile: the label over the animated value («недоступно» gray
-/// when the device does not report it).
+/// One summary tile: the label over the animated value. A value the device
+/// does not report shows the shared «—» marker with a tooltip carrying the
+/// failure reason, so every summary card reads the same way.
 class _SummaryTile extends StatelessWidget {
-  const _SummaryTile({required this.label, this.value});
+  const _SummaryTile({required this.label, this.value, this.tooltip});
 
   final String label;
   final String? value;
 
+  /// Failure reason shown as the tooltip over the «—» marker; null when the
+  /// value is present or the source stayed silent.
+  final String? tooltip;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
+    final valueText = Text(
+      value ?? '—',
+      key: ValueKey(value),
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: value == null ? theme.colorScheme.onSurfaceVariant : null,
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
       child: Row(
@@ -1389,15 +1603,9 @@ class _SummaryTile extends StatelessWidget {
           ),
           AnimatedSwitcher(
             duration: MotionDurations.fast,
-            child: Text(
-              value ?? l10n.deviceUnavailable,
-              key: ValueKey(value),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: value == null
-                    ? theme.colorScheme.onSurfaceVariant
-                    : null,
-              ),
-            ),
+            child: tooltip == null
+                ? valueText
+                : Tooltip(message: tooltip, child: valueText),
           ),
         ],
       ),
@@ -1550,7 +1758,7 @@ class _DeviceValueRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            flex: 2,
+            flex: 1,
             child: Text(
               row.label,
               style: theme.textTheme.bodySmall?.copyWith(
@@ -1559,24 +1767,28 @@ class _DeviceValueRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppTokens.space3),
-          AnimatedSwitcher(
-            duration: MotionDurations.fast,
-            child: (provenance?.source ?? (muted ? null : row.value)) == null
-                ? Text(
-                    value,
-                    key: ValueKey('v-$value'),
-                    style: monoStyle,
-                    textAlign: TextAlign.end,
-                  )
-                : Tooltip(
-                    key: ValueKey('tooltip-${row.field ?? row.label}-$value'),
-                    message: provenance?.source ?? row.value,
-                    child: Text(
+          // Flexible: inside a groups-in-row pane the value cell is narrow
+          // and long values wrap instead of overflowing the row.
+          Flexible(
+            child: AnimatedSwitcher(
+              duration: MotionDurations.fast,
+              child: (provenance?.source ?? (muted ? null : row.value)) == null
+                  ? Text(
                       value,
+                      key: ValueKey('v-$value'),
                       style: monoStyle,
                       textAlign: TextAlign.end,
+                    )
+                  : Tooltip(
+                      key: ValueKey('tooltip-${row.field ?? row.label}-$value'),
+                      message: provenance?.source ?? row.value,
+                      child: Text(
+                        value,
+                        style: monoStyle,
+                        textAlign: TextAlign.end,
+                      ),
                     ),
-                  ),
+            ),
           ),
           const SizedBox(width: AppTokens.space2),
           if (row.copyable && !row.unavailable && row.value.isNotEmpty)
@@ -1770,10 +1982,7 @@ class _ProbeControlState extends State<_ProbeControl> {
       children: [
         Flexible(child: Text(l10n.probeLabelInstalled, style: style)),
         const SizedBox(width: AppTokens.space2),
-        TextButton(
-          onPressed: _remove,
-          child: Text(l10n.probeRemoveButton),
-        ),
+        TextButton(onPressed: _remove, child: Text(l10n.probeRemoveButton)),
       ],
     );
   }
@@ -1820,11 +2029,7 @@ class _ProbeMessageRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
-          child: Text(
-            resolved,
-            style: style,
-            overflow: TextOverflow.ellipsis,
-          ),
+          child: Text(resolved, style: style, overflow: TextOverflow.ellipsis),
         ),
       ],
     );

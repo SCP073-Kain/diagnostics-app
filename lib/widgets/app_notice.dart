@@ -7,10 +7,21 @@ import '../theme/liquid_glass_theme.dart';
 /// widget so «Устройство» guidance rows use the same surface, radius, icon
 /// and paddings (no parallel implementations).
 class AppNotice extends StatelessWidget {
-  const AppNotice({required this.color, required this.text, super.key});
+  const AppNotice({
+    required this.color,
+    required this.text,
+    this.actionLabel,
+    this.onAction,
+    super.key,
+  });
 
   final Color color;
   final String text;
+
+  /// Optional inline action (e.g. «Обновить» on a critical issue notice);
+  /// null keeps the quiet text-only look the journal uses.
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -29,6 +40,10 @@ class AppNotice extends StatelessWidget {
           ),
           const SizedBox(width: AppTokens.space3),
           Expanded(child: Text(text)),
+          if (actionLabel != null) ...[
+            const SizedBox(width: AppTokens.space3),
+            TextButton(onPressed: onAction, child: Text(actionLabel!)),
+          ],
         ],
       ),
     ),
