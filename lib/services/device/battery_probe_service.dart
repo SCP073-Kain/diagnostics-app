@@ -382,9 +382,15 @@ class BatteryProbeService {
     );
   }
 
-  /// Launches the probe (explicit broadcast, explicit activity fallback)
-  /// and polls `logcat -d -s BATTERY_PROBE` until the JSON appears or the
-  /// deadline passes; the external file is the last-resort fallback.
+  /// Launches the probe via BOTH entry points and polls until the JSON
+  /// appears or the deadline passes.
+  ///
+  /// Live ROM findings (Honor/MagicOS):
+  /// - broadcasts into a just-installed (stopped-state) app are silently
+  ///   dropped without `--include-stopped-packages`;
+  /// - some ROMs suppress third-party app logs entirely, so logcat may
+  ///   never carry the report — the file in the probe's own external dir
+  ///   is polled alongside logcat, never as a last resort.
   Future<BatteryProbeReport?> _launchAndRead(
     String adb,
     String serial,
@@ -393,57 +399,38 @@ class BatteryProbeService {
     final receiver = await _shell(
       adb,
       serial,
-      'am broadcast -n $kBatteryProbePackage/.ProbeReceiver',
+      'am broadcast --include-stopped-packages '
+      '-n $kBatteryProbePackage/.ProbeReceiver',
     );
     if (!_launchAccepted(receiver)) {
-      // Some ROMs refuse broadcasts into non-exported receivers from the
-      // adb context: the NoDisplay activity is the equivalent fallback.
-      final activity = await _shell(
-        adb,
-        serial,
-        'am start -n $kBatteryProbePackage/.ProbeActivity',
-      );
-      _logLaunch(activity, 'am start');
-    } else {
-      _logLaunch(receiver, 'am broadcast');
+      _logEvent('probe broadcast refused: ${receiver.failure?.name}');
     }
-    Future<BatteryProbeReport?> readLog() async {
-      final record = await _shell(adb, serial, 'logcat -d -s BATTERY_PROBE');
-      return BatteryProbeParser.parseLogcat(record.stdout);
-    }
-
-    // Primary path: poll until the report shows up.
-    while (DateTime.now().isBefore(deadline)) {
-      final report = await readLog();
-      if (report != null) return report;
-      await _delay(pollInterval);
-    }
-    // Broadcast was accepted but silent — retry via the activity and keep
-    // polling until the same deadline.
     final activity = await _shell(
       adb,
       serial,
       'am start -n $kBatteryProbePackage/.ProbeActivity',
     );
-    _logLaunch(activity, 'am start (fallback)');
+    if (!_launchAccepted(activity)) {
+      _logEvent('probe am start refused: ${activity.failure?.name}');
+    }
+    Future<BatteryProbeReport?> readOnce() async {
+      final log = await _shell(adb, serial, 'logcat -d -s BATTERY_PROBE');
+      final report = BatteryProbeParser.parseLogcat(log.stdout);
+      if (report != null) return report;
+      final file = await _shell(
+        adb,
+        serial,
+        'cat /sdcard/Android/data/$kBatteryProbePackage/files/battery_probe.json',
+      );
+      return BatteryProbeParser.parseJson(file.stdout);
+    }
+
     while (DateTime.now().isBefore(deadline)) {
-      final report = await readLog();
+      final report = await readOnce();
       if (report != null) return report;
       await _delay(pollInterval);
     }
-    // File fallback: the probe writes the same JSON into its external dir.
-    final file = await _shell(
-      adb,
-      serial,
-      'cat /sdcard/Android/data/$kBatteryProbePackage/files/battery_probe.json',
-    );
-    return BatteryProbeParser.parseJson(file.stdout);
-  }
-
-  void _logLaunch(_Source launch, String what) {
-    if (launch.failure != null) {
-      _logEvent('probe launch ($what) failed: ${launch.failure?.name}');
-    }
+    return null;
   }
 
   bool _launchAccepted(_Source launch) =>

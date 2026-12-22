@@ -34,9 +34,15 @@ object BatteryProbe {
     private const val REASON_READ_FAILED = "READ_FAILED"
 
     fun runAndReport(context: Context) {
-        val json = buildJson(context)
-        logJson(json)
-        writeFile(context, json)
+        try {
+            val json = buildJson(context)
+            logJson(json)
+            writeFile(context, json)
+        } catch (t: Throwable) {
+            // Even a failed probe must be visible on the desktop side:
+            // the failure text goes to the same BATTERY_PROBE tag.
+            android.util.Log.e(TAG, "PROBE_ERROR " + t.stackTraceToString())
+        }
     }
 
     // ------------------------------------------------------------------ чтение
