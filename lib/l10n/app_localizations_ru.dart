@@ -1915,6 +1915,51 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get deviceGroupGeneral => 'Общее';
+
+  @override
+  String get deviceGroupBattery => 'Батарея';
+
+  @override
+  String get deviceGroupMemory => 'Память и сеть';
+
+  @override
+  String get deviceRowVoltage => 'Напряжение';
+
+  @override
+  String get deviceRowCurrent => 'Ток';
+
+  @override
+  String get deviceRowDesignCapacity => 'Паспортная ёмкость';
+
+  @override
+  String get deviceRowWear => 'Износ (оценка)';
+
+  @override
+  String get deviceRowTemperature => 'Температура';
+
+  @override
+  String get deviceRowImei => 'IMEI';
+
+  @override
+  String get deviceRowMeid => 'MEID';
+
+  @override
+  String get deviceRowWifiMac => 'MAC Wi-Fi';
+
+  @override
+  String get deviceRowBtMac => 'MAC Bluetooth';
+
+  @override
+  String get deviceRefresh => 'Обновить';
+
+  @override
+  String get deviceExportJson => 'Экспорт в JSON';
+
+  @override
+  String get deviceReferenceValue => 'справочное значение';
+
+  @override
   String get supportTitle => 'Поддержать проект';
 
   @override

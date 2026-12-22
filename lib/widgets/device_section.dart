@@ -265,6 +265,7 @@ class DiagnosticsExportButton extends StatelessWidget {
   const DiagnosticsExportButton({
     required this.detector,
     this.saveReport,
+    this.saveJson,
     this.appVersion,
     super.key,
   });
@@ -278,6 +279,10 @@ class DiagnosticsExportButton extends StatelessWidget {
   /// Overrides the baked app version (tests); defaults to the same
   /// [UpdateBootstrap.versionString] the About pane shows.
   final String? appVersion;
+
+  /// Overrides the JSON save flow (tests); production uses
+  /// [FilePicker.saveFile] with the .json extension.
+  final Future<Object?> Function(String fileName, String content)? saveJson;
 
   Future<void> _export(BuildContext context) async {
     final adb = AdbBinaryResolver();
@@ -312,7 +317,9 @@ class DiagnosticsExportButton extends StatelessWidget {
         '-${two(now.hour)}${two(now.minute)}.txt';
     try {
       final Future<Object?> Function(String, String) save =
-          saveReport ?? ((fileName, content) => _saveThroughFilePicker(context, fileName, content));
+          saveReport ??
+          ((fileName, content) =>
+              _saveThroughFilePicker(context, fileName, content));
       await save(fileName, content);
     } on Object {
       // Saving is best-effort: a cancelled/failed dialog stays silent here,
@@ -320,29 +327,83 @@ class DiagnosticsExportButton extends StatelessWidget {
     }
   }
 
+  /// Collects the same snapshot as the text report, but as the iMazing-style
+  /// JSON payload (full values, provenance, reasons).
+  Future<void> _exportJson(BuildContext context) async {
+    final adb = AdbBinaryResolver();
+    await adb.resolve();
+    final stats = <String, DeviceStats>{};
+    for (final device in detector.devices) {
+      if (device.mode != DeviceMode.normal) continue;
+      final DeviceProvider provider;
+      switch (device.platform) {
+        case DetectedPlatform.android:
+          provider = AndroidDeviceProvider();
+        case DetectedPlatform.ios:
+          provider = IosDeviceProvider();
+        case DetectedPlatform.unknown:
+          continue;
+      }
+      stats[device.key] = (await provider.stats(device)) ?? const DeviceStats();
+    }
+    final now = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final fileName =
+        'diagnostics-${now.year}-${two(now.month)}-${two(now.day)}'
+        '-${two(now.hour)}${two(now.minute)}.json';
+    try {
+      final Future<Object?> Function(String, String) save =
+          saveJson ??
+          ((fileName, content) =>
+              _saveThroughFilePicker(context, fileName, content, json: true));
+      await save(
+        fileName,
+        DiagnosticsReport.buildJson(
+          appVersion: appVersion ?? UpdateBootstrap.versionString,
+          platform: Platform.operatingSystem,
+          devices: detector.devices,
+          statsOf: (device) => stats[device.key],
+        ),
+      );
+    } on Object {
+      // Saving is best-effort: a cancelled/failed dialog stays silent here.
+    }
+  }
+
   Future<Object?> _saveThroughFilePicker(
     BuildContext context,
     String fileName,
-    String content,
-  ) {
+    String content, {
+    bool json = false,
+  }) {
     final l10n = AppLocalizations.of(context);
     return FilePicker.saveFile(
       dialogTitle: l10n.deviceExportDiagnostics,
       fileName: fileName,
       bytes: Uint8List.fromList(utf8.encode(content)),
-      mimeType: 'text/plain',
-      darwinOptions: const DarwinOptions(saveExtensions: ['txt']),
-      windowsOptions: const WindowsOptions(saveExtensions: ['txt']),
-      linuxOptions: const LinuxOptions(saveExtensions: ['txt']),
+      mimeType: json ? 'application/json' : 'text/plain',
+      darwinOptions: DarwinOptions(saveExtensions: [json ? 'json' : 'txt']),
+      windowsOptions: WindowsOptions(saveExtensions: [json ? 'json' : 'txt']),
+      linuxOptions: LinuxOptions(saveExtensions: [json ? 'json' : 'txt']),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return TextButton(
-      onPressed: () => unawaited(_export(context)),
-      child: Text(l10n.deviceExportDiagnostics),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextButton(
+          onPressed: () => unawaited(_export(context)),
+          child: Text(l10n.deviceExportDiagnostics),
+        ),
+        const SizedBox(width: AppTokens.space2),
+        TextButton(
+          onPressed: () => unawaited(_exportJson(context)),
+          child: Text(l10n.deviceExportJson),
+        ),
+      ],
     );
   }
 }
@@ -394,10 +455,17 @@ class _DeviceCardState extends State<_DeviceCard> {
       case DetectedPlatform.unknown:
         return;
     }
+    setState(() => _loading = true);
     final stats = await provider.stats(device);
     if (!mounted || widget.device.key != device.key) return;
-    setState(() => _stats = stats);
+    setState(() {
+      _stats = stats;
+      _loading = false;
+    });
   }
+
+  /// True while a collection round is in flight (the «Обновить» button).
+  bool _loading = false;
 
   @override
   Widget build(BuildContext context) {
@@ -405,7 +473,9 @@ class _DeviceCardState extends State<_DeviceCard> {
     final theme = Theme.of(context);
     final device = widget.device;
     final stats = _stats;
-    final rows = <_DeviceRow>[
+    // Three groups per the plan: identity, battery, memory/network. A group
+    // header is a caption row; dividers stay between rows inside a group.
+    final general = <_DeviceRow>[
       _DeviceRow(
         l10n.deviceRowManufacturer,
         stats?.manufacturer ?? _notAvailable(l10n, stats, 'getprop'),
@@ -419,16 +489,45 @@ class _DeviceCardState extends State<_DeviceCard> {
             : l10n.deviceConnectionWifi,
       ),
       if (device.state != null) _DeviceRow(l10n.deviceStateRow, device.state!),
-      // Statistics block (navigation spec 3.1): null reads «недоступно».
+      _DeviceRow(l10n.deviceRowImei, _identified(stats?.imei, 'imei')),
+      _DeviceRow(l10n.deviceRowMeid, _identified(stats?.meid, 'meid')),
+      _DeviceRow(l10n.deviceRowWifiMac, _identified(stats?.wifiMac, 'wifiMac')),
+      _DeviceRow(
+        l10n.deviceRowBtMac,
+        _identified(stats?.bluetoothMac, 'bluetoothMac'),
+      ),
+    ];
+    final battery = <_DeviceRow>[
       _DeviceRow(l10n.deviceRowBattery, _batteryValue(stats, l10n)),
       _DeviceRow(l10n.deviceRowCharging, _chargingValue(stats, l10n)),
       _DeviceRow(l10n.deviceRowCycles, _cyclesValue(stats, l10n)),
       _DeviceRow(l10n.deviceRowCapacity, _capacityValue(stats, l10n)),
+      _DeviceRow(
+        l10n.deviceRowDesignCapacity,
+        _designCapacityValue(stats, l10n),
+      ),
+      _DeviceRow(l10n.deviceRowWear, _wearValue(stats, l10n)),
+      _DeviceRow(l10n.deviceRowVoltage, _voltageValue(stats, l10n)),
+      _DeviceRow(l10n.deviceRowCurrent, _currentValue(stats, l10n)),
+      _DeviceRow(l10n.deviceRowTemperature, _temperatureValue(stats, l10n)),
+    ];
+    final memory = <_DeviceRow>[
       _DeviceRow(l10n.deviceRowRam, _ramValue(stats, l10n)),
       _DeviceRow(l10n.deviceRowStorage, _storageValue(stats, l10n)),
       _DeviceRow(l10n.deviceRowWifi, _wifiValue(stats, l10n)),
       _DeviceRow(l10n.deviceRowUptime, _uptimeValue(stats, l10n)),
     ];
+    Widget group(String title, List<_DeviceRow> rows) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: theme.textTheme.titleSmall),
+        const SizedBox(height: AppTokens.space2),
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) AppSection.rowDivider,
+          _row(theme, rows[i]),
+        ],
+      ],
+    );
     final issue = device.issue;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppTokens.space4),
@@ -444,10 +543,25 @@ class _DeviceCardState extends State<_DeviceCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) AppSection.rowDivider,
-              _row(theme, rows[i]),
-            ],
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _loading ? null : _fetch,
+                icon: _loading
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh),
+                label: Text(l10n.deviceRefresh),
+              ),
+            ),
+            group(l10n.deviceGroupGeneral, general),
+            const SizedBox(height: AppTokens.space4),
+            group(l10n.deviceGroupBattery, battery),
+            const SizedBox(height: AppTokens.space4),
+            group(l10n.deviceGroupMemory, memory),
             if (issue != null) ...[
               const SizedBox(height: AppTokens.space3),
               AppNotice(
@@ -461,11 +575,32 @@ class _DeviceCardState extends State<_DeviceCard> {
     );
   }
 
+  // ── Provenance decoration ───────────────────────────────────────────────
+
+  /// Appends the value source (iMazing-style «какой сработал») and flags
+  /// reference values; unknown fields pass through unchanged.
+  String _withSource(String value, DeviceStats? stats, String field) {
+    final provenance = stats?.provenance[field];
+    if (provenance == null) return value;
+    final flag = provenance.reference
+        ? ' (${AppLocalizations.of(context).deviceReferenceValue})'
+        : '';
+    return '$value · ${provenance.source}$flag';
+  }
+
+  /// Identification rows: a reported value, else the unified «недоступно».
+  String _identified(String? value, String field) =>
+      value == null ? '—' : _withSource(value, _stats, field);
+
   // ── Statistics value formatting (null → «недоступно») ────────────────────
 
   /// «недоступно», plus the per-source reason when the provider reported
   /// one («недоступно · adb не найден в приложении»). Same row, same style.
-  String _notAvailable(AppLocalizations l10n, DeviceStats? stats, String source) {
+  String _notAvailable(
+    AppLocalizations l10n,
+    DeviceStats? stats,
+    String source,
+  ) {
     // A provider that answered (stats != null) but left this field empty
     // means the device itself does not report it (e.g. cycle count on most
     // Android ROMs) — that is a reason too, not a mute marker.
@@ -476,24 +611,28 @@ class _DeviceCardState extends State<_DeviceCard> {
     return '${l10n.deviceUnavailable} · ${_reasonText(l10n, reason)}';
   }
 
-  static String _reasonText(AppLocalizations l10n, StatsUnavailableReason reason) =>
-      switch (reason) {
-        StatsUnavailableReason.adbNotFound => l10n.deviceReasonAdbNotFound,
-        StatsUnavailableReason.notAuthorized => l10n.deviceReasonNotAuthorized,
-        StatsUnavailableReason.offline => l10n.deviceReasonOffline,
-        StatsUnavailableReason.timeout => l10n.deviceReasonTimeout,
-        StatsUnavailableReason.commandFailed => l10n.deviceReasonCommandFailed,
-        StatsUnavailableReason.notSupported => l10n.deviceReasonNotSupported,
-        StatsUnavailableReason.shellUnavailable =>
-          l10n.deviceReasonShellUnavailable,
-      };
+  static String _reasonText(
+    AppLocalizations l10n,
+    StatsUnavailableReason reason,
+  ) => switch (reason) {
+    StatsUnavailableReason.adbNotFound => l10n.deviceReasonAdbNotFound,
+    StatsUnavailableReason.notAuthorized => l10n.deviceReasonNotAuthorized,
+    StatsUnavailableReason.offline => l10n.deviceReasonOffline,
+    StatsUnavailableReason.timeout => l10n.deviceReasonTimeout,
+    StatsUnavailableReason.commandFailed => l10n.deviceReasonCommandFailed,
+    StatsUnavailableReason.notSupported => l10n.deviceReasonNotSupported,
+    StatsUnavailableReason.shellUnavailable =>
+      l10n.deviceReasonShellUnavailable,
+  };
 
   String _osValue(DeviceStats? stats, AppLocalizations l10n) {
     final parts = <String>[
       if (stats?.osVersion != null) stats!.osVersion!,
       if (stats?.osSdk != null) 'API ${stats!.osSdk!}',
     ];
-    return parts.isEmpty ? _notAvailable(l10n, stats, 'getprop') : parts.join(' · ');
+    return parts.isEmpty
+        ? _notAvailable(l10n, stats, 'getprop')
+        : parts.join(' · ');
   }
 
   String _batteryValue(DeviceStats? stats, AppLocalizations l10n) {
@@ -532,6 +671,67 @@ class _DeviceCardState extends State<_DeviceCard> {
       ? _notAvailable(l10n, stats, 'battery')
       : '${stats!.batteryCapacityMah} ${l10n.deviceUnitMah}';
 
+  String _designCapacityValue(DeviceStats? stats, AppLocalizations l10n) {
+    final design = stats?.batteryDesignCapacityMah;
+    if (design == null) return _notAvailable(l10n, stats, 'ios-mah');
+    return _withSource(
+      '$design ${l10n.deviceUnitMah}',
+      stats,
+      'batteryDesignCapacityMah',
+    );
+  }
+
+  String _wearValue(DeviceStats? stats, AppLocalizations l10n) {
+    final wear = stats?.batteryWearPercent;
+    if (wear == null) {
+      return _notAvailableAny(l10n, stats, const ['sysfs', 'ios-analytics']);
+    }
+    return _withSource(
+      '${wear.toStringAsFixed(0)}%',
+      stats,
+      'batteryWearPercent',
+    );
+  }
+
+  String _voltageValue(DeviceStats? stats, AppLocalizations l10n) {
+    final mv = stats?.batteryVoltageMv;
+    if (mv == null) return _notAvailable(l10n, stats, 'sysfs');
+    return _withSource(
+      '${(mv / 1000).toStringAsFixed(2)} В',
+      stats,
+      'batteryVoltageMv',
+    );
+  }
+
+  String _currentValue(DeviceStats? stats, AppLocalizations l10n) {
+    final ma = stats?.batteryCurrentMa;
+    if (ma == null) return _notAvailable(l10n, stats, 'sysfs');
+    return _withSource('$ma мА', stats, 'batteryCurrentMa');
+  }
+
+  String _temperatureValue(DeviceStats? stats, AppLocalizations l10n) {
+    final temp = stats?.batteryTemperatureC;
+    if (temp == null) {
+      return _notAvailableAny(l10n, stats, const ['battery', 'sysfs']);
+    }
+    return '${temp.toStringAsFixed(1)} °C';
+  }
+
+  /// «недоступно» с причиной первого сработавшего источника из списка.
+  String _notAvailableAny(
+    AppLocalizations l10n,
+    DeviceStats? stats,
+    List<String> sources,
+  ) {
+    for (final source in sources) {
+      final reason = stats?.unavailable[source];
+      if (reason != null) {
+        return '${l10n.deviceUnavailable} · ${_reasonText(l10n, reason)}';
+      }
+    }
+    return l10n.deviceUnavailable;
+  }
+
   String _ramValue(DeviceStats? stats, AppLocalizations l10n) {
     final total = stats?.ramTotalKb;
     if (total == null) return _notAvailable(l10n, stats, 'meminfo');
@@ -560,7 +760,9 @@ class _DeviceCardState extends State<_DeviceCard> {
       if (stats.wifiSsid != null) '"${stats.wifiSsid!}"',
       if (stats.wifiIp != null) stats.wifiIp!,
     ];
-    return parts.isEmpty ? _notAvailable(l10n, stats, 'wifi') : parts.join(' · ');
+    return parts.isEmpty
+        ? _notAvailable(l10n, stats, 'wifi')
+        : parts.join(' · ');
   }
 
   String _uptimeValue(DeviceStats? stats, AppLocalizations l10n) {

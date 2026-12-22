@@ -1903,6 +1903,51 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get deviceGroupGeneral => 'General';
+
+  @override
+  String get deviceGroupBattery => 'Battery';
+
+  @override
+  String get deviceGroupMemory => 'Memory & network';
+
+  @override
+  String get deviceRowVoltage => 'Voltage';
+
+  @override
+  String get deviceRowCurrent => 'Current';
+
+  @override
+  String get deviceRowDesignCapacity => 'Design capacity';
+
+  @override
+  String get deviceRowWear => 'Wear (estimated)';
+
+  @override
+  String get deviceRowTemperature => 'Temperature';
+
+  @override
+  String get deviceRowImei => 'IMEI';
+
+  @override
+  String get deviceRowMeid => 'MEID';
+
+  @override
+  String get deviceRowWifiMac => 'Wi-Fi MAC';
+
+  @override
+  String get deviceRowBtMac => 'Bluetooth MAC';
+
+  @override
+  String get deviceRefresh => 'Refresh';
+
+  @override
+  String get deviceExportJson => 'Export JSON';
+
+  @override
+  String get deviceReferenceValue => 'reference value';
+
+  @override
   String get supportTitle => 'Support the project';
 
   @override

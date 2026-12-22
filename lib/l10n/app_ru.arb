@@ -160,9 +160,15 @@
   "customizationSummary": "Тема: {theme} · Акцент: {accent} · Стекло: {glass}",
   "@customizationSummary": {
     "placeholders": {
-      "theme": { "type": "String" },
-      "accent": { "type": "String" },
-      "glass": { "type": "String" }
+      "theme": {
+        "type": "String"
+      },
+      "accent": {
+        "type": "String"
+      },
+      "glass": {
+        "type": "String"
+      }
     }
   },
   "themeNameLight": "Светлая",
@@ -1188,6 +1194,21 @@
       }
     }
   },
+  "deviceGroupGeneral": "Общее",
+  "deviceGroupBattery": "Батарея",
+  "deviceGroupMemory": "Память и сеть",
+  "deviceRowVoltage": "Напряжение",
+  "deviceRowCurrent": "Ток",
+  "deviceRowDesignCapacity": "Паспортная ёмкость",
+  "deviceRowWear": "Износ (оценка)",
+  "deviceRowTemperature": "Температура",
+  "deviceRowImei": "IMEI",
+  "deviceRowMeid": "MEID",
+  "deviceRowWifiMac": "MAC Wi-Fi",
+  "deviceRowBtMac": "MAC Bluetooth",
+  "deviceRefresh": "Обновить",
+  "deviceExportJson": "Экспорт в JSON",
+  "deviceReferenceValue": "справочное значение",
   "supportTitle": "Поддержать проект",
   "supportHint": "Если приложение сэкономило вам время, можно поддержать его разработку на Boosty. Кнопка открывает страницу поддержки в браузере.",
   "supportBoostyButton": "Поддержать на Boosty",

@@ -126,12 +126,14 @@ void main() {
     expect(find.text('17.5.1'), findsOneWidget);
     expect(find.text('87%'), findsOneWidget);
     // Unavailable: iPhone charging/cycles/capacity/ram/storage/wifi/uptime
-    // (7) + the Android cycle count (1) that this ROM class does not report.
-    // The provider answered (stats != null) but left these empty, so each
-    // marker now carries the «device does not report it» reason.
+    // (7) + the extended battery rows (design/voltage/current/temperature,
+    // 4) + the Android cycle count (1) + the Android extended rows (4). The
+    // providers answered (stats != null) but left these empty, so each
+    // marker carries the «device does not report it» reason. The wear row
+    // has no matching source here and shows the bare «недоступно» instead.
     expect(
       find.text('${l10n.deviceUnavailable} · ${l10n.deviceReasonNotSupported}'),
-      findsNWidgets(8),
+      findsNWidgets(14),
     );
     expect(find.byType(AppNotice), findsOneWidget);
   });
@@ -152,12 +154,14 @@ void main() {
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(DeviceInfoCards));
     final l10n = AppLocalizations.of(context);
-    // «недоступно · adb не найден в приложении» on every statistics row.
+    // «недоступно · adb не найден в приложении» on every statistics row
+    // (11 after the battery/memory regroup; the identification rows use the
+    // «—» placeholder instead).
     expect(
       find.text(
         '${l10n.deviceUnavailable} · ${l10n.deviceReasonAdbNotFound}',
       ),
-      findsNWidgets(10),
+      findsNWidgets(11),
     );
   });
 

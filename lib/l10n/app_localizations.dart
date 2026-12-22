@@ -3314,6 +3314,96 @@ abstract class AppLocalizations {
   /// **'Версия приложения: {version}'**
   String aboutVersion(String version);
 
+  /// No description provided for @deviceGroupGeneral.
+  ///
+  /// In ru, this message translates to:
+  /// **'Общее'**
+  String get deviceGroupGeneral;
+
+  /// No description provided for @deviceGroupBattery.
+  ///
+  /// In ru, this message translates to:
+  /// **'Батарея'**
+  String get deviceGroupBattery;
+
+  /// No description provided for @deviceGroupMemory.
+  ///
+  /// In ru, this message translates to:
+  /// **'Память и сеть'**
+  String get deviceGroupMemory;
+
+  /// No description provided for @deviceRowVoltage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Напряжение'**
+  String get deviceRowVoltage;
+
+  /// No description provided for @deviceRowCurrent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ток'**
+  String get deviceRowCurrent;
+
+  /// No description provided for @deviceRowDesignCapacity.
+  ///
+  /// In ru, this message translates to:
+  /// **'Паспортная ёмкость'**
+  String get deviceRowDesignCapacity;
+
+  /// No description provided for @deviceRowWear.
+  ///
+  /// In ru, this message translates to:
+  /// **'Износ (оценка)'**
+  String get deviceRowWear;
+
+  /// No description provided for @deviceRowTemperature.
+  ///
+  /// In ru, this message translates to:
+  /// **'Температура'**
+  String get deviceRowTemperature;
+
+  /// No description provided for @deviceRowImei.
+  ///
+  /// In ru, this message translates to:
+  /// **'IMEI'**
+  String get deviceRowImei;
+
+  /// No description provided for @deviceRowMeid.
+  ///
+  /// In ru, this message translates to:
+  /// **'MEID'**
+  String get deviceRowMeid;
+
+  /// No description provided for @deviceRowWifiMac.
+  ///
+  /// In ru, this message translates to:
+  /// **'MAC Wi-Fi'**
+  String get deviceRowWifiMac;
+
+  /// No description provided for @deviceRowBtMac.
+  ///
+  /// In ru, this message translates to:
+  /// **'MAC Bluetooth'**
+  String get deviceRowBtMac;
+
+  /// No description provided for @deviceRefresh.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить'**
+  String get deviceRefresh;
+
+  /// No description provided for @deviceExportJson.
+  ///
+  /// In ru, this message translates to:
+  /// **'Экспорт в JSON'**
+  String get deviceExportJson;
+
+  /// No description provided for @deviceReferenceValue.
+  ///
+  /// In ru, this message translates to:
+  /// **'справочное значение'**
+  String get deviceReferenceValue;
+
   /// No description provided for @supportTitle.
   ///
   /// In ru, this message translates to:
