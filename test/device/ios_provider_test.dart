@@ -32,6 +32,7 @@ void main() {
 
     test('humanized model for ProductType', () {
       expect(IosParsers.productTypeToModel('iPhone15,3'), 'iPhone 14 Pro Max');
+      expect(IosParsers.productTypeToModel('iPhone17,2'), 'iPhone 16 Pro Max');
       expect(IosParsers.productTypeToModel('iPhone99,9'), 'iPhone99,9');
       expect(IosParsers.productTypeToModel(null), isNull);
     });
@@ -91,7 +92,108 @@ void main() {
         TrustVerdict.untrusted,
       );
     });
+
+    test('a Wi-Fi device reads lockdown through the -n flag', () async {
+      final runner = _RecordingRunner();
+      final provider = IosDeviceProvider(
+        runner: runner,
+        resolveBinary: _resolveOk,
+      );
+      final stats = await provider.stats(
+        const DeviceIdentity(
+          id: '00008140-UDID',
+          platform: DetectedPlatform.ios,
+          mode: DeviceMode.normal,
+          connection: DeviceConnection.wifi,
+        ),
+      );
+      expect(stats, isNotNull);
+      // Both lockdown calls (identity + battery) carry the network flag.
+      expect(
+        runner.commands
+            .where((arguments) => arguments.contains('-q'))
+            .every((arguments) => arguments.first == '-n'),
+        isTrue,
+      );
+      expect(
+        runner.commands.every((arguments) => arguments.contains('-n')),
+        isTrue,
+      );
+      expect(
+        await provider.trust('00008140-UDID', network: true),
+        TrustVerdict.trusted,
+      );
+      expect(runner.commands.last.first, '-n');
+    });
+
+    test('a USB device keeps the plain -u invocation', () async {
+      final runner = _RecordingRunner();
+      final provider = IosDeviceProvider(
+        runner: runner,
+        resolveBinary: _resolveOk,
+      );
+      await provider.stats(
+        const DeviceIdentity(
+          id: '00008101-UDID',
+          platform: DetectedPlatform.ios,
+          mode: DeviceMode.normal,
+          connection: DeviceConnection.usb,
+        ),
+      );
+      expect(
+        runner.commands.any((arguments) => arguments.contains('-n')),
+        isFalse,
+      );
+    });
   });
+}
+
+/// Records the argument vector of every run; answers like [_StubRunner].
+class _RecordingRunner implements ProcessRunner {
+  final List<List<String>> commands = [];
+
+  @override
+  void Function(ProcessRunRecord record)? get observer => null;
+  @override
+  Map<String, String> get environment => const {};
+
+  @override
+  Future<ProcessRunRecord> runRecorded(
+    String executable,
+    List<String> arguments,
+  ) => Future.error(StateError('runRecorded not expected in this test'));
+
+  @override
+  Duration get timeout => const Duration(seconds: 5);
+
+  @override
+  Future<String?> run(
+    String executable,
+    List<String> arguments, {
+    void Function(Object error)? onError,
+  }) async =>
+      (await runDetailed(executable, arguments, onError: onError))?.stdout;
+
+  @override
+  Future<ProcessResultInfo?> runDetailed(
+    String executable,
+    List<String> arguments, {
+    void Function(Object error)? onError,
+  }) async {
+    commands.add(List.of(arguments));
+    if (arguments.contains('-q')) {
+      return ProcessResultInfo(
+        stdout: fixture('ideviceinfo_battery.txt'),
+        stderr: '',
+        exitCode: 0,
+      );
+    }
+    return ProcessResultInfo(
+      stdout: fixture('ideviceinfo_iphone.txt'),
+      stderr: '',
+      exitCode: 0,
+    );
+  }
 }
 
 class _StubRunner implements ProcessRunner {

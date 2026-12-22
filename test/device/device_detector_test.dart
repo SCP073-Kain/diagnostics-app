@@ -181,7 +181,9 @@ void main() {
 
     test('untrusted iPhone gets the trust hint after the probe', () async {
       final d = detector();
-      d.setTrustProbe((udid) async => udid.contains('BAD') ? false : true);
+      d.setTrustProbe(
+        (udid, {required network}) async => udid.contains('BAD') ? false : true,
+      );
       d.rebuildForTest(
         attached: {
           'BAD-UDID': const UsbmuxdAttachment(
@@ -204,6 +206,56 @@ void main() {
       final trusted = d.devices.firstWhere((device) => device.id == 'OK-UDID');
       expect(untrusted.issue, DeviceIssue.iosTrustRequired);
       expect(trusted.issue, isNull);
+    });
+
+    test('Wi-Fi-paired iPhone without a USB attachment is detected', () async {
+      final d = detector();
+      final probedNetwork = <bool>[];
+      d.setTrustProbe((udid, {required network}) async {
+        probedNetwork.add(network);
+        return true;
+      });
+      d.rebuildForTest(
+        networkDevices: {
+          // usbmuxd-style attachment records (usb: false) come from the
+          // `idevice_id -n` lookup.
+          '00008140-WIFI': const UsbmuxdAttachment(
+            deviceId: -1,
+            serial: '00008140-WIFI',
+            usb: false,
+          ),
+        },
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      final card = d.devices.firstWhere(
+        (device) => device.id == '00008140-WIFI',
+      );
+      expect(card.platform, DetectedPlatform.ios);
+      expect(card.connection, DeviceConnection.wifi);
+      expect(card.issue, isNull); // probe answered: trusted
+      expect(probedNetwork, [true]); // lockdown probe uses the network flag
+    });
+
+    test('a USB attachment outranks the Wi-Fi entry for the same UDID', () {
+      final d = detector();
+      d.rebuildForTest(
+        attached: {
+          'SAME-UDID': const UsbmuxdAttachment(
+            deviceId: 3,
+            serial: 'SAME-UDID',
+            usb: true,
+          ),
+        },
+        networkDevices: {
+          'SAME-UDID': const UsbmuxdAttachment(
+            deviceId: -1,
+            serial: 'SAME-UDID',
+            usb: false,
+          ),
+        },
+      );
+      final card = d.devices.singleWhere((device) => device.id == 'SAME-UDID');
+      expect(card.connection, DeviceConnection.usb);
     });
   });
 }

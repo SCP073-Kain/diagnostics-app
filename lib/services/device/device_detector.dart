@@ -6,6 +6,7 @@ import '../../models/device.dart';
 import 'adb_binary.dart';
 import 'adb_source.dart';
 import 'binary_lookup.dart';
+import 'device_log.dart';
 import 'ios_provider.dart';
 import 'irecovery_source.dart';
 import 'process_runner.dart';
@@ -34,8 +35,11 @@ class DeviceDetector extends ChangeNotifier {
     @visibleForTesting String? irecoveryPath,
   }) : _runner =
            runner ??
-           const ProcessRunner(
+           // The command journal (device.log / diagnostics report) records
+           // every detector call: irecovery, idevice_id -l/-n, trust probe.
+           ProcessRunner(
              environment: AdbBinaryResolver.serverEnvironment,
+             observer: DeviceLog.instance.record,
            ),
        // Tests inject a concrete path and skip the lookup entirely;
        // production resolves through [BinaryLookup] once per session.
@@ -50,9 +54,12 @@ class DeviceDetector extends ChangeNotifier {
   /// every 4 s poll — they do not appear mid-session.
   String? _irecovery;
   bool _irecoveryResolved = false;
+  String? _ideviceId;
+  bool _ideviceIdResolved = false;
   final Duration pollInterval;
 
   final List<DeviceIdentity> devices = [];
+  String _lastIdeviceSummary = '';
   bool _adbAvailable = true;
   bool _running = false;
   bool _polling = false;
@@ -65,20 +72,31 @@ class DeviceDetector extends ChangeNotifier {
   final Map<String, UsbmuxdAttachment> _attached = {};
   final Map<String, bool> _trustVerdicts = {};
 
+  /// iPhones seen only through the network lookup (`idevice_id -n`): paired
+  /// for Wi-Fi sync and reachable over mDNS, but absent from the usbmuxd USB
+  /// list — the common case when the cable carries charge only or the phone
+  /// sits in USB-restricted mode. Keyed by UDID; a usbmuxd attachment for the
+  /// same UDID always wins (USB is authoritative).
+  final Map<String, UsbmuxdAttachment> _networkDevices = {};
+
   /// Pairing/trust probe over lockdown (`ideviceinfo` exit code); tests
   /// inject a deterministic probe. Missing binary → unknown → no verdict.
-  Future<bool?> Function(String udid)? _trustProbe = (udid) async {
-    final verdict = await IosDeviceProvider().trust(udid);
-    return switch (verdict) {
-      TrustVerdict.trusted => true,
-      TrustVerdict.untrusted => false,
-      TrustVerdict.unknown => null,
-    };
-  };
+  /// [network] must match how the device was seen, or lockdown answers
+  /// «Device not found» for a perfectly paired Wi-Fi iPhone.
+  Future<bool?> Function(String udid, {required bool network})? _trustProbe =
+      (udid, {required network}) async {
+        final verdict = await IosDeviceProvider().trust(udid, network: network);
+        return switch (verdict) {
+          TrustVerdict.trusted => true,
+          TrustVerdict.untrusted => false,
+          TrustVerdict.unknown => null,
+        };
+      };
 
   @visibleForTesting
-  void setTrustProbe(Future<bool?> Function(String udid)? probe) =>
-      _trustProbe = probe;
+  void setTrustProbe(
+    Future<bool?> Function(String udid, {required bool network})? probe,
+  ) => _trustProbe = probe;
 
   /// Test hook: forces a fresh irecovery resolution on the next poll.
   @visibleForTesting
@@ -96,10 +114,24 @@ class DeviceDetector extends ChangeNotifier {
     return _irecovery;
   }
 
-  Future<void> _probeTrust(String serial) async {
+  /// Resolves `idevice_id` once per session (bundle first, then PATH); the
+  /// `-n` list is the only sandbox-safe iPhone channel that survives without
+  /// a usbmuxd socket.
+  Future<String?> _resolveIdeviceId() async {
+    if (_ideviceIdResolved) return _ideviceId;
+    _ideviceIdResolved = true;
+    _ideviceId = await BinaryLookup.resolve(
+      'idevice_id',
+      probeArguments: const ['-h'],
+      runner: _runner,
+    );
+    return _ideviceId;
+  }
+
+  Future<void> _probeTrust(String serial, {required bool network}) async {
     final probe = _trustProbe;
     if (probe == null) return;
-    final verdict = await probe(serial);
+    final verdict = await probe(serial, network: network);
     if (verdict == null) return;
     if (_trustVerdicts[serial] == verdict) return;
     _trustVerdicts[serial] = verdict;
@@ -124,6 +156,7 @@ class DeviceDetector extends ChangeNotifier {
     List<AdbDeviceLine> adb = const [],
     List<UsbDeviceInfo> usb = const [],
     Map<String, UsbmuxdAttachment> attached = const {},
+    Map<String, UsbmuxdAttachment> networkDevices = const {},
     IrecoveryInfo? recovery,
     bool adbAvailable = true,
   }) {
@@ -132,13 +165,19 @@ class DeviceDetector extends ChangeNotifier {
     _attached
       ..clear()
       ..addAll(attached);
+    _networkDevices
+      ..clear()
+      ..addAll(networkDevices);
     _recovery = recovery;
     _adbAvailable = adbAvailable;
     _trustVerdicts.clear();
     _rebuild();
     // Match the real attach path: attached iPhones get a trust probe.
-    for (final serial in attached.keys) {
-      unawaited(_probeTrust(serial));
+    for (final entry in attached.entries) {
+      unawaited(_probeTrust(entry.key, network: !entry.value.usb));
+    }
+    for (final serial in networkDevices.keys) {
+      unawaited(_probeTrust(serial, network: true));
     }
   }
 
@@ -227,7 +266,7 @@ class DeviceDetector extends ChangeNotifier {
         _attached[device.serial] = device;
         _rebuild();
         // Lockdown trust probe (async; verdict lands in a later rebuild).
-        unawaited(_probeTrust(device.serial));
+        unawaited(_probeTrust(device.serial, network: !device.usb));
       },
       onDetached: (deviceId) {
         _attached.removeWhere((_, device) => device.deviceId == deviceId);
@@ -243,7 +282,8 @@ class DeviceDetector extends ChangeNotifier {
     await source.start();
   }
 
-  /// The fallback poll: OS USB enumeration + irecovery.
+  /// The fallback poll: OS USB enumeration + irecovery + the network iPhone
+  /// lookup (`idevice_id -n`).
   Future<void> _poll() async {
     if (!_running || _polling) return;
     _polling = true;
@@ -254,11 +294,93 @@ class DeviceDetector extends ChangeNotifier {
           ? null
           : await _runner.run(irecovery, const ['-q']);
       _recovery = IrecoveryInfo.parse(recoveryOutput);
+      await _pollNetworkIphones();
       _rebuild();
     } finally {
       _polling = false;
     }
   }
+
+  /// iPhones from the bundled `idevice_id`: `-l` (usbmuxd USB list) and
+  /// `-n` (Wi-Fi-paired via mDNS). The poll is authoritative — macOS usbmuxd
+  /// only pushes Attached/Detached *events* and never replays the current
+  /// device list to a new Listen subscriber, so a device attached before the
+  /// app started would stay invisible until the next event. A stale entry
+  /// disappears on the next cycle, like the USB fallback.
+  Future<void> _pollNetworkIphones() async {
+    final ideviceId = await _resolveIdeviceId();
+    if (ideviceId == null) {
+      debugPrint('network lookup unavailable: idevice_id not found');
+      return;
+    }
+    final usbResult = await _runner.runDetailed(ideviceId, const ['-l']);
+    final networkResult = await _runner.runDetailed(ideviceId, const ['-n']);
+    if (usbResult == null || networkResult == null) {
+      debugPrint('network lookup unavailable: spawn failed');
+      return;
+    }
+    if (usbResult.exitCode != 0) {
+      debugPrint(
+        'usbmuxd device list failed: exit ${usbResult.exitCode} '
+        'stderr: ${usbResult.stderr}',
+      );
+    }
+    final usbUdids = _udids(usbResult.stdout);
+    final networkUdids = _udids(networkResult.stdout)
+        .where((udid) => !usbUdids.contains(udid))
+        .toSet();
+    // Print only on change: the poll runs every 4 s and a constant log line
+    // would drown the rest of the console.
+    final summary =
+        'usb=${usbResult.exitCode}/${usbUdids.length} '
+        'net=${networkResult.exitCode}/${networkUdids.length} '
+        'attached=${_attached.length} network=${_networkDevices.length}';
+    if (summary != _lastIdeviceSummary) {
+      _lastIdeviceSummary = summary;
+      debugPrint('idevice_id poll: $summary');
+    }
+
+    // Refresh the USB attachment map wholesale (the source keeps events);
+    // stale network entries disappear, unchanged ones keep their verdicts.
+    for (final serial in usbUdids) {
+      if (!_attached.containsKey(serial)) {
+        _attached[serial] = UsbmuxdAttachment(
+          deviceId: -1,
+          serial: serial,
+          usb: true,
+        );
+        unawaited(_probeTrust(serial, network: false));
+      }
+    }
+    _attached.removeWhere((serial, _) => !usbUdids.contains(serial));
+
+    _networkDevices.removeWhere((serial, _) => !networkUdids.contains(serial));
+    for (final serial in networkUdids) {
+      if (_attached.containsKey(serial)) continue; // USB is authoritative
+      if (!_networkDevices.containsKey(serial)) {
+        _networkDevices[serial] = UsbmuxdAttachment(
+          deviceId: -1,
+          serial: serial,
+          usb: false,
+        );
+        unawaited(_probeTrust(serial, network: true));
+      }
+    }
+    _rebuild();
+  }
+
+  /// Valid UDIDs from `idevice_id` output.
+  Set<String> _udids(String? stdout) => stdout == null
+      ? const <String>{}
+      : stdout
+            .split('\n')
+            .map((line) => line.trim())
+            .where(_udidPattern.hasMatch)
+            .toSet();
+
+  /// usbmuxd/network UDIDs: `00008101-000A10481A9001E` — hex runs and
+  /// hyphens, long enough to rule out ECIDs and vendor serials.
+  static final RegExp _udidPattern = RegExp(r'^[0-9A-Fa-f-]{25,40}$');
 
   // ── Cross-matching ───────────────────────────────────────────────────────
 
@@ -294,8 +416,13 @@ class DeviceDetector extends ChangeNotifier {
       );
     }
 
-    // iPhone in normal mode: usbmuxd is the confirmation.
-    for (final attachment in _attached.values) {
+    // iPhone in normal mode: usbmuxd is the confirmation; Wi-Fi-paired
+    // devices without a USB attachment come from the `idevice_id -n` lookup.
+    final attachments = <String, UsbmuxdAttachment>{..._attached};
+    for (final entry in _networkDevices.entries) {
+      attachments.putIfAbsent(entry.key, () => entry.value);
+    }
+    for (final attachment in attachments.values) {
       if (attachment.serial.isEmpty) continue;
       result.add(
         DeviceIdentity(

@@ -53,7 +53,9 @@ system_profiler/lsusb/PowerShell + irecovery), и он работает лишь
 ## Бинари в bundle
 
 Решение 2026-12-18: adb и idevice-утилиты **встраиваются** в приложение
-(sandbox macOS не даёт запускать бинари извне контейнера).
+(запуск бинарей из bundle надёжнее: путь не зависит от установленных
+в системе инструментов, а раньше ещё и sandbox macOS запрещал spawn
+извне контейнера — песочница снята 2026-12-22, см. entitlements).
 `scripts/collect-device-tools.sh` собирает их в
 `build/device-tools/<os>/bin` c SHA256SUMS; `scripts/build-macos.sh`
 кладёт их в `Contents/Resources/bin` + лицензии в

@@ -36,12 +36,18 @@ class IosDeviceProvider implements DeviceProvider {
     if (ideviceinfo == null) return null;
     if (device.mode != DeviceMode.normal) return null;
     final udid = device.id;
+    // A Wi-Fi-paired iPhone never answers a plain `-u` (usbmuxd USB list);
+    // `-n` resolves it through mDNS and a direct TCP lockdown connection.
+    final network = device.connection == DeviceConnection.wifi
+        ? const ['-n']
+        : const <String>[];
 
     final info = IosParsers.parseIdeviceinfo(
-      (await _run(ideviceinfo, ['-u', udid]))?.stdout,
+      (await _run(ideviceinfo, [...network, '-u', udid]))?.stdout,
     );
     final battery = IosParsers.parseBatteryDomain(
       (await _run(ideviceinfo, [
+        ...network,
         '-u',
         udid,
         '-q',
@@ -60,10 +66,13 @@ class IosDeviceProvider implements DeviceProvider {
   }
 
   /// Distinct result for the pairing/trust probe: exit code + stderr.
-  Future<TrustVerdict> trust(String udid) async {
+  ///
+  /// [network] must match the connection the detector saw: a Wi-Fi device
+  /// is invisible to the USB lookup and vice versa.
+  Future<TrustVerdict> trust(String udid, {bool network = false}) async {
     final ideviceinfo = await _resolveBinary('ideviceinfo');
     if (ideviceinfo == null) return TrustVerdict.unknown;
-    final result = await _run(ideviceinfo, ['-u', udid]);
+    final result = await _run(ideviceinfo, [if (network) '-n', '-u', udid]);
     if (result == null) return TrustVerdict.unknown; // binary vanished
     if (result.exitCode == 0) return TrustVerdict.trusted;
     return TrustVerdict.untrusted;
@@ -113,6 +122,8 @@ abstract final class IosParsers {
   /// (a refused mapping must not hide the device).
   static String? productTypeToModel(String? productType) =>
       switch (productType) {
+        'iPhone17,2' => 'iPhone 16 Pro Max',
+        'iPhone17,1' => 'iPhone 16 Pro',
         'iPhone16,2' => 'iPhone 15 Pro Max',
         'iPhone16,1' => 'iPhone 15 Pro',
         'iPhone15,5' => 'iPhone 15 Plus',

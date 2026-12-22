@@ -6,6 +6,87 @@ import 'package:phone_intake_flutter/services/device/bplist.dart';
 import 'package:phone_intake_flutter/services/device/usbmuxd_source.dart';
 
 void main() {
+  group('XML plists (macOS usbmuxd answers in XML, not bplist00)', () {
+    const attached = '''
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>MessageType</key>
+	<string>Attached</string>
+	<key>DeviceID</key>
+	<integer>7</integer>
+	<key>Properties</key>
+	<dict>
+		<key>ConnectionType</key>
+		<string>Network</string>
+		<key>SerialNumber</key>
+		<string>00008140-001A70912E80401C</string>
+		<key>LocationID</key>
+		<integer>0</integer>
+		<key>Escaped</key>
+		<string>a &amp; b &lt;c&gt;</string>
+	</dict>
+</dict>
+</plist>
+''';
+    test('decode the macOS Attached message', () {
+      final decoded = BinaryPlist.decode(
+        Uint8List.fromList(attached.codeUnits),
+      );
+      expect(decoded, isA<Map<String, Object?>>());
+      final message = decoded! as Map<String, Object?>;
+      expect(message['MessageType'], 'Attached');
+      expect(message['DeviceID'], 7);
+      final properties = message['Properties']! as Map<String, Object?>;
+      expect(properties['ConnectionType'], 'Network');
+      expect(properties['SerialNumber'], '00008140-001A70912E80401C');
+      expect(properties['LocationID'], 0);
+      expect(properties['Escaped'], 'a & b <c>');
+    });
+
+    test('true/false, real, array, data and empty dict', () {
+      const value = '''
+<plist version="1.0"><dict>
+<key>flag</key><true/><key>off</key><false/>
+<key>ratio</key><real>0.5</real>
+<key>items</key><array><string>a</string><integer>2</integer></array>
+<key>blob</key><data>AAEC</data>
+<key>empty</key><dict/>
+</dict></plist>
+''';
+      final decoded =
+          BinaryPlist.decode(Uint8List.fromList(value.codeUnits))!
+              as Map<String, Object?>;
+      expect(decoded['flag'], true);
+      expect(decoded['off'], false);
+      expect(decoded['ratio'], 0.5);
+      expect(decoded['items'], ['a', 2]);
+      expect(decoded['blob'], [0, 1, 2]);
+      expect(decoded['empty'], <String, Object?>{});
+    });
+
+    test('hex and negative integers', () {
+      const value =
+          '<plist version="1.0"><dict>'
+          '<key>hex</key><integer>0x1F</integer>'
+          '<key>neg</key><integer>-31</integer>'
+          '</dict></plist>';
+      final decoded =
+          BinaryPlist.decode(Uint8List.fromList(value.codeUnits))!
+              as Map<String, Object?>;
+      expect(decoded['hex'], 31);
+      expect(decoded['neg'], -31);
+    });
+
+    test('a non-plist payload still fails loudly', () {
+      expect(
+        () => BinaryPlist.decode(Uint8List.fromList('hello'.codeUnits)),
+        throwsA(isA<BinaryPlistException>()),
+      );
+    });
+  });
+
   group('BinaryPlist roundtrip', () {
     test('dict with strings, ints, bools, nested list', () {
       final value = <String, Object?>{

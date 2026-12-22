@@ -19,7 +19,15 @@ abstract final class BinaryPlist {
   /// Decodes the first plist found in [data] (the usbmuxd frames carry the
   /// plist as the payload right after its 16-byte header, so decoding the
   /// whole buffer is enough).
-  static Object? decode(Uint8List data) => _Decoder(data).decodeTop();
+  ///
+  /// Linux usbmuxd answers in binary (bplist00); macOS usbmuxd answers in
+  /// XML plists — both are accepted here.
+  static Object? decode(Uint8List data) {
+    if (data.length >= _header.length && _hasHeader(data)) {
+      return _Decoder(data).decodeTop();
+    }
+    return XmlPlist.decode(utf8.decode(data, allowMalformed: true));
+  }
 
   static bool _hasHeader(Uint8List data) {
     for (var i = 0; i < _header.length; i++) {
@@ -37,6 +45,163 @@ class BinaryPlistException implements Exception {
   final String message;
   @override
   String toString() => 'BinaryPlist: $message';
+}
+
+/// Minimal XML property list parser — the macOS usbmuxd dialect.
+///
+/// Covers the subset usbmuxd actually sends: `dict`, `key`, `string`,
+/// `integer`, `real`, `true`/`false`, `array`, `data` (base64), `date`
+/// (kept as the raw string) — machine-generated XML, so a whitespace- and
+/// entity-tolerant recursive scanner is enough here; real XML documents are
+/// never parsed with this.
+abstract final class XmlPlist {
+  static Object? decode(String xml) {
+    final start = xml.indexOf('<plist');
+    if (start < 0) throw BinaryPlistException('not a plist payload');
+    return _XmlPlistParser(xml, start).parse();
+  }
+}
+
+class _XmlPlistParser {
+  _XmlPlistParser(this._s, int start) : _pos = start;
+
+  final String _s;
+  int _pos = 0;
+  bool _selfClosing = false;
+
+  /// Parses `<plist …>` and returns its root value.
+  Object? parse() {
+    final tag = _tag();
+    if (tag != 'plist') throw BinaryPlistException('root tag is <$tag>');
+    if (_selfClosing) return null;
+    final value = _value();
+    if (_atClose('plist')) _consumeClose('plist');
+    return value;
+  }
+
+  // ── scanning helpers ────────────────────────────────────────────────────
+
+  /// Advances past whitespace, prologs, comments and CDATA wrappers.
+  void _skipNoise() {
+    while (_pos < _s.length) {
+      final rest = _s.substring(_pos);
+      if (rest.startsWith('<?')) {
+        _pos = _s.indexOf('?>', _pos) + 2;
+      } else if (rest.startsWith('<!--')) {
+        final end = _s.indexOf('-->', _pos);
+        if (end < 0) break;
+        _pos = end + 3;
+      } else if (rest.startsWith('<!')) {
+        _pos = _s.indexOf('>', _pos) + 1;
+      } else if (_s[_pos].trim().isEmpty) {
+        _pos++;
+      } else {
+        return;
+      }
+    }
+  }
+
+  /// Reads the next `<tag …>` (attributes ignored) and stops after the `>`.
+  String _tag() {
+    _skipNoise();
+    if (_pos >= _s.length || _s[_pos] != '<') {
+      throw BinaryPlistException('expected a tag');
+    }
+    final close = _s.indexOf('>', _pos);
+    if (close < 0) throw BinaryPlistException('unterminated tag');
+    final raw = _s.substring(_pos + 1, close).trim();
+    _pos = close + 1;
+    _selfClosing = raw.endsWith('/');
+    final withoutSlash = _selfClosing ? raw.substring(0, raw.length - 1) : raw;
+    return withoutSlash.trim().split(RegExp(r'\s+')).first;
+  }
+
+  /// Reads the text up to the next `<` and decodes basic entities.
+  String _text() {
+    final end = _s.indexOf('<', _pos);
+    if (end < 0) throw BinaryPlistException('unterminated value');
+    final raw = _s.substring(_pos, end);
+    _pos = end;
+    return raw
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&apos;', "'");
+  }
+
+  bool _atClose(String name) {
+    _skipNoise();
+    return _s.startsWith('</$name>', _pos);
+  }
+
+  void _consumeClose(String name) {
+    _pos += '</$name>'.length;
+  }
+
+  // ── plist values ────────────────────────────────────────────────────────
+
+  Object? _value() {
+    final tag = _tag();
+    final selfClosing = _selfClosing;
+    switch (tag) {
+      case 'true':
+        return true;
+      case 'false':
+        return false;
+      case 'string':
+      case 'key':
+        if (selfClosing) return '';
+        final value = _text();
+        _consumeClose(tag);
+        return value;
+      case 'integer':
+        if (selfClosing) return 0;
+        final value = _text().trim();
+        _consumeClose('integer');
+        // Hex forms are legal in plists; signed decimals too.
+        final hex = RegExp(r'^(-?)0[xX](.+)$').firstMatch(value);
+        if (hex != null) {
+          return int.parse('${hex.group(1)}${hex.group(2)}', radix: 16);
+        }
+        return int.parse(value);
+      case 'real':
+        if (selfClosing) return 0.0;
+        final value = double.parse(_text().trim());
+        _consumeClose('real');
+        return value;
+      case 'data':
+        if (selfClosing) return Uint8List(0);
+        final base64 = _text().replaceAll(RegExp(r'\s'), '');
+        _consumeClose('data');
+        return base64Decode(base64);
+      case 'date':
+        if (selfClosing) return '';
+        final value = _text().trim();
+        _consumeClose('date');
+        return value;
+      case 'array':
+        if (selfClosing) return <Object?>[];
+        final result = <Object?>[];
+        while (!_atClose('array')) {
+          result.add(_value());
+        }
+        _consumeClose('array');
+        return result;
+      case 'dict':
+        if (selfClosing) return <String, Object?>{};
+        final result = <String, Object?>{};
+        while (!_atClose('dict')) {
+          final key = _value();
+          final value = _value();
+          result[key.toString()] = value;
+        }
+        _consumeClose('dict');
+        return result;
+      default:
+        throw BinaryPlistException('unsupported plist tag <$tag>');
+    }
+  }
 }
 
 class _Decoder {
