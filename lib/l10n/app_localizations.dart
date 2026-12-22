@@ -290,7 +290,7 @@ abstract class AppLocalizations {
   /// No description provided for @deviceRowCapacity.
   ///
   /// In ru, this message translates to:
-  /// **'Ёмкость (счётчик)'**
+  /// **'Текущий заряд'**
   String get deviceRowCapacity;
 
   /// No description provided for @deviceRowRam.
@@ -3314,6 +3314,66 @@ abstract class AppLocalizations {
   /// **'Версия приложения: {version}'**
   String aboutVersion(String version);
 
+  /// No description provided for @deviceRecoveryHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Как войти в Recovery'**
+  String get deviceRecoveryHint;
+
+  /// No description provided for @deviceChipUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'недоступно'**
+  String get deviceChipUnavailable;
+
+  /// No description provided for @deviceRowBatteryHealthCapacity.
+  ///
+  /// In ru, this message translates to:
+  /// **'Состояние батареи (макс. ёмкость)'**
+  String get deviceRowBatteryHealthCapacity;
+
+  /// No description provided for @deviceRestrictedAndroid.
+  ///
+  /// In ru, this message translates to:
+  /// **'ограничено Android 10+'**
+  String get deviceRestrictedAndroid;
+
+  /// No description provided for @deviceUnavailableGroup.
+  ///
+  /// In ru, this message translates to:
+  /// **'Недоступно ({count})'**
+  String deviceUnavailableGroup(int count);
+
+  /// No description provided for @deviceChipEstimated.
+  ///
+  /// In ru, this message translates to:
+  /// **'≈ оценка'**
+  String get deviceChipEstimated;
+
+  /// No description provided for @deviceChipError.
+  ///
+  /// In ru, this message translates to:
+  /// **'ошибка чтения'**
+  String get deviceChipError;
+
+  /// No description provided for @deviceRetry.
+  ///
+  /// In ru, this message translates to:
+  /// **'Повторить'**
+  String get deviceRetry;
+
+  /// No description provided for @deviceCopy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Копировать'**
+  String get deviceCopy;
+
+  /// No description provided for @deviceCopied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скопировано'**
+  String get deviceCopied;
+
   /// No description provided for @deviceGroupGeneral.
   ///
   /// In ru, this message translates to:
@@ -3353,7 +3413,7 @@ abstract class AppLocalizations {
   /// No description provided for @deviceRowWear.
   ///
   /// In ru, this message translates to:
-  /// **'Износ (оценка)'**
+  /// **'Износ'**
   String get deviceRowWear;
 
   /// No description provided for @deviceRowTemperature.

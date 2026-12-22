@@ -282,11 +282,17 @@ mWifiInfo SSID: <unknown ssid>, IP: /0.0.0.0
         expect(stats!.manufacturer, isNotNull);
         expect(stats.batteryLevel, 80);
         expect(stats.uptimeSeconds, 19439);
-        // The sysfs fixture fills the extended battery fields too.
+        // The sysfs fixture fills the extended battery fields; the voltage
+        // prefers the dumpsys fallback first (plan: dumpsys → sysfs).
         expect(stats.batteryCycles, 142);
-        expect(stats.batteryVoltageMv, 4392);
+        expect(stats.batteryVoltageMv, 4225);
         expect(stats.deviceSerial, isNotNull);
-        expect(stats.unavailable, isEmpty);
+        // Android 10+ privacy: the fixture ROM (API 37) restricts IMEI/MEID
+        // readout — a marker, not an error.
+        expect(stats.unavailable, {
+          'imei': StatsUnavailableReason.restricted,
+          'meid': StatsUnavailableReason.restricted,
+        });
       },
     );
 
@@ -323,11 +329,9 @@ mWifiInfo SSID: <unknown ssid>, IP: /0.0.0.0
         }),
         adb: _resolvedAdb(),
       ).stats(device);
-      expect(stats!.unavailable.entries.single.key, 'battery');
-      expect(
-        stats.unavailable.entries.single.value,
-        StatsUnavailableReason.timeout,
-      );
+      expect(stats!.unavailable['battery'], StatsUnavailableReason.timeout);
+      // Android 10+ privacy markers ride alongside (fixture ROM, API 37).
+      expect(stats.unavailable['imei'], StatsUnavailableReason.restricted);
       expect(stats.manufacturer, isNotNull);
       expect(stats.uptimeSeconds, 19439);
     });
@@ -347,11 +351,8 @@ mWifiInfo SSID: <unknown ssid>, IP: /0.0.0.0
           }),
           adb: _resolvedAdb(),
         ).stats(device);
-        expect(stats!.unavailable.entries.single.key, 'storage');
-        expect(
-          stats.unavailable.entries.single.value,
-          StatsUnavailableReason.notSupported,
-        );
+        expect(stats!.unavailable['storage'], StatsUnavailableReason.notSupported);
+        expect(stats.unavailable['imei'], StatsUnavailableReason.restricted);
         expect(stats.storageTotalBytes, isNull);
       },
     );

@@ -32,7 +32,7 @@
   "deviceRowBattery": "Батарея",
   "deviceRowCharging": "Зарядка",
   "deviceRowCycles": "Циклы",
-  "deviceRowCapacity": "Ёмкость (счётчик)",
+  "deviceRowCapacity": "Текущий заряд",
   "deviceRowRam": "ОЗУ",
   "deviceRowStorage": "Хранилище",
   "deviceRowWifi": "Wi-Fi",
@@ -1194,13 +1194,30 @@
       }
     }
   },
+  "deviceRecoveryHint": "Как войти в Recovery",
+  "deviceChipUnavailable": "недоступно",
+  "deviceRowBatteryHealthCapacity": "Состояние батареи (макс. ёмкость)",
+  "deviceRestrictedAndroid": "ограничено Android 10+",
+  "deviceUnavailableGroup": "Недоступно ({count})",
+  "@deviceUnavailableGroup": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceChipEstimated": "≈ оценка",
+  "deviceChipError": "ошибка чтения",
+  "deviceRetry": "Повторить",
+  "deviceCopy": "Копировать",
+  "deviceCopied": "Скопировано",
   "deviceGroupGeneral": "Общее",
   "deviceGroupBattery": "Батарея",
   "deviceGroupMemory": "Память и сеть",
   "deviceRowVoltage": "Напряжение",
   "deviceRowCurrent": "Ток",
   "deviceRowDesignCapacity": "Паспортная ёмкость",
-  "deviceRowWear": "Износ (оценка)",
+  "deviceRowWear": "Износ",
   "deviceRowTemperature": "Температура",
   "deviceRowImei": "IMEI",
   "deviceRowMeid": "MEID",

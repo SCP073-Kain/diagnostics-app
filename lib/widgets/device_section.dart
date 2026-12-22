@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
@@ -19,8 +19,10 @@ import '../services/device/restore/restore_controller.dart';
 import '../services/updater/update_bootstrap.dart';
 import '../theme/design_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
+import '../ui/motion/motion.dart';
 import 'app_notice.dart';
 import 'app_section.dart';
+import 'app_motion.dart';
 import 'restore_pane.dart';
 
 /// Starts the [DeviceDetector] while the «Устройство» section is on screen
@@ -67,11 +69,19 @@ class _DeviceSectionScopeState extends State<DeviceSectionScope> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// «Информация об устройствах»: the pane heading plus one glass card per
-/// connected device, or the shared empty state (inside a single section)
-/// when nothing is attached. Cards are the sections themselves — the pane
-/// heading is plain text, never a nested «окно в окне».
-class DeviceInfoCards extends StatelessWidget {
+/// DeviceProvider for a device, chosen by the unified identity.
+DeviceProvider providerFor(DeviceIdentity device, DeviceProvider? override) =>
+    switch (device.platform) {
+      DetectedPlatform.android => override ?? AndroidDeviceProvider(),
+      DetectedPlatform.ios => override ?? IosDeviceProvider(),
+      DetectedPlatform.unknown => override ?? AndroidDeviceProvider(),
+    };
+
+/// «Информация об устройствах»: the pane heading plus glass cards per
+/// connected device. The stats snapshot lives HERE (one fetch per device),
+/// the cards and the right-side summary panel are views over it — a fetch
+/// is never duplicated for the summary.
+class DeviceInfoCards extends StatefulWidget {
   const DeviceInfoCards({
     required this.detector,
     this.statsProvider,
@@ -90,12 +100,52 @@ class DeviceInfoCards extends StatelessWidget {
   final Future<Object?> Function(String fileName, String content)? exportSave;
 
   @override
+  State<DeviceInfoCards> createState() => _DeviceInfoCardsState();
+}
+
+class _DeviceInfoCardsState extends State<DeviceInfoCards> {
+  /// One snapshot per device key; null while the first round is in flight.
+  final Map<String, DeviceStats?> _stats = {};
+
+  /// Devices with a collection round in flight («Обновить», «Повторить»).
+  final Set<String> _loading = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshAll();
+  }
+
+  @override
+  void didUpdateWidget(DeviceInfoCards oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _refreshAll();
+  }
+
+  void _refreshAll() {
+    for (final device in widget.detector.devices) {
+      unawaited(_refresh(device));
+    }
+  }
+
+  Future<void> _refresh(DeviceIdentity device) async {
+    if (device.mode != DeviceMode.normal) return;
+    setState(() => _loading.add(device.key));
+    final stats = await providerFor(device, widget.statsProvider).stats(device);
+    if (!mounted) return;
+    setState(() {
+      _stats[device.key] = stats;
+      _loading.remove(device.key);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ListenableBuilder(
-      listenable: detector,
+      listenable: widget.detector,
       builder: (context, _) {
-        final devices = detector.devices;
+        final devices = widget.detector.devices;
         if (devices.isEmpty) {
           return AppSection(
             id: 'device-info',
@@ -108,7 +158,7 @@ class DeviceInfoCards extends StatelessWidget {
           );
         }
         final theme = Theme.of(context);
-        return Column(
+        final heading = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
@@ -121,19 +171,70 @@ class DeviceInfoCards extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: DiagnosticsExportButton(
-                detector: detector,
-                saveReport: exportSave,
+                detector: widget.detector,
+                saveReport: widget.exportSave,
               ),
             ),
+          ],
+        );
+        final cardsColumn = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             for (final device in devices)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppTokens.space4),
                 child: _DeviceCard(
                   device: device,
-                  statsProvider: statsProvider,
+                  stats: _stats[device.key],
+                  loading: _loading.contains(device.key),
+                  onRefresh: () => unawaited(_refresh(device)),
                 ),
               ),
           ],
+        );
+        // The summary panel rides on the right on wide windows; on narrow
+        // ones it becomes a strip under the cards.
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            // Wide: the panel rides on the right (320 px). Narrow: a
+            // compact summary strip sits ABOVE the cards so the key
+            // battery figures are visible without scrolling.
+            final wide = constraints.maxWidth >= 900;
+            final summary = _SummaryPanel(
+              devices: devices,
+              statsOf: (device) => _stats[device.key],
+              loading: (device) => _loading.contains(device.key),
+              onRetry: (device) => unawaited(_refresh(device)),
+              statsProvider: widget.statsProvider,
+              compact: !wide,
+            );
+            if (wide) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  heading,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: cardsColumn),
+                      const SizedBox(width: AppTokens.space4),
+                      SizedBox(width: 320, child: summary),
+                    ],
+                  ),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                heading,
+                const SizedBox(height: AppTokens.space4),
+                summary,
+                const SizedBox(height: AppTokens.space4),
+                cardsColumn,
+              ],
+            );
+          },
         );
       },
     );
@@ -142,7 +243,8 @@ class DeviceInfoCards extends StatelessWidget {
 
 /// «Прошивка»: reachable only for an iPhone. Recovery/DFU devices get the
 /// full idevicerestore flow; a normal-mode iPhone gets the Recovery entry
-/// instructions; anything else keeps the explanatory empty state.
+/// instructions (collapsed into an expandable block); anything else keeps
+/// the explanatory empty state.
 class DeviceFirmwarePane extends StatelessWidget {
   const DeviceFirmwarePane({
     required this.detector,
@@ -189,17 +291,16 @@ class DeviceFirmwarePane extends StatelessWidget {
             )
             .toList();
         if (normalIphones.isNotEmpty) {
-          final theme = Theme.of(context);
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AppNotice(
-                color: LiquidGlassTheme.warning(theme.brightness),
-                text: l10n.restoreNormalModeIntro,
-              ),
-              const SizedBox(height: AppTokens.space3),
-              Text(l10n.restoreNormalModeSteps),
-            ],
+          return AppExpandablePanel(
+            title: Text(l10n.deviceRecoveryHint),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.restoreNormalModeIntro),
+                const SizedBox(height: AppTokens.space2),
+                Text(l10n.restoreNormalModeSteps),
+              ],
+            ),
           );
         }
         return DeviceEmptyState(
@@ -290,16 +391,9 @@ class DiagnosticsExportButton extends StatelessWidget {
     final stats = <String, DeviceStats>{};
     for (final device in detector.devices) {
       if (device.mode != DeviceMode.normal) continue;
-      final DeviceProvider provider;
-      switch (device.platform) {
-        case DetectedPlatform.android:
-          provider = AndroidDeviceProvider();
-        case DetectedPlatform.ios:
-          provider = IosDeviceProvider();
-        case DetectedPlatform.unknown:
-          continue;
-      }
-      stats[device.key] = (await provider.stats(device)) ?? const DeviceStats();
+      stats[device.key] =
+          (await providerFor(device, null).stats(device)) ??
+          const DeviceStats();
     }
     final content = DiagnosticsReport.build(
       appVersion: appVersion ?? UpdateBootstrap.versionString,
@@ -335,16 +429,9 @@ class DiagnosticsExportButton extends StatelessWidget {
     final stats = <String, DeviceStats>{};
     for (final device in detector.devices) {
       if (device.mode != DeviceMode.normal) continue;
-      final DeviceProvider provider;
-      switch (device.platform) {
-        case DetectedPlatform.android:
-          provider = AndroidDeviceProvider();
-        case DetectedPlatform.ios:
-          provider = IosDeviceProvider();
-        case DetectedPlatform.unknown:
-          continue;
-      }
-      stats[device.key] = (await provider.stats(device)) ?? const DeviceStats();
+      stats[device.key] =
+          (await providerFor(device, null).stats(device)) ??
+          const DeviceStats();
     }
     final now = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
@@ -408,222 +495,254 @@ class DiagnosticsExportButton extends StatelessWidget {
   }
 }
 
-/// One device card: model (or platform fallback) as the title, the mode in
-/// the summary, identity rows, a statistics block collected by the platform
-/// provider and — when present — the state guidance notice.
-class _DeviceCard extends StatefulWidget {
-  const _DeviceCard({required this.device, this.statsProvider});
+/// One device: a summary strip (model, mode, refresh) and three group
+/// cards — «Общее», «Батарея», «Память и сеть» — each with cascading
+/// entrance, monospace values with copy, source tooltips and status chips.
+/// Rows that carry no value collapse into «Недоступно (N)».
+class _DeviceCard extends StatelessWidget {
+  const _DeviceCard({
+    required this.device,
+    required this.stats,
+    required this.loading,
+    required this.onRefresh,
+  });
 
   final DeviceIdentity device;
-  final DeviceProvider? statsProvider;
-
-  @override
-  State<_DeviceCard> createState() => _DeviceCardState();
-}
-
-class _DeviceCardState extends State<_DeviceCard> {
-  /// Collected once per card mount; the device screen unloads on tab
-  /// switches (AppSection semantics), so a revisit refetches.
-  DeviceStats? _stats;
-
-  @override
-  void initState() {
-    super.initState();
-    _fetch();
-  }
-
-  @override
-  void didUpdateWidget(_DeviceCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.device.key != widget.device.key) {
-      _stats = null;
-      _fetch();
-    }
-  }
-
-  Future<void> _fetch() async {
-    final device = widget.device;
-    // The provider is chosen by the unified identity — the card never
-    // branches on platform details beyond this selection.
-    if (device.mode != DeviceMode.normal) return;
-    final DeviceProvider provider;
-    switch (device.platform) {
-      case DetectedPlatform.android:
-        provider = widget.statsProvider ?? AndroidDeviceProvider();
-      case DetectedPlatform.ios:
-        provider = widget.statsProvider ?? IosDeviceProvider();
-      case DetectedPlatform.unknown:
-        return;
-    }
-    setState(() => _loading = true);
-    final stats = await provider.stats(device);
-    if (!mounted || widget.device.key != device.key) return;
-    setState(() {
-      _stats = stats;
-      _loading = false;
-    });
-  }
-
-  /// True while a collection round is in flight (the «Обновить» button).
-  bool _loading = false;
+  final DeviceStats? stats;
+  final bool loading;
+  final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final device = widget.device;
-    final stats = _stats;
-    // Three groups per the plan: identity, battery, memory/network. A group
-    // header is a caption row; dividers stay between rows inside a group.
-    final general = <_DeviceRow>[
-      _DeviceRow(
-        l10n.deviceRowManufacturer,
-        stats?.manufacturer ?? _notAvailable(l10n, stats, 'getprop'),
-      ),
-      _DeviceRow(l10n.deviceRowOs, _osValue(stats, l10n)),
-      _DeviceRow(l10n.deviceRowId, device.id),
-      _DeviceRow(
-        l10n.deviceRowConnection,
-        device.connection == DeviceConnection.usb
-            ? l10n.deviceConnectionUsb
-            : l10n.deviceConnectionWifi,
-      ),
-      if (device.state != null) _DeviceRow(l10n.deviceStateRow, device.state!),
-      _DeviceRow(l10n.deviceRowImei, _identified(stats?.imei, 'imei')),
-      _DeviceRow(l10n.deviceRowMeid, _identified(stats?.meid, 'meid')),
-      _DeviceRow(l10n.deviceRowWifiMac, _identified(stats?.wifiMac, 'wifiMac')),
-      _DeviceRow(
-        l10n.deviceRowBtMac,
-        _identified(stats?.bluetoothMac, 'bluetoothMac'),
-      ),
-    ];
-    final battery = <_DeviceRow>[
-      _DeviceRow(l10n.deviceRowBattery, _batteryValue(stats, l10n)),
-      _DeviceRow(l10n.deviceRowCharging, _chargingValue(stats, l10n)),
-      _DeviceRow(l10n.deviceRowCycles, _cyclesValue(stats, l10n)),
-      _DeviceRow(l10n.deviceRowCapacity, _capacityValue(stats, l10n)),
-      _DeviceRow(
-        l10n.deviceRowDesignCapacity,
-        _designCapacityValue(stats, l10n),
-      ),
-      _DeviceRow(l10n.deviceRowWear, _wearValue(stats, l10n)),
-      _DeviceRow(l10n.deviceRowVoltage, _voltageValue(stats, l10n)),
-      _DeviceRow(l10n.deviceRowCurrent, _currentValue(stats, l10n)),
-      _DeviceRow(l10n.deviceRowTemperature, _temperatureValue(stats, l10n)),
-    ];
-    final memory = <_DeviceRow>[
-      _DeviceRow(l10n.deviceRowRam, _ramValue(stats, l10n)),
-      _DeviceRow(l10n.deviceRowStorage, _storageValue(stats, l10n)),
-      _DeviceRow(l10n.deviceRowWifi, _wifiValue(stats, l10n)),
-      _DeviceRow(l10n.deviceRowUptime, _uptimeValue(stats, l10n)),
-    ];
-    Widget group(String title, List<_DeviceRow> rows) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: theme.textTheme.titleSmall),
-        const SizedBox(height: AppTokens.space2),
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) AppSection.rowDivider,
-          _row(theme, rows[i]),
-        ],
-      ],
-    );
+
+    // Full row sets per group; the unavailable ones move to the collapsed
+    // «Недоступно (N)» block (the plan: empty rows never bury live data).
+    final groups = _groups(l10n);
+    final visible = <_RowGroup>[];
+    final unavailableRows = <_DeviceRow>[];
+    for (final group in groups) {
+      final filled = group.rows.where((row) => !row.unavailable).toList();
+      final missing = group.rows.where((row) => row.unavailable).toList();
+      visible.add(_RowGroup(group.title, filled));
+      unavailableRows.addAll(missing);
+    }
+
     final issue = device.issue;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppTokens.space4),
-      child: AppSection(
-        id: 'device-${device.key}',
-        // The humanized model arrives with the stats (lockdown ProductType
-        // for iPhone, model: for adb) — until then the platform label.
-        title:
-            device.model ??
-            stats?.model ??
-            _platformLabel(l10n, device.platform),
-        summary: Text(_modeLabel(l10n, device.mode)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: _loading ? null : _fetch,
-                icon: _loading
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.refresh),
-                label: Text(l10n.deviceRefresh),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header strip: model + mode + refresh.
+          AppSection(
+            id: 'device-${device.key}-header',
+            title:
+                device.model ??
+                stats?.model ??
+                _platformLabel(l10n, device.platform),
+            summary: Text(_modeLabel(l10n, device.mode)),
+            child: Row(
+              children: [
+                if (loading)
+                  const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  const Icon(Icons.devices_other, size: 18),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: loading ? null : onRefresh,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l10n.deviceRefresh),
+                ),
+              ],
+            ),
+          ),
+          for (var i = 0; i < visible.length; i++)
+            _StaggeredEntrance(
+              index: i + 1,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: AppTokens.space4),
+                child: AppSection(
+                  id: 'device-${device.key}-group-$i',
+                  title: visible[i].title,
+                  child: loading && stats == null
+                      ? const _ShimmerGroup(rows: 4)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var r = 0; r < visible[i].rows.length; r++)
+                              _DeviceValueRow(
+                                key: ValueKey(
+                                  'device-row-${visible[i].rows[r].field ?? r}-$r',
+                                ),
+                                row: visible[i].rows[r],
+                                stats: stats,
+                              ),
+                          ],
+                        ),
+                ),
               ),
             ),
-            group(l10n.deviceGroupGeneral, general),
-            const SizedBox(height: AppTokens.space4),
-            group(l10n.deviceGroupBattery, battery),
-            const SizedBox(height: AppTokens.space4),
-            group(l10n.deviceGroupMemory, memory),
-            if (issue != null) ...[
-              const SizedBox(height: AppTokens.space3),
-              AppNotice(
-                color: LiquidGlassTheme.warning(theme.brightness),
-                text: _issueText(l10n, issue),
+          if (unavailableRows.isNotEmpty)
+            _StaggeredEntrance(
+              index: visible.length + 1,
+              child: AppExpandablePanel(
+                title: Text(
+                  l10n.deviceUnavailableGroup(unavailableRows.length),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final row in unavailableRows)
+                      _DeviceValueRow(row: row, stats: stats, muted: true),
+                  ],
+                ),
               ),
-            ],
-          ],
-        ),
+            ),
+          if (issue != null)
+            _StaggeredEntrance(
+              index: visible.length + 2,
+              child: Padding(
+                padding: const EdgeInsets.only(top: AppTokens.space2),
+                child: AppNotice(
+                  color: LiquidGlassTheme.warning(theme.brightness),
+                  text: _issueText(l10n, issue),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 
-  // ── Provenance decoration ───────────────────────────────────────────────
-
-  /// Appends the value source (iMazing-style «какой сработал») and flags
-  /// reference values; unknown fields pass through unchanged.
-  String _withSource(String value, DeviceStats? stats, String field) {
-    final provenance = stats?.provenance[field];
-    if (provenance == null) return value;
-    final flag = provenance.reference
-        ? ' (${AppLocalizations.of(context).deviceReferenceValue})'
-        : '';
-    return '$value · ${provenance.source}$flag';
+  /// The three groups with data-side semantics applied: «Состояние батареи»
+  /// is the maximum-capacity percent, «Износ» derives as 100 − value;
+  /// «Текущий заряд» is the charge counter. Unavailable rows keep their
+  /// field key so the collapsed block can offer «Повторить».
+  List<_RowGroup> _groups(AppLocalizations l10n) {
+    final stats = this.stats;
+    String? maxPercent = stats?.batteryWearPercent == null
+        ? null
+        : stats!.batteryWearPercent!.toStringAsFixed(0);
+    final wear = stats?.batteryWearPercent == null
+        ? null
+        : (100 - stats!.batteryWearPercent!).round();
+    return [
+      _RowGroup(l10n.deviceGroupGeneral, [
+        _DeviceRow(
+          l10n.deviceRowManufacturer,
+          stats?.manufacturer ?? '—',
+          field: 'model',
+          unavailable: stats?.manufacturer == null,
+        ),
+        _DeviceRow(l10n.deviceRowOs, _osValue(stats, l10n), field: 'os'),
+        _DeviceRow(
+          l10n.deviceRowId,
+          device.id,
+          field: 'serial',
+          copyable: true,
+        ),
+        _DeviceRow(
+          l10n.deviceRowConnection,
+          device.connection == DeviceConnection.usb
+              ? l10n.deviceConnectionUsb
+              : l10n.deviceConnectionWifi,
+          field: 'connection',
+        ),
+        if (device.state != null)
+          _DeviceRow(l10n.deviceStateRow, device.state!, field: 'state'),
+        _identifiedRow(l10n, l10n.deviceRowImei, stats?.imei, 'imei'),
+        _identifiedRow(l10n, l10n.deviceRowMeid, stats?.meid, 'meid'),
+        _identifiedRow(l10n, l10n.deviceRowWifiMac, stats?.wifiMac, 'wifiMac'),
+        _identifiedRow(
+          l10n,
+          l10n.deviceRowBtMac,
+          stats?.bluetoothMac,
+          'bluetoothMac',
+        ),
+      ]),
+      _RowGroup(l10n.deviceGroupBattery, [
+        _DeviceRow(
+          l10n.deviceRowBattery,
+          _batteryValue(stats, l10n),
+          field: 'battery',
+        ),
+        _DeviceRow(
+          l10n.deviceRowCharging,
+          _chargingValue(stats, l10n),
+          field: 'charging',
+        ),
+        _DeviceRow(
+          l10n.deviceRowBatteryHealthCapacity,
+          maxPercent == null ? '' : '$maxPercent%',
+          field: 'batteryWearPercent',
+          unavailable: maxPercent == null,
+          estimated:
+              stats?.provenance['batteryWearPercent']?.source.contains(
+                'analytics',
+              ) ==
+              true,
+        ),
+        _DeviceRow(
+          l10n.deviceRowWear,
+          wear == null ? '' : '$wear%',
+          field: 'batteryWearWear',
+          unavailable: wear == null,
+        ),
+        _DeviceRow(
+          l10n.deviceRowCycles,
+          _cyclesValue(stats, l10n),
+          field: 'batteryCycles',
+        ),
+        _DeviceRow(
+          l10n.deviceRowCapacity,
+          _capacityValue(stats, l10n),
+          field: 'batteryCapacityMah',
+        ),
+        _DeviceRow(
+          l10n.deviceRowDesignCapacity,
+          _designCapacityValue(stats, l10n),
+          field: 'batteryDesignCapacityMah',
+          estimated:
+              stats?.provenance['batteryDesignCapacityMah']?.reference == true,
+        ),
+        _DeviceRow(
+          l10n.deviceRowVoltage,
+          _voltageValue(stats, l10n),
+          field: 'batteryVoltageMv',
+        ),
+        _DeviceRow(
+          l10n.deviceRowCurrent,
+          _currentValue(stats, l10n),
+          field: 'batteryCurrentMa',
+        ),
+        _DeviceRow(
+          l10n.deviceRowTemperature,
+          _temperatureValue(stats, l10n),
+          field: 'batteryTemperatureC',
+        ),
+      ]),
+      _RowGroup(l10n.deviceGroupMemory, [
+        _DeviceRow(l10n.deviceRowRam, _ramValue(stats, l10n), field: 'ram'),
+        _DeviceRow(
+          l10n.deviceRowStorage,
+          _storageValue(stats, l10n),
+          field: 'storage',
+        ),
+        _DeviceRow(l10n.deviceRowWifi, _wifiValue(stats, l10n), field: 'wifi'),
+        _DeviceRow(
+          l10n.deviceRowUptime,
+          _uptimeValue(stats, l10n),
+          field: 'uptime',
+        ),
+      ]),
+    ];
   }
-
-  /// Identification rows: a reported value, else the unified «недоступно».
-  String _identified(String? value, String field) =>
-      value == null ? '—' : _withSource(value, _stats, field);
-
-  // ── Statistics value formatting (null → «недоступно») ────────────────────
-
-  /// «недоступно», plus the per-source reason when the provider reported
-  /// one («недоступно · adb не найден в приложении»). Same row, same style.
-  String _notAvailable(
-    AppLocalizations l10n,
-    DeviceStats? stats,
-    String source,
-  ) {
-    // A provider that answered (stats != null) but left this field empty
-    // means the device itself does not report it (e.g. cycle count on most
-    // Android ROMs) — that is a reason too, not a mute marker.
-    final reason =
-        stats?.unavailable[source] ??
-        (stats == null ? null : StatsUnavailableReason.notSupported);
-    if (reason == null) return l10n.deviceUnavailable;
-    return '${l10n.deviceUnavailable} · ${_reasonText(l10n, reason)}';
-  }
-
-  static String _reasonText(
-    AppLocalizations l10n,
-    StatsUnavailableReason reason,
-  ) => switch (reason) {
-    StatsUnavailableReason.adbNotFound => l10n.deviceReasonAdbNotFound,
-    StatsUnavailableReason.notAuthorized => l10n.deviceReasonNotAuthorized,
-    StatsUnavailableReason.offline => l10n.deviceReasonOffline,
-    StatsUnavailableReason.timeout => l10n.deviceReasonTimeout,
-    StatsUnavailableReason.commandFailed => l10n.deviceReasonCommandFailed,
-    StatsUnavailableReason.notSupported => l10n.deviceReasonNotSupported,
-    StatsUnavailableReason.shellUnavailable =>
-      l10n.deviceReasonShellUnavailable,
-  };
 
   String _osValue(DeviceStats? stats, AppLocalizations l10n) {
     final parts = <String>[
@@ -639,8 +758,6 @@ class _DeviceCardState extends State<_DeviceCard> {
     if (stats == null) return _notAvailable(l10n, stats, 'battery');
     final parts = <String>[
       if (stats.batteryLevel != null) '${stats.batteryLevel}%',
-      if (stats.batteryTemperatureC != null)
-        '${stats.batteryTemperatureC!.toStringAsFixed(1)} °C',
       if (stats.batteryHealth != null) _healthLabel(l10n, stats.batteryHealth!),
     ];
     return parts.isEmpty
@@ -654,8 +771,6 @@ class _DeviceCardState extends State<_DeviceCard> {
       return _notAvailable(l10n, stats, 'battery');
     }
     if (stats.charging == true) return l10n.deviceChargingViaPower;
-    // The ioreg battery explicitly says not charging while the vendor
-    // status string is absent.
     if (stats.charging == false && stats.chargeStatus == null) {
       return l10n.deviceChargeNotCharging;
     }
@@ -679,39 +794,19 @@ class _DeviceCardState extends State<_DeviceCard> {
   String _designCapacityValue(DeviceStats? stats, AppLocalizations l10n) {
     final design = stats?.batteryDesignCapacityMah;
     if (design == null) return _notAvailable(l10n, stats, 'ios-mah');
-    return _withSource(
-      '$design ${l10n.deviceUnitMah}',
-      stats,
-      'batteryDesignCapacityMah',
-    );
-  }
-
-  String _wearValue(DeviceStats? stats, AppLocalizations l10n) {
-    final wear = stats?.batteryWearPercent;
-    if (wear == null) {
-      return _notAvailableAny(l10n, stats, const ['sysfs', 'ios-analytics']);
-    }
-    return _withSource(
-      '${wear.toStringAsFixed(0)}%',
-      stats,
-      'batteryWearPercent',
-    );
+    return '$design ${l10n.deviceUnitMah}';
   }
 
   String _voltageValue(DeviceStats? stats, AppLocalizations l10n) {
     final mv = stats?.batteryVoltageMv;
     if (mv == null) return _notAvailable(l10n, stats, 'sysfs');
-    return _withSource(
-      '${(mv / 1000).toStringAsFixed(2)} В',
-      stats,
-      'batteryVoltageMv',
-    );
+    return '${(mv / 1000).toStringAsFixed(2)} В';
   }
 
   String _currentValue(DeviceStats? stats, AppLocalizations l10n) {
     final ma = stats?.batteryCurrentMa;
     if (ma == null) return _notAvailable(l10n, stats, 'sysfs');
-    return _withSource('$ma мА', stats, 'batteryCurrentMa');
+    return '$ma мА';
   }
 
   String _temperatureValue(DeviceStats? stats, AppLocalizations l10n) {
@@ -722,7 +817,8 @@ class _DeviceCardState extends State<_DeviceCard> {
     return '${temp.toStringAsFixed(1)} °C';
   }
 
-  /// «недоступно» с причиной первого сработавшего источника из списка.
+  /// «недоступно» с причиной первого сработавшего источника из списка
+  /// (текст ошибки живёт в журнале и тултипе, не в таблице).
   String _notAvailableAny(
     AppLocalizations l10n,
     DeviceStats? stats,
@@ -736,6 +832,33 @@ class _DeviceCardState extends State<_DeviceCard> {
     }
     return l10n.deviceUnavailable;
   }
+
+  String _notAvailable(
+    AppLocalizations l10n,
+    DeviceStats? stats,
+    String source,
+  ) {
+    final reason =
+        stats?.unavailable[source] ??
+        (stats == null ? null : StatsUnavailableReason.notSupported);
+    if (reason == null) return l10n.deviceUnavailable;
+    return '${l10n.deviceUnavailable} · ${_reasonText(l10n, reason)}';
+  }
+
+  static String _reasonText(
+    AppLocalizations l10n,
+    StatsUnavailableReason reason,
+  ) => switch (reason) {
+    StatsUnavailableReason.adbNotFound => l10n.deviceReasonAdbNotFound,
+    StatsUnavailableReason.notAuthorized => l10n.deviceReasonNotAuthorized,
+    StatsUnavailableReason.offline => l10n.deviceReasonOffline,
+    StatsUnavailableReason.timeout => l10n.deviceReasonTimeout,
+    StatsUnavailableReason.commandFailed => l10n.deviceReasonCommandFailed,
+    StatsUnavailableReason.notSupported => l10n.deviceReasonNotSupported,
+    StatsUnavailableReason.restricted => l10n.deviceRestrictedAndroid,
+    StatsUnavailableReason.shellUnavailable =>
+      l10n.deviceReasonShellUnavailable,
+  };
 
   String _ramValue(DeviceStats? stats, AppLocalizations l10n) {
     final total = stats?.ramTotalKb;
@@ -794,32 +917,6 @@ class _DeviceCardState extends State<_DeviceCard> {
     return '${(bytes / (1024 * 1024)).round()} ${l10n.deviceUnitMb}';
   }
 
-  Widget _row(ThemeData theme, _DeviceRow row) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          flex: 2,
-          child: Text(
-            row.label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        const SizedBox(width: AppTokens.space3),
-        Expanded(
-          flex: 3,
-          child: Text(
-            row.value,
-            style: theme.textTheme.bodyMedium,
-            textAlign: TextAlign.end,
-          ),
-        ),
-      ],
-    );
-  }
-
   static String _platformLabel(
     AppLocalizations l10n,
     DetectedPlatform platform,
@@ -845,11 +942,596 @@ class _DeviceCardState extends State<_DeviceCard> {
         DeviceIssue.iosTrustRequired => l10n.deviceIssueTrust,
         DeviceIssue.toolsMissing => l10n.deviceIssueToolsMissing,
       };
+
+  /// Android 10+ privacy: a missing wireless identifier is the system's
+  /// restriction, shown as its own marker instead of «—».
+  _DeviceRow _identifiedRow(
+    AppLocalizations l10n,
+    String label,
+    String? value,
+    String field,
+  ) {
+    if (value != null) {
+      return _DeviceRow(label, value, field: field, copyable: true);
+    }
+    if (device.platform == DetectedPlatform.android &&
+        (int.tryParse(stats?.osSdk ?? '') ?? 0) >= 29) {
+      return _DeviceRow(
+        label,
+        l10n.deviceRestrictedAndroid,
+        field: field,
+        unavailable: true,
+      );
+    }
+    return _DeviceRow(label, '—', field: field);
+  }
 }
 
+/// One group: title + rows.
+class _RowGroup {
+  const _RowGroup(this.title, this.rows);
+
+  final String title;
+  final List<_DeviceRow> rows;
+}
+
+/// One data row: the label and either a formatted value or an
+/// «unavailable» marker that collapses into «Недоступно (N)».
 class _DeviceRow {
-  const _DeviceRow(this.label, this.value);
+  const _DeviceRow(
+    this.label,
+    this.value, {
+    this.field,
+    this.copyable = false,
+    this.estimated = false,
+    this.unavailable = false,
+  });
 
   final String label;
   final String value;
+  final String? field;
+  final bool copyable;
+  final bool estimated;
+  final bool unavailable;
+}
+
+/// Cascading entrance: fade + slide by the stagger token (reduce motion →
+/// instant, per the accessibility spec).
+class _StaggeredEntrance extends StatelessWidget {
+  const _StaggeredEntrance({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (reduced) return child;
+    final delay = MotionDurations.staggerDelay(index);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: MotionDurations.slow + delay,
+      curve: Interval(
+        delay.inMilliseconds /
+            (MotionDurations.slow.inMilliseconds + delay.inMilliseconds),
+        1,
+        curve: MotionCurves.enter,
+      ),
+      builder: (context, value, child) => Opacity(
+        opacity: value.clamp(0, 1),
+        child: Transform.translate(
+          offset: Offset(0, (1 - value) * 12),
+          child: child,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The right-side summary panel: one glass card per device with the battery
+/// health ring (TweenAnimationBuilder fill), cycles, temperature and voltage
+/// tiles, plus the error chip with «Повторить».
+class _SummaryPanel extends StatelessWidget {
+  const _SummaryPanel({
+    required this.devices,
+    required this.statsOf,
+    required this.loading,
+    required this.onRetry,
+    this.statsProvider,
+    this.compact = false,
+  });
+
+  /// Narrow-window mode: devices share one row and the ring shrinks.
+  final bool compact;
+
+  final List<DeviceIdentity> devices;
+  final DeviceStats? Function(DeviceIdentity) statsOf;
+  final bool Function(DeviceIdentity) loading;
+  final void Function(DeviceIdentity) onRetry;
+  final DeviceProvider? statsProvider;
+
+  @override
+  Widget build(BuildContext context) {
+    final normal = devices
+        .where((device) => device.mode == DeviceMode.normal)
+        .toList();
+    if (normal.isEmpty) {
+      return AppSection(
+        id: 'device-summary',
+        title: AppLocalizations.of(context).deviceSectionTitle,
+        child: const SizedBox(height: AppTokens.space6),
+      );
+    }
+    final cards = [
+      for (final device in normal)
+        _SummaryCard(
+          device: device,
+          stats: statsOf(device),
+          loading: loading(device),
+          onRetry: () => onRetry(device),
+          compact: compact,
+        ),
+    ];
+    if (compact) {
+      return Wrap(
+        spacing: AppTokens.space3,
+        runSpacing: AppTokens.space3,
+        children: [
+          for (final card in cards)
+            SizedBox(
+              width: (compact && normal.length == 1) ? 460 : 400,
+              child: card,
+            ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final card in cards)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppTokens.space4),
+            child: card,
+          ),
+      ],
+    );
+  }
+}
+
+/// One summary card: the ring + three tiles + the error chip.
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    required this.device,
+    required this.stats,
+    required this.loading,
+    required this.onRetry,
+    this.compact = false,
+  });
+
+  final bool compact;
+
+  final DeviceIdentity device;
+  final DeviceStats? stats;
+  final bool loading;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final maxCapacity = stats?.batteryWearPercent;
+    final hasError =
+        stats != null &&
+        stats!.unavailable.values.any(
+          (reason) => reason == StatsUnavailableReason.commandFailed,
+        );
+    return AppSection(
+      id: 'device-summary-${device.key}',
+      title: device.model ?? stats?.model ?? device.id,
+      summary: Text(l10n.deviceGroupBattery),
+      child: loading && stats == null
+          ? const _ShimmerGroup(rows: 3)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    _BatteryHealthRing(
+                      percent: maxCapacity,
+                      size: compact ? 64 : 96,
+                    ),
+                    const Spacer(),
+                  ],
+                ),
+                const SizedBox(height: AppTokens.space3),
+                _SummaryTile(
+                  label: l10n.deviceRowCycles,
+                  value: stats?.batteryCycles?.toString(),
+                ),
+                _SummaryTile(
+                  label: l10n.deviceRowTemperature,
+                  value: stats?.batteryTemperatureC == null
+                      ? null
+                      : '${stats!.batteryTemperatureC!.toStringAsFixed(1)} °C',
+                ),
+                _SummaryTile(
+                  label: l10n.deviceRowVoltage,
+                  value: stats?.batteryVoltageMv == null
+                      ? null
+                      : '${(stats!.batteryVoltageMv! / 1000).toStringAsFixed(2)} В',
+                ),
+                if (hasError) ...[
+                  const SizedBox(height: AppTokens.space2),
+                  Row(
+                    children: [
+                      _StatusChip(
+                        label: l10n.deviceChipError,
+                        color: theme.colorScheme.error,
+                      ),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: onRetry,
+                        child: Text(l10n.deviceRetry),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+/// The battery-health ring: maximum-capacity percent with an animated fill.
+class _BatteryHealthRing extends StatelessWidget {
+  const _BatteryHealthRing({this.percent, this.size = 96});
+
+  final double? percent;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final value = (percent ?? 0).clamp(0, 100).toDouble();
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: value),
+        duration: reduced ? MotionDurations.reduced : MotionDurations.slow,
+        curve: MotionCurves.enter,
+        builder: (context, animated, child) => CustomPaint(
+          painter: _RingPainter(
+            percent: animated,
+            color: theme.colorScheme.primary,
+            track: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.2),
+          ),
+          child: Center(
+            child: Text(
+              percent == null ? '—' : '${animated.toStringAsFixed(0)}%',
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The ring painter: a full track circle plus the progress arc.
+class _RingPainter extends CustomPainter {
+  const _RingPainter({
+    required this.percent,
+    required this.color,
+    required this.track,
+  });
+
+  final double percent;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.shortestSide * 0.09;
+    final rect = Offset.zero & size;
+    final inset = rect.deflate(stroke / 2 + 2);
+    final trackPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..color = track;
+    canvas.drawArc(inset, 0, 2 * 3.141592653589793, false, trackPaint);
+    final progressPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    canvas.drawArc(
+      inset,
+      -3.141592653589793 / 2,
+      2 * 3.141592653589793 * (percent.clamp(0, 100) / 100),
+      false,
+      progressPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter oldDelegate) =>
+      oldDelegate.percent != percent || oldDelegate.color != color;
+}
+
+/// One summary tile: the label over the animated value («недоступно» gray
+/// when the device does not report it).
+class _SummaryTile extends StatelessWidget {
+  const _SummaryTile({required this.label, this.value});
+
+  final String label;
+  final String? value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          AnimatedSwitcher(
+            duration: MotionDurations.fast,
+            child: Text(
+              value ?? l10n.deviceUnavailable,
+              key: ValueKey(value),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: value == null
+                    ? theme.colorScheme.onSurfaceVariant
+                    : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The gray/estimated chip (the plan's status chips).
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space2,
+        vertical: 2,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppTokens.space3),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
+      ),
+    );
+  }
+}
+
+/// Skeleton placeholder rows with a shimmer sweep while the first snapshot
+/// is in flight (reduce motion → static gray bars).
+class _ShimmerGroup extends StatefulWidget {
+  const _ShimmerGroup({required this.rows});
+
+  final int rows;
+
+  @override
+  State<_ShimmerGroup> createState() => _ShimmerGroupState();
+}
+
+class _ShimmerGroupState extends State<_ShimmerGroup>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!MediaQuery.disableAnimationsOf(context) && !_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final base = theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.12);
+    final highlight = theme.colorScheme.onSurfaceVariant.withValues(
+      alpha: 0.24,
+    );
+    Widget bar(double width) => ClipRRect(
+      borderRadius: BorderRadius.circular(AppTokens.space2),
+      child: SizedBox(
+        height: 12,
+        width: width,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment(-1 - 2 * _controller.value + 1, 0),
+                end: Alignment(1 - 2 * _controller.value + 1, 0),
+                colors: [base, highlight, base],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < widget.rows; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppTokens.space2),
+            child: Row(children: [bar(120), const Spacer(), bar(96 + i * 12)]),
+          ),
+      ],
+    );
+  }
+}
+
+/// One data row: the label, the value cell (monospace + copy + source
+/// tooltip + status chip) — unavailable rows render muted.
+class _DeviceValueRow extends StatelessWidget {
+  const _DeviceValueRow({
+    required this.row,
+    required this.stats,
+    this.muted = false,
+    super.key,
+  });
+
+  final _DeviceRow row;
+  final DeviceStats? stats;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final provenance = stats?.provenance[row.field];
+    final value = row.unavailable || row.value.isEmpty
+        ? l10n.deviceChipUnavailable
+        : row.value;
+    final reason = stats?.unavailable[row.field ?? ''];
+    final isError =
+        (row.unavailable || row.value.isEmpty) &&
+        (reason == StatsUnavailableReason.commandFailed ||
+            reason == StatsUnavailableReason.timeout ||
+            reason == StatsUnavailableReason.shellUnavailable);
+    final isEstimated = row.estimated;
+    final monoStyle = theme.textTheme.bodyMedium?.copyWith(
+      fontFamily: 'Menlo',
+      fontFamilyFallback: const ['Menlo', 'Consolas', 'monospace'],
+      fontFeatures: const [FontFeature.tabularFigures()],
+      color: muted || row.unavailable || row.value.isEmpty
+          ? theme.colorScheme.onSurfaceVariant
+          : null,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppTokens.space2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            flex: 2,
+            child: Text(
+              row.label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppTokens.space3),
+          AnimatedSwitcher(
+            duration: MotionDurations.fast,
+            child: (provenance?.source ?? (muted ? null : row.value)) == null
+                ? Text(
+                    value,
+                    key: ValueKey('v-$value'),
+                    style: monoStyle,
+                    textAlign: TextAlign.end,
+                  )
+                : Tooltip(
+                    key: ValueKey('tooltip-${row.field ?? row.label}-$value'),
+                    message: provenance?.source ?? row.value,
+                    child: Text(
+                      value,
+                      style: monoStyle,
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
+          ),
+          const SizedBox(width: AppTokens.space2),
+          if (row.copyable && !row.unavailable && row.value.isNotEmpty)
+            _CopyButton(value: row.value),
+          if (isEstimated)
+            Padding(
+              padding: const EdgeInsets.only(left: AppTokens.space1),
+              child: _StatusChip(
+                label: l10n.deviceChipEstimated,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+          if (isError && !muted)
+            Padding(
+              padding: const EdgeInsets.only(left: AppTokens.space1),
+              child: _StatusChip(
+                label: l10n.deviceChipError,
+                color: theme.colorScheme.error,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The copy affordance: copies the raw value, confirms by the icon swap.
+class _CopyButton extends StatefulWidget {
+  const _CopyButton({required this.value});
+
+  final String value;
+
+  @override
+  State<_CopyButton> createState() => _CopyButtonState();
+}
+
+class _CopyButtonState extends State<_CopyButton> {
+  bool _copied = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return IconButton(
+      tooltip: l10n.deviceCopy,
+      visualDensity: VisualDensity.compact,
+      icon: Icon(
+        _copied ? Icons.check : Icons.copy,
+        size: 16,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      onPressed: () async {
+        await Clipboard.setData(ClipboardData(text: widget.value));
+        if (!mounted) return;
+        setState(() => _copied = true);
+        await Future<void>.delayed(MotionDurations.undoWindow);
+        if (mounted) setState(() => _copied = false);
+      },
+    );
+  }
 }

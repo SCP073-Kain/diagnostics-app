@@ -108,7 +108,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deviceRowCycles => 'Циклы';
 
   @override
-  String get deviceRowCapacity => 'Ёмкость (счётчик)';
+  String get deviceRowCapacity => 'Текущий заряд';
 
   @override
   String get deviceRowRam => 'ОЗУ';
@@ -1915,6 +1915,39 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get deviceRecoveryHint => 'Как войти в Recovery';
+
+  @override
+  String get deviceChipUnavailable => 'недоступно';
+
+  @override
+  String get deviceRowBatteryHealthCapacity =>
+      'Состояние батареи (макс. ёмкость)';
+
+  @override
+  String get deviceRestrictedAndroid => 'ограничено Android 10+';
+
+  @override
+  String deviceUnavailableGroup(int count) {
+    return 'Недоступно ($count)';
+  }
+
+  @override
+  String get deviceChipEstimated => '≈ оценка';
+
+  @override
+  String get deviceChipError => 'ошибка чтения';
+
+  @override
+  String get deviceRetry => 'Повторить';
+
+  @override
+  String get deviceCopy => 'Копировать';
+
+  @override
+  String get deviceCopied => 'Скопировано';
+
+  @override
   String get deviceGroupGeneral => 'Общее';
 
   @override
@@ -1933,7 +1966,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deviceRowDesignCapacity => 'Паспортная ёмкость';
 
   @override
-  String get deviceRowWear => 'Износ (оценка)';
+  String get deviceRowWear => 'Износ';
 
   @override
   String get deviceRowTemperature => 'Температура';

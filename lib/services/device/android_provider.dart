@@ -121,9 +121,34 @@ class AndroidDeviceProvider implements DeviceProvider {
       sysfs.chargeFullMah,
       sysfs.chargeFullDesignMah,
     );
+    // Android 10+ privacy: the system deliberately hides wireless
+    // identifiers from third-party apps — «ограничено Android 10+», not an
+    // error. SDK 29 is the cutoff (WiFi MAC placeholder era).
+    final sdkInt = int.tryParse(props.sdk ?? '') ?? 0;
+    final privacyRestricted = sdkInt >= 29;
+    final restrictedKeys = <String, String?>{
+      'imei': props.imei,
+      'meid': props.meid,
+      'wifiMac': sysfs.wifiMac ?? props.wifiMac,
+      'bluetoothMac': sysfs.bluetoothMac,
+    };
+    final unavailableExtra = <String, StatsUnavailableReason>{
+      for (final entry in restrictedKeys.entries)
+        if (entry.value == null && privacyRestricted)
+          entry.key: StatsUnavailableReason.restricted,
+    };
+
     final provenance = <String, FieldProvenance>{
+      if (battery.voltageMv != null && sysfs.voltageMv == null)
+        'batteryVoltageMv': const FieldProvenance(
+          'dumpsys battery (лимит зарядки)',
+        ),
       if (sysfs.voltageMv != null)
         'batteryVoltageMv': const FieldProvenance('sysfs voltage_now'),
+      if (battery.currentMa != null && sysfs.currentMa == null)
+        'batteryCurrentMa': const FieldProvenance(
+          'dumpsys battery (лимит зарядки)',
+        ),
       if (sysfs.currentMa != null)
         'batteryCurrentMa': const FieldProvenance('sysfs current_now'),
       if (sysfs.cycles != null)
@@ -150,28 +175,31 @@ class AndroidDeviceProvider implements DeviceProvider {
     };
 
     return DeviceStats(
-      unavailable: _reasons(results, [
-        props.manufacturer != null ||
-            props.release != null ||
-            props.sdk != null,
-        battery.level != null ||
-            battery.health != null ||
-            battery.temperatureC != null ||
-            battery.cycles != null ||
-            battery.capacityMah != null ||
-            battery.charging != null ||
-            battery.status != null,
-        mem.totalKb != null || mem.availableKb != null,
-        storage.totalBytes != null || storage.freeBytes != null,
-        wifi.enabled != null || wifi.ssid != null || wifi.ip != null,
-        uptime != null,
-        // sysfs is optional on locked-down ROMs: it only feeds the extended
-        // battery fields, so a silent empty result is «not supported» rather
-        // than a device failure. The markers make an empty parse explicit.
-        sysfs.sawMarkers,
-        // healthd runs only for Xiaomi devices that need it.
-        !isXiaomi || healthd.cycles != null,
-      ]),
+      unavailable: {
+        ...unavailableExtra,
+        ..._reasons(results, [
+          props.manufacturer != null ||
+              props.release != null ||
+              props.sdk != null,
+          battery.level != null ||
+              battery.health != null ||
+              battery.temperatureC != null ||
+              battery.cycles != null ||
+              battery.capacityMah != null ||
+              battery.charging != null ||
+              battery.status != null,
+          mem.totalKb != null || mem.availableKb != null,
+          storage.totalBytes != null || storage.freeBytes != null,
+          wifi.enabled != null || wifi.ssid != null || wifi.ip != null,
+          uptime != null,
+          // sysfs is optional on locked-down ROMs: it only feeds the extended
+          // battery fields, so a silent empty result is «not supported» rather
+          // than a device failure. The markers make an empty parse explicit.
+          sysfs.sawMarkers,
+          // healthd runs only for Xiaomi devices that need it.
+          !isXiaomi || healthd.cycles != null,
+        ]),
+      },
       manufacturer: props.manufacturer,
       model: props.model,
       osVersion: props.release,
@@ -183,8 +211,8 @@ class AndroidDeviceProvider implements DeviceProvider {
       batteryCapacityMah: battery.capacityMah,
       charging: battery.charging,
       chargeStatus: battery.status,
-      batteryVoltageMv: sysfs.voltageMv,
-      batteryCurrentMa: sysfs.currentMa,
+      batteryVoltageMv: battery.voltageMv ?? sysfs.voltageMv,
+      batteryCurrentMa: battery.currentMa ?? sysfs.currentMa,
       batteryDesignCapacityMah: sysfs.chargeFullDesignMah,
       batteryFullChargeCapacityMah: sysfs.chargeFullMah,
       batteryWearPercent: wear,
@@ -290,6 +318,7 @@ class GetpropInfo {
     this.serial,
     this.wifiMac,
     this.imei,
+    this.meid,
   });
 
   final String? manufacturer;
@@ -299,6 +328,9 @@ class GetpropInfo {
   final String? serial;
   final String? wifiMac;
   final String? imei;
+
+  /// CDMA counterpart; most GSM devices never report it.
+  final String? meid;
 }
 
 class BatteryInfo {
@@ -310,6 +342,8 @@ class BatteryInfo {
     this.capacityMah,
     this.charging,
     this.status,
+    this.voltageMv,
+    this.currentMa,
   });
 
   final int? level;
@@ -319,6 +353,10 @@ class BatteryInfo {
   final int? capacityMah;
   final bool? charging;
   final String? status;
+
+  /// dumpsys fallback for the sysfs values (mV, normalised).
+  final int? voltageMv;
+  final int? currentMa;
 }
 
 class MemInfo {
@@ -425,6 +463,7 @@ abstract final class AndroidParsers {
         'ro.boot.imei',
         'persist.vendor.radio.imei',
       ]),
+      meid: pick(const ['ro.ril.oem.meid', 'ro.boot.meid']),
     );
   }
 
@@ -563,6 +602,17 @@ abstract final class AndroidParsers {
         powered('usb powered') ||
         powered('wireless powered') ||
         statusIndex == 2;
+    // Live voltage/current fallbacks: some ROMs expose plain `voltage` /
+    // `current` keys, others only the charging LIMITS (`Max charging
+    // voltage/current`). Raw values above 100000 are µV/µA → normalised to
+    // mV/mA; anything else stays untouched. Limits are marked as such by the
+    // caller (provenance «dumpsys battery», полю «Текущий» они не равны).
+    int? normalised(String key) {
+      final raw = num(key);
+      if (raw == null || raw <= 0) return null;
+      return raw > 100000 ? raw ~/ 1000 : raw;
+    }
+
     return BatteryInfo(
       level: level == null ? null : (level * 100 ~/ scale).clamp(0, 100),
       health: _healthName(healthIndex),
@@ -571,6 +621,8 @@ abstract final class AndroidParsers {
       capacityMah: chargeCounter == null ? null : chargeCounter ~/ 1000,
       charging: charging,
       status: _statusName(statusIndex),
+      voltageMv: normalised('voltage') ?? normalised('max charging voltage'),
+      currentMa: normalised('current') ?? normalised('max charging current'),
     );
   }
 

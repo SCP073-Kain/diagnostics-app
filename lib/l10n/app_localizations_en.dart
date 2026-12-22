@@ -109,7 +109,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceRowCycles => 'Cycles';
 
   @override
-  String get deviceRowCapacity => 'Capacity (counter)';
+  String get deviceRowCapacity => 'Current charge';
 
   @override
   String get deviceRowRam => 'RAM';
@@ -1903,6 +1903,38 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get deviceRecoveryHint => 'How to enter Recovery';
+
+  @override
+  String get deviceChipUnavailable => 'Unavailable';
+
+  @override
+  String get deviceRowBatteryHealthCapacity => 'Battery health (max capacity)';
+
+  @override
+  String get deviceRestrictedAndroid => 'restricted on Android 10+';
+
+  @override
+  String deviceUnavailableGroup(int count) {
+    return 'Unavailable ($count)';
+  }
+
+  @override
+  String get deviceChipEstimated => '≈ estimate';
+
+  @override
+  String get deviceChipError => 'read error';
+
+  @override
+  String get deviceRetry => 'Retry';
+
+  @override
+  String get deviceCopy => 'Copy';
+
+  @override
+  String get deviceCopied => 'Copied';
+
+  @override
   String get deviceGroupGeneral => 'General';
 
   @override
@@ -1921,7 +1953,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceRowDesignCapacity => 'Design capacity';
 
   @override
-  String get deviceRowWear => 'Wear (estimated)';
+  String get deviceRowWear => 'Wear';
 
   @override
   String get deviceRowTemperature => 'Temperature';

@@ -143,6 +143,10 @@ enum StatsUnavailableReason {
 
   /// The command process could not be started at all.
   shellUnavailable,
+
+  /// The platform deliberately withholds the value (Android 10+ MAC/IMEI
+  /// privacy restrictions) — «ограничено Android 10+», not an error.
+  restricted,
 }
 
 /// Where a single value came from and how fresh it is.

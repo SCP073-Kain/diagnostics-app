@@ -106,12 +106,15 @@ void main() {
     // Android card with the confirm-debugging notice; the iPhone card is
     // filled from the lockdown stub (humanized model as the title).
     expect(find.text(l10n.deviceIssueUnauthorized), findsOneWidget);
-    expect(find.text('RF8N20ABCD'), findsOneWidget);
-    expect(find.text('iPhone 14 Pro Max'), findsOneWidget);
+    // The id appears twice now: the card title (model fallback) and
+    // the monospace identifier row.
+    expect(find.text('RF8N20ABCD'), findsNWidgets(2));
+    // The model is shown on the card title and repeated in «Общее».
+    expect(find.text('iPhone 14 Pro Max'), findsNWidgets(2));
     expect(find.text(l10n.deviceModeNormal), findsNWidgets(2));
     expect(find.text('HONOR'), findsOneWidget);
     expect(find.text('16 · API 36'), findsOneWidget);
-    expect(find.text('80% · 33.4 °C · исправна'), findsOneWidget);
+    expect(find.text('80% · исправна'), findsOneWidget);
     expect(find.text('5216 ${l10n.deviceUnitMah}'), findsOneWidget);
     expect(
       find.text(
@@ -161,7 +164,7 @@ void main() {
       find.text(
         '${l10n.deviceUnavailable} · ${l10n.deviceReasonAdbNotFound}',
       ),
-      findsNWidgets(11),
+      findsNWidgets(10),
     );
   });
 

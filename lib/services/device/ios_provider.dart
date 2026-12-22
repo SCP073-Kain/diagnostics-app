@@ -91,6 +91,18 @@ class IosDeviceProvider implements DeviceProvider {
       gasGauge = IosDiagnosticsParsers.parseGasGauge(gasXml?.stdout);
     }
 
+    // Storage via the lockdown com.apple.disk_usage domain (TotalDiskCapacity
+    // / TotalDataAvailable, bytes).
+    final diskUsage = IosParsers.parseDiskUsage(
+      (await _run(ideviceinfo, [
+        ...network,
+        '-u',
+        udid,
+        '-q',
+        'com.apple.disk_usage',
+      ]))?.stdout,
+    );
+
     // mAh chain, step 2 of 3: the Analytics aggregate logs carry Apple's own
     // maximumCapacityPercent (and occasionally mAh keys). Read-only pull
     // (-k keeps the files on the device), bounded time, temp dir cleaned up.
@@ -111,6 +123,9 @@ class IosDeviceProvider implements DeviceProvider {
       ioreg.fullChargeCapacityMah,
       ioreg.designCapacityMah,
     );
+    // RAM: Apple never exposes memory size through lockdown — the reference
+    // table by ProductType is a REFERENCE value, marked as such.
+    final referenceRamKb = IosParsers.referenceRamKb(info.productType);
     final now = DateTime.now();
     final provenance = <String, FieldProvenance>{
       if (ioreg.cycleCount != null)
@@ -149,6 +164,24 @@ class IosDeviceProvider implements DeviceProvider {
         'bluetoothMac': const FieldProvenance('lockdown ideviceinfo'),
       if (info.serialNumber != null)
         'deviceSerial': const FieldProvenance('lockdown ideviceinfo'),
+      if (ioreg.temperatureC != null)
+        'batteryTemperatureC': FieldProvenance(
+          'ioreg AppleSmartBattery Temperature',
+          measuredAt: now,
+        ),
+      if (referenceRamKb != null)
+        'ramTotalKb': const FieldProvenance(
+          'справочник ProductType',
+          reference: true,
+        ),
+      if (diskUsage.totalBytes != null)
+        'storageTotalBytes': const FieldProvenance(
+          'lockdown com.apple.disk_usage',
+        ),
+      if (diskUsage.freeBytes != null)
+        'storageFreeBytes': const FieldProvenance(
+          'lockdown com.apple.disk_usage',
+        ),
     };
 
     return DeviceStats(
@@ -162,6 +195,10 @@ class IosDeviceProvider implements DeviceProvider {
       batteryCurrentMa: ioreg.currentMa,
       batteryDesignCapacityMah: referenceDesignMah,
       batteryWearPercent: measuredWear ?? analytics.wearPercent,
+      batteryTemperatureC: ioreg.temperatureC,
+      ramTotalKb: referenceRamKb,
+      storageTotalBytes: diskUsage.totalBytes,
+      storageFreeBytes: diskUsage.freeBytes,
       imei: info.imei,
       meid: info.meid,
       wifiMac: info.wifiAddress,
@@ -329,6 +366,59 @@ abstract final class IosParsers {
         _ => productType,
       };
 
+  /// `com.apple.disk_usage` lockdown domain: byte counts as `Key: value`.
+  static ({int? totalBytes, int? freeBytes}) parseDiskUsage(String? stdout) {
+    if (stdout == null) return (totalBytes: null, freeBytes: null);
+    int? total;
+    int? free;
+    for (final line in stdout.split('\n')) {
+      final colon = line.indexOf(':');
+      if (colon <= 0) continue;
+      final key = line.substring(0, colon).trim();
+      final value = int.tryParse(line.substring(colon + 1).trim());
+      if (value == null || value <= 0) continue;
+      switch (key) {
+        case 'TotalDiskCapacity':
+          total ??= value;
+        case 'TotalDataAvailable' || 'TotalDataFreeSpace':
+          free ??= value;
+      }
+    }
+    return (totalBytes: total, freeBytes: free);
+  }
+
+  /// Reference RAM size (KiB) by ProductType — public teardown figures,
+  /// REFERENCE values (Apple does not expose RAM over lockdown).
+  /// TODO(maintainer): extend as new ProductTypes appear.
+  static int? referenceRamKb(String? productType) {
+    const gigabytes = <String, int>{
+      'iPhone17,2': 8, // iPhone 16 Pro Max
+      'iPhone17,1': 8, // iPhone 16 Pro
+      'iPhone16,2': 8, // iPhone 15 Pro Max
+      'iPhone16,1': 8, // iPhone 15 Pro
+      'iPhone15,5': 6, // iPhone 15 Plus
+      'iPhone15,4': 6, // iPhone 15
+      'iPhone15,3': 6, // iPhone 14 Pro Max
+      'iPhone15,2': 6, // iPhone 14 Pro
+      'iPhone14,8': 6, // iPhone 14 Plus
+      'iPhone14,7': 6, // iPhone 14
+      'iPhone14,6': 4, // iPhone SE (3rd gen)
+      'iPhone14,3': 6, // iPhone 13 Pro Max
+      'iPhone14,2': 6, // iPhone 13 Pro
+      'iPhone14,5': 4, // iPhone 13
+      'iPhone13,4': 6, // iPhone 12 Pro Max
+      'iPhone13,3': 6, // iPhone 12 Pro
+      'iPhone13,2': 4, // iPhone 12
+      'iPhone13,1': 4, // iPhone 12 mini
+      'iPhone12,8': 4, // iPhone SE (2nd gen)
+      'iPhone12,5': 4, // iPhone 11 Pro Max
+      'iPhone12,3': 4, // iPhone 11 Pro
+      'iPhone12,1': 4, // iPhone 11
+    };
+    final gb = gigabytes[productType];
+    return gb == null ? null : gb * 1024 * 1024;
+  }
+
   /// Passport (design) battery capacity in mAh by ProductType — public
   /// regulatory figures, marked REFERENCE in the provenance. Never an input
   /// to a wear calculation (plan decision 3): wear comes either from two
@@ -405,6 +495,7 @@ class IoregBattery {
     this.voltageMv,
     this.currentMa,
     this.isCharging,
+    this.temperatureC,
     this.designCapacityMah,
     this.nominalChargeCapacityMah,
     this.fullChargeCapacityMah,
@@ -416,6 +507,11 @@ class IoregBattery {
   final int? voltageMv;
   final int? currentMa;
   final bool? isCharging;
+
+  /// Battery temperature in °C. The raw ioreg key `Temperature` arrives in
+  /// centi-degrees on the devices that expose it (e.g. 2850 → 28.5 °C);
+  /// several modern models omit the key entirely.
+  final double? temperatureC;
 
   /// mAh keys Apple exposes on older iOS builds; absent on iOS 17+ (each
   /// checked explicitly — verified on a live iPhone 16 Pro Max, iOS 27.3).
