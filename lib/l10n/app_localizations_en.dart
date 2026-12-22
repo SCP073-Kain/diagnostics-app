@@ -1980,6 +1980,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceReferenceValue => 'reference value';
 
   @override
+  String get probeLabelInstalled => 'Probe installed';
+
+  @override
+  String get probeLabelNotInstalled => 'Probe not installed';
+
+  @override
+  String get probeLabelRemoved => 'Probe removed';
+
+  @override
+  String get probeLabelMaybeLeft =>
+      'Probe may remain — it will be removed on the next connection';
+
+  @override
+  String get probeRemoveButton => 'Remove probe from device';
+
+  @override
+  String get probeRemoving => 'Removing…';
+
+  @override
+  String get probeRemoveFailed => 'Failed to remove the probe';
+
+  @override
+  String probeRemoveManual(String command) {
+    return 'Run manually: $command';
+  }
+
+  @override
+  String get probeInstallDisabled =>
+      'The device blocked probe installation — enable «Install via USB» in developer settings (Xiaomi/Honor)';
+
+  @override
+  String get probeUnauthorized =>
+      'Device is not authorized for ADB — confirm debugging on the phone';
+
+  @override
+  String get probeTargetSdkRejected =>
+      'The device rejected the probe install (targetSdk)';
+
+  @override
+  String get probeDeviceOffline =>
+      'The device disconnected while the probe was running';
+
+  @override
+  String get probeDowngrade => 'The device rejected the probe update (version)';
+
+  @override
+  String get probeInstallFailed =>
+      'Probe installation failed — see the journal for details';
+
+  @override
+  String get probeNoResult => 'The probe returned no data';
+
+  @override
+  String get probeUnavailable => 'Probe unavailable (adb not found)';
+
+  @override
+  String get probeApkMissing => 'Probe APK is missing from the build';
+
+  @override
   String get supportTitle => 'Support the project';
 
   @override

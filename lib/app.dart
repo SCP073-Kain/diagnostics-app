@@ -32,6 +32,7 @@ import 'models/device.dart';
 import 'models/intake_case.dart';
 import 'services/data_backup.dart';
 import 'core/app_logger.dart';
+import 'services/device/battery_probe_service.dart';
 import 'services/device/device_detector.dart';
 import 'services/device/device_log.dart';
 import 'services/device/restore/restore_controller.dart';
@@ -2384,7 +2385,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// «Информация об устройствах»: one card per connected device once the
   /// DeviceDetector lands; for now the shared empty state.
   Widget _deviceInfoSection(BuildContext context) {
-    return DeviceInfoCards(detector: _deviceDetector);
+    return DeviceInfoCards(
+      detector: _deviceDetector,
+      probeService: BatteryProbeService.production(),
+    );
   }
 
   /// «Прошивка»: reachable only for an iPhone; other platforms and modes

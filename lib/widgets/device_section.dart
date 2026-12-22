@@ -10,6 +10,8 @@ import '../l10n/app_localizations.dart';
 import '../models/device.dart';
 import '../services/device/adb_binary.dart';
 import '../services/device/android_provider.dart';
+import '../services/device/battery_probe.dart';
+import '../services/device/battery_probe_service.dart';
 import '../services/device/device_detector.dart';
 import '../services/device/device_log.dart';
 import '../services/device/diagnostics_report.dart';
@@ -86,6 +88,7 @@ class DeviceInfoCards extends StatefulWidget {
     required this.detector,
     this.statsProvider,
     this.exportSave,
+    this.probeService,
     super.key,
   });
 
@@ -99,6 +102,11 @@ class DeviceInfoCards extends StatefulWidget {
   /// dialog opens; production uses [FilePicker.saveFile]).
   final Future<Object?> Function(String fileName, String content)? exportSave;
 
+  /// Battery probe lifecycle (install/run/read/uninstall). Null disables
+  /// the probe entirely — widget tests stay adb-free by default; production
+  /// passes [BatteryProbeService.production] from app.dart.
+  final BatteryProbeService? probeService;
+
   @override
   State<DeviceInfoCards> createState() => _DeviceInfoCardsState();
 }
@@ -109,6 +117,16 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
 
   /// Devices with a collection round in flight («Обновить», «Повторить»).
   final Set<String> _loading = {};
+
+  /// Serials already covered by the startup residue sweep («приложение
+  /// завершилось аварийно → проверить пакет зонда при следующем запуске»).
+  final Set<String> _sweptSerials = {};
+
+  /// Bumped after every stats round so the probe status rows re-query the
+  /// device (the auto cycle installs and removes the probe silently).
+  int _probeRevision = 0;
+
+  BatteryProbeService? get _probeService => widget.probeService;
 
   @override
   void initState() {
@@ -123,6 +141,23 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
   }
 
   void _refreshAll() {
+    final probe = _probeService;
+    if (probe != null) {
+      // Startup / reconnect sweep: check the probe package on every newly
+      // seen Android serial and remove it (crash leftover guarantee).
+      final unswept = widget.detector.devices
+          .where(
+            (device) =>
+                device.platform == DetectedPlatform.android &&
+                !_sweptSerials.contains(device.id),
+          )
+          .map((device) => device.id)
+          .toList();
+      if (unswept.isNotEmpty) {
+        _sweptSerials.addAll(unswept);
+        unawaited(probe.cleanupDevices(unswept));
+      }
+    }
     for (final device in widget.detector.devices) {
       unawaited(_refresh(device));
     }
@@ -131,11 +166,18 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
   Future<void> _refresh(DeviceIdentity device) async {
     if (device.mode != DeviceMode.normal) return;
     setState(() => _loading.add(device.key));
-    final stats = await providerFor(device, widget.statsProvider).stats(device);
+    var stats = await providerFor(device, widget.statsProvider).stats(device);
+    // The probe runs once per device per session; its measured battery
+    // values take priority over dumpsys/sysfs (provenance names the probe).
+    if (_probeService != null) {
+      final report = await _probeService!.collectOnce(device);
+      if (report != null) stats = mergeProbeStats(stats, report);
+    }
     if (!mounted) return;
     setState(() {
       _stats[device.key] = stats;
       _loading.remove(device.key);
+      _probeRevision++;
     });
   }
 
@@ -188,6 +230,16 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
                   stats: _stats[device.key],
                   loading: _loading.contains(device.key),
                   onRefresh: () => unawaited(_refresh(device)),
+                  probeControl:
+                      _probeService == null ||
+                          device.platform == DetectedPlatform.ios
+                      ? null
+                      : _ProbeControl(
+                          key: ValueKey('probe-${device.key}'),
+                          device: device,
+                          service: _probeService!,
+                          revision: _probeRevision,
+                        ),
                 ),
               ),
           ],
@@ -505,12 +557,17 @@ class _DeviceCard extends StatelessWidget {
     required this.stats,
     required this.loading,
     required this.onRefresh,
+    this.probeControl,
   });
 
   final DeviceIdentity device;
   final DeviceStats? stats;
   final bool loading;
   final VoidCallback onRefresh;
+
+  /// Battery probe status/removal control (Android only, null when the
+  /// probe is disabled).
+  final Widget? probeControl;
 
   @override
   Widget build(BuildContext context) {
@@ -554,6 +611,11 @@ class _DeviceCard extends StatelessWidget {
                 else
                   const Icon(Icons.devices_other, size: 18),
                 const Spacer(),
+                if (probeControl != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppTokens.space2),
+                    child: probeControl,
+                  ),
                 TextButton.icon(
                   onPressed: loading ? null : onRefresh,
                   icon: const Icon(Icons.refresh),
@@ -1532,6 +1594,199 @@ class _CopyButtonState extends State<_CopyButton> {
         await Future<void>.delayed(MotionDurations.undoWindow);
         if (mounted) setState(() => _copied = false);
       },
+    );
+  }
+}
+
+/// Probe status row in the device card header: shows «Зонд установлен /
+/// не установлен / удалён / мог остаться» and offers the manual removal
+/// button while the package is on the device. The probe itself is managed
+/// automatically by [BatteryProbeService]; this control is the user's
+/// escape hatch (and the honest status display).
+class _ProbeControl extends StatefulWidget {
+  const _ProbeControl({
+    required this.device,
+    required this.service,
+    required this.revision,
+    super.key,
+  });
+
+  final DeviceIdentity device;
+  final BatteryProbeService service;
+
+  /// Bumped by the parent after every stats round; a change re-queries the
+  /// installed state (the auto probe cycle removes the package silently).
+  final int revision;
+
+  @override
+  State<_ProbeControl> createState() => _ProbeControlState();
+}
+
+class _ProbeControlState extends State<_ProbeControl> {
+  bool? _installed;
+  bool _busy = false;
+  String? _removedFlash;
+  ProbeErrorKind? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_queryInstalled());
+  }
+
+  Future<void> _queryInstalled() async {
+    try {
+      final installed = await widget.service.isInstalled(widget.device);
+      if (!mounted) return;
+      setState(() => _installed = installed);
+    } on Object {
+      // adb missing etc. — keep the row silent rather than alarming.
+    }
+  }
+
+  @override
+  void didUpdateWidget(_ProbeControl oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.revision != widget.revision) {
+      unawaited(_queryInstalled());
+    }
+  }
+
+  Future<void> _remove() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.service.uninstallVerified(widget.device);
+      if (!mounted) return;
+      setState(() {
+        _installed = false;
+        _removedFlash = 'removed';
+      });
+    } on ProbeException catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.kind);
+    } on Object {
+      if (!mounted) return;
+      setState(() => _error = ProbeErrorKind.installFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    if (_error != null) {
+      return _ProbeMessageRow(
+        text: _errorText(l10n, _error!),
+        style: style,
+        error: true,
+      );
+    }
+    if (_busy) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(
+            width: 12,
+            height: 12,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: AppTokens.space2),
+          Text(l10n.probeRemoving, style: style),
+        ],
+      );
+    }
+    if (_removedFlash != null) {
+      return _ProbeMessageRow(text: l10n.probeLabelRemoved, style: style);
+    }
+    // The last failed install/collection round explains itself in plain
+    // language (raw adb output stays in the device journal).
+    final lastError = widget.service.lastError(widget.device.id);
+    if (lastError != null) {
+      return _ProbeMessageRow(
+        text: _errorText(l10n, lastError),
+        style: style,
+        error: true,
+        showCommand: lastError == ProbeErrorKind.uninstallFailed,
+      );
+    }
+    if (widget.service.isFlagged(widget.device.id)) {
+      return _ProbeMessageRow(text: l10n.probeLabelMaybeLeft, style: style);
+    }
+    final installed = _installed;
+    if (installed == null) return const SizedBox.shrink();
+    if (!installed) {
+      return _ProbeMessageRow(text: l10n.probeLabelNotInstalled, style: style);
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: Text(l10n.probeLabelInstalled, style: style)),
+        const SizedBox(width: AppTokens.space2),
+        TextButton(
+          onPressed: _remove,
+          child: Text(l10n.probeRemoveButton),
+        ),
+      ],
+    );
+  }
+
+  String _errorText(AppLocalizations l10n, ProbeErrorKind kind) =>
+      switch (kind) {
+        ProbeErrorKind.usbInstallDisabled => l10n.probeInstallDisabled,
+        ProbeErrorKind.notAuthorized => l10n.probeUnauthorized,
+        ProbeErrorKind.targetSdkRejected => l10n.probeTargetSdkRejected,
+        ProbeErrorKind.deviceOffline => l10n.probeDeviceOffline,
+        ProbeErrorKind.downgrade => l10n.probeDowngrade,
+        ProbeErrorKind.uninstallFailed => l10n.probeRemoveFailed,
+        ProbeErrorKind.apkMissing => l10n.probeApkMissing,
+        ProbeErrorKind.adbMissing => l10n.probeUnavailable,
+        ProbeErrorKind.noResult => l10n.probeNoResult,
+        ProbeErrorKind.installFailed => l10n.probeInstallFailed,
+      };
+}
+
+/// One quiet status line (used for «удалён» and the error messages; the
+/// uninstall failure additionally carries the manual adb command).
+class _ProbeMessageRow extends StatelessWidget {
+  const _ProbeMessageRow({
+    required this.text,
+    required this.style,
+    this.error = false,
+    this.showCommand = false,
+  });
+
+  final String text;
+  final TextStyle? style;
+  final bool error;
+
+  /// Appends the manual removal command (`adb uninstall …`).
+  final bool showCommand;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final resolved = showCommand
+        ? '$text — ${l10n.probeRemoveManual(ProbeException.manualUninstallCommand)}'
+        : text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            resolved,
+            style: style,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }

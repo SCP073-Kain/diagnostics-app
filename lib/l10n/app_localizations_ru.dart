@@ -1993,6 +1993,65 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deviceReferenceValue => 'справочное значение';
 
   @override
+  String get probeLabelInstalled => 'Зонд установлен';
+
+  @override
+  String get probeLabelNotInstalled => 'Зонд не установлен';
+
+  @override
+  String get probeLabelRemoved => 'Зонд удалён';
+
+  @override
+  String get probeLabelMaybeLeft =>
+      'Зонд мог остаться — удалится при следующем подключении';
+
+  @override
+  String get probeRemoveButton => 'Удалить зонд с устройства';
+
+  @override
+  String get probeRemoving => 'Удаление…';
+
+  @override
+  String get probeRemoveFailed => 'Не удалось удалить зонд';
+
+  @override
+  String probeRemoveManual(String command) {
+    return 'Выполните вручную: $command';
+  }
+
+  @override
+  String get probeInstallDisabled =>
+      'Установка зонда запрещена на устройстве — включите «Установка через USB» в настройках разработчика (Xiaomi/Honor)';
+
+  @override
+  String get probeUnauthorized =>
+      'Устройство не авторизовано для ADB — подтвердите отладку на телефоне';
+
+  @override
+  String get probeTargetSdkRejected =>
+      'Устройство отклонило установку зонда (targetSdk)';
+
+  @override
+  String get probeDeviceOffline =>
+      'Устройство отключилось во время работы зонда';
+
+  @override
+  String get probeDowngrade => 'Устройство отклонило обновление зонда (версия)';
+
+  @override
+  String get probeInstallFailed =>
+      'Установка зонда не удалась — подробности в журнале';
+
+  @override
+  String get probeNoResult => 'Зонд не вернул данные';
+
+  @override
+  String get probeUnavailable => 'Зонд недоступен (adb не найден)';
+
+  @override
+  String get probeApkMissing => 'APK зонда отсутствует в сборке';
+
+  @override
   String get supportTitle => 'Поддержать проект';
 
   @override

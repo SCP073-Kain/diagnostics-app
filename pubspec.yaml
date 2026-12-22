@@ -42,6 +42,8 @@ flutter:
   assets:
     - assets/data/diagnostics.json
     - assets/data/diagnostics_en.json
+    - assets/probe/battery-probe.apk
+    - assets/probe/manifest.json
     - assets/fonts/NotoSans-Regular.ttf
     - assets/fonts/NotoSans-Bold.ttf
     - assets/fonts/OFL.txt

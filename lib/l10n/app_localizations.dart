@@ -3464,6 +3464,108 @@ abstract class AppLocalizations {
   /// **'справочное значение'**
   String get deviceReferenceValue;
 
+  /// No description provided for @probeLabelInstalled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зонд установлен'**
+  String get probeLabelInstalled;
+
+  /// No description provided for @probeLabelNotInstalled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зонд не установлен'**
+  String get probeLabelNotInstalled;
+
+  /// No description provided for @probeLabelRemoved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зонд удалён'**
+  String get probeLabelRemoved;
+
+  /// No description provided for @probeLabelMaybeLeft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зонд мог остаться — удалится при следующем подключении'**
+  String get probeLabelMaybeLeft;
+
+  /// No description provided for @probeRemoveButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить зонд с устройства'**
+  String get probeRemoveButton;
+
+  /// No description provided for @probeRemoving.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удаление…'**
+  String get probeRemoving;
+
+  /// No description provided for @probeRemoveFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось удалить зонд'**
+  String get probeRemoveFailed;
+
+  /// No description provided for @probeRemoveManual.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выполните вручную: {command}'**
+  String probeRemoveManual(String command);
+
+  /// No description provided for @probeInstallDisabled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Установка зонда запрещена на устройстве — включите «Установка через USB» в настройках разработчика (Xiaomi/Honor)'**
+  String get probeInstallDisabled;
+
+  /// No description provided for @probeUnauthorized.
+  ///
+  /// In ru, this message translates to:
+  /// **'Устройство не авторизовано для ADB — подтвердите отладку на телефоне'**
+  String get probeUnauthorized;
+
+  /// No description provided for @probeTargetSdkRejected.
+  ///
+  /// In ru, this message translates to:
+  /// **'Устройство отклонило установку зонда (targetSdk)'**
+  String get probeTargetSdkRejected;
+
+  /// No description provided for @probeDeviceOffline.
+  ///
+  /// In ru, this message translates to:
+  /// **'Устройство отключилось во время работы зонда'**
+  String get probeDeviceOffline;
+
+  /// No description provided for @probeDowngrade.
+  ///
+  /// In ru, this message translates to:
+  /// **'Устройство отклонило обновление зонда (версия)'**
+  String get probeDowngrade;
+
+  /// No description provided for @probeInstallFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Установка зонда не удалась — подробности в журнале'**
+  String get probeInstallFailed;
+
+  /// No description provided for @probeNoResult.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зонд не вернул данные'**
+  String get probeNoResult;
+
+  /// No description provided for @probeUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зонд недоступен (adb не найден)'**
+  String get probeUnavailable;
+
+  /// No description provided for @probeApkMissing.
+  ///
+  /// In ru, this message translates to:
+  /// **'APK зонда отсутствует в сборке'**
+  String get probeApkMissing;
+
   /// No description provided for @supportTitle.
   ///
   /// In ru, this message translates to:

@@ -1226,6 +1226,30 @@
   "deviceRefresh": "Обновить",
   "deviceExportJson": "Экспорт в JSON",
   "deviceReferenceValue": "справочное значение",
+  "probeLabelInstalled": "Зонд установлен",
+  "probeLabelNotInstalled": "Зонд не установлен",
+  "probeLabelRemoved": "Зонд удалён",
+  "probeLabelMaybeLeft": "Зонд мог остаться — удалится при следующем подключении",
+  "probeRemoveButton": "Удалить зонд с устройства",
+  "probeRemoving": "Удаление…",
+  "probeRemoveFailed": "Не удалось удалить зонд",
+  "probeRemoveManual": "Выполните вручную: {command}",
+  "@probeRemoveManual": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "probeInstallDisabled": "Установка зонда запрещена на устройстве — включите «Установка через USB» в настройках разработчика (Xiaomi/Honor)",
+  "probeUnauthorized": "Устройство не авторизовано для ADB — подтвердите отладку на телефоне",
+  "probeTargetSdkRejected": "Устройство отклонило установку зонда (targetSdk)",
+  "probeDeviceOffline": "Устройство отключилось во время работы зонда",
+  "probeDowngrade": "Устройство отклонило обновление зонда (версия)",
+  "probeInstallFailed": "Установка зонда не удалась — подробности в журнале",
+  "probeNoResult": "Зонд не вернул данные",
+  "probeUnavailable": "Зонд недоступен (adb не найден)",
+  "probeApkMissing": "APK зонда отсутствует в сборке",
   "supportTitle": "Поддержать проект",
   "supportHint": "Если приложение сэкономило вам время, можно поддержать его разработку на Boosty. Кнопка открывает страницу поддержки в браузере.",
   "supportBoostyButton": "Поддержать на Boosty",

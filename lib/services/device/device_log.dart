@@ -51,6 +51,20 @@ class DeviceLog {
     unawaited(_logger?.info(line));
   }
 
+  /// A structured, non-command event (probe install/uninstall lifecycle,
+  /// residue detection). Same masking rules do not apply — callers keep
+  /// serials out of the message themselves.
+  void event(String message) {
+    final line = '${DateTime.now().toIso8601String()} $message';
+    _lines.add(line);
+    while (_lines.length > maxLines) {
+      _lines.removeAt(0);
+    }
+    final target = sink;
+    if (target != null) target(line);
+    unawaited(_logger?.info(line));
+  }
+
   /// Newest-first snapshot of the buffered lines, capped at [max].
   List<String> lines({int max = 500}) {
     final count = max < _lines.length ? max : _lines.length;

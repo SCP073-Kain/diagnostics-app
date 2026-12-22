@@ -891,6 +891,30 @@
   "deviceRefresh": "Refresh",
   "deviceExportJson": "Export JSON",
   "deviceReferenceValue": "reference value",
+  "probeLabelInstalled": "Probe installed",
+  "probeLabelNotInstalled": "Probe not installed",
+  "probeLabelRemoved": "Probe removed",
+  "probeLabelMaybeLeft": "Probe may remain — it will be removed on the next connection",
+  "probeRemoveButton": "Remove probe from device",
+  "probeRemoving": "Removing…",
+  "probeRemoveFailed": "Failed to remove the probe",
+  "probeRemoveManual": "Run manually: {command}",
+  "@probeRemoveManual": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "probeInstallDisabled": "The device blocked probe installation — enable «Install via USB» in developer settings (Xiaomi/Honor)",
+  "probeUnauthorized": "Device is not authorized for ADB — confirm debugging on the phone",
+  "probeTargetSdkRejected": "The device rejected the probe install (targetSdk)",
+  "probeDeviceOffline": "The device disconnected while the probe was running",
+  "probeDowngrade": "The device rejected the probe update (version)",
+  "probeInstallFailed": "Probe installation failed — see the journal for details",
+  "probeNoResult": "The probe returned no data",
+  "probeUnavailable": "Probe unavailable (adb not found)",
+  "probeApkMissing": "Probe APK is missing from the build",
   "supportTitle": "Support the project",
   "supportHint": "If the app saved you time, you can support its development on Boosty. One click opens the donation page in your browser.",
   "supportBoostyButton": "Support on Boosty",
