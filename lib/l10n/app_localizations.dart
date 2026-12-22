@@ -3464,6 +3464,12 @@ abstract class AppLocalizations {
   /// **'справочное значение'**
   String get deviceReferenceValue;
 
+  /// No description provided for @deviceRingCharge.
+  ///
+  /// In ru, this message translates to:
+  /// **'текущий заряд АКБ'**
+  String get deviceRingCharge;
+
   /// No description provided for @probeLabelInstalled.
   ///
   /// In ru, this message translates to:

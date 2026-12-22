@@ -891,6 +891,7 @@
   "deviceRefresh": "Refresh",
   "deviceExportJson": "Export JSON",
   "deviceReferenceValue": "reference value",
+  "deviceRingCharge": "current battery charge",
   "probeLabelInstalled": "Probe installed",
   "probeLabelNotInstalled": "Probe not installed",
   "probeLabelRemoved": "Probe removed",

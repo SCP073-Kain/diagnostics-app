@@ -1226,6 +1226,7 @@
   "deviceRefresh": "Обновить",
   "deviceExportJson": "Экспорт в JSON",
   "deviceReferenceValue": "справочное значение",
+  "deviceRingCharge": "текущий заряд АКБ",
   "probeLabelInstalled": "Зонд установлен",
   "probeLabelNotInstalled": "Зонд не установлен",
   "probeLabelRemoved": "Зонд удалён",

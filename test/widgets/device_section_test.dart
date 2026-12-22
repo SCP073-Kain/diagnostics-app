@@ -127,7 +127,8 @@ void main() {
     expect(find.textContaining(l10n.deviceUptimeFormat(5, 23)), findsOneWidget);
     expect(find.text('Apple'), findsOneWidget);
     expect(find.text('17.5.1'), findsOneWidget);
-    expect(find.text('87%'), findsOneWidget);
+    // The ring falls back to the current charge (87%) next to the wear row.
+    expect(find.text('87%'), findsNWidgets(2));
     // Unavailable: iPhone charging/cycles/capacity/ram/storage/wifi/uptime
     // (7) + the extended battery rows (design/voltage/current/temperature,
     // 4) + the Android cycle count (1) + the Android extended rows (4). The
@@ -253,4 +254,121 @@ void main() {
     expect(find.text(l10n.deviceEmptyTitle), findsOneWidget);
     expect(find.text(l10n.deviceEmptyBody), findsOneWidget);
   });
+
+  testWidgets(
+    'ring falls back to the current charge when wear is unavailable, '
+    'and the sysfs error chip hides behind probe-covered tiles',
+    (tester) async {
+      final detector = DeviceDetector();
+      detector.setTrustProbe(null);
+      detector.rebuildForTest(
+        adb: const [AdbDeviceLine(serial: 'RF8N20ABCD', state: 'device')],
+      );
+      await tester.pumpWidget(
+        _host(
+          DeviceInfoCards(
+            detector: detector,
+            statsProvider: const _ProbeCoveredProvider(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(DeviceInfoCards));
+      final l10n = AppLocalizations.of(context);
+
+      // The ring shows the charge fallback with its explicit caption.
+      expect(find.text(l10n.deviceRingCharge), findsOneWidget);
+      expect(find.text('80%'), findsWidgets);
+      // Battery tiles carry probe-sourced values — no «ошибка чтения» chip.
+      expect(find.text(l10n.deviceChipError), findsNothing);
+      expect(find.text(l10n.deviceRetry), findsNothing);
+      expect(find.text('97'), findsWidgets); // cycles tile filled
+    },
+  );
+
+  testWidgets(
+    'wear ring keeps its percent and no charge caption; empty battery data '
+    'still surfaces the error chip',
+    (tester) async {
+      final detector = DeviceDetector();
+      detector.setTrustProbe(null);
+      // Case 1: measured wear exists — ring shows wear, no caption.
+      detector.rebuildForTest(
+        adb: const [AdbDeviceLine(serial: 'RF8N20ABCD', state: 'device')],
+      );
+      await tester.pumpWidget(
+        _host(
+          DeviceInfoCards(
+            detector: detector,
+            statsProvider: const _WearKnownProvider(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(DeviceInfoCards));
+      final l10n = AppLocalizations.of(context);
+      expect(find.text(l10n.deviceRingCharge), findsNothing);
+      // Wear ring percent + the «Износ» row share the value.
+      expect(find.text('5%'), findsNWidgets(2));
+
+      // Case 2: no battery data at all — the chip and retry return.
+      await tester.pumpWidget(
+        _host(
+          DeviceInfoCards(
+            detector: detector,
+            statsProvider: const _BatteryBlindProvider(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.deviceChipError), findsOneWidget);
+      expect(find.text(l10n.deviceRetry), findsOneWidget);
+      // The ring center «—» plus the empty summary tiles share the marker.
+      expect(find.text('—'), findsWidgets);
+    },
+  );
+}
+
+/// Battery data as the probe delivers it on a locked-down ROM: the adb
+/// sysfs source failed (commandFailed), but cycles/temperature/voltage are
+/// covered by the probe and wear is unknown (no measured capacities).
+class _ProbeCoveredProvider implements DeviceProvider {
+  const _ProbeCoveredProvider();
+
+  @override
+  Future<DeviceStats?> stats(DeviceIdentity device) async => const DeviceStats(
+    batteryLevel: 80,
+    batteryTemperatureC: 27.6,
+    batteryVoltageMv: 4221,
+    batteryCycles: 97,
+    batteryCapacityMah: 5216,
+    unavailable: {'sysfs': StatsUnavailableReason.commandFailed},
+    provenance: {
+      'batteryCycles': FieldProvenance('зонд батареи (BATTERY_PROBE)'),
+    },
+  );
+}
+
+/// Measured wear available: the ring shows wear, not the charge fallback.
+class _WearKnownProvider implements DeviceProvider {
+  const _WearKnownProvider();
+
+  @override
+  Future<DeviceStats?> stats(DeviceIdentity device) async => const DeviceStats(
+    batteryLevel: 80,
+    batteryWearPercent: 5,
+    batteryTemperatureC: 27.6,
+    batteryVoltageMv: 4221,
+    batteryCycles: 97,
+  );
+}
+
+/// No battery data and a failed source: chip + retry must stay visible.
+class _BatteryBlindProvider implements DeviceProvider {
+  const _BatteryBlindProvider();
+
+  @override
+  Future<DeviceStats?> stats(DeviceIdentity device) async => const DeviceStats(
+    unavailable: {'sysfs': StatsUnavailableReason.commandFailed},
+  );
 }

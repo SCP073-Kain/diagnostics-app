@@ -1182,9 +1182,25 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final maxCapacity = stats?.batteryWearPercent;
+    // The ring prefers the MEASURED wear; when the device does not give it
+    // (and it cannot be computed from two measured capacities), the ring
+    // falls back to the CURRENT charge — explicitly labelled as such, so a
+    // fallback figure is never mistaken for battery health.
+    final wear = stats?.batteryWearPercent;
+    final level = stats?.batteryLevel;
+    final ringPercent = wear ?? level?.toDouble();
+    final ringShowsCharge = wear == null && level != null;
+    // The battery tiles are the summary's subject: when the probe supplied
+    // them (adb sources refused), the sysfs «ошибка чтения» chip would only
+    // contradict the numbers on screen — it stays for genuinely empty data.
+    final batteryCovered =
+        stats != null &&
+        (stats!.batteryCycles != null ||
+            stats!.batteryTemperatureC != null ||
+            stats!.batteryVoltageMv != null);
     final hasError =
         stats != null &&
+        !batteryCovered &&
         stats!.unavailable.values.any(
           (reason) => reason == StatsUnavailableReason.commandFailed,
         );
@@ -1199,9 +1215,24 @@ class _SummaryCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    _BatteryHealthRing(
-                      percent: maxCapacity,
-                      size: compact ? 64 : 96,
+                    Column(
+                      children: [
+                        _BatteryHealthRing(
+                          percent: ringPercent,
+                          size: compact ? 64 : 96,
+                          chargeMode: ringShowsCharge,
+                        ),
+                        if (ringShowsCharge) ...[
+                          const SizedBox(height: AppTokens.space1),
+                          Text(
+                            l10n.deviceRingCharge,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ],
                     ),
                     const Spacer(),
                   ],
@@ -1247,11 +1278,18 @@ class _SummaryCard extends StatelessWidget {
 
 /// The battery-health ring: maximum-capacity percent with an animated fill.
 class _BatteryHealthRing extends StatelessWidget {
-  const _BatteryHealthRing({this.percent, this.size = 96});
+  const _BatteryHealthRing({
+    this.percent,
+    this.size = 96,
+    this.chargeMode = false,
+  });
 
   final double? percent;
   final double size;
 
+  /// True when the ring shows the CURRENT CHARGE fallback instead of the
+  /// measured wear — drawn in the tertiary color to be distinguishable.
+  final bool chargeMode;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1267,7 +1305,9 @@ class _BatteryHealthRing extends StatelessWidget {
         builder: (context, animated, child) => CustomPaint(
           painter: _RingPainter(
             percent: animated,
-            color: theme.colorScheme.primary,
+            color: chargeMode
+                ? theme.colorScheme.tertiary
+                : theme.colorScheme.primary,
             track: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.2),
           ),
           child: Center(

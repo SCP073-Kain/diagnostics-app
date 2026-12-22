@@ -1980,6 +1980,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceReferenceValue => 'reference value';
 
   @override
+  String get deviceRingCharge => 'current battery charge';
+
+  @override
   String get probeLabelInstalled => 'Probe installed';
 
   @override

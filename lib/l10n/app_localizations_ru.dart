@@ -1993,6 +1993,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get deviceReferenceValue => 'справочное значение';
 
   @override
+  String get deviceRingCharge => 'текущий заряд АКБ';
+
+  @override
   String get probeLabelInstalled => 'Зонд установлен';
 
   @override
