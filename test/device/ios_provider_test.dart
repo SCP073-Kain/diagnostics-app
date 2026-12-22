@@ -146,6 +146,70 @@ void main() {
       );
     });
   });
+
+  group('iOS battery diagnostics (live-device fixtures)', () {
+    test('AppleSmartBattery ioregentry: cycles, percent, voltage', () {
+      final ioreg = IosDiagnosticsParsers.parseIoregBattery(
+        fixture('ioreg_applesmartbattery_ios27.xml'),
+      );
+      expect(ioreg.cycleCount, 356);
+      expect(ioreg.currentCapacityPercent, 80);
+      expect(ioreg.maxCapacityPercent, 100);
+      // The voltage drifts with the charge state between captures; assert
+      // the plausible band instead of an exact value.
+      expect(ioreg.voltageMv, inInclusiveRange(3900, 4500));
+      expect(ioreg.isCharging, isFalse);
+      // iOS 27.3 does not expose the mAh keys — verified live.
+      expect(ioreg.designCapacityMah, isNull);
+      expect(ioreg.nominalChargeCapacityMah, isNull);
+      expect(ioreg.fullChargeCapacityMah, isNull);
+    });
+
+    test('GasGauge: cycles and a PERCENT full-charge capacity', () {
+      final gauge = IosDiagnosticsParsers.parseGasGauge(
+        fixture('gasgauge_ios27.xml'),
+      );
+      expect(gauge.cycleCount, 356);
+      expect(gauge.fullChargePercent, 100);
+    });
+
+    test('Analytics aggregate: Apple battery-health estimate with date', () {
+      final analytics = IosDiagnosticsParsers.parseAnalyticsBattery(
+        fixture('analytics_ios27_sample.txt'),
+        measuredAt: DateTime.utc(2026, 12, 16, 3),
+      );
+      expect(analytics.wearPercent, 95);
+      expect(analytics.measuredAt, DateTime.utc(2026, 12, 16, 3));
+      expect(analytics.sawFiles, isTrue);
+    });
+
+    test('a mAh-scale FCC key lands in fullChargeCapacityMah', () {
+      final analytics = IosDiagnosticsParsers.parseAnalyticsBattery(
+        '{"MaximumFCC": 4100}',
+      );
+      expect(analytics.fullChargeCapacityMah, 4100);
+      expect(analytics.wearPercent, isNull);
+    });
+
+    test('lockdown identity: IMEI, MAC, serial (masked fixture)', () {
+      final info = IosParsers.parseIdeviceinfo(fixture('lockdown_ios27.txt'));
+      expect(info.imei, '350000000000001');
+      expect(info.meid, '350000000000002');
+      expect(info.wifiAddress, 'aa:bb:cc:dd:ee:01');
+      expect(info.bluetoothAddress, 'aa:bb:cc:dd:ee:02');
+      expect(info.serialNumber, 'F17XX0000000001');
+      expect(info.productType, 'iPhone17,2');
+    });
+
+    test('reference passport capacity is a REFERENCE value', () {
+      expect(IosParsers.referenceDesignCapacityMah('iPhone17,2'), 4685);
+      expect(IosParsers.referenceDesignCapacityMah('iPhone99,9'), isNull);
+    });
+
+    test('the reference capacity never produces a wear number', () {
+      expect(DeviceStats.wearPercent(null, 4685), isNull);
+    });
+  });
 }
 
 /// Records the argument vector of every run; answers like [_StubRunner].

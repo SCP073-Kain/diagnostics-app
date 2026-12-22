@@ -1,0 +1,111 @@
+ActivationState: Activated
+ActivationStateAcknowledged: true
+BasebandActivationTicketVersion: V2
+BasebandCertId: 1652214800
+BasebandChipID: 2814177
+BasebandKeyHashInformation: AKeyStatus: 2
+ SKeyHash: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+ SKeyStatus: 0
+BasebandMasterKeyHash: 1B41607650EBF11C6B39F41CB267DC64C121A9BCF44DBA5D28F55ACC86361BBA366554CD57B4C466055803E1EF81C870
+BasebandRegionSKU: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+BasebandSerialNumber: NlVVRU9RPT0=
+BasebandStatus: BBInfoAvailable
+BasebandVersion: 3.20.05
+BluetoothAddress: aa:bb:cc:dd:ee:02
+BoardId: 14
+BootSessionID: 4EBE9EF8-0951-43A3-A78C-11A0967678D1
+BrickState: false
+BuildVersion: 24C69
+CPUArchitecture: arm64e
+CarrierBundleInfoArray[1]:
+ 0: CFBundleIdentifier: com.apple.Vodafone_hu
+  CFBundleVersion: 74.0
+  IntegratedCircuitCardIdentity: 8900000000000000001
+  InternationalMobileSubscriberIdentity: 250000000000001
+  MCC: 250
+  MNC: 99
+  Slot: kOne
+  kCTPostponementInfoAvailable: SIMCarrierInfo
+CertID: 1652214800
+ChipID: 33088
+ChipSerialNo: NlVVRU9RPT0=
+DeviceClass: iPhone
+DeviceColor: 1
+DeviceName: iPhone (Dio)
+DieID: 7442118247202844
+EthernetAddress: 88:51:f2:14:db:a5
+FirmwareVersion: mBoot-20457.62.1
+FusingStatus: 3
+HardwareModel: D94AP
+HardwarePlatform: t8140
+HasSiDP: true
+HostAttached: true
+HumanReadableProductVersionString: 27.3
+IntegratedCircuitCardIdentity: 8900000000000000001
+InternationalMobileEquipmentIdentity: 350000000000001
+InternationalMobileEquipmentIdentity2: 350000000000002
+InternationalMobileSubscriberIdentity: 250000000000001
+InternationalMobileSubscriberIdentityOverride: false
+MLBSerialNumber: J56XX0000000000HND
+MobileSubscriberCountryCode: 250
+MobileSubscriberNetworkCode: 99
+ModelNumber: MYTR3
+NonVolatileRAM: OTA-commit-tmp-cp-required: MQ==
+ StartupMute: MQ==
+ SystemAudioVolumeExtension: UwM=
+ alpm-24h-mode: MQ==
+ alpm-dst-offset: MA==
+ alpm-language-direction: MQ==
+ alpm-next-dst: MA==
+ alpm-number-system: bGF0bg==
+ auto-boot: dHJ1ZQ==
+ backlight-level: NDU2
+ backlight-nits: MHgwMDUwMDAwMA==
+ bootdelay: MA==
+ display-crossbar0: AAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+ fm-account-masked: dOKAouKAouKAouKAouKAokBnbWFpbC5jb20=
+ fm-activation-locked: WUVT
+ fm-spkeys: YnBsaXN0MDDWAQIDBAUGBwgJChMUUWlRYlFzUXZRcFFsEAEzQcgSMz/SFllPECDG1ayxe8S3ovXb19bTWVIKpSJji1RwPNrdZCSNy6D+CdILDA0SUTJRMdIODxARUWxRcxAAEGDSDw4REE8QOQSCDrs6ZR7YPkSpFh0BZKGiwpqh+r2hvpVM7udHnZ/vdEIasTtuSBJfba1Y9m/KzAEvJfmequgBWU8QEBfbHu62mkeKp5XwrnysH0EIFRcZGx0fISMsT1RWWF1fYWNlaqYAAAAAAAABAQAAAAAAAAAVAAAAAAAAAAAAAAAAAAAAuQ==
+ fm-spstatus: WUVT
+ obliteration: RUFDUyBEb25lIEAxNzg1OTY3OTkyLCBDYWxsZXI6IE4vQSwgUmVhc29uOiBVc2VyLVJlcXVlc3RlZCBFcmFzZSBbZ0Y6IDB4MDAwMDAwMDAwMDAwMDAwMF0=
+ ota-updateType: aW5jcmVtZW50YWw=
+ usbc,version,rid0: AAMxAA8A
+ user_language_enum: NDA=
+ utc-offset: MTA4MDA=
+PRIVersion_Major: 0
+PRIVersion_Minor: 1
+PRIVersion_ReleaseNo: 162
+PairRecordProtectionClass: 4
+PartitionType: GUID_partition_scheme
+PasswordProtected: false
+PhoneNumber: +7 (967) 312-71-30
+PkHash: YnrMEITVO6l/gAaDKJcR5sHBFdMPgzPxa1NeYu8NiTqLqAfyLaIbNFxNoj+3N/aV
+ProductName: iPhone OS
+ProductType: iPhone17,2
+ProductVersion: 27.3
+ProductionSOC: true
+ProtocolVersion: 2
+RegionInfo: ZA/A
+SIM1IsEmbedded: false
+SIMStatus: kCTSIMSupportSIMStatusReady
+SIMTrayStatus: kCTSIMSupportSIMTrayInsertedWithSIM
+SerialNumber: F17XX0000000001
+SoftwareBehavior: AQAAAAAAAAAAAAAAAAAAAA==
+SoftwareBundleVersion: 
+SupportedDeviceFamilies[1]:
+ 0: 1
+TelephonyCapability: true
+TimeIntervalSince1970: 1797928803.5214379
+TimeZone: Europe/Moscow
+TimeZoneOffsetFromUTC: 10800
+TrustedHostAttached: true
+UniqueChipID: 7442118247202844
+UniqueDeviceID: 00000000-000000000000001E
+UseRaptorCerts: true
+Uses24HourClock: true
+WiFiAddress: aa:bb:cc:dd:ee:01
+WirelessBoardSerialNumber: F17XX0000000001
+iTunesHasConnected: true
+kCTPostponementInfoPRIVersion: 0.1.162
+kCTPostponementInfoServiceProvisioningState: true
+kCTPostponementStatus: kCTPostponementStatusActivated
