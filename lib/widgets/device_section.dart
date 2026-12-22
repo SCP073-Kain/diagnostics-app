@@ -654,6 +654,11 @@ class _DeviceCardState extends State<_DeviceCard> {
       return _notAvailable(l10n, stats, 'battery');
     }
     if (stats.charging == true) return l10n.deviceChargingViaPower;
+    // The ioreg battery explicitly says not charging while the vendor
+    // status string is absent.
+    if (stats.charging == false && stats.chargeStatus == null) {
+      return l10n.deviceChargeNotCharging;
+    }
     return switch (stats.chargeStatus) {
       'charging' => l10n.deviceChargeCharging,
       'discharging' => l10n.deviceChargeDischarging,
