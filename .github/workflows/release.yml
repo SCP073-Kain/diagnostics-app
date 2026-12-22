@@ -18,6 +18,9 @@ permissions:
 
 env:
   APP_VERSION: ${{ github.event.inputs.version || github.ref_name }}
+  # Private beta builds (version contains '-') get the beta channel compiled
+  # in; stable builds leave it empty and follow stable only.
+  UPDATE_CHANNEL: ${{ contains(github.event.inputs.version || github.ref_name, '-') && 'beta' || '' }}
 
 jobs:
   prepare:
@@ -78,8 +81,13 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           flutter pub get
+          EXTRA=()
+          if [ -n "${UPDATE_CHANNEL:-}" ]; then
+            EXTRA+=(--dart-define=UPDATE_CHANNEL="$UPDATE_CHANNEL")
+          fi
           flutter build apk --release \
-            --dart-define=APP_VERSION="${{ needs.prepare.outputs.version }}"
+            --dart-define=APP_VERSION="${{ needs.prepare.outputs.version }}" \
+            "${EXTRA[@]}"
           cp build/app/outputs/flutter-apk/app-release.apk \
             "diagnostics-${{ needs.prepare.outputs.version }}-android-arm64.apk"
       - uses: actions/upload-artifact@v4

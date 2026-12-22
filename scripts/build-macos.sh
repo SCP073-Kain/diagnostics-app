@@ -30,8 +30,13 @@ if [ "$VERSION_CODE" = "$VERSION_LINE" ]; then VERSION_CODE=1; fi
 echo "== Version $VERSION_NAME ($VERSION_CODE) =="
 
 echo "== Building macOS release =="
-flutter build macos --release \
-  --dart-define=APP_VERSION="$VERSION_NAME" \
+DEFINES=(--dart-define=APP_VERSION="$VERSION_NAME")
+# Private beta builds: UPDATE_CHANNEL=beta compiles the beta channel in
+# (stable builds leave it unset and follow stable only).
+if [ -n "${UPDATE_CHANNEL:-}" ]; then
+  DEFINES+=(--dart-define=UPDATE_CHANNEL="$UPDATE_CHANNEL")
+fi
+flutter build macos --release "${DEFINES[@]}" \
   2>&1 | tee "$LOG_DIR/build-macos.log" | tail -3
 
 APP="$ROOT/build/macos/Build/Products/Release/phone_intake_flutter.app"

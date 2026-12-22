@@ -48,6 +48,11 @@ build() {
   # Only pass the manifest URL when it is set: an empty --dart-define would
   # override the compiled-in default with an empty string.
   local defines=(--dart-define=APP_VERSION="$VERSION_NAME")
+  # Private beta builds: UPDATE_CHANNEL=beta compiles the beta channel in
+  # (stable builds leave it unset and follow stable only).
+  if [ -n "${UPDATE_CHANNEL:-}" ]; then
+    defines+=(--dart-define=UPDATE_CHANNEL="$UPDATE_CHANNEL")
+  fi
   if [ -n "${UPDATE_MANIFEST_URL:-}" ]; then
     defines+=(--dart-define=UPDATE_MANIFEST_URL="$UPDATE_MANIFEST_URL")
   fi

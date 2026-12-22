@@ -48,8 +48,13 @@ VERSION_NAME="${VERSION_LINE%%+*}"
 echo "== Version $VERSION_NAME =="
 
 echo "== Building Linux release =="
-flutter build linux --release \
-  --dart-define=APP_VERSION="$VERSION_NAME" \
+DEFINES=(--dart-define=APP_VERSION="$VERSION_NAME")
+# Private beta builds: UPDATE_CHANNEL=beta compiles the beta channel in
+# (stable builds leave it unset and follow stable only).
+if [ -n "${UPDATE_CHANNEL:-}" ]; then
+  DEFINES+=(--dart-define=UPDATE_CHANNEL="$UPDATE_CHANNEL")
+fi
+flutter build linux --release "${DEFINES[@]}" \
   2>&1 | tee "$LOG_DIR/build-linux.log" | tail -3
 [ -x "$BUILD_DIR/phone_intake_flutter" ] || { echo "ERROR: $BUILD_DIR/phone_intake_flutter not found" >&2; exit 1; }
 
