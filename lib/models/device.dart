@@ -145,6 +145,28 @@ enum StatsUnavailableReason {
   shellUnavailable,
 }
 
+/// Where a single value came from and how fresh it is.
+///
+/// The iMazing-style UI shows the source next to the value («получено из
+/// IORegistry», «справочное значение»), so provenance travels with the
+/// number, never inferred at render time.
+@immutable
+class FieldProvenance {
+  const FieldProvenance(this.source, {this.measuredAt, this.reference = false});
+
+  /// Backend that produced the value, e.g. `ioreg AppleSmartBattery`,
+  /// `dumpsys battery`, `sysfs`, `справочник ProductType`.
+  final String source;
+
+  /// When the device reported the value; null when unknown (the source does
+  /// not carry a timestamp).
+  final DateTime? measuredAt;
+
+  /// True for reference values (паспортная ёмкость из справочника) — they
+  /// must never be presented as, or used for, a measured wear calculation.
+  final bool reference;
+}
+
 /// Numeric/statistics payload of one device, filled by a [DeviceProvider].
 /// Every field is nullable: «недоступно» is null, never zero — the UI shows
 /// the unavailable marker for missing fields (navigation spec).
@@ -170,8 +192,19 @@ class DeviceStats {
     this.wifiSsid,
     this.wifiIp,
     this.uptimeSeconds,
+    this.batteryVoltageMv,
+    this.batteryCurrentMa,
+    this.batteryDesignCapacityMah,
+    this.batteryFullChargeCapacityMah,
+    this.batteryWearPercent,
+    this.imei,
+    this.meid,
+    this.wifiMac,
+    this.bluetoothMac,
+    this.deviceSerial,
     this.capabilities = const [],
     this.unavailable = const {},
+    this.provenance = const {},
   });
 
   final String? model;
@@ -194,6 +227,37 @@ class DeviceStats {
   final String? wifiIp;
   final int? uptimeSeconds;
 
+  /// Battery pack voltage in millivolts (sysfs voltage_now / ioreg
+  /// AppleRawBatteryVoltage). null — «недоступно».
+  final int? batteryVoltageMv;
+
+  /// Instant battery current in milliamps, positive while charging
+  /// (sysfs current_now / ioreg InstantAmperage). null — «недоступно».
+  final int? batteryCurrentMa;
+
+  /// Passport (design) capacity in mAh. Measured from the device when the
+  /// platform exposes it; reference values from the ProductType table carry
+  /// a `reference` provenance and are never used for wear calculations.
+  final int? batteryDesignCapacityMah;
+
+  /// Full-charge capacity in mAh (measured). iOS percentages never land
+  /// here — a percent is not a capacity.
+  final int? batteryFullChargeCapacityMah;
+
+  /// Estimated wear = fullCharge / design, percent. Computed ONLY from two
+  /// measured mAh values; null when either side is missing or reference.
+  final double? batteryWearPercent;
+
+  /// Lockdown/AT identification, when the device reports it.
+  final String? imei;
+  final String? meid;
+  final String? wifiMac;
+  final String? bluetoothMac;
+
+  /// Serial number as the transport reported it (usbmuxd serial / adb
+  /// serial); duplicated here so exports do not depend on DeviceIdentity.
+  final String? deviceSerial;
+
   /// Feature flags the UI uses to enable sub-sections (firmware, logs).
   final List<String> capabilities;
 
@@ -201,6 +265,20 @@ class DeviceStats {
   /// (`getprop`, `battery`, `meminfo`, `storage`, `wifi`, `uptime`).
   /// Empty when every field resolved.
   final Map<String, StatsUnavailableReason> unavailable;
+
+  /// Provenance of the extended fields, keyed by field name
+  /// (`batteryVoltageMv`, `batteryDesignCapacityMah`, `imei`, …). Fields
+  /// absent here either have no value or come from a source that carries no
+  /// extra metadata.
+  final Map<String, FieldProvenance> provenance;
+
+  /// Wear percent from two measured capacities, or null (reference or
+  /// missing values never produce a wear number).
+  static double? wearPercent(int? fullMah, int? designMah) {
+    if (fullMah == null || designMah == null) return null;
+    if (fullMah <= 0 || designMah <= 0 || fullMah > designMah) return null;
+    return (fullMah * 100 / designMah).clamp(0, 100).toDouble();
+  }
 
   DeviceStats copyWith({
     String? model,
@@ -222,8 +300,19 @@ class DeviceStats {
     String? wifiSsid,
     String? wifiIp,
     int? uptimeSeconds,
+    int? batteryVoltageMv,
+    int? batteryCurrentMa,
+    int? batteryDesignCapacityMah,
+    int? batteryFullChargeCapacityMah,
+    double? batteryWearPercent,
+    String? imei,
+    String? meid,
+    String? wifiMac,
+    String? bluetoothMac,
+    String? deviceSerial,
     List<String>? capabilities,
     Map<String, StatsUnavailableReason>? unavailable,
+    Map<String, FieldProvenance>? provenance,
   }) => DeviceStats(
     model: model ?? this.model,
     manufacturer: manufacturer ?? this.manufacturer,
@@ -244,7 +333,20 @@ class DeviceStats {
     wifiSsid: wifiSsid ?? this.wifiSsid,
     wifiIp: wifiIp ?? this.wifiIp,
     uptimeSeconds: uptimeSeconds ?? this.uptimeSeconds,
+    batteryVoltageMv: batteryVoltageMv ?? this.batteryVoltageMv,
+    batteryCurrentMa: batteryCurrentMa ?? this.batteryCurrentMa,
+    batteryDesignCapacityMah:
+        batteryDesignCapacityMah ?? this.batteryDesignCapacityMah,
+    batteryFullChargeCapacityMah:
+        batteryFullChargeCapacityMah ?? this.batteryFullChargeCapacityMah,
+    batteryWearPercent: batteryWearPercent ?? this.batteryWearPercent,
+    imei: imei ?? this.imei,
+    meid: meid ?? this.meid,
+    wifiMac: wifiMac ?? this.wifiMac,
+    bluetoothMac: bluetoothMac ?? this.bluetoothMac,
+    deviceSerial: deviceSerial ?? this.deviceSerial,
     capabilities: capabilities ?? this.capabilities,
     unavailable: unavailable ?? this.unavailable,
+    provenance: provenance ?? this.provenance,
   );
 }
