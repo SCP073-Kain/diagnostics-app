@@ -136,6 +136,98 @@ mWifiInfo SSID: <unknown ssid>, IP: /0.0.0.0
     });
   });
 
+  group('sysfs battery probe (kernel power-supply ABI)', () {
+    test('parses units and both supplies from the captured snapshot', () {
+      final sysfs = AndroidParsers.parseSysfs(
+        fixture('sysfs_battery_honor.txt'),
+      );
+      expect(sysfs.sawMarkers, isTrue);
+      // µAh → mAh, µV → mV, µA → mA (sign kept: negative = discharging),
+      // 0.1 °C → °C, cycle_count stays plain.
+      expect(sysfs.cycles, 142);
+      expect(sysfs.chargeFullMah, 4780);
+      expect(sysfs.chargeFullDesignMah, 4880);
+      expect(sysfs.temperatureC, closeTo(29.8, 0.01));
+      expect(sysfs.voltageMv, 4392);
+      expect(sysfs.currentMa, -312);
+      expect(sysfs.status, 'Discharging');
+      expect(sysfs.health, 'Good');
+      expect(sysfs.wifiMac, 'c2:5f:d5:11:22:33');
+      expect(sysfs.bluetoothMac, 'aa:bb:cc:dd:ee:ff');
+    });
+
+    test('wear is computed from the two measured capacities', () {
+      final sysfs = AndroidParsers.parseSysfs(
+        fixture('sysfs_battery_honor.txt'),
+      );
+      final wear = DeviceStats.wearPercent(
+        sysfs.chargeFullMah,
+        sysfs.chargeFullDesignMah,
+      );
+      expect(wear, closeTo(97.95, 0.05));
+    });
+
+    test('a device without the files degrades to unavailable, not zero', () {
+      final sysfs = AndroidParsers.parseSysfs(
+        '---PSU---\nusb\n---FILES---\n---WIFI---\n---BT---\n',
+      );
+      expect(sysfs.sawMarkers, isTrue);
+      expect(sysfs.cycles, isNull);
+      expect(sysfs.voltageMv, isNull);
+      expect(AndroidParsers.parseSysfs(null).sawMarkers, isFalse);
+    });
+  });
+
+  group('getprop identification extensions', () {
+    test('serial, model, IMEI and the privacy-placeholder MAC', () {
+      final getprop = AndroidParsers.parseGetprop(
+        '[ro.product.model]: [LNA-NX1]\n'
+        '[ro.serialno]: [AE3U••••2931]\n'
+        '[ro.ril.oem.imei]: [860000000000000]\n'
+        '[ro.wifi.mac_address]: [02:00:00:00:00:00]\n'
+        '[ro.product.manufacturer]: [HONOR]\n',
+      );
+      expect(getprop.model, 'LNA-NX1');
+      expect(getprop.serial, 'AE3U••••2931');
+      expect(getprop.imei, '860000000000000');
+      // The 02:00… placeholder is a privacy stub, not a MAC.
+      expect(getprop.wifiMac, isNull);
+    });
+
+    test('a real MAC from sysfs wins over the getprop placeholder', () {
+      final sysfs = AndroidParsers.parseSysfs(
+        fixture('sysfs_battery_honor.txt'),
+      );
+      expect(sysfs.wifiMac, isNotNull);
+      expect(sysfs.wifiMac, isNot('02:00:00:00:00:00'));
+    });
+  });
+
+  group('MIUI healthd counters (cc/fc/t)', () {
+    test('cc maps to cycles, mAh-scale fc to full capacity', () {
+      final healthd = AndroidParsers.parseHealthd(fixture('healthd_miui.txt'));
+      expect(healthd.cycles, 231);
+      expect(healthd.fullChargeCapacityMah, 4600);
+      expect(healthd.temperatureC, closeTo(31.5, 0.01));
+    });
+
+    test('a percent-scale fc never masquerades as mAh', () {
+      final healthd = AndroidParsers.parseHealthd(
+        'healthd: battery cc=12 fc=87 t=25.0\n',
+      );
+      expect(healthd.cycles, 12);
+      expect(healthd.fullChargeCapacityMah, isNull);
+      expect(healthd.temperatureC, closeTo(25.0, 0.01));
+    });
+
+    test('no healthd lines → all fields unavailable', () {
+      final healthd = AndroidParsers.parseHealthd(null);
+      expect(healthd.cycles, isNull);
+      expect(healthd.fullChargeCapacityMah, isNull);
+      expect(healthd.temperatureC, isNull);
+    });
+  });
+
   group('AndroidDeviceProvider outcomes (injected runner/resolver)', () {
     const device = DeviceIdentity(
       id: 'RF8N20ABCD',
@@ -175,11 +267,12 @@ mWifiInfo SSID: <unknown ssid>, IP: /0.0.0.0
         'df -h': ok('df -h', fixture('df_honor.txt')),
         'dumpsys wifi': ok('dumpsys wifi', fixture('dumpsys_wifi_honor.txt')),
         'cat /proc/uptime': ok('cat /proc/uptime', fixture('uptime_honor.txt')),
+        '---PSU---': ok('---PSU---', fixture('sysfs_battery_honor.txt')),
       }..addAll(overrides),
     );
 
     test(
-      '(a) all six commands succeed → fields filled, unavailable empty',
+      '(a) all commands succeed → fields filled, unavailable empty',
       () async {
         final stats = await AndroidDeviceProvider(
           runner: script(const {}),
@@ -189,6 +282,10 @@ mWifiInfo SSID: <unknown ssid>, IP: /0.0.0.0
         expect(stats!.manufacturer, isNotNull);
         expect(stats.batteryLevel, 80);
         expect(stats.uptimeSeconds, 19439);
+        // The sysfs fixture fills the extended battery fields too.
+        expect(stats.batteryCycles, 142);
+        expect(stats.batteryVoltageMv, 4392);
+        expect(stats.deviceSerial, isNotNull);
         expect(stats.unavailable, isEmpty);
       },
     );
@@ -206,7 +303,7 @@ mWifiInfo SSID: <unknown ssid>, IP: /0.0.0.0
           ),
         ).stats(device);
         expect(stats, isNotNull);
-        expect(stats!.unavailable.length, 6);
+        expect(stats!.unavailable.length, 8);
         expect(stats.unavailable.values.toSet(), {
           StatsUnavailableReason.adbNotFound,
         });
@@ -274,7 +371,7 @@ mWifiInfo SSID: <unknown ssid>, IP: /0.0.0.0
               state: 'unauthorized',
             ),
           );
-      expect(stats!.unavailable.length, 6);
+      expect(stats!.unavailable.length, 8);
       expect(stats.unavailable.values.toSet(), {
         StatsUnavailableReason.notAuthorized,
       });

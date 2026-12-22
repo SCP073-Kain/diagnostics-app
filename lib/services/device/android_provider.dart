@@ -46,6 +46,8 @@ class AndroidDeviceProvider implements DeviceProvider {
           'storage': StatsUnavailableReason.adbNotFound,
           'wifi': StatsUnavailableReason.adbNotFound,
           'uptime': StatsUnavailableReason.adbNotFound,
+          'sysfs': StatsUnavailableReason.adbNotFound,
+          'healthd': StatsUnavailableReason.adbNotFound,
         },
       );
     }
@@ -58,8 +60,8 @@ class AndroidDeviceProvider implements DeviceProvider {
     }
     final serial = device.id;
 
-    // All six commands in parallel: a hung source times out on its own
-    // deadline instead of stretching the whole snapshot (6 x 5 s serially).
+    // All base commands in parallel: a hung source times out on its own
+    // deadline instead of stretching the whole snapshot (N x 5 s serially).
     final results = await Future.wait([
       _shell(adb, serial, 'getprop'),
       _shell(adb, serial, 'dumpsys battery'),
@@ -71,6 +73,23 @@ class AndroidDeviceProvider implements DeviceProvider {
         "dumpsys wifi | grep -E 'mWifiInfo SSID|Wi-Fi is (enabled|disabled)'",
       ),
       _shell(adb, serial, 'cat /proc/uptime'),
+      // One roundtrip for everything sysfs-based: the battery supply dir is
+      // vendor-dependent (battery / bms), so the command probes both and
+      // tags every line with its directory.
+      _shell(
+        adb,
+        serial,
+        'echo ---PSU---; ls /sys/class/power_supply/ 2>/dev/null; '
+        'echo ---FILES---; '
+        'for d in battery bms; do '
+        'for f in cycle_count charge_full charge_full_design capacity temp '
+        'voltage_now current_now status health; do '
+        '[ -r /sys/class/power_supply/\$d/\$f ] && '
+        'echo "\$d/\$f=\$(cat /sys/class/power_supply/\$d/\$f 2>/dev/null '
+        '| head -n 1)"; done; done; '
+        'echo ---WIFI---; cat /sys/class/net/wlan0/address 2>/dev/null; '
+        'echo ---BT---; cat /sys/class/bluetooth/hci0/address 2>/dev/null',
+      ),
     ]);
     final props = AndroidParsers.parseGetprop(results[0].stdout);
     final battery = AndroidParsers.parseBattery(results[1].stdout);
@@ -78,6 +97,57 @@ class AndroidDeviceProvider implements DeviceProvider {
     final storage = AndroidParsers.parseDf(results[3].stdout);
     final wifi = AndroidParsers.parseWifi(results[4].stdout);
     final uptime = AndroidParsers.parseUptime(results[5].stdout);
+    final sysfs = AndroidParsers.parseSysfs(results[6].stdout);
+
+    // Xiaomi only, and only when dumpsys+sysfs did not expose the cycles:
+    // the MIUI healthd daemon logs battery counters (`cc=/fc=/t=`) that no
+    // other source reports. logcat -d is read-only and bounded.
+    var healthd = const HealthdInfo();
+    final isXiaomi =
+        props.manufacturer?.toLowerCase().contains('xiaomi') == true ||
+        props.manufacturer?.toLowerCase().contains('redmi') == true ||
+        props.manufacturer?.toLowerCase().contains('poco') == true;
+    if (isXiaomi && battery.cycles == null && sysfs.cycles == null) {
+      healthd = AndroidParsers.parseHealthd(
+        (await _shell(adb, serial, 'logcat -d -s healthd | tail -n 20')).stdout,
+      );
+    }
+
+    final effectiveCycles = battery.cycles ?? sysfs.cycles ?? healthd.cycles;
+    final effectiveTemp = battery.temperatureC ?? sysfs.temperatureC;
+    // Wear comes only from two MEASURED capacities; a reference passport
+    // value never produces a wear number (plan decision 3).
+    final wear = DeviceStats.wearPercent(
+      sysfs.chargeFullMah,
+      sysfs.chargeFullDesignMah,
+    );
+    final provenance = <String, FieldProvenance>{
+      if (sysfs.voltageMv != null)
+        'batteryVoltageMv': const FieldProvenance('sysfs voltage_now'),
+      if (sysfs.currentMa != null)
+        'batteryCurrentMa': const FieldProvenance('sysfs current_now'),
+      if (sysfs.cycles != null)
+        'batteryCycles': const FieldProvenance('sysfs cycle_count')
+      else if (healthd.cycles != null)
+        'batteryCycles': const FieldProvenance('healthd (logcat, MIUI)'),
+      if (sysfs.chargeFullMah != null)
+        'batteryFullChargeCapacityMah': const FieldProvenance(
+          'sysfs charge_full',
+        ),
+      if (sysfs.chargeFullDesignMah != null)
+        'batteryDesignCapacityMah': const FieldProvenance(
+          'sysfs charge_full_design',
+        ),
+      if (effectiveTemp != null && battery.temperatureC == null)
+        'batteryTemperatureC': const FieldProvenance('sysfs temp'),
+      if (props.imei != null) 'imei': const FieldProvenance('getprop'),
+      if (props.wifiMac != null || sysfs.wifiMac != null)
+        'wifiMac': const FieldProvenance('sysfs wlan0/address'),
+      if (sysfs.bluetoothMac != null)
+        'bluetoothMac': const FieldProvenance('sysfs hci0/address'),
+      if (props.serial != null)
+        'deviceSerial': const FieldProvenance('getprop ro.serialno'),
+    };
 
     return DeviceStats(
       unavailable: _reasons(results, [
@@ -95,17 +165,33 @@ class AndroidDeviceProvider implements DeviceProvider {
         storage.totalBytes != null || storage.freeBytes != null,
         wifi.enabled != null || wifi.ssid != null || wifi.ip != null,
         uptime != null,
+        // sysfs is optional on locked-down ROMs: it only feeds the extended
+        // battery fields, so a silent empty result is «not supported» rather
+        // than a device failure. The markers make an empty parse explicit.
+        sysfs.sawMarkers,
+        // healthd runs only for Xiaomi devices that need it.
+        !isXiaomi || healthd.cycles != null,
       ]),
       manufacturer: props.manufacturer,
+      model: props.model,
       osVersion: props.release,
       osSdk: props.sdk,
       batteryLevel: battery.level,
       batteryHealth: battery.health,
-      batteryTemperatureC: battery.temperatureC,
-      batteryCycles: battery.cycles,
+      batteryTemperatureC: effectiveTemp,
+      batteryCycles: effectiveCycles,
       batteryCapacityMah: battery.capacityMah,
       charging: battery.charging,
       chargeStatus: battery.status,
+      batteryVoltageMv: sysfs.voltageMv,
+      batteryCurrentMa: sysfs.currentMa,
+      batteryDesignCapacityMah: sysfs.chargeFullDesignMah,
+      batteryFullChargeCapacityMah: sysfs.chargeFullMah,
+      batteryWearPercent: wear,
+      imei: props.imei,
+      wifiMac: sysfs.wifiMac ?? props.wifiMac,
+      bluetoothMac: sysfs.bluetoothMac,
+      deviceSerial: props.serial ?? device.id,
       ramTotalKb: mem.totalKb,
       ramAvailableKb: mem.availableKb,
       storageTotalBytes: storage.totalBytes,
@@ -117,10 +203,11 @@ class AndroidDeviceProvider implements DeviceProvider {
       capabilities: device.mode == DeviceMode.normal
           ? const ['info', 'stats', 'logs']
           : const [],
+      provenance: provenance,
     );
   }
 
-  /// The same reason for all six sources (device-level refusals).
+  /// The same reason for all sources (device-level refusals).
   DeviceStats _allSources(StatsUnavailableReason reason) =>
       DeviceStats(unavailable: {for (final key in _sourceKeys) key: reason});
 
@@ -131,6 +218,8 @@ class AndroidDeviceProvider implements DeviceProvider {
     'storage',
     'wifi',
     'uptime',
+    'sysfs',
+    'healthd',
   ];
 
   /// Per-source reason: timeout/startFailed/nonZeroExit from the record,
@@ -193,11 +282,23 @@ class _Source {
 
 /// Parse results for the individual sources, kept public for tests.
 class GetpropInfo {
-  const GetpropInfo({this.manufacturer, this.release, this.sdk});
+  const GetpropInfo({
+    this.manufacturer,
+    this.model,
+    this.release,
+    this.sdk,
+    this.serial,
+    this.wifiMac,
+    this.imei,
+  });
 
   final String? manufacturer;
+  final String? model;
   final String? release;
   final String? sdk;
+  final String? serial;
+  final String? wifiMac;
+  final String? imei;
 }
 
 class BatteryInfo {
@@ -242,6 +343,52 @@ class WifiInfo {
   final String? ip;
 }
 
+/// sysfs battery probe (`/sys/class/power_supply/<supply>/…`), the fields
+/// the kernel power-supply ABI defines. Units are normalised here: µV→mV,
+/// µA→mA, µAh→mAh, 0.1 °C→°C.
+class SysfsBatteryInfo {
+  const SysfsBatteryInfo({
+    this.sawMarkers = false,
+    this.cycles,
+    this.chargeFullMah,
+    this.chargeFullDesignMah,
+    this.temperatureC,
+    this.voltageMv,
+    this.currentMa,
+    this.status,
+    this.health,
+    this.wifiMac,
+    this.bluetoothMac,
+  });
+
+  /// True when the probe ran and printed its section markers (distinguishes
+  /// «ROM ответил пусто» from «команда не выполнилась»).
+  final bool sawMarkers;
+  final int? cycles;
+  final int? chargeFullMah;
+  final int? chargeFullDesignMah;
+  final double? temperatureC;
+  final int? voltageMv;
+  final int? currentMa;
+  final String? status;
+  final String? health;
+  final String? wifiMac;
+  final String? bluetoothMac;
+}
+
+/// MIUI healthd counters (`cc/fc/t`), see [AndroidParsers.parseHealthd].
+class HealthdInfo {
+  const HealthdInfo({
+    this.cycles,
+    this.fullChargeCapacityMah,
+    this.temperatureC,
+  });
+
+  final int? cycles;
+  final int? fullChargeCapacityMah;
+  final double? temperatureC;
+}
+
 abstract final class AndroidParsers {
   /// `getprop` lines: `[ro.product.model]: [Pixel 6 Pro]`.
   static GetpropInfo parseGetprop(String? stdout) {
@@ -263,8 +410,130 @@ abstract final class AndroidParsers {
 
     return GetpropInfo(
       manufacturer: pick(const ['ro.product.manufacturer', 'ro.product.brand']),
+      model: pick(const ['ro.product.model']),
       release: pick(const ['ro.build.version.release']),
       sdk: pick(const ['ro.build.version.sdk']),
+      serial: pick(const ['ro.serialno', 'ro.boot.serialno']),
+      // A 02:00:00… value is Android's privacy placeholder (the real MAC is
+      // readable from /sys/class/net/wlan0/address instead) — treat as
+      // missing, never as a value.
+      wifiMac: _macOrPlaceholder(
+        pick(const ['ro.wifi.mac_address', 'ro.boot.wifimacaddr']),
+      ),
+      imei: pick(const [
+        'ro.ril.oem.imei',
+        'ro.boot.imei',
+        'persist.vendor.radio.imei',
+      ]),
+    );
+  }
+
+  /// A MAC-like `aa:bb:…` value, or null for placeholders/empties.
+  static String? _macOrPlaceholder(String? value) {
+    if (value == null) return null;
+    final match = RegExp(r'^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}$')
+        .firstMatch(value.trim());
+    if (match == null) return null;
+    final mac = value.trim().toLowerCase();
+    // The all-zero and the 02-locally-administered privacy placeholders.
+    if (mac == '00:00:00:00:00:00' || mac == '02:00:00:00:00:00') return null;
+    return mac;
+  }
+
+  /// The `---PSU--- / ---FILES--- / ---WIFI--- / ---BT---` dump of the
+  /// sysfs battery probe (one adb shell roundtrip).
+  static SysfsBatteryInfo parseSysfs(String? stdout) {
+    if (stdout == null) return const SysfsBatteryInfo();
+    final info = <String, String>{};
+    String? wifiMac;
+    String? bluetoothMac;
+    var sawMarkers = false;
+    String section = '';
+    for (final line in stdout.split('\n')) {
+      final trimmed = line.trim();
+      if (trimmed == '---PSU---' ||
+          trimmed == '---FILES---' ||
+          trimmed == '---WIFI---' ||
+          trimmed == '---BT---') {
+        section = trimmed;
+        sawMarkers = true;
+        continue;
+      }
+      if (trimmed.isEmpty) continue;
+      switch (section) {
+        case '---PSU---':
+          // The supply directory list is not parsed further: the FILES probe
+          // already covers battery and bms.
+          break;
+        case '---FILES---':
+          final eq = trimmed.indexOf('=');
+          if (eq <= 0) continue;
+          info[trimmed.substring(0, eq)] = trimmed.substring(eq + 1).trim();
+        case '---WIFI---':
+          wifiMac ??= _macOrPlaceholder(trimmed);
+        case '---BT---':
+          bluetoothMac ??= _macOrPlaceholder(trimmed);
+      }
+    }
+    // battery beats bms: prefer the canonical supply, fall back to Xiaomi's
+    // fuel-gauge node.
+    String? valueOf(String field) =>
+        info['battery/$field'] ?? info['bms/$field'];
+    int? intOf(String field) {
+      final raw = valueOf(field);
+      return raw == null ? null : int.tryParse(raw.trim());
+    }
+
+    final temp = intOf('temp'); // tenths of °C per the kernel ABI
+    final voltage = intOf('voltage_now'); // µV
+    final current = intOf('current_now'); // µA (signed: + charging)
+    final full = intOf('charge_full'); // µAh
+    final design = intOf('charge_full_design'); // µAh
+    return SysfsBatteryInfo(
+      sawMarkers: sawMarkers,
+      cycles: intOf('cycle_count'),
+      chargeFullMah: full == null || full <= 0 ? null : full ~/ 1000,
+      chargeFullDesignMah: design == null || design <= 0
+          ? null
+          : design ~/ 1000,
+      temperatureC: temp == null ? null : temp / 10,
+      voltageMv: voltage == null || voltage <= 0 ? null : voltage ~/ 1000,
+      currentMa: current == null ? null : current ~/ 1000,
+      status: _nonEmpty(valueOf('status')),
+      health: _nonEmpty(valueOf('health')),
+      wifiMac: wifiMac,
+      bluetoothMac: bluetoothMac,
+    );
+  }
+
+  static String? _nonEmpty(String? value) =>
+      value == null || value.isEmpty ? null : value;
+
+  /// MIUI `healthd` logcat lines: `healthd: battery cc=55 fc=64 t=28.5`.
+  ///
+  /// Vendor-documented semantics: cc — cycle count, fc — full-charge
+  /// capacity, t — temperature. fc is treated as mAh only when the value is
+  /// in the mAh range (>= 1000); a percent-scale fc is ignored rather than
+  /// mislabelled. TODO(maintainer): verify on a live Xiaomi device — the
+  /// fields are vendor-specific and were not verifiable during the stage.
+  static HealthdInfo parseHealthd(String? stdout) {
+    if (stdout == null) return const HealthdInfo();
+    int? cycles;
+    int? fullChargeMah;
+    double? temperatureC;
+    for (final match in RegExp(
+      r'cc=(\d+)\s+fc=(\d+)\s+t=([\d.]+)',
+    ).allMatches(stdout)) {
+      cycles ??= int.tryParse(match.group(1)!);
+      final fc = int.tryParse(match.group(2)!);
+      if (fc != null && fc >= 1000) fullChargeMah ??= fc;
+      final t = double.tryParse(match.group(3)!);
+      if (t != null && t > 0 && t < 90) temperatureC ??= t;
+    }
+    return HealthdInfo(
+      cycles: cycles,
+      fullChargeCapacityMah: fullChargeMah,
+      temperatureC: temperatureC,
     );
   }
 
