@@ -897,13 +897,9 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
   bool _folded = false;
   bool _verticalDragging = false;
 
-  /// Horizontal scrub offset of the tab strip, in logical pixels: the tabs
-  /// follow the finger and spring back when the swipe settles.
-  late final AnimationController _tabDrag = AnimationController.unbounded(
-    vsync: this,
-    value: 0,
-  );
   bool _horizontalDragging = false;
+  double _horizontalStartPosition = 0;
+  double _horizontalDragPx = 0;
 
   // ── Tab indicator: the same spring as [AppBottomNavigationBar] ───────────
   late final AnimationController _position = AnimationController.unbounded(
@@ -986,7 +982,6 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
   void dispose() {
     _collapse.dispose();
     _fold.dispose();
-    _tabDrag.dispose();
     _position.dispose();
     super.dispose();
   }
@@ -1046,19 +1041,6 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
     _settleFold(_fold.value < 0.5 ? 1.0 : 0.0, velocity: 0);
   }
 
-  /// Springs the scrubbed tab strip back to rest, continuing briefly in the
-  /// finger's direction before settling.
-  void _settleTabDrag(double velocity) {
-    if (_reduceMotion) {
-      _tabDrag.stop();
-      _tabDrag.value = 0;
-      return;
-    }
-    _tabDrag.animateWith(
-      SpringSimulation(Motion.standard, _tabDrag.value, 0, velocity),
-    );
-  }
-
   void _notifySelection(int index) {
     if (index == _lastNotified) return;
     _lastNotified = index;
@@ -1101,12 +1083,7 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
                   // AnimatedBuilder rebuilds only the panel, never the
                   // screens behind it.
                   child: AnimatedBuilder(
-                    animation: Listenable.merge([
-                      _collapse,
-                      _position,
-                      _fold,
-                      _tabDrag,
-                    ]),
+                    animation: Listenable.merge([_collapse, _position, _fold]),
                     builder: (context, _) => _panel(
                       context,
                       fullWidth: fullWidth,
@@ -1151,7 +1128,6 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
     final slotWidth = fullWidth / _tabCount;
     final selected = widget.selectedIndex;
     final tabsOpacity = (1 - fold).clamp(0.0, 1.0);
-    final tabDrag = _tabDrag.value;
     final handleColor = scheme.onSurfaceVariant.withValues(
       alpha: brightness == Brightness.dark ? 0.62 : 0.45,
     );
@@ -1246,21 +1222,24 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
             if (_drawerMorph || _fold.value > 0.05) return;
             _dragging = true;
             _horizontalDragging = true;
-            _tabDrag.stop();
-            _tabDrag.value = 0;
+            _position.stop();
+            _horizontalDragPx = 0;
+            _horizontalStartPosition = _position.value.clamp(
+              0.0,
+              (_tabCount - 1).toDouble(),
+            );
           },
           onHorizontalDragUpdate: (details) {
             if (!_horizontalDragging) return;
-            // The tabs themselves follow the finger 1:1. Beyond one slot the
-            // strip resists with a rubber band instead of hitting a wall.
-            final next = _tabDrag.value + details.delta.dx;
-            if (next.abs() <= slotWidth) {
-              _tabDrag.value = next;
-            } else {
-              _tabDrag.value =
-                  next.sign *
-                  (slotWidth + rubberBand(next.abs() - slotWidth, slotWidth));
-            }
+            // The menu itself never scrolls: its tabs stay pinned. The
+            // selection pill previews the neighbouring item while the finger
+            // travels, so the gesture reads as switching between items.
+            _horizontalDragPx += details.delta.dx;
+            final slots = -_horizontalDragPx / slotWidth;
+            _position.value = (_horizontalStartPosition + slots).clamp(
+              0.0,
+              (_tabCount - 1).toDouble(),
+            );
           },
           onHorizontalDragEnd: (details) {
             if (!_horizontalDragging) return;
@@ -1268,7 +1247,7 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
             // Swiping left reveals the next tab (the pager direction), the
             // opposite of the old indicator-drag mapping which clamped at
             // the first tab and made the natural swipe a no-op.
-            final draggedSlots = -_tabDrag.value / slotWidth;
+            final draggedSlots = -_horizontalDragPx / slotWidth;
             final flingSlotsPerSecond =
                 -details.velocity.pixelsPerSecond.dx / slotWidth;
             var target = _lastNotified.toDouble();
@@ -1278,14 +1257,12 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
               target += draggedSlots > 0 ? 1 : -1;
             }
             target = target.clamp(0.0, (_tabCount - 1).toDouble());
-            _settleTabDrag(details.velocity.pixelsPerSecond.dx);
             _settleTo(target, velocity: flingSlotsPerSecond);
             _dragging = false;
           },
           onHorizontalDragCancel: () {
             if (!_horizontalDragging) return;
             _horizontalDragging = false;
-            _settleTabDrag(0);
             _settleTo(_lastNotified.toDouble(), velocity: 0);
             _dragging = false;
           },
@@ -1377,8 +1354,8 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
                                   // Inactive tabs drift a little toward the
                                   // active one while the labels fade, then
                                   // follow it to the bubble's centre. The
-                                  // horizontal scrub offset keeps the strip
-                                  // under the finger during a swipe.
+                                  // menu itself stays pinned; only the
+                                  // selection pill previews the swipe.
                                   offset: Offset(
                                     travel * widthStage +
                                         (index == selected
@@ -1387,8 +1364,7 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
                                                       index) *
                                             slotWidth *
                                             0.25 *
-                                            labelStage +
-                                        tabDrag,
+                                            labelStage,
                                     0,
                                   ),
                                   child: Semantics(

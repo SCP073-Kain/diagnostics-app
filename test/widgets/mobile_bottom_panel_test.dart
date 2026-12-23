@@ -346,6 +346,35 @@ void main() {
     );
   });
 
+  testWidgets('horizontal swipe switches items without scrolling the menu', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final selected = ValueNotifier<int>(0);
+    await tester.pumpWidget(mobileHarness(selected: selected));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final rect = tester.getRect(bar());
+    final journal = find.byKey(const ValueKey('bottom-nav-journal'));
+    final before = tester.getRect(journal);
+    final gesture = await tester.startGesture(
+      Offset(rect.center.dx, rect.bottom - 12),
+    );
+    await gesture.moveBy(const Offset(-24, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+    await gesture.moveBy(const Offset(-24, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+    await gesture.moveBy(const Offset(-24, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+    // The menu itself stays pinned: only the selection pill previews the
+    // neighbouring item; the tab labels do not scroll.
+    expect(tester.getRect(journal), before);
+    await gesture.up();
+    await settleSpring(tester);
+    expect(selected.value, 1);
+  });
+
   testWidgets('reduce motion keeps the same results with no animation', (
     tester,
   ) async {

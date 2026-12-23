@@ -31,6 +31,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get menuLabel => 'Меню';
 
   @override
+  String get menuCollapse => 'Свернуть меню';
+
+  @override
+  String get menuExpand => 'Развернуть меню';
+
+  @override
   String get deviceHeaderSubtitle => 'Подключите устройство';
 
   @override

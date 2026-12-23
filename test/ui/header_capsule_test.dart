@@ -8,15 +8,13 @@ import 'package:phone_intake_flutter/models/diagnostics.dart';
 import 'package:phone_intake_flutter/theme/app_dimens.dart';
 import 'package:phone_intake_flutter/theme/design_tokens.dart';
 import 'package:phone_intake_flutter/widgets/app_section.dart';
+import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
 import 'package:phone_intake_flutter/widgets/launch_intro.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Плавающая шапка «Диагностика» (узкий layout): капсула прячется при
-/// свайпе вниз, возвращается при свайпе вверх в любом месте списка, не
-/// мерцает на мелких дельтах, видна в обязательных состояниях (начало
-/// списка, клавиатура, уменьшенное движение), подзаголовок следует за
-/// вкладкой, верхний отступ контента учтён один раз, в режиме «off»
-/// капсула непрозрачная (без BackdropFilter) с той же геометрией.
+/// Единая закреплённая шапка «Диагностика»: не уезжает при скролле,
+/// подзаголовок следует за вкладкой, геометрия и безопасные отступы
+/// одинаковы в портрете и на широких окнах, «off» остаётся непрозрачным.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late DiagnosticDataset dataset;
@@ -34,7 +32,7 @@ void main() {
 
   final headerKey = find.byKey(const ValueKey('header-capsule'));
 
-  Widget app([Map<String, Object> extraPreferences = const {}]) {
+  Widget app() {
     LaunchIntro.enabled = false;
     return LiquidGlassWidgets.wrap(
       brightnessResolver: Theme.maybeBrightnessOf,
@@ -84,9 +82,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('header capsule hides on scroll down and returns mid-list', (
-    tester,
-  ) async {
+  testWidgets('header stays pinned while the list scrolls', (tester) async {
     await seedPreferences({
       'diag_tester_v5': jsonEncode({
         'v': 7,
@@ -106,15 +102,7 @@ void main() {
     expect(atRest.height, AppDimens.headerCapsuleHeight);
     expect(atRest.top, AppDimens.headerCapsuleTopGap);
 
-    // Scroll down: the capsule slides away and, once the hide spring
-    // settles, the glass surface leaves the tree entirely.
     await tester.fling(find.byType(ListView), const Offset(0, -600), 800);
-    await tester.pumpAndSettle();
-    expect(headerKey, findsNothing);
-
-    // Scroll up mid-list: the capsule returns immediately, at the same
-    // place, while the list stays scrolled.
-    await tester.fling(find.byType(ListView), const Offset(0, 600), 800);
     await tester.pumpAndSettle();
     expect(headerKey, findsOneWidget);
     expect(tester.getRect(headerKey), atRest);
@@ -122,214 +110,9 @@ void main() {
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
     expect(position.pixels, greaterThan(0));
-    expect(tester.takeException(), isNull);
-  });
 
-  testWidgets('small scroll deltas do not flicker the header', (tester) async {
-    await seedPreferences({
-      'diag_tester_v5': jsonEncode({
-        'v': 7,
-        'cases': journalCases(),
-        'draft': <String, Object?>{},
-        'lastExport': null,
-      }),
-    });
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.binding.setSurfaceSize(const Size(360, 740));
-    await pumpApp(tester);
-
-    await tester.tap(find.byKey(const ValueKey('bottom-nav-journal')));
-    await tester.pumpAndSettle();
-    final atRest = tester.getRect(headerKey);
-
-    // A drag accumulating below the threshold never starts the reveal
-    // spring: the capsule sits exactly where it started.
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.byType(ListView)),
-    );
-    for (var i = 0; i < 2; i++) {
-      await gesture.moveBy(const Offset(0, -4));
-      await tester.pump();
-    }
-    expect(headerKey, findsOneWidget);
-    expect(tester.getRect(headerKey), atRest);
-
-    // Crossing the threshold hides it once the spring settles.
-    for (var i = 0; i < 2; i++) {
-      await gesture.moveBy(const Offset(0, -4));
-      await tester.pump();
-    }
-    await gesture.up();
-    await tester.pumpAndSettle();
-    expect(headerKey, findsNothing);
-
-    // A short upward drag brings it back at once.
-    final gesture2 = await tester.startGesture(
-      tester.getCenter(find.byType(ListView)),
-    );
-    for (var i = 0; i < 2; i++) {
-      await gesture2.moveBy(const Offset(0, 4));
-      await tester.pump();
-    }
-    await gesture2.up();
-    await tester.pumpAndSettle();
-    expect(headerKey, findsOneWidget);
-    expect(tester.getRect(headerKey), atRest);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('header returns on a device-rhythm drag: batched deltas and '
-      'a reverse mid-hide', (tester) async {
-    await seedPreferences({
-      'diag_tester_v5': jsonEncode({
-        'v': 7,
-        'cases': journalCases(),
-        'draft': <String, Object?>{},
-        'lastExport': null,
-      }),
-    });
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.binding.setSurfaceSize(const Size(360, 740));
-    await pumpApp(tester);
-
-    await tester.tap(find.byKey(const ValueKey('bottom-nav-journal')));
-    await tester.pumpAndSettle();
-    final atRest = tester.getRect(headerKey);
-    final listViews = find.byType(ListView);
-
-    // A real touch delivers many move events per frame; the reveal must
-    // mount the capsule and start the spring off a single batched drag.
-    final g1 = await tester.startGesture(tester.getCenter(listViews.first));
-    for (var i = 0; i < 5; i++) {
-      await g1.moveBy(const Offset(0, -4));
-    }
-    await tester.pump();
-    await g1.up();
-    await tester.pumpAndSettle();
-    expect(headerKey, findsNothing);
-
-    final g2 = await tester.startGesture(tester.getCenter(listViews.first));
-    for (var i = 0; i < 10; i++) {
-      await g2.moveBy(const Offset(0, 6));
-    }
-    await tester.pump();
-    await g2.up();
-    await tester.pumpAndSettle();
-    expect(headerKey, findsOneWidget);
-    expect(tester.getRect(headerKey), atRest);
-
-    // Reversing before the hide spring finishes must retarget the reveal
-    // spring from the current value (canon rule 3), not leave the capsule
-    // mounted-but-invisible.
-    final g3 = await tester.startGesture(tester.getCenter(listViews.first));
-    for (var i = 0; i < 6; i++) {
-      await g3.moveBy(const Offset(0, -4));
-    }
-    await tester.pump();
-    final g4 = await tester.startGesture(tester.getCenter(listViews.first));
-    for (var i = 0; i < 6; i++) {
-      await g4.moveBy(const Offset(0, 6));
-    }
-    await tester.pump();
-    await g3.up();
-    await g4.up();
-    await tester.pumpAndSettle();
-    expect(headerKey, findsOneWidget);
-    expect(tester.getRect(headerKey), atRest);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('header is visible at the top of the list', (tester) async {
-    await seedPreferences({
-      'diag_tester_v5': jsonEncode({
-        'v': 7,
-        'cases': journalCases(),
-        'draft': <String, Object?>{},
-        'lastExport': null,
-      }),
-    });
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.binding.setSurfaceSize(const Size(360, 740));
-    await pumpApp(tester);
-
-    await tester.tap(find.byKey(const ValueKey('bottom-nav-journal')));
-    await tester.pumpAndSettle();
-    expect(headerKey, findsOneWidget);
-    expect(tester.getRect(headerKey).top, AppDimens.headerCapsuleTopGap);
-
-    // Back to the very top: the header returns there too.
-    await tester.fling(find.byType(ListView), const Offset(0, -400), 800);
-    await tester.pumpAndSettle();
-    expect(headerKey, findsNothing);
-    var guard = 0;
-    while (guard++ < 20) {
-      await tester.fling(find.byType(ListView), const Offset(0, 800), 800);
-      await tester.pumpAndSettle();
-      final position = tester
-          .state<ScrollableState>(find.byType(Scrollable).first)
-          .position;
-      if (position.pixels <= 0) break;
-    }
-    expect(headerKey, findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('keyboard forces the header back and keeps it visible', (
-    tester,
-  ) async {
-    await seedPreferences({});
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.binding.setSurfaceSize(const Size(360, 740));
-    await pumpApp(tester);
-
-    // Hide the header by scrolling the intake form down.
-    await tester.fling(
-      find.byKey(const ValueKey('intake-screen-scroll')),
-      const Offset(0, -600),
-      800,
-    );
-    await tester.pumpAndSettle();
-    expect(headerKey, findsNothing);
-
-    // Open keyboard insets: the header must come back even though the user
-    // never scrolled up.
-    tester.view.devicePixelRatio = 1.0;
-    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-    addTearDown(tester.view.resetViewInsets);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpAndSettle();
-    expect(headerKey, findsOneWidget);
-
-    // And scrolling down while the keyboard is open keeps it visible.
-    await tester.fling(
-      find.byKey(const ValueKey('intake-screen-scroll')),
-      const Offset(0, -600),
-      800,
-    );
-    await tester.pumpAndSettle();
-    expect(headerKey, findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('reduce motion keeps the header visible', (tester) async {
-    await seedPreferences({
-      'diag_reduce_motion_v1': true,
-      'diag_tester_v5': jsonEncode({
-        'v': 7,
-        'cases': journalCases(),
-        'draft': <String, Object?>{},
-        'lastExport': null,
-      }),
-    });
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.binding.setSurfaceSize(const Size(360, 740));
-    await pumpApp(tester);
-
-    await tester.tap(find.byKey(const ValueKey('bottom-nav-journal')));
-    await tester.pumpAndSettle();
-    final atRest = tester.getRect(headerKey);
-
-    await tester.fling(find.byType(ListView), const Offset(0, -600), 800);
+    // Scrolling back up never needs to re-mount the header: it never left.
+    await tester.fling(find.byType(ListView), const Offset(0, 600), 800);
     await tester.pumpAndSettle();
     expect(headerKey, findsOneWidget);
     expect(tester.getRect(headerKey), atRest);
@@ -342,13 +125,11 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(360, 740));
     await pumpApp(tester);
 
-    // Приёмка: заполнено 0 из 8 общих вопросов, пока обращение не выбрано.
     expect(
       find.descendant(of: headerKey, matching: find.text('0 / 8')),
       findsOneWidget,
     );
 
-    // Журнал: число записей.
     await tester.tap(find.byKey(const ValueKey('bottom-nav-journal')));
     await tester.pumpAndSettle();
     expect(
@@ -356,7 +137,6 @@ void main() {
       findsOneWidget,
     );
 
-    // Статистика: число групп сценариев.
     await tester.tap(find.byKey(const ValueKey('bottom-nav-statistics')));
     await tester.pumpAndSettle();
     expect(
@@ -364,7 +144,6 @@ void main() {
       findsOneWidget,
     );
 
-    // О тестере: версия приложения.
     await tester.tap(find.byKey(const ValueKey('bottom-nav-about')));
     await tester.pumpAndSettle();
     expect(
@@ -377,9 +156,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('content top padding clears the header capsule exactly once', (
-    tester,
-  ) async {
+  testWidgets('content starts below the pinned header row', (tester) async {
     await seedPreferences({});
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.binding.setSurfaceSize(const Size(360, 740));
@@ -390,21 +167,55 @@ void main() {
         .widget<SingleChildScrollView>(scrollFinder)
         .padding!
         .resolve(TextDirection.ltr);
-    final mediaTop = MediaQuery.paddingOf(tester.element(scrollFinder)).top;
+    expect(padding.top, AppTokens.space4);
 
-    // The constant top inset: system top inset + gap + capsule height + the
-    // page padding — counted once, independent of the header visibility.
-    expect(
-      padding.top,
-      mediaTop +
-          AppDimens.headerCapsuleTopGap +
-          AppDimens.headerCapsuleHeight +
-          AppTokens.space4,
-    );
-
-    // The first section starts exactly at the content top (scroll offset 0).
+    final headerRect = tester.getRect(headerKey);
     final firstSection = tester.getRect(find.byType(AppSection).first);
-    expect(firstSection.top, padding.top);
+    expect(firstSection.top, greaterThanOrEqualTo(headerRect.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('wide desktop uses the same header capsule and a rail toggle', (
+    tester,
+  ) async {
+    await seedPreferences({});
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    await pumpApp(tester);
+
+    expect(headerKey, findsOneWidget);
+    expect(find.byKey(const ValueKey('header-menu')), findsOneWidget);
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.byKey(const ValueKey('sidebar-expanded')), findsOneWidget);
+    expect(
+      find.descendant(of: headerKey, matching: find.text('0 / 8')),
+      findsOneWidget,
+    );
+    final headerRect = tester.getRect(headerKey);
+    final sidebarRect = tester.getRect(find.byType(GlassSidebar));
+    expect(headerRect.left, greaterThan(sidebarRect.right));
+    expect(headerRect.right, greaterThan(1280 - 100));
+
+    await tester.tap(find.byKey(const ValueKey('header-menu')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('sidebar-rail')), findsOneWidget);
+    final rail = tester.widgetList<GlassSidebarDestination>(
+      find.byType(GlassSidebarDestination),
+    );
+    expect(rail, hasLength(5));
+    expect(rail.every((destination) => destination.compact), isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('header-menu')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('sidebar-expanded')), findsOneWidget);
+    expect(
+      tester
+          .widgetList<GlassSidebarDestination>(
+            find.byType(GlassSidebarDestination),
+          )
+          .every((destination) => !destination.compact),
+      isTrue,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -412,9 +223,6 @@ void main() {
     tester,
   ) async {
     await seedPreferences({'diag_liquid_glass_mode_v1': 'off'});
-    // 390×844: the same surface the shared off-mode control tests use; at
-    // 360 px the opaque complaint pill (pre-existing, outside this change)
-    // overflows its row.
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.binding.setSurfaceSize(const Size(390, 844));
     await pumpApp(tester);
@@ -423,18 +231,10 @@ void main() {
     final rect = tester.getRect(headerKey);
     expect(rect.height, AppDimens.headerCapsuleHeight);
     expect(rect.top, AppDimens.headerCapsuleTopGap);
-
-    // Opaque surface: no backdrop blur anywhere in the header capsule.
     expect(
       find.descendant(of: headerKey, matching: find.byType(BackdropFilter)),
       findsNothing,
     );
-    // No exception check here: at narrow widths the opaque complaint pill
-    // (AppPillButton's off branch, unchanged by this task) can overflow its
-    // row on long scenario names; that pre-existing defect surfaces under
-    // pumpAndSettle and is out of scope for the header capsule. Consume the
-    // recorded exceptions so the framework does not flag them as unexpected
-    // ones of this test.
     tester.takeException();
   });
 }

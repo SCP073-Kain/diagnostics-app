@@ -4,10 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/physics.dart';
-import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' as intl;
@@ -181,21 +178,15 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// tabs or unloading «Устройство» never kills a restore in flight.
   final Map<String, RestoreController> _restoreControllers = {};
 
-  /// Whether the user scroll wants the floating header capsule hidden
-  /// (narrow layout). The always-visible states — list edges, overscroll,
-  /// open keyboard, TalkBack (`accessibleNavigation`), reduce motion and a
-  /// tab switch — resolve on top of this flag inside the header widget, so
-  /// this notifier only carries the raw gesture intent and never triggers a
-  /// `setState` per frame.
-  final ValueNotifier<bool> _headerVisible = ValueNotifier<bool>(true);
-
-  /// Accumulated user-scroll delta for the header hide threshold; reset on
-  /// every direction change, scroll end, overscroll and tab switch.
-  double _headerDeltaAccum = 0;
-
-  /// Tab the header state was last aligned with; a switch resets the gesture
-  /// accumulator and reveals the header.
-  int _headerShownTab = 0;
+  /// Sidebar state on wide layouts: the menu stays visible and the header
+  /// hamburger folds it into the compact icon rail.
+  bool _sidebarCollapsed = false;
+  final ScrollController _sidebarScroll = ScrollController();
+  final List<GlobalKey> _sidebarItemKeys = List.generate(
+    _destinations.length,
+    (_) => GlobalKey(),
+  );
+  bool _sidebarRevealScheduled = false;
 
   /// Cached act text for the current draft.
   ///
@@ -389,7 +380,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     _statsScroll.dispose();
     _deviceScroll.dispose();
     _aboutScroll.dispose();
-    _headerVisible.dispose();
+    _sidebarScroll.dispose();
     _drawerOpen.dispose();
     _deviceDetector.dispose();
     for (final controller in _restoreControllers.values) {
@@ -1604,122 +1595,6 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     onPressed: onPressed,
   );
 
-  PreferredSizeWidget _appBar({required bool wide}) {
-    final l10n = _l10n;
-    final title = Text(
-      l10n.appTitle,
-      style: TextStyle(
-        color: LiquidGlassTheme.foreground(
-          _dark ? Brightness.dark : Brightness.light,
-        ),
-      ),
-    );
-    // The case counter duplicates the journal metrics and squeezed the three
-    // header actions on phones; it lives on the journal screen only now.
-    // Update settings live in «О тестере», so the header keeps two actions.
-    final actions = <Widget>[
-      Builder(
-        // The circle originates from this very control (its own context).
-        builder: (buttonContext) => _barAction(
-          icon: _dark ? Icons.light_mode : Icons.dark_mode,
-          label: _dark ? l10n.themeLight : l10n.themeDark,
-          onPressed: () => _toggleThemeFromContext(buttonContext),
-        ),
-      ),
-    ];
-    if (_glassMode == LiquidGlassMode.off) {
-      // Match the glass bar geometry: centered title, the same 8 px gutter at
-      // the edges and the same 8 px gaps between the squares. The title style
-      // comes from the same source GlassAppBar uses (Cupertino nav title), so
-      // the lettering is identical in every mode.
-      return AppBar(
-        title: title,
-        centerTitle: true,
-        actions: [
-          Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: actions),
-        ],
-        actionsPadding: const EdgeInsets.symmetric(horizontal: 8),
-        toolbarHeight: 56,
-        titleTextStyle: CupertinoTheme.of(context).textTheme.navTitleTextStyle
-            .copyWith(
-              color: LiquidGlassTheme.foreground(
-                _dark ? Brightness.dark : Brightness.light,
-              ),
-            ),
-      );
-    }
-    return GlassAppBar(
-      title: title,
-      actions: actions,
-      toolbarHeight: 56,
-      surfaceStyle: GlassAppBarSurfaceStyle.fullBlur,
-      automaticSurfaceVisibility: false,
-      backdropTint: _dark
-          ? LiquidGlassTheme.darkSurfaceTint
-          : LiquidGlassTheme.lightSurfaceTint,
-      // The header blurs the whole width of the window on every scroll frame,
-      // so it uses the same per-mode sigma as every other glass surface.
-      backdropBlurSigma: GlassTokens.styleOf(_glassMode).blurSigma,
-      bottomBorder: BorderSide(
-        color: _dark ? LiquidGlassTheme.darkRim : LiquidGlassTheme.lightRim,
-        width: 0.5,
-      ),
-    );
-  }
-
-  /// User-scroll intent behind the floating header capsule.
-  ///
-  /// The header hides only after a continuous downward drag accumulates
-  /// [AppDimens.headerHideThreshold] px ([ScrollUpdateNotification] deltas
-  /// carry the real travel; a direction change alone never hides it, so
-  /// jitter cannot make it flicker). An upward drag reveals it immediately
-  /// anywhere in the list; the list edges, overscroll, an open keyboard,
-  /// TalkBack (`accessibleNavigation`) and reduce motion are handled by the
-  /// header widget itself, which forces the visible state on top of this.
-  bool _onHeaderScrollNotification(Notification notification) {
-    if (notification is ScrollUpdateNotification) {
-      final metrics = notification.metrics;
-      if (notification.dragDetails != null && metrics.axis == Axis.vertical) {
-        // Away from both edges the accumulated travel decides: finger up the
-        // list hides after the jitter threshold; finger down reveals
-        // immediately — including at the top edge, where the pixel-gated
-        // check used to swallow every update and the header stayed hidden
-        // forever after a drag back to the top. At the edges overscroll
-        // notifications keep the header visible.
-        final delta = notification.scrollDelta ?? 0;
-        if (delta < 0) {
-          _headerDeltaAccum = 0;
-          _headerVisible.value = true;
-        } else if (delta > 0) {
-          _headerDeltaAccum += delta;
-          if (_headerDeltaAccum >= AppDimens.headerHideThreshold) {
-            _headerDeltaAccum = 0;
-            _headerVisible.value = false;
-          }
-        }
-      }
-    } else if (notification is UserScrollNotification) {
-      _headerDeltaAccum = 0;
-      // During a drag the framework reports the finger's direction: finger
-      // moving down pulls the content back up — the reveal direction. The
-      // opposite (finger up, travelling down the list) only hides through
-      // the accumulated delta above, so jitter never flickers the header.
-      if (notification.direction == ScrollDirection.forward) {
-        _headerVisible.value = true;
-      }
-    } else if (notification is OverscrollNotification) {
-      // Bouncing past an edge never hides the header and drops the stale
-      // accumulation of a half-done gesture.
-      _headerDeltaAccum = 0;
-      _headerVisible.value = true;
-    } else if (notification is ScrollEndNotification) {
-      // Lifting the finger drops the accumulation; the hidden state stays —
-      // the header comes back on the next upward drag, not on settle.
-      _headerDeltaAccum = 0;
-    }
-    return false;
-  }
-
   /// Icon of the current tab, mirroring the bottom bar's selected icons.
   IconData _headerTabIcon() => switch (_tab) {
     0 => Icons.assignment,
@@ -1760,16 +1635,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     return '$answered / ${questions.length}';
   }
 
-  /// The floating «Диагностика» header capsule (narrow layout only): the
-  /// tab icon, the title with the tab context subtitle and the two header
-  /// actions, drawn as one floating glass pill with the same rim, fill and
-  /// shadow as the bottom bar ([GlassSurface] resolves the mode, `off`
-  /// included, so the geometry is identical in all four modes).
-  ///
-  /// [keyboardOpen] comes from the root context: the Scaffold strips the
-  /// bottom view insets from the body's MediaQuery, so the header cannot
-  /// read the keyboard state on its own.
-  Widget _headerCapsule(BuildContext context, {required bool keyboardOpen}) {
+  /// The unified, pinned «Диагностика» header used in every layout: the round
+  /// hamburger, the glass capsule with the section icon, title, context
+  /// counter and the round theme button. On narrow layouts it floats above
+  /// the content; on wide layouts it sits at the top of the content column
+  /// to the right of the sidebar. It never hides on scroll.
+  Widget _headerCapsule(BuildContext context, {required bool wide}) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -1777,195 +1648,151 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       _glassMode,
       defaultTargetPlatform,
     );
-    return ValueListenableBuilder<bool>(
-      valueListenable: _headerVisible,
-      builder: (context, userVisible, _) {
-        final media = MediaQuery.of(context);
-        // The header never hides while the keyboard is open, while an
-        // accessibility service navigates element by element, or while
-        // motion is reduced — the reveal would fight the input or the
-        // reader.
-        final forced =
-            keyboardOpen ||
-            media.accessibleNavigation ||
-            AppAccessibility.reduceMotionOf(context) ||
-            MediaQuery.disableAnimationsOf(context);
-        return _HeaderReveal(
-          visible: userVisible || forced,
-          travel:
-              media.padding.top +
-              AppDimens.headerCapsuleTopGap +
-              AppDimens.headerCapsuleHeight,
-          topPadding: media.padding.top,
-          child: Semantics(
-            header: true,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppDimens.headerCapsuleHorizontalInset,
-                AppDimens.headerCapsuleTopGap,
-                AppDimens.headerCapsuleHorizontalInset,
-                0,
+    final media = MediaQuery.of(context);
+    final safe = media.padding;
+    final topInset = wide ? 0.0 : safe.top + AppDimens.headerCapsuleTopGap;
+    final leftInset = wide
+        ? 0.0
+        : safe.left + AppDimens.headerCapsuleHorizontalInset;
+    final rightInset = wide
+        ? 0.0
+        : safe.right + AppDimens.headerCapsuleHorizontalInset;
+    final menuLabel = !wide
+        ? l10n.menuLabel
+        : _sidebarCollapsed
+        ? l10n.menuExpand
+        : l10n.menuCollapse;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(leftInset, topInset, rightInset, 0),
+      child: Semantics(
+        header: true,
+        child: Row(
+          children: [
+            GlassSurfaceButton(
+              key: const ValueKey('header-menu'),
+              mode: GlassModeScope.of(context),
+              quality: quality,
+              onPressed: wide ? _toggleSidebar : _openDrawer,
+              height: AppDimens.headerHamburgerSize,
+              width: AppDimens.headerHamburgerSize,
+              borderRadius: AppDimens.headerHamburgerSize / 2,
+              semanticLabel: menuLabel,
+              child: Center(
+                child: Icon(
+                  Icons.menu,
+                  size: AppTokens.iconLg,
+                  color: scheme.onSurface,
+                ),
               ),
-              child: Row(
-                children: [
-                  GlassSurfaceButton(
-                    key: const ValueKey('header-menu'),
-                    mode: GlassModeScope.of(context),
-                    quality: quality,
-                    onPressed: _openDrawer,
-                    height: AppDimens.headerHamburgerSize,
-                    width: AppDimens.headerHamburgerSize,
-                    borderRadius: AppDimens.headerHamburgerSize / 2,
-                    semanticLabel: l10n.menuLabel,
-                    child: Center(
-                      child: Icon(
-                        Icons.menu,
-                        size: AppTokens.iconLg,
-                        color: scheme.onSurface,
-                      ),
-                    ),
+            ),
+            const SizedBox(width: AppDimens.headerHamburgerGap),
+            Expanded(
+              child: GlassSurface(
+                key: const ValueKey('header-capsule'),
+                mode: GlassModeScope.of(context),
+                quality: quality,
+                borderRadius: GlassTokens.capsuleRadius,
+                shadow: true,
+                panel: true,
+                child: ConstrainedBox(
+                  // A minimum, not a fixed height: at large accessibility text
+                  // scales the two title lines grow the capsule instead of
+                  // overflowing it; the resting height stays 64.
+                  constraints: const BoxConstraints(
+                    minHeight: AppDimens.headerCapsuleHeight,
                   ),
-                  const SizedBox(width: AppDimens.headerHamburgerGap),
-                  Expanded(
-                    child: GlassSurface(
-                      key: const ValueKey('header-capsule'),
-                      mode: GlassModeScope.of(context),
-                      quality: quality,
-                      borderRadius: GlassTokens.capsuleRadius,
-                      shadow: true,
-                      panel: true,
-                      child: ConstrainedBox(
-                        // A minimum, not a fixed height: at large accessibility
-                        // text scales the two title lines grow the capsule instead
-                        // of overflowing it; the resting height stays 64.
-                        constraints: const BoxConstraints(
-                          minHeight: AppDimens.headerCapsuleHeight,
-                        ),
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppTokens.space3,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space3,
+                      ),
+                      child: Row(
+                        children: [
+                          GlassSurface(
+                            mode: GlassModeScope.of(context),
+                            quality: quality,
+                            borderRadius: GlassTokens.capsuleRadius,
+                            child: SizedBox(
+                              width: AppDimens.headerActionSize,
+                              height: AppDimens.headerActionSize,
+                              child: Icon(
+                                _headerTabIcon(),
+                                size: AppTokens.iconLg,
+                                color: scheme.onSurfaceVariant,
+                              ),
                             ),
-                            child: Row(
+                          ),
+                          const SizedBox(width: AppTokens.space3),
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                GlassSurface(
-                                  mode: GlassModeScope.of(context),
-                                  quality: quality,
-                                  borderRadius: GlassTokens.capsuleRadius,
-                                  child: SizedBox(
-                                    width: AppDimens.headerActionSize,
-                                    height: AppDimens.headerActionSize,
-                                    child: Icon(
-                                      _headerTabIcon(),
-                                      size: AppTokens.iconLg,
-                                      color: scheme.onSurfaceVariant,
+                                Text(
+                                  l10n.appTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: LiquidGlassTheme.foreground(
+                                      _dark
+                                          ? Brightness.dark
+                                          : Brightness.light,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: AppTokens.space3),
-                                Expanded(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        l10n.appTitle,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.titleMedium,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        _headerSubtitle(l10n),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
-                                              fontSize: AppTokens.fontLabel,
-                                            ),
-                                      ),
-                                    ],
+                                const SizedBox(height: 2),
+                                Text(
+                                  _headerSubtitle(l10n),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontSize: AppTokens.fontLabel,
                                   ),
-                                ),
-                                const SizedBox(width: AppTokens.space2),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  spacing: AppDimens.buttonGap,
-                                  children: [
-                                    Builder(
-                                      // The circle originates from this
-                                      // very control (its own context).
-                                      builder: (buttonContext) => _barAction(
-                                        icon: _dark
-                                            ? Icons.light_mode
-                                            : Icons.dark_mode,
-                                        label: _dark
-                                            ? l10n.themeLight
-                                            : l10n.themeDark,
-                                        onPressed: () =>
-                                            _toggleThemeFromContext(
-                                              buttonContext,
-                                            ),
-                                      ),
-                                    ),
-                                  ],
                                 ),
                               ],
                             ),
                           ),
-                        ),
+                          const SizedBox(width: AppTokens.space2),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: AppDimens.buttonGap,
+                            children: [
+                              Builder(
+                                // The circle originates from this very control
+                                // (its own context).
+                                builder: (buttonContext) => _barAction(
+                                  icon: _dark
+                                      ? Icons.light_mode
+                                      : Icons.dark_mode,
+                                  label: _dark
+                                      ? l10n.themeLight
+                                      : l10n.themeDark,
+                                  onPressed: () =>
+                                      _toggleThemeFromContext(buttonContext),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          ],
+        ),
+      ),
     );
   }
 
-  /// Narrow-layout body: the scrolling content fills the whole body (its top
-  /// padding clears the capsule, see [_screenScrollPadding]) and the capsule
-  /// floats above it, so scrolled content passes under the glass while the
-  /// top edge fade of [ScrollAffordance] stays in charge.
-  Widget _narrowBody(BuildContext context, {required bool keyboardOpen}) {
-    return Stack(
-      fit: StackFit.expand,
+  /// Narrow-layout body: the pinned header sits above the content, which
+  /// scrolls independently in the remaining space.
+  Widget _narrowBody(BuildContext context) {
+    return Column(
       children: [
-        NotificationListener<Notification>(
-          onNotification: _onHeaderScrollNotification,
-          child: _currentScreen(context, wide: false),
-        ),
-        // A tap on the top strip returns a hidden header; it sits below the
-        // capsule in the stack, so it is only reachable while the capsule is
-        // actually gone (TalkBack never meets it: the header is forced
-        // visible there).
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: AppDimens.headerActionSize,
-          child: ValueListenableBuilder<bool>(
-            valueListenable: _headerVisible,
-            builder: (context, visible, _) => visible
-                ? const SizedBox.shrink()
-                : GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _headerVisible.value = true,
-                  ),
-          ),
-        ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: RepaintBoundary(
-            child: _headerCapsule(context, keyboardOpen: keyboardOpen),
-          ),
-        ),
+        RepaintBoundary(child: _headerCapsule(context, wide: false)),
+        Expanded(child: _currentScreen(context, wide: false)),
       ],
     );
   }
@@ -1976,9 +1803,36 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   void _selectSection(int index) {
     if (index == _tab) return;
     setState(() => _tab = index);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _ensureSidebarSelectionVisible();
+    });
     final preferences = _preferences;
     if (preferences == null) return;
     unawaited(_saveQueue.then((_) => preferences.setInt(_sectionKey, index)));
+  }
+
+  /// Keeps the selected destination visible inside the independently
+  /// scrolling sidebar, including after a tab swipe or an orientation change
+  /// that shrinks the available height.
+  void _ensureSidebarSelectionVisible() {
+    if (!mounted) return;
+    final itemContext = _sidebarItemKeys[_tab].currentContext;
+    if (itemContext == null) return;
+    Scrollable.ensureVisible(
+      itemContext,
+      alignment: 0.5,
+      duration: Duration.zero,
+    );
+  }
+
+  /// Wide layout: fold the visible sidebar into the compact icon rail and
+  /// back, keeping the selected destination in view.
+  void _toggleSidebar() {
+    setState(() => _sidebarCollapsed = !_sidebarCollapsed);
+    hapticSelectionClick();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _ensureSidebarSelectionVisible();
+    });
   }
 
   /// Opens the navigation drawer (narrow layout). While the route is open
@@ -2075,46 +1929,87 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
     const destinations = _destinations;
     final l10n = AppLocalizations.of(context);
-    final navigationRail = SizedBox(
-      width: LiquidGlassTheme.sidebarWidth,
+    final media = MediaQuery.of(context);
+    final safe = media.padding;
+    final extent = _sidebarCollapsed
+        ? LiquidGlassTheme.sidebarRailWidth
+        : LiquidGlassTheme.sidebarWidth;
+
+    // The menu is a fixed-width column with its own vertical scroll: on a
+    // phone in landscape (360–400 dp tall) the five destinations do not fit
+    // and the lower ones must stay reachable. The main content scrolls
+    // independently to the right.
+    final navigationList = SingleChildScrollView(
+      key: const ValueKey('sidebar-list'),
+      controller: _sidebarScroll,
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var index = 0; index < destinations.length; index++)
-            GlassSidebarDestination(
-              key: ValueKey('navigation-${destinations[index].$3}'),
-              icon: destinations[index].$1,
-              selectedIcon: destinations[index].$2,
-              label: _sectionLabel(l10n, index),
-              selected: index == _tab,
-              mode: _glassMode,
-              quality: quality,
-              onPressed: () => _selectSection(index),
+            KeyedSubtree(
+              key: _sidebarItemKeys[index],
+              child: GlassSidebarDestination(
+                key: ValueKey('navigation-${destinations[index].$3}'),
+                icon: destinations[index].$1,
+                selectedIcon: destinations[index].$2,
+                label: _sectionLabel(l10n, index),
+                selected: index == _tab,
+                compact: _sidebarCollapsed,
+                mode: _glassMode,
+                quality: quality,
+                onPressed: () => _selectSection(index),
+              ),
             ),
         ],
       ),
     );
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Positioned.fill(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-            child: _currentScreen(context, wide: true),
+
+    if (!_sidebarRevealScheduled) {
+      _sidebarRevealScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _sidebarRevealScheduled = false;
+        _ensureSidebarSelectionVisible();
+      });
+    }
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        safe.left + LiquidGlassTheme.sidebarInset,
+        safe.top + AppDimens.headerCapsuleTopGap,
+        safe.right + LiquidGlassTheme.sidebarInset,
+        safe.bottom + LiquidGlassTheme.sidebarInset,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Fixed width: the menu never shrinks with the available space;
+          // the rail is the same fixed column in its compact form.
+          SizedBox(
+            key: const ValueKey('sidebar-shell'),
+            width: extent,
+            child: GlassSidebar(
+              key: ValueKey(
+                _sidebarCollapsed ? 'sidebar-rail' : 'sidebar-expanded',
+              ),
+              vertical: true,
+              width: extent,
+              mode: _glassMode,
+              quality: quality,
+              child: navigationList,
+            ),
           ),
-        ),
-        Positioned(
-          top: 12,
-          left: LiquidGlassTheme.sidebarInset,
-          bottom: 12,
-          child: GlassSidebar(
-            vertical: true,
-            mode: _glassMode,
-            quality: quality,
-            child: navigationRail,
+          const SizedBox(width: LiquidGlassTheme.sidebarContentGap),
+          Expanded(
+            child: Column(
+              children: [
+                RepaintBoundary(child: _headerCapsule(context, wide: true)),
+                Expanded(child: _currentScreen(context, wide: true)),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -2260,25 +2155,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
             : LayoutBuilder(
                 builder: (context, constraints) {
                   final wide = constraints.maxWidth >= 820;
-                  // The keyboard state is read above the Scaffold: the body's
-                  // MediaQuery has the bottom view insets stripped.
-                  final keyboardOpen =
-                      MediaQuery.viewInsetsOf(context).bottom > 0;
-                  if (_headerShownTab != _tab) {
-                    // A tab switch resets the hide gesture and brings the
-                    // header back, so every screen opens with its context
-                    // line.
-                    _headerShownTab = _tab;
-                    _headerDeltaAccum = 0;
-                    _headerVisible.value = true;
-                  }
                   return Scaffold(
                     backgroundColor: Colors.transparent,
                     extendBody: !wide,
-                    appBar: wide ? _appBar(wide: true) : null,
                     body: wide
                         ? _wideNavigationBody(context)
-                        : _narrowBody(context, keyboardOpen: keyboardOpen),
+                        : _narrowBody(context),
                     bottomNavigationBar: wide ? null : _mobileNavigationBar(),
                   );
                 },
@@ -2291,6 +2173,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   Widget _currentScreen(BuildContext context, {required bool wide}) {
     return AppMotionSwitcher(
       index: _tab,
+      swipeOrder: wide ? const [0, 1, 2, 3, 4] : _bottomBarSections,
+      onIndexChanged: _selectSection,
       builder: (context, index) => switch (index) {
         0 => _intakeScreen(wide: wide),
         1 => _journalScreen(context, wide: wide),
@@ -2449,26 +2333,17 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// partially visible at the edge while scrolling. On wide layouts the
   /// sidebar sits beside the content, so plain page padding stays.
   EdgeInsets _screenScrollPadding(BuildContext context, {required bool wide}) {
-    // Narrow: the content clears the floating header capsule once (system
-    // top inset + gap + capsule height + page padding). The inset is
-    // constant while scrolling — the capsule slides out behind it without
-    // the layout jumping. The system top inset used to be consumed by the
-    // removed AppBar.
-    final topInset =
-        MediaQuery.paddingOf(context).top +
-        AppDimens.headerCapsuleTopGap +
-        AppDimens.headerCapsuleHeight +
-        AppTokens.space4;
+    final safe = MediaQuery.paddingOf(context);
+    // The pinned header now occupies its own row above the content, so the
+    // page only needs its regular top padding. Narrow pages still respect
+    // the horizontal safe area (camera cutout in landscape); wide pages sit
+    // inside the sidebar row's safe-area padding already.
     return ScrollAffordance.peekPadding(
       padding: EdgeInsets.fromLTRB(
-        wide
-            ? LiquidGlassTheme.sidebarInset +
-                  LiquidGlassTheme.sidebarWidth +
-                  LiquidGlassTheme.sidebarContentGap
-            : 16,
-        wide ? AppTokens.space4 : topInset,
-        16,
-        wide ? 16 : MediaQuery.paddingOf(context).bottom,
+        wide ? AppTokens.space4 : 16 + safe.left,
+        AppTokens.space4,
+        wide ? AppTokens.space4 : 16 + safe.right,
+        wide ? AppTokens.space4 : safe.bottom,
       ),
       axis: Axis.vertical,
       extent: AppTokens.space4,
@@ -5353,201 +5228,4 @@ class _ProgressLinePainter extends CustomPainter {
       oldDelegate.value != value ||
       oldDelegate.color != color ||
       oldDelegate.trackColor != trackColor;
-}
-
-/// The sliding reveal wrapper of the floating header capsule.
-///
-/// Only `Transform.translate` and `Opacity` animate (canon rule 11); the
-/// spring is the no-bounce indicator spring and every retarget inherits the
-/// current value and velocity, so a reverse scroll mid-flight reverses the
-/// slide instead of jumping (canon rule 3). Under reduce motion the value
-/// snaps — the parent forces `visible` there, so the header never hides at
-/// all.
-///
-/// When the hide spring completes, the glass capsule leaves the tree: an
-/// `Opacity(0)` subtree would stay alive and — in `simplified`/`frosted` —
-/// keep sampling the backdrop through a `BackdropFilter` on every frame,
-/// which is dangerous on Mali. TalkBack never meets the unmounted state,
-/// because `accessibleNavigation` forces the header visible; touch users
-/// bring it back by tapping the top edge of the screen.
-class _HeaderReveal extends StatefulWidget {
-  const _HeaderReveal({
-    required this.visible,
-    required this.travel,
-    required this.topPadding,
-    required this.child,
-  });
-
-  /// Whether the header should be on screen right now: the user's intent
-  /// combined with the forced-visible states of the parent.
-  final bool visible;
-
-  /// Full distance the capsule slides up when hiding: the system top inset,
-  /// the top gap and the capsule height — exactly the wrapped child's
-  /// height, so the hidden capsule rests fully off screen.
-  final double travel;
-
-  /// System top inset (status bar) above the capsule.
-  final double topPadding;
-
-  final Widget child;
-
-  @override
-  State<_HeaderReveal> createState() => _HeaderRevealState();
-}
-
-class _HeaderRevealState extends State<_HeaderReveal>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _reveal = AnimationController.unbounded(
-    vsync: this,
-    value: widget.visible ? 1 : 0,
-  );
-
-  /// Flight of the current spring, for velocity inheritance on retarget.
-  SpringSimulation? _sim;
-
-  /// Whether the glass capsule is in the tree; unloaded once the hide
-  /// spring settles (see [_unloadWhenHidden]).
-  bool _surfaceMounted = true;
-
-  /// Target the controller is currently driving, so repeated syncs with an
-  /// unchanged target never restart the spring.
-  double? _activeTarget;
-
-  @override
-  void initState() {
-    super.initState();
-    if (!widget.visible) {
-      _surfaceMounted = false;
-      _reveal.value = 0;
-    }
-    _activeTarget = widget.visible ? 1.0 : 0.0;
-    _reveal.addStatusListener(_onRevealStatus);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // MediaQuery changes (keyboard insets, accessible navigation, disable
-    // animations) and reduce-motion flips arrive here.
-    _syncTarget();
-  }
-
-  @override
-  void didUpdateWidget(_HeaderReveal oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Synced unconditionally: the sync is state-driven (target vs the actual
-    // mount/controller state), so it heals any missed transition — e.g. a
-    // show that arrives after the hide spring unmounted the surface — even
-    // when a same-value rebuild does not look like a visibility flip.
-    _syncTarget();
-  }
-
-  @override
-  void dispose() {
-    _reveal.dispose();
-    super.dispose();
-  }
-
-  bool _reduceMotionOf() =>
-      AppAccessibility.reduceMotionOf(context) ||
-      MediaQuery.disableAnimationsOf(context);
-
-  /// Current velocity of the flight, so a retarget inherits it instead of
-  /// dropping the speed (canon rule 3).
-  double _currentVelocity() {
-    final sim = _sim;
-    final elapsed = _reveal.lastElapsedDuration;
-    if (sim == null || elapsed == null || !_reveal.isAnimating) return 0;
-    return sim.dx(elapsed.inMicroseconds / Duration.microsecondsPerSecond);
-  }
-
-  void _onRevealStatus(AnimationStatus status) {
-    if (status == AnimationStatus.completed ||
-        status == AnimationStatus.dismissed) {
-      _unloadWhenHidden();
-    }
-  }
-
-  /// After the hide spring settles, the glass capsule leaves the tree so an
-  /// invisible surface never keeps painting (and blurring) for nothing.
-  void _unloadWhenHidden() {
-    if (!mounted || widget.visible || _reveal.value > 0.001) return;
-    if (_surfaceMounted) setState(() => _surfaceMounted = false);
-  }
-
-  /// Retargets the spring to the requested visibility from the current value
-  /// and velocity; an unchanged, already-settled target is a no-op.
-  void _syncTarget() {
-    final target = widget.visible ? 1.0 : 0.0;
-    if (target == 1.0 && !_surfaceMounted) {
-      // Mount the capsule and start the spring in the same frame: the
-      // controller ticks on its own, and the first painted frame shows the
-      // capsule at the current (still hidden) value rising afterwards. A
-      // deferred post-frame start once cost the reveal on a real device —
-      // the surface stayed mounted at opacity 0 until the next full sync.
-      _activeTarget = target;
-      setState(() => _surfaceMounted = true);
-      // TEMP diag: snap instead of spring — isolates ticker health.
-      _reveal.stop();
-      _reveal.value = 1.0;
-      return;
-    }
-    if (_activeTarget == target &&
-        (_reveal.isAnimating ||
-            (target == 1.0 ? _reveal.value >= 1 : _reveal.value <= 0))) {
-      return;
-    }
-    _startSpring();
-  }
-
-  void _startSpring() {
-    final target = widget.visible ? 1.0 : 0.0;
-    _activeTarget = target;
-    if (_reduceMotionOf()) {
-      // No spring: the state snaps, visibility is carried by the forced
-      // visible state (canon rule 14).
-      _sim = null;
-      _reveal.stop();
-      _reveal.value = target;
-      _unloadWhenHidden();
-      return;
-    }
-    _sim = SpringSimulation(
-      AppTokens.springIndicator,
-      _reveal.value,
-      target,
-      _currentVelocity(),
-    );
-    // The spring controller stops with a tolerance; pin the exact resting
-    // value and settle the mount state when the run finishes. A run canceled
-    // by a newer retarget never completes, so this only fires once.
-    _reveal.animateWith(_sim!).whenComplete(() {
-      if (!mounted) return;
-      _reveal.value = target;
-      _unloadWhenHidden();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _reveal,
-      child: Padding(
-        padding: EdgeInsets.only(top: widget.topPadding),
-        child: _surfaceMounted ? widget.child : const SizedBox.shrink(),
-      ),
-      // Only transform + opacity animate; the blur sigma never does.
-      builder: (context, child) {
-        final value = _reveal.value.clamp(0.0, 1.0);
-        return Opacity(
-          opacity: value,
-          child: Transform.translate(
-            offset: Offset(0, -(1 - value) * widget.travel),
-            child: child,
-          ),
-        );
-      },
-    );
-  }
 }

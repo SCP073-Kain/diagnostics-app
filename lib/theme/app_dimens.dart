@@ -105,6 +105,8 @@ class AppDimens {
 
   static const double sidebarItemWidth = 92;
   static const double sidebarItemHeight = 68;
+  static const double sidebarRailItemWidth = 56;
+  static const double sidebarRailItemHeight = 56;
   static const double sidebarItemRadius = 18;
   static const EdgeInsets sidebarItemMargin = EdgeInsets.symmetric(
     horizontal: 6,

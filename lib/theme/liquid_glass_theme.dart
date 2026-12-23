@@ -27,6 +27,7 @@ class LiquidGlassTheme {
   static const double largeRadius = 28;
   static const double sidebarRadius = 26;
   static const double sidebarWidth = 104;
+  static const double sidebarRailWidth = 68;
   static const double sidebarInset = 12;
   static const double sidebarContentGap = 16;
   static const Color lightForeground = Color(0xff1c1c1e);

@@ -54,48 +54,119 @@ class _AppPressScaleState extends State<AppPressScale> {
   }
 }
 
-/// Tab/screen switcher that interrupts cleanly (canon rule 3): a new
-/// switch starts from the current opacity and velocity-free spring state,
-/// never discarding the visible page, and the slide direction follows the
-/// tab order (canon rule 7).
+/// Tab/screen switcher with an interactive horizontal page swipe.
+///
+/// A tap on a tab/sidebar row still switches programmatically (the new page
+/// enters from the side of the destination and the old one leaves the other
+/// way with a [Motion.standard] spring). A horizontal drag across the page
+/// pulls the neighbouring page in from that side, tracks the finger 1:1 and
+/// settles with the release velocity. [swipeOrder] defines the pages the
+/// gesture may visit (the bottom bar's four tabs on narrow layouts, all five
+/// sections on wide ones); when the current page is not in the order the
+/// swipe is disabled, so the drawer-only «Устройство» page never becomes a
+/// surprise stop on a phone.
 class AppMotionSwitcher extends StatefulWidget {
   const AppMotionSwitcher({
     required this.index,
     required this.builder,
+    this.swipeOrder = const <int>[],
+    this.onIndexChanged,
     super.key,
   });
 
   final int index;
   final Widget Function(BuildContext context, int index) builder;
+  final List<int> swipeOrder;
+  final ValueChanged<int>? onIndexChanged;
 
   @override
   State<AppMotionSwitcher> createState() => _AppMotionSwitcherState();
 }
 
 class _AppMotionSwitcherState extends State<AppMotionSwitcher>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _progress = AnimationController.unbounded(
     vsync: this,
     value: 1,
   );
+  late final AnimationController _drag = AnimationController.unbounded(
+    vsync: this,
+    value: 0,
+  );
   late Widget _currentPage = widget.builder(context, widget.index);
   Widget? _outgoing;
+  Widget? _neighborPage;
+  int? _neighborIndex;
+  int? _committedIndex;
   double _direction = 0;
+  double _width = 0;
+  bool _dragging = false;
+  int _dragGeneration = 0;
+
+  bool _reduceMotion(BuildContext context) =>
+      AppAccessibility.reduceMotionOf(context) ||
+      MediaQuery.disableAnimationsOf(context);
+
+  bool get _canSwipe =>
+      widget.onIndexChanged != null && widget.swipeOrder.contains(widget.index);
+
+  int? _neighborFor(int direction) {
+    if (widget.onIndexChanged == null) return null;
+    final position = widget.swipeOrder.indexOf(widget.index);
+    if (position < 0) return null;
+    final target = position + direction;
+    if (target < 0 || target >= widget.swipeOrder.length) return null;
+    return widget.swipeOrder[target];
+  }
 
   @override
   void didUpdateWidget(AppMotionSwitcher oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (_committedIndex != null) {
+      if (widget.index == _committedIndex) {
+        // The drag already showed the neighbour page; adopt the parent's
+        // rebuilt page in place instead of starting a second transition.
+        _currentPage = widget.builder(context, widget.index);
+        _outgoing = null;
+        _neighborPage = null;
+        _neighborIndex = null;
+        _committedIndex = null;
+        _dragging = false;
+        _dragGeneration++;
+        _drag.stop();
+        _drag.value = 0;
+        _progress.stop();
+        _progress.value = 1;
+        return;
+      }
+      if (widget.index == oldWidget.index) return;
+    }
     final previous = _currentPage;
     _currentPage = widget.builder(context, widget.index);
     if (widget.index == oldWidget.index) return;
+    _dragging = false;
+    _dragGeneration++;
+    _drag.stop();
+    _drag.value = 0;
+    _neighborPage = null;
+    _neighborIndex = null;
     _direction = (widget.index - oldWidget.index).sign.toDouble();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    _progress.stop();
+    if (_reduceMotion(context)) {
       _outgoing = null;
       _progress.value = 1;
     } else {
       _outgoing = previous;
+      // Start the new page off-screen/transparent and let the transition
+      // carry it in. (Starting from the already-settled value 1 made the old
+      // programmatic switch a no-op.)
+      _progress.value = 0;
       _progress
-          .animateWith(SpringSimulation(Motion.standard, _progress.value, 1, 0))
+          .animateTo(
+            1,
+            duration: MotionDurations.normal,
+            curve: MotionCurves.enter,
+          )
           .whenComplete(() {
             if (mounted) setState(() => _outgoing = null);
           });
@@ -105,42 +176,226 @@ class _AppMotionSwitcherState extends State<AppMotionSwitcher>
   @override
   void dispose() {
     _progress.dispose();
+    _drag.dispose();
     super.dispose();
+  }
+
+  void _onDragStart(DragStartDetails details) {
+    if (!_canSwipe) return;
+    _dragging = true;
+    _dragGeneration++;
+    _drag.stop();
+    _drag.value = 0;
+    _neighborPage = null;
+    _neighborIndex = null;
+    _progress.stop();
+    _progress.value = 1;
+    _outgoing = null;
+  }
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    if (!_dragging || _width <= 0) return;
+    final next = _drag.value + details.delta.dx;
+    final direction = next < 0 ? 1 : (next > 0 ? -1 : 0);
+    if (direction == 0) {
+      _drag.value = 0;
+      return;
+    }
+    final neighbor = _neighborFor(direction);
+    if (neighbor == null) {
+      // Edge: no neighbouring page in this order — resist instead of
+      // showing a dead page.
+      _drag.value = (_drag.value + details.delta.dx * 0.22).clamp(
+        -_width * 0.12,
+        _width * 0.12,
+      );
+      return;
+    }
+    if (neighbor != _neighborIndex) {
+      setState(() {
+        _neighborIndex = neighbor;
+        _neighborPage = widget.builder(context, neighbor);
+      });
+    }
+    _drag.value = next.clamp(-_width, _width);
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    if (!_dragging) return;
+    _dragging = false;
+    final width = _width;
+    if (width <= 0) return;
+    final velocity = details.velocity.pixelsPerSecond.dx;
+    final drag = _drag.value;
+    double? direction;
+    if (drag.abs() >= width * 0.25) {
+      direction = drag.sign;
+    } else if (velocity.abs() >= 600) {
+      direction = velocity.sign;
+    }
+    final neighbor = direction == null
+        ? null
+        : _neighborFor(direction < 0 ? 1 : -1);
+    if (neighbor == null) {
+      _settleDragTo(0, velocity: velocity);
+      return;
+    }
+    if (neighbor != _neighborIndex) {
+      // A fast flick can commit before the finger travelled far enough to
+      // build the preview page.
+      setState(() {
+        _neighborIndex = neighbor;
+        _neighborPage = widget.builder(context, neighbor);
+      });
+    }
+    _settleDragTo(
+      direction! < 0 ? -width : width,
+      velocity: velocity,
+      commitTo: neighbor,
+    );
+  }
+
+  void _onDragCancel() {
+    if (!_dragging) return;
+    _dragging = false;
+    _settleDragTo(0, velocity: 0);
+  }
+
+  void _settleDragTo(double target, {required double velocity, int? commitTo}) {
+    final generation = ++_dragGeneration;
+    if (_reduceMotion(context)) {
+      _drag.stop();
+      _drag.value = 0;
+      if (commitTo != null) {
+        _commitNeighbor(commitTo, generation);
+      } else {
+        setState(() {
+          _neighborPage = null;
+          _neighborIndex = null;
+        });
+      }
+      return;
+    }
+    final sim = SpringSimulation(
+      Motion.standard,
+      _drag.value,
+      target,
+      velocity,
+    );
+    _drag.animateWith(sim).whenComplete(() {
+      if (!mounted || generation != _dragGeneration) return;
+      if (commitTo != null) {
+        _commitNeighbor(commitTo, generation);
+      } else {
+        _drag.stop();
+        _drag.value = 0;
+        setState(() {
+          _neighborPage = null;
+          _neighborIndex = null;
+        });
+      }
+    });
+  }
+
+  void _commitNeighbor(int target, int generation) {
+    if (!mounted || generation != _dragGeneration) return;
+    final page = _neighborPage;
+    if (page == null) return;
+    setState(() {
+      _currentPage = page;
+      _neighborPage = null;
+      _neighborIndex = null;
+      _committedIndex = target;
+      _drag.stop();
+      _drag.value = 0;
+      _progress.stop();
+      _progress.value = 1;
+    });
+    hapticSelectionClick();
+    widget.onIndexChanged?.call(target);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _outgoing = null;
-      _progress.value = 1;
-      return _currentPage;
-    }
-    return AnimatedBuilder(
-      animation: _progress,
-      builder: (context, _) {
-        final v = _progress.value.clamp(0.0, 1.0);
-        final out = _outgoing;
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            if (out != null && v < 1)
-              ExcludeSemantics(
-                child: Opacity(
-                  opacity: 1 - v,
-                  child: Transform.translate(
-                    offset: Offset(0, v * 0.025 * _direction),
-                    child: out,
-                  ),
-                ),
-              ),
-            Opacity(
-              opacity: v,
-              child: Transform.translate(
-                offset: Offset(0, (1 - v) * 0.025 * _direction),
-                child: _currentPage,
-              ),
+    final reduce = _reduceMotion(context);
+    final swipeEnabled = _canSwipe;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _width = constraints.maxWidth;
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: swipeEnabled ? _onDragStart : null,
+          onHorizontalDragUpdate: swipeEnabled ? _onDragUpdate : null,
+          onHorizontalDragEnd: swipeEnabled ? _onDragEnd : null,
+          onHorizontalDragCancel: swipeEnabled ? _onDragCancel : null,
+          child: ClipRect(
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_progress, _drag]),
+              builder: (context, _) {
+                final width = constraints.maxWidth;
+                final drag = _drag.value;
+                final neighbor = _neighborPage;
+                if (!reduce && neighbor != null && drag.abs() > 0.01) {
+                  final progress = (drag.abs() / width).clamp(0.0, 1.0);
+                  final neighborOffset = drag < 0
+                      ? width + drag
+                      : -width + drag;
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Transform.translate(
+                        offset: Offset(neighborOffset, 0),
+                        child: Transform.scale(
+                          scale: 0.975 + 0.025 * progress,
+                          child: ExcludeSemantics(child: neighbor),
+                        ),
+                      ),
+                      Transform.translate(
+                        offset: Offset(drag, 0),
+                        child: Transform.scale(
+                          scale: 1 - 0.025 * progress,
+                          child: _currentPage,
+                        ),
+                      ),
+                    ],
+                  );
+                }
+                if (reduce) return _currentPage;
+                final v = _progress.value.clamp(0.0, 1.0);
+                final out = _outgoing;
+                final sign = _direction == 0 ? 1.0 : _direction;
+                final travel = width * 0.16 * sign;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (out != null && v < 1)
+                      ExcludeSemantics(
+                        child: Opacity(
+                          opacity: (1 - v).clamp(0.0, 1.0),
+                          child: Transform.translate(
+                            offset: Offset(-travel * v, 0),
+                            child: Transform.scale(
+                              scale: 1 - 0.015 * v,
+                              child: out,
+                            ),
+                          ),
+                        ),
+                      ),
+                    Opacity(
+                      opacity: v,
+                      child: Transform.translate(
+                        offset: Offset(travel * (1 - v), 0),
+                        child: Transform.scale(
+                          scale: 0.985 + 0.015 * v,
+                          child: _currentPage,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-          ],
+          ),
         );
       },
     );

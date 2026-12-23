@@ -137,6 +137,18 @@ abstract class AppLocalizations {
   /// **'Меню'**
   String get menuLabel;
 
+  /// No description provided for @menuCollapse.
+  ///
+  /// In ru, this message translates to:
+  /// **'Свернуть меню'**
+  String get menuCollapse;
+
+  /// No description provided for @menuExpand.
+  ///
+  /// In ru, this message translates to:
+  /// **'Развернуть меню'**
+  String get menuExpand;
+
   /// No description provided for @deviceHeaderSubtitle.
   ///
   /// In ru, this message translates to:

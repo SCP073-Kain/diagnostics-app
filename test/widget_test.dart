@@ -9,6 +9,7 @@ import 'package:phone_intake_flutter/models/diagnostics.dart';
 import 'package:phone_intake_flutter/core/locale_controller.dart';
 import 'package:phone_intake_flutter/l10n/app_localizations.dart';
 import 'package:phone_intake_flutter/theme/app_dimens.dart';
+import 'package:phone_intake_flutter/theme/design_tokens.dart';
 import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
 import 'package:phone_intake_flutter/theme/glass_tokens.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
@@ -351,11 +352,9 @@ void main() {
         );
         expect(
           intakeScroll.padding?.resolve(TextDirection.ltr).left,
-          LiquidGlassTheme.sidebarInset +
-              LiquidGlassTheme.sidebarWidth +
-              LiquidGlassTheme.sidebarContentGap,
+          AppTokens.space4,
         );
-        expect(scrollRect.left, lessThan(sidebarRect.right));
+        expect(scrollRect.left, greaterThan(sidebarRect.right));
         expect(contentRect.left, greaterThan(sidebarRect.right));
         expect(find.byType(AppCollapsingBottomBar), findsNothing);
       } else {
@@ -914,9 +913,10 @@ void main() {
     );
 
     await tester.tap(find.byKey(const ValueKey('navigation-intake')));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
     final complaintChip = find.text('Не заряжается').first;
     await tester.ensureVisible(complaintChip);
+    await tester.pump();
     await tester.tap(complaintChip);
     await tester.pump(const Duration(milliseconds: 300));
     final resultTitle = find.text('Результат');

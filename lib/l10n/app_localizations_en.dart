@@ -31,6 +31,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuLabel => 'Menu';
 
   @override
+  String get menuCollapse => 'Collapse menu';
+
+  @override
+  String get menuExpand => 'Expand menu';
+
+  @override
   String get deviceHeaderSubtitle => 'Connect a device';
 
   @override

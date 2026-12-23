@@ -7,6 +7,8 @@
   "tabAbout": "About",
   "tabDevice": "Device",
   "menuLabel": "Menu",
+  "menuCollapse": "Collapse menu",
+  "menuExpand": "Expand menu",
   "deviceHeaderSubtitle": "Connect a device",
   "deviceSectionTitle": "Device information",
   "deviceFirmwareSectionTitle": "Firmware",

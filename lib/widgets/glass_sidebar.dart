@@ -12,6 +12,7 @@ class GlassSidebar extends StatelessWidget {
     required this.mode,
     required this.quality,
     required this.vertical,
+    this.width,
     super.key,
   });
 
@@ -19,6 +20,7 @@ class GlassSidebar extends StatelessWidget {
   final LiquidGlassMode mode;
   final GlassQuality quality;
   final bool vertical;
+  final double? width;
 
   @override
   Widget build(BuildContext context) => GlassSurface(
@@ -28,7 +30,7 @@ class GlassSidebar extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     shadow: true,
     child: SizedBox(
-      width: vertical ? LiquidGlassTheme.sidebarWidth : null,
+      width: width ?? (vertical ? LiquidGlassTheme.sidebarWidth : null),
       child: child,
     ),
   );
@@ -43,6 +45,7 @@ class GlassSidebarDestination extends StatelessWidget {
     required this.mode,
     required this.quality,
     required this.onPressed,
+    this.compact = false,
     super.key,
   });
 
@@ -53,6 +56,7 @@ class GlassSidebarDestination extends StatelessWidget {
   final LiquidGlassMode mode;
   final GlassQuality quality;
   final VoidCallback onPressed;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -67,8 +71,12 @@ class GlassSidebarDestination extends StatelessWidget {
       child: AppSurfaceButton(
         mode: mode,
         quality: quality,
-        width: AppDimens.sidebarItemWidth,
-        height: AppDimens.sidebarItemHeight,
+        width: compact
+            ? AppDimens.sidebarRailItemWidth
+            : AppDimens.sidebarItemWidth,
+        height: compact
+            ? AppDimens.sidebarRailItemHeight
+            : AppDimens.sidebarItemHeight,
         borderRadius: BorderRadius.circular(AppDimens.sidebarItemRadius),
         padding: EdgeInsets.zero,
         onPressed: onPressed,
@@ -78,22 +86,32 @@ class GlassSidebarDestination extends StatelessWidget {
         foregroundColor: foreground,
         useOwnLayer: true,
         semanticLabel: label,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(selected ? selectedIcon : icon, size: AppDimens.iconSize),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: AppDimens.sidebarLabelFontSize,
-                fontWeight: AppDimens.controlFontWeight,
+        child: compact
+            ? Center(
+                child: Icon(
+                  selected ? selectedIcon : icon,
+                  size: AppDimens.iconSize,
+                ),
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    selected ? selectedIcon : icon,
+                    size: AppDimens.iconSize,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: AppDimens.sidebarLabelFontSize,
+                      fontWeight: AppDimens.controlFontWeight,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
