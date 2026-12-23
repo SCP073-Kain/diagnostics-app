@@ -2067,4 +2067,14 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get supportOpenFailed =>
       'Не удалось открыть ссылку. Проверьте, что доступен браузер, и попробуйте снова.';
+
+  @override
+  String get bottomBarCollapse => 'Свернуть нижнюю панель';
+
+  @override
+  String get bottomBarExpand => 'Развернуть нижнюю панель';
+
+  @override
+  String get bottomBarHandleHint =>
+      'Потяните панель вниз, чтобы свернуть, или вверх, чтобы развернуть. Двойное касание переключает панель.';
 }

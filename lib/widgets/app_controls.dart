@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' hide GlassStyle;
 import 'package:material_ui/material_ui.dart';
 
@@ -883,6 +884,27 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
     value: widget.collapsed ? 1 : 0,
   );
 
+  /// User-driven fold: 0 — the full four-tab panel, 1 — the compact handle
+  /// pill. The drawer morph owns [_collapse]; this controller is only driven
+  /// by a vertical pull or a tap on the handle.
+  late final AnimationController _fold = AnimationController(
+    vsync: this,
+    lowerBound: 0,
+    upperBound: 1,
+    duration: MotionDurations.normal,
+  );
+  SpringSimulation? _foldSim;
+  bool _folded = false;
+  bool _verticalDragging = false;
+
+  /// Horizontal scrub offset of the tab strip, in logical pixels: the tabs
+  /// follow the finger and spring back when the swipe settles.
+  late final AnimationController _tabDrag = AnimationController.unbounded(
+    vsync: this,
+    value: 0,
+  );
+  bool _horizontalDragging = false;
+
   // ── Tab indicator: the same spring as [AppBottomNavigationBar] ───────────
   late final AnimationController _position = AnimationController.unbounded(
     vsync: this,
@@ -895,12 +917,28 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
   /// after a swipe does not move the indicator a second time.
   bool _dragging = false;
 
+  bool get _reduceMotion =>
+      AppAccessibility.reduceMotionOf(context) ||
+      MediaQuery.disableAnimationsOf(context);
+
+  /// The drawer owns the morph while it is open or its route is still
+  /// closing; the fold gesture only applies to the resting bar.
+  bool get _drawerMorph => widget.collapsed || _collapse.value > 0;
+
   /// Current velocity of the indicator's flight, so a new settle started
   /// mid-flight inherits it instead of dropping the speed (canon rule 3).
   double _currentVelocity() {
     final sim = _sim;
     final elapsed = _position.lastElapsedDuration;
     if (sim == null || elapsed == null || !_position.isAnimating) return 0;
+    return sim.dx(elapsed.inMicroseconds / Duration.microsecondsPerSecond);
+  }
+
+  /// Velocity of the fold spring while it is still flying, in fold units/s.
+  double _currentFoldVelocity() {
+    final sim = _foldSim;
+    final elapsed = _fold.lastElapsedDuration;
+    if (sim == null || elapsed == null || !_fold.isAnimating) return 0;
     return sim.dx(elapsed.inMicroseconds / Duration.microsecondsPerSecond);
   }
 
@@ -916,12 +954,25 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
     final selection = widget.selectedIndex;
     if (selection != null &&
         oldWidget.selectedIndex != selection &&
-        _position.value.round() != selection) {
+        _position.value.round() != selection &&
+        // A selection this widget just committed itself already has a spring
+        // in flight with the finger's release velocity; re-settling here
+        // would drop that velocity.
+        _lastNotified != selection) {
       _settleTo(selection.toDouble(), velocity: 0);
     }
     if (widget.collapsed == oldWidget.collapsed) return;
+    if (widget.collapsed) {
+      // The drawer bubble is a different morph; drop any user fold so the
+      // closing animation always starts from the full bar.
+      _fold.stop();
+      _foldSim = null;
+      _fold.value = 0;
+      _folded = false;
+      _verticalDragging = false;
+    }
     final target = widget.collapsed ? 1.0 : 0.0;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (_reduceMotion) {
       _collapse.stop();
       _collapse.value = target;
     } else if (widget.collapsed) {
@@ -934,6 +985,8 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
   @override
   void dispose() {
     _collapse.dispose();
+    _fold.dispose();
+    _tabDrag.dispose();
     _position.dispose();
     super.dispose();
   }
@@ -941,8 +994,7 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
   /// Animates the indicator to [target] (a fractional tab position).
   void _settleTo(double target, {required double velocity}) {
     final clamped = target.clamp(0.0, (_tabCount - 1).toDouble());
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    if (reduceMotion) {
+    if (_reduceMotion) {
       _position.value = clamped;
     } else {
       final sim = SpringSimulation(
@@ -957,6 +1009,54 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
       });
     }
     _notifySelection(clamped.round());
+  }
+
+  /// Settles the fold from the current value, handing the release velocity
+  /// to the standard spring. Under reduce motion the result is the same, but
+  /// lands instantly.
+  void _settleFold(double target, {required double velocity}) {
+    final clamped = target.clamp(0.0, 1.0);
+    final folded = clamped >= 0.5;
+    if (_folded != folded) {
+      _folded = folded;
+      hapticSelectionClick();
+    }
+    if (_reduceMotion) {
+      _fold.stop();
+      _foldSim = null;
+      _fold.value = clamped;
+      return;
+    }
+    final sim = SpringSimulation(
+      Motion.standard,
+      _fold.value,
+      clamped,
+      velocity != 0 ? velocity : _currentFoldVelocity(),
+    );
+    _foldSim = sim;
+    _fold.animateWith(sim).whenComplete(() {
+      if (mounted && !_verticalDragging) _fold.value = clamped;
+    });
+  }
+
+  /// Accessible alternative to the vertical gesture: the handle is a button
+  /// that toggles between the full panel and the compact pill.
+  void _toggleFold() {
+    if (_drawerMorph) return;
+    _settleFold(_fold.value < 0.5 ? 1.0 : 0.0, velocity: 0);
+  }
+
+  /// Springs the scrubbed tab strip back to rest, continuing briefly in the
+  /// finger's direction before settling.
+  void _settleTabDrag(double velocity) {
+    if (_reduceMotion) {
+      _tabDrag.stop();
+      _tabDrag.value = 0;
+      return;
+    }
+    _tabDrag.animateWith(
+      SpringSimulation(Motion.standard, _tabDrag.value, 0, velocity),
+    );
   }
 
   void _notifySelection(int index) {
@@ -987,13 +1087,26 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
           child: LayoutBuilder(
             builder: (context, constraints) {
               final fullWidth = constraints.maxWidth;
-              return Align(
-                alignment: Alignment.bottomRight,
+              // The drawer bubble stays pinned bottom-right; the resting bar
+              // and its folded pill shrink toward the bottom centre.
+              return AnimatedBuilder(
+                animation: _collapse,
+                builder: (context, child) => Align(
+                  alignment: _drawerMorph
+                      ? Alignment.bottomRight
+                      : Alignment.bottomCenter,
+                  child: child,
+                ),
                 child: RepaintBoundary(
                   // AnimatedBuilder rebuilds only the panel, never the
                   // screens behind it.
                   child: AnimatedBuilder(
-                    animation: Listenable.merge([_collapse, _position]),
+                    animation: Listenable.merge([
+                      _collapse,
+                      _position,
+                      _fold,
+                      _tabDrag,
+                    ]),
                     builder: (context, _) => _panel(
                       context,
                       fullWidth: fullWidth,
@@ -1019,14 +1132,37 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
     required AppLocalizations l10n,
   }) {
     final t = _collapse.value.clamp(0.0, 1.0);
+    final drawerMorph = _drawerMorph;
+    // While the drawer morph is active it owns the shape; the user fold is
+    // ignored then so the bubble always starts from the full bar.
+    final fold = drawerMorph ? 0.0 : _fold.value.clamp(0.0, 1.0);
     final labelStage = _stage(t, 0.00, 0.35); // 1 = labels gone
     final widthStage = _stage(t, 0.15, 0.85);
     final formStage = _stage(t, 0.60, 1.00); // drawer look settled
     const diameter = GlassTokens.barHeight;
-    final width = fullWidth + (diameter - fullWidth) * widthStage;
+    final foldedWidth = math.min(GlassTokens.barFoldedWidth, fullWidth);
+    final width = drawerMorph
+        ? fullWidth + (diameter - fullWidth) * widthStage
+        : fullWidth + (foldedWidth - fullWidth) * fold;
+    final height = drawerMorph
+        ? diameter
+        : diameter + (GlassTokens.barFoldedHeight - diameter) * fold;
     const inset = GlassTokens.barIndicatorInset;
     final slotWidth = fullWidth / _tabCount;
     final selected = widget.selectedIndex;
+    final tabsOpacity = (1 - fold).clamp(0.0, 1.0);
+    final tabDrag = _tabDrag.value;
+    final handleColor = scheme.onSurfaceVariant.withValues(
+      alpha: brightness == Brightness.dark ? 0.62 : 0.45,
+    );
+    final handleTop =
+        GlassTokens.barHandleTop +
+        ((GlassTokens.barFoldedHeight - GlassTokens.barHandleHeight) / 2 -
+                GlassTokens.barHandleTop) *
+            fold;
+    final handleHitTop =
+        handleTop -
+        (GlassTokens.barHandleHitHeight - GlassTokens.barHandleHeight) / 2;
 
     final style = AppAccessibility.reduceTransparencyOf(context)
         ? GlassTokens.styleOf(widget.mode).densified()
@@ -1090,10 +1226,10 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
           : const ValueKey('bottom-bar'),
       mode: widget.mode,
       quality: widget.quality,
-      // Radius is always half the height: a capsule while wide, a perfect
-      // circle once the width reaches the height (t = 1).
-      borderRadius: diameter / 2,
-      oval: width <= diameter,
+      // Radius is always half the height: a capsule while wide or folded, a
+      // perfect circle once the drawer morph's width reaches the height.
+      borderRadius: height / 2,
+      oval: width <= height,
       shadow: true,
       panel: true,
       // Scrim-compensated panel fill (null while expanded: the resolver
@@ -1101,48 +1237,97 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
       tintColor: bubbleFill,
       child: SizedBox(
         width: width,
-        height: diameter,
+        height: height,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onHorizontalDragStart: (_) {
-            // Collapsed or mid-flight the drawer's barrier consumes every
-            // touch; the strip only drags from the resting, expanded state.
-            if (_collapse.value > 0) return;
+            // The drawer owns the surface while open or closing; a folded
+            // pill is a handle, not a tab strip.
+            if (_drawerMorph || _fold.value > 0.05) return;
             _dragging = true;
+            _horizontalDragging = true;
+            _tabDrag.stop();
+            _tabDrag.value = 0;
           },
           onHorizontalDragUpdate: (details) {
-            if (_collapse.value > 0) return;
-            _position.value = (_position.value + details.delta.dx / slotWidth)
-                .clamp(0.0, (_tabCount - 1).toDouble());
+            if (!_horizontalDragging) return;
+            // The tabs themselves follow the finger 1:1. Beyond one slot the
+            // strip resists with a rubber band instead of hitting a wall.
+            final next = _tabDrag.value + details.delta.dx;
+            if (next.abs() <= slotWidth) {
+              _tabDrag.value = next;
+            } else {
+              _tabDrag.value =
+                  next.sign *
+                  (slotWidth + rubberBand(next.abs() - slotWidth, slotWidth));
+            }
           },
           onHorizontalDragEnd: (details) {
-            if (_collapse.value > 0) return;
-            // The gesture moves at most one tab: the direction comes from
-            // the flick velocity, or from the displacement when the finger
-            // stopped without a flick.
-            final tabsPerSecond =
-                details.velocity.pixelsPerSecond.dx / slotWidth;
-            final displacement = _position.value - _lastNotified;
+            if (!_horizontalDragging) return;
+            _horizontalDragging = false;
+            // Swiping left reveals the next tab (the pager direction), the
+            // opposite of the old indicator-drag mapping which clamped at
+            // the first tab and made the natural swipe a no-op.
+            final draggedSlots = -_tabDrag.value / slotWidth;
+            final flingSlotsPerSecond =
+                -details.velocity.pixelsPerSecond.dx / slotWidth;
             var target = _lastNotified.toDouble();
-            if (tabsPerSecond.abs() > 1.5) {
-              target += tabsPerSecond > 0 ? 1 : -1;
-            } else if (displacement.abs() > 0.5) {
-              target += displacement > 0 ? 1 : -1;
+            if (flingSlotsPerSecond.abs() > 1.5) {
+              target += flingSlotsPerSecond > 0 ? 1 : -1;
+            } else if (draggedSlots.abs() > 0.5) {
+              target += draggedSlots > 0 ? 1 : -1;
             }
             target = target.clamp(0.0, (_tabCount - 1).toDouble());
-            _settleTo(target, velocity: tabsPerSecond * 0.5);
+            _settleTabDrag(details.velocity.pixelsPerSecond.dx);
+            _settleTo(target, velocity: flingSlotsPerSecond);
             _dragging = false;
           },
           onHorizontalDragCancel: () {
-            if (_collapse.value > 0) return;
-            _settleTo(_position.value, velocity: 0);
+            if (!_horizontalDragging) return;
+            _horizontalDragging = false;
+            _settleTabDrag(0);
+            _settleTo(_lastNotified.toDouble(), velocity: 0);
             _dragging = false;
+          },
+          onVerticalDragStart: (_) {
+            if (_drawerMorph) return;
+            _verticalDragging = true;
+            _fold.stop();
+            _foldSim = null;
+          },
+          onVerticalDragUpdate: (details) {
+            if (!_verticalDragging) return;
+            // The panel's top edge follows the finger 1:1: the fold progress
+            // is the drag distance over the height the pill can give up.
+            const travel = GlassTokens.barHeight - GlassTokens.barFoldedHeight;
+            _fold.value = (_fold.value + details.delta.dy / travel).clamp(
+              0.0,
+              1.0,
+            );
+          },
+          onVerticalDragEnd: (details) {
+            if (!_verticalDragging) return;
+            _verticalDragging = false;
+            const travel = GlassTokens.barHeight - GlassTokens.barFoldedHeight;
+            final velocityPx = details.velocity.pixelsPerSecond.dy;
+            // Project the release inertia to choose a snap point, then hand
+            // the velocity to the standard spring.
+            final projected = _fold.value + project(velocityPx, 0.99) / travel;
+            _settleFold(
+              projected >= 0.5 ? 1.0 : 0.0,
+              velocity: velocityPx / travel,
+            );
+          },
+          onVerticalDragCancel: () {
+            if (!_verticalDragging) return;
+            _verticalDragging = false;
+            _settleFold(_fold.value >= 0.5 ? 1.0 : 0.0, velocity: 0);
           },
           child: ClipRect(
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                if (selected != null)
+                if (selected != null && fold < 1)
                   Positioned(
                     right:
                         inset +
@@ -1156,94 +1341,108 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
                             widthStage,
                     height: diameter - inset * 2,
                     child: IgnorePointer(
-                      child: GlassSurface(
-                        mode: widget.mode,
-                        quality: widget.quality,
-                        borderRadius: (diameter - inset * 2) / 2,
-                        tintColor: highlightTint,
-                        child: const SizedBox.expand(),
+                      child: Opacity(
+                        opacity: (1 - fold).clamp(0.0, 1.0),
+                        child: GlassSurface(
+                          mode: widget.mode,
+                          quality: widget.quality,
+                          borderRadius: (diameter - inset * 2) / 2,
+                          tintColor: highlightTint,
+                          child: const SizedBox.expand(),
+                        ),
                       ),
                     ),
                   ),
-                for (var index = 0; index < _tabCount; index++)
-                  Positioned(
-                    right: (_tabCount - 1 - index) * slotWidth,
-                    top: 0,
-                    width: slotWidth,
-                    height: diameter,
-                    child: ExcludeSemantics(
-                      excluding: index != selected && labelStage >= 1,
-                      // Fully collapsed: only the active tab stays in the tree
-                      // (the bubble shows just its icon), so hidden tabs are
-                      // removed, not merely faded.
-                      child: index != selected && labelStage >= 1
-                          ? const SizedBox.shrink()
-                          : Opacity(
-                              opacity: index == selected ? 1 : 1 - labelStage,
-                              child: Transform.translate(
-                                // Inactive tabs drift a little toward the
-                                // active one while the labels fade, then
-                                // follow it to the bubble's centre.
-                                offset: Offset(
-                                  travel * widthStage +
-                                      (index == selected
-                                              ? 0
-                                              : (selected ?? _tabCount - 1) -
-                                                    index) *
-                                          slotWidth *
-                                          0.25 *
-                                          labelStage,
-                                  0,
-                                ),
-                                child: Semantics(
-                                  button: true,
-                                  selected: index == selected,
-                                  label: AppBottomNavigationBar.labelFor(
-                                    l10n,
-                                    index,
+                if (fold < 1)
+                  for (var index = 0; index < _tabCount; index++)
+                    Positioned(
+                      right: (_tabCount - 1 - index) * slotWidth,
+                      top: 0,
+                      width: slotWidth,
+                      height: diameter,
+                      child: ExcludeSemantics(
+                        excluding: index != selected && labelStage >= 1,
+                        // Fully collapsed: only the active tab stays in the tree
+                        // (the bubble shows just its icon), so hidden tabs are
+                        // removed, not merely faded. The folded pill removes
+                        // the whole strip.
+                        child: index != selected && labelStage >= 1
+                            ? const SizedBox.shrink()
+                            : Opacity(
+                                opacity:
+                                    ((index == selected ? 1 : 1 - labelStage) *
+                                            tabsOpacity)
+                                        .clamp(0.0, 1.0),
+                                child: Transform.translate(
+                                  // Inactive tabs drift a little toward the
+                                  // active one while the labels fade, then
+                                  // follow it to the bubble's centre. The
+                                  // horizontal scrub offset keeps the strip
+                                  // under the finger during a swipe.
+                                  offset: Offset(
+                                    travel * widthStage +
+                                        (index == selected
+                                                ? 0
+                                                : (selected ?? _tabCount - 1) -
+                                                      index) *
+                                            slotWidth *
+                                            0.25 *
+                                            labelStage +
+                                        tabDrag,
+                                    0,
                                   ),
-                                  child: InkWell(
-                                    key: ValueKey(
-                                      'bottom-nav-'
-                                      '${AppBottomNavigationBar._destinations[index].$3}',
+                                  child: Semantics(
+                                    button: true,
+                                    selected: index == selected,
+                                    label: AppBottomNavigationBar.labelFor(
+                                      l10n,
+                                      index,
                                     ),
-                                    borderRadius: BorderRadius.circular(
-                                      diameter / 2,
-                                    ),
-                                    onTap: () {
-                                      // A swipe ends with a tap event on the widget
-                                      // under the finger; ignore it.
-                                      if (_dragging) return;
-                                      _settleTo(index.toDouble(), velocity: 0);
-                                    },
-                                    child: _TabItem(
-                                      icon: index == selected
-                                          ? AppBottomNavigationBar
-                                                ._destinations[index]
-                                                .$2
-                                          : AppBottomNavigationBar
-                                                ._destinations[index]
-                                                .$1,
-                                      label: AppBottomNavigationBar.labelFor(
-                                        l10n,
-                                        index,
+                                    child: InkWell(
+                                      key: ValueKey(
+                                        'bottom-nav-'
+                                        '${AppBottomNavigationBar._destinations[index].$3}',
                                       ),
-                                      selected: index == selected,
-                                      selectedColor: activeColor,
-                                      unselectedColor: unselectedColor,
-                                      iconColor: index == selected
-                                          ? activeColor
-                                          : null,
-                                      labelOpacity: index == selected
-                                          ? 1 - labelStage
-                                          : 1,
+                                      borderRadius: BorderRadius.circular(
+                                        diameter / 2,
+                                      ),
+                                      onTap: () {
+                                        // A swipe ends with a tap event on the widget
+                                        // under the finger; ignore it.
+                                        if (_dragging) return;
+                                        _settleTo(
+                                          index.toDouble(),
+                                          velocity: 0,
+                                        );
+                                      },
+                                      child: _TabItem(
+                                        icon: index == selected
+                                            ? AppBottomNavigationBar
+                                                  ._destinations[index]
+                                                  .$2
+                                            : AppBottomNavigationBar
+                                                  ._destinations[index]
+                                                  .$1,
+                                        label: AppBottomNavigationBar.labelFor(
+                                          l10n,
+                                          index,
+                                        ),
+                                        selected: index == selected,
+                                        selectedColor: activeColor,
+                                        unselectedColor: unselectedColor,
+                                        iconColor: index == selected
+                                            ? activeColor
+                                            : null,
+                                        labelOpacity: index == selected
+                                            ? 1 - labelStage
+                                            : 1,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
+                      ),
                     ),
-                  ),
                 if (selected == null)
                   Positioned.fill(
                     child: ExcludeSemantics(
@@ -1255,6 +1454,70 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
                             widget.bubbleIcon,
                             size: GlassTokens.barIconSize,
                             color: lifted(scheme.onSurface),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (!drawerMorph)
+                  Positioned(
+                    key: const ValueKey('bottom-bar-handle-slot'),
+                    top: handleHitTop,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: CallbackShortcuts(
+                        bindings: {
+                          const SingleActivator(
+                            LogicalKeyboardKey.arrowDown,
+                          ): () =>
+                              _settleFold(1, velocity: 0),
+                          const SingleActivator(
+                            LogicalKeyboardKey.arrowUp,
+                          ): () =>
+                              _settleFold(0, velocity: 0),
+                        },
+                        child: Semantics(
+                          key: const ValueKey('bottom-bar-handle'),
+                          container: true,
+                          button: true,
+                          expanded: fold < 0.5,
+                          label: fold < 0.5
+                              ? l10n.bottomBarCollapse
+                              : l10n.bottomBarExpand,
+                          hint: l10n.bottomBarHandleHint,
+                          onTap: _toggleFold,
+                          onExpand: fold >= 0.5 ? _toggleFold : null,
+                          onCollapse: fold < 0.5 ? _toggleFold : null,
+                          child: ExcludeSemantics(
+                            child: InkWell(
+                              key: const ValueKey('bottom-bar-handle-button'),
+                              borderRadius: BorderRadius.circular(
+                                AppTokens.radiusCapsule,
+                              ),
+                              onTap: _toggleFold,
+                              child: SizedBox(
+                                width: 48,
+                                height: GlassTokens.barHandleHitHeight,
+                                child: Center(
+                                  child: DecoratedBox(
+                                    key: const ValueKey(
+                                      'bottom-bar-handle-capsule',
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: handleColor,
+                                      borderRadius: BorderRadius.circular(
+                                        AppTokens.radiusCapsule,
+                                      ),
+                                    ),
+                                    child: const SizedBox(
+                                      width: GlassTokens.barHandleWidth,
+                                      height: GlassTokens.barHandleHeight,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),

@@ -2054,4 +2054,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get supportOpenFailed =>
       'Could not open the link. Check that a browser is available and try again.';
+
+  @override
+  String get bottomBarCollapse => 'Collapse the bottom panel';
+
+  @override
+  String get bottomBarExpand => 'Expand the bottom panel';
+
+  @override
+  String get bottomBarHandleHint =>
+      'Swipe the panel down to collapse it or up to expand it. Double-tap to toggle the panel.';
 }

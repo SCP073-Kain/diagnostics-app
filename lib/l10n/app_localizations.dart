@@ -3595,6 +3595,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Не удалось открыть ссылку. Проверьте, что доступен браузер, и попробуйте снова.'**
   String get supportOpenFailed;
+
+  /// No description provided for @bottomBarCollapse.
+  ///
+  /// In ru, this message translates to:
+  /// **'Свернуть нижнюю панель'**
+  String get bottomBarCollapse;
+
+  /// No description provided for @bottomBarExpand.
+  ///
+  /// In ru, this message translates to:
+  /// **'Развернуть нижнюю панель'**
+  String get bottomBarExpand;
+
+  /// No description provided for @bottomBarHandleHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Потяните панель вниз, чтобы свернуть, или вверх, чтобы развернуть. Двойное касание переключает панель.'**
+  String get bottomBarHandleHint;
 }
 
 class _AppLocalizationsDelegate

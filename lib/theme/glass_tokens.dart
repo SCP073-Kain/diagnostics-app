@@ -128,6 +128,20 @@ class GlassTokens {
   /// Active indicator inset inside the bar.
   static const double barIndicatorInset = 6;
 
+  /// Bottom-bar drag handle: a capsule that tells the panel can be pulled
+  /// down into a compact pill or pulled back up. The hit area is taller than
+  /// the visible capsule so it stays easy to grab without enlarging the bar.
+  static const double barHandleWidth = 36;
+  static const double barHandleHeight = 4;
+  static const double barHandleHitHeight = 24;
+  static const double barHandleTop = 10;
+
+  /// Compact pill the mobile bottom bar folds into after a downward pull.
+  /// It stays inside the bar's reserved [barHeight] slot, so collapsing never
+  /// moves the content behind it.
+  static const double barFoldedHeight = 30;
+  static const double barFoldedWidth = 88;
+
   /// Vertical space the bar reserves, including its outer padding.
   static const double barTotalHeight = barHeight + barVerticalPadding * 2;
 
