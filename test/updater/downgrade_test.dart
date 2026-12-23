@@ -22,6 +22,15 @@ void main() {
       expect(v('1.2.0-beta.9').isNewerThan(v('1.2.0-beta.10')), isFalse);
     });
 
+    test('2.4.3 beta 3 sits between beta 2 and the stable 2.4.3', () {
+      final beta2 = v('2.4.3-beta.2+32');
+      final beta3 = v('2.4.3-beta.3+33');
+      final stable = v('2.4.3+31');
+      expect(beta3.isNewerThan(beta2), isTrue);
+      expect(stable.isNewerThan(beta3), isTrue);
+      expect(beta3.isNewerThan(stable), isFalse);
+    });
+
     test('equal versions compare equal and ignore build metadata', () {
       expect(v('1.2.0').compareTo(v('1.2.0')), 0);
       expect(v('1.2.0+7').compareTo(v('1.2.0')), 0);
@@ -66,6 +75,40 @@ void main() {
         channel: ReleaseChannel.release,
       );
       expect(picked?.tagName, 'v1.0.1');
+    });
+
+    test('stable 2.4.3 is not offered 2.4.3-beta.3 as an update', () {
+      final releases = [
+        release('2.4.3-beta.3', prerelease: true),
+        release('2.4.3', prerelease: false),
+      ];
+      final picked = selectRelease(
+        releases: releases,
+        channel: ReleaseChannel.release,
+      );
+      expect(picked?.tagName, 'v2.4.3');
+      expect(picked?.version.isPreRelease, isFalse);
+    });
+
+    test('the beta channel sees 2.4.3-beta.3 as newer than beta 2', () {
+      final releases = [
+        release('2.4.3-beta.3', prerelease: true),
+        release('2.4.3-beta.2', prerelease: true),
+        release('2.4.3', prerelease: false),
+      ];
+      final picked = selectRelease(
+        releases: releases,
+        channel: ReleaseChannel.beta,
+      );
+      expect(picked?.tagName, 'v2.4.3');
+      // Among pre-releases alone, beta 3 outranks beta 2.
+      final betas = releases.where((r) => r.isPrerelease).toList();
+      final pickedBeta = selectRelease(
+        releases: betas,
+        channel: ReleaseChannel.beta,
+      );
+      expect(pickedBeta?.tagName, 'v2.4.3-beta.3');
+      expect(v('2.4.3-beta.3').isNewerThan(v('2.4.3-beta.2')), isTrue);
     });
   });
 }
