@@ -1,7 +1,7 @@
 name: phone_intake_flutter
 description: Phone intake and diagnostics tool for a repair service center.
 publish_to: none
-version: 2.4.3-beta.3+33
+version: 2.4.3-beta.4+34
 
 environment:
   sdk: ^3.13.0

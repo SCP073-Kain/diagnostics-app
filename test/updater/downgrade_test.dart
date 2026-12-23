@@ -22,13 +22,15 @@ void main() {
       expect(v('1.2.0-beta.9').isNewerThan(v('1.2.0-beta.10')), isFalse);
     });
 
-    test('2.4.3 beta 3 sits between beta 2 and the stable 2.4.3', () {
+    test('2.4.3 beta 4 sits between beta 3 and the stable 2.4.3', () {
       final beta2 = v('2.4.3-beta.2+32');
       final beta3 = v('2.4.3-beta.3+33');
+      final beta4 = v('2.4.3-beta.4+34');
       final stable = v('2.4.3+31');
       expect(beta3.isNewerThan(beta2), isTrue);
-      expect(stable.isNewerThan(beta3), isTrue);
-      expect(beta3.isNewerThan(stable), isFalse);
+      expect(beta4.isNewerThan(beta3), isTrue);
+      expect(stable.isNewerThan(beta4), isTrue);
+      expect(beta4.isNewerThan(stable), isFalse);
     });
 
     test('equal versions compare equal and ignore build metadata', () {
@@ -77,8 +79,9 @@ void main() {
       expect(picked?.tagName, 'v1.0.1');
     });
 
-    test('stable 2.4.3 is not offered 2.4.3-beta.3 as an update', () {
+    test('stable 2.4.3 is not offered 2.4.3-beta.4 as an update', () {
       final releases = [
+        release('2.4.3-beta.4', prerelease: true),
         release('2.4.3-beta.3', prerelease: true),
         release('2.4.3', prerelease: false),
       ];
@@ -90,8 +93,9 @@ void main() {
       expect(picked?.version.isPreRelease, isFalse);
     });
 
-    test('the beta channel sees 2.4.3-beta.3 as newer than beta 2', () {
+    test('the beta channel sees 2.4.3-beta.4 as newer than beta 3', () {
       final releases = [
+        release('2.4.3-beta.4', prerelease: true),
         release('2.4.3-beta.3', prerelease: true),
         release('2.4.3-beta.2', prerelease: true),
         release('2.4.3', prerelease: false),
@@ -101,14 +105,14 @@ void main() {
         channel: ReleaseChannel.beta,
       );
       expect(picked?.tagName, 'v2.4.3');
-      // Among pre-releases alone, beta 3 outranks beta 2.
+      // Among pre-releases alone, beta 4 outranks beta 3 and beta 2.
       final betas = releases.where((r) => r.isPrerelease).toList();
       final pickedBeta = selectRelease(
         releases: betas,
         channel: ReleaseChannel.beta,
       );
-      expect(pickedBeta?.tagName, 'v2.4.3-beta.3');
-      expect(v('2.4.3-beta.3').isNewerThan(v('2.4.3-beta.2')), isTrue);
+      expect(pickedBeta?.tagName, 'v2.4.3-beta.4');
+      expect(v('2.4.3-beta.4').isNewerThan(v('2.4.3-beta.3')), isTrue);
     });
   });
 }
