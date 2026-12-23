@@ -21,6 +21,9 @@ keystore.properties
 # Generated release artifacts
 dist/
 release/
+# но навык release в репозитории нужен (смещает тень правила release/)
+!.dsh/skills/release/
+!.dsh/skills/release/**
 # Test and tool output
 coverage/
 test/failures/
