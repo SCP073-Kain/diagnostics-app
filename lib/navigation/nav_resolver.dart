@@ -143,11 +143,16 @@ class NavResolver {
   }) {
     if (maxWidth <= 0) return false;
     for (final label in labels) {
+      // The ellipsis is required for [TextPainter.didExceedMaxLines] to
+      // ever report true: without it the overflowing line is silently
+      // clipped to the constraint and the width check alone reports a fit
+      // for any text scale.
       final painter = TextPainter(
         text: TextSpan(text: label, style: style),
         textDirection: TextDirection.ltr,
         textScaler: textScaler,
         maxLines: maxLines,
+        ellipsis: '…',
       )..layout(maxWidth: maxWidth);
       final fits = !painter.didExceedMaxLines && painter.width <= maxWidth;
       painter.dispose();

@@ -423,10 +423,10 @@ class _PlainSegmentedState extends State<_PlainSegmented>
     _notifySelection(clamped.round());
   }
 
-  void _notifySelection(int index, {bool haptic = true}) {
+  void _notifySelection(int index) {
     if (index == _lastNotified) return;
     _lastNotified = index;
-    if (haptic) hapticSelectionClick();
+    hapticSelectionClick();
     widget.onSelected(index);
   }
 
@@ -1010,10 +1010,13 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
     _notifySelection(clamped.round(), haptic: haptic);
   }
 
-  void _notifySelection(int index) {
+  /// [haptic] is false on the drag settle path: the nearest-tab crossings
+  /// already played the click during the gesture, so committing the spring
+  /// target must not double-fire. Tap commits keep the default click.
+  void _notifySelection(int index, {bool haptic = true}) {
     if (index == _lastNotified) return;
     _lastNotified = index;
-    hapticSelectionClick();
+    if (haptic) hapticSelectionClick();
     widget.onSelected(index);
   }
 
@@ -1051,8 +1054,12 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
                 child: RepaintBoundary(
                   // AnimatedBuilder rebuilds only the panel, never the
                   // screens behind it.
+                  // Only the collapse controller rebuilds the panel itself:
+                  // the glass surface (BackdropFilter / shader layer) must
+                  // not be recreated on every indicator-spring or drag frame
+                  // — the highlight below carries its own listener.
                   child: AnimatedBuilder(
-                    animation: Listenable.merge([_collapse, _position]),
+                    animation: _collapse,
                     builder: (context, _) => _panel(
                       context,
                       fullWidth: fullWidth,
@@ -1199,25 +1206,31 @@ class _AppCollapsingBottomBarState extends State<AppCollapsingBottomBar>
               clipBehavior: Clip.none,
               children: [
                 if (selected != null)
-                  Positioned(
-                    right:
-                        inset +
-                        (_tabCount - 1 - selected) *
-                            slotWidth *
-                            (1 - widthStage),
-                    top: inset,
-                    width:
-                        (slotWidth - inset * 2) +
-                        ((diameter - inset * 2) - (slotWidth - inset * 2)) *
-                            widthStage,
-                    height: diameter - inset * 2,
-                    child: IgnorePointer(
-                      child: GlassSurface(
-                        mode: widget.mode,
-                        quality: widget.quality,
-                        borderRadius: (diameter - inset * 2) / 2,
-                        tintColor: highlightTint,
-                        child: const SizedBox.expand(),
+                  // The selection pill follows the finger 1:1 during the
+                  // drag and springs to the committed tab; its own listener
+                  // keeps this subtree isolated from the glass surface.
+                  AnimatedBuilder(
+                    animation: _position,
+                    builder: (context, _) => Positioned(
+                      right:
+                          inset +
+                          (_tabCount - 1 - _position.value) *
+                              slotWidth *
+                              (1 - widthStage),
+                      top: inset,
+                      width:
+                          (slotWidth - inset * 2) +
+                          ((diameter - inset * 2) - (slotWidth - inset * 2)) *
+                              widthStage,
+                      height: diameter - inset * 2,
+                      child: IgnorePointer(
+                        child: GlassSurface(
+                          mode: widget.mode,
+                          quality: widget.quality,
+                          borderRadius: (diameter - inset * 2) / 2,
+                          tintColor: highlightTint,
+                          child: const SizedBox.expand(),
+                        ),
                       ),
                     ),
                   ),

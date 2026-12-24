@@ -83,17 +83,23 @@ class BarDragController {
   }
 
   void end(double velocityDx, double slotWidth) {
-    if (!_dragging) return;
+    if (!_dragging || slotWidth <= 0) return;
     _dragging = false;
     dragging.value = false;
     final draggedSlots = -_dragPx / slotWidth;
     final flingSlotsPerSecond = -velocityDx / slotWidth;
-    var target = _nearest.toDouble();
+    // The base is the COMMITTED tab at drag start, not the live nearest:
+    // one gesture moves at most one tab (the original strip contract).
+    // The live nearest ([_nearest]) only drives the crossing haptics and
+    // the cancel target — using it as the base would double-count a full
+    // slot drag (nearest already advanced to the target, adding the step
+    // again skipped one extra tab).
+    var target = _startPosition;
     if (flingSlotsPerSecond.abs() > 1.5) {
       // Короткий быстрый flick: ровно один пункт по направлению скорости.
       target += flingSlotsPerSecond > 0 ? 1 : -1;
     } else if (draggedSlots.abs() > 0.5) {
-      // Медленный drag: прилипаем к ближайшему пункту за серединой слота.
+      // Медленный drag: прилипаем к соседнему пункту за серединой слота.
       target += draggedSlots > 0 ? 1 : -1;
     }
     target = target.clamp(0.0, upperBound);

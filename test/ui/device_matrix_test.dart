@@ -91,11 +91,12 @@ void main() {
 
   Future<void> navigate(WidgetTester tester, int index, Size size) async {
     // R2: в портрете раздел «Устройство» доступен только через drawer —
-    // открываем панель гамбургером и тапаем по пункту «device».
+    // открываем панель гамбургером и тапаем по пункту «device». Ключ строки
+    // drawer — 'drawer-<name>' (см. _AppDrawerPanel в app_drawer.dart).
     if (isPortraitShell(size) && tabKeys[index] == 'device') {
       await tester.tap(find.byKey(const ValueKey('header-menu')));
       await settle(tester);
-      final tile = find.byKey(const ValueKey('device'));
+      final tile = find.byKey(const ValueKey('drawer-device'));
       expect(
         tile,
         findsOneWidget,

@@ -1,14 +1,19 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
 import 'package:phone_intake_flutter/theme/app_accessibility.dart';
 import 'package:phone_intake_flutter/navigation/nav_resolver.dart';
+import 'package:phone_intake_flutter/theme/design_tokens.dart';
 import 'package:phone_intake_flutter/theme/glass_tokens.dart';
 import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
 import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
+import 'package:phone_intake_flutter/widgets/glass_surface.dart';
 import 'package:phone_intake_flutter/widgets/launch_intro.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -27,13 +32,15 @@ Widget mobileHarness({
   LiquidGlassMode mode = LiquidGlassMode.off,
   bool reduceMotion = false,
   bool disableAnimations = false,
+  bool reduceTransparency = false,
+  bool collapsed = false,
 }) {
   return LiquidGlassWidgets.wrap(
     brightnessResolver: Theme.maybeBrightnessOf,
     theme: const GlassThemeData.ios26(),
     child: AppAccessibility(
       reduceMotion: reduceMotion,
-      reduceTransparency: false,
+      reduceTransparency: reduceTransparency,
       child: MaterialApp(
         locale: const Locale('ru'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -56,7 +63,7 @@ Widget mobileHarness({
                   mode,
                   TargetPlatform.android,
                 ),
-                collapsed: false,
+                collapsed: collapsed,
                 bubbleIcon: Icons.devices,
               ),
             ),
@@ -212,7 +219,7 @@ void main() {
     expect(rect.left, lessThanOrEqualTo(NavResolver.backGestureMargin + 1));
     await tester.dragFrom(
       Offset(rect.left + 2, rect.center.dy),
-      Offset(-120, 0),
+      const Offset(-120, 0),
     );
     await settleSpring(tester);
     expect(selected.value, 0, reason: 'the back-gesture zone owns the drag');
@@ -276,6 +283,72 @@ void main() {
       await tester.pump();
       expect(selected.value, 1);
     }
+  });
+
+  testWidgets('reduce transparency keeps bar geometry and thickens the fill', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    const bubble = ValueKey('bottom-bar-bubble');
+
+    Future<(Rect, Color?, int)> pump({required bool rt}) async {
+      final selected = ValueNotifier<int>(0);
+      await tester.pumpWidget(
+        mobileHarness(
+          selected: selected,
+          mode: LiquidGlassMode.frosted,
+          reduceTransparency: rt,
+          collapsed: true,
+        ),
+      );
+      await settleSpring(tester);
+      final rect = tester.getRect(find.byKey(bubble));
+      final surface = tester.widget<GlassSurface>(find.byKey(bubble));
+      final backdrops = tester
+          .widgetList<BackdropFilter>(
+            find.descendant(
+              of: find.byKey(bubble),
+              matching: find.byType(BackdropFilter),
+            ),
+          )
+          .length;
+      return (rect, surface.tintColor, backdrops);
+    }
+
+    final (plainRect, plainTint, plainBackdrops) = await pump(rt: false);
+    final (denseRect, denseTint, denseBackdrops) = await pump(rt: true);
+
+    // Same geometry in both variants: thickening the fill never reflows.
+    expect(denseRect, plainRect);
+    // The blur stays in place under reduce transparency.
+    expect(plainBackdrops, greaterThan(0));
+    expect(denseBackdrops, plainBackdrops);
+
+    // The collapsed bubble fill matches the densified panel fill lifted by
+    // the drawer scrim (the widget computes it from the same tokens).
+    final element = tester.element(find.byKey(bubble));
+    final scheme = Theme.of(element).colorScheme;
+    final brightness = Theme.of(element).brightness;
+    final scrim = AppTokens.scrim(brightness);
+    double lift(double v) => math.min(1.0, v / (1 - scrim.a));
+    Color lifted(Color target) => Color.from(
+      alpha: target.a,
+      red: lift(target.r),
+      green: lift(target.g),
+      blue: lift(target.b),
+    );
+    Color bubbleFill(style) =>
+        lifted(GlassTokens.fill(scheme, brightness, style, panel: true));
+    final denseFill = bubbleFill(
+      GlassTokens.styleOf(LiquidGlassMode.frosted).densified(),
+    );
+    final plainFill = bubbleFill(GlassTokens.styleOf(LiquidGlassMode.frosted));
+
+    expect(denseTint, denseFill, reason: 'reduce transparency densifies');
+    expect(plainTint, plainFill);
+    expect(denseTint, isNot(plainTint));
   });
 
   testWidgets('wide desktop layout has no mobile bar', (tester) async {

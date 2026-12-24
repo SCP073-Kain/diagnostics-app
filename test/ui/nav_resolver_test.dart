@@ -176,7 +176,12 @@ void main() {
     });
 
     test('larger text scale can break a fit that held at 1.0x', () {
-      const labels = ['О тестере'];
+      // The test environment's font (Ahem) renders every glyph as a square
+      // of the font size: 5 glyphs at 12 px = 60 px fit the 90 px column at
+      // 1.0x, and 120 px overflow it at 2.0x. Real localized labels ('О
+      // тестере') are wider than their glyph count suggests, so the column
+      // and the label length are chosen for Ahem, not for production text.
+      const labels = ['ААААА'];
       final at1 = NavResolver.labelsFit(
         labels: labels,
         maxWidth: 90,
@@ -189,10 +194,8 @@ void main() {
         textScaler: const TextScaler.linear(2.0),
         style: style,
       );
-      expect(at2, isFalse, reason: '2x text must overflow the same column');
-      // The 1.0x result is only asserted to be different from the 2x one so
-      // the test does not depend on the exact glyph widths.
-      expect(at1 == at2, isFalse);
+      expect(at1, isTrue, reason: '5 glyphs × 12 px fit 90 px at 1.0x');
+      expect(at2, isFalse, reason: '5 glyphs × 24 px overflow 90 px at 2.0x');
     });
 
     test('non-positive width never fits', () {
