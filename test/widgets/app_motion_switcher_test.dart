@@ -37,7 +37,7 @@ Widget harness(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('horizontal drag pulls the neighbour page and commits', (
+  testWidgets('horizontal drag follows the finger and commits', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(400, 600));
@@ -48,13 +48,13 @@ void main() {
 
     final start = tester.getCenter(find.text('page-0'));
     final gesture = await tester.startGesture(start);
-    await gesture.moveBy(const Offset(-80, 0));
+    await gesture.moveBy(const Offset(80, 0));
     await tester.pump();
     expect(find.text('page-1'), findsOneWidget);
-    expect(tester.getCenter(find.text('page-0')).dx, lessThan(start.dx));
-    expect(tester.getCenter(find.text('page-1')).dx, greaterThan(start.dx));
+    expect(tester.getCenter(find.text('page-0')).dx, greaterThan(start.dx));
+    expect(tester.getCenter(find.text('page-1')).dx, lessThan(start.dx));
 
-    await gesture.moveBy(const Offset(-120, 0));
+    await gesture.moveBy(const Offset(120, 0));
     await tester.pump();
     await gesture.up();
     await tester.pumpAndSettle();
@@ -75,16 +75,16 @@ void main() {
 
     await tester.dragFrom(
       tester.getCenter(find.text('page-2')),
-      const Offset(-160, 0),
+      const Offset(160, 0),
     );
     await tester.pumpAndSettle();
     expect(index.value, 4);
     expect(find.text('page-3'), findsNothing);
 
-    // At the last page a further left swipe resists and returns.
+    // At the last page a further right swipe resists and returns.
     await tester.dragFrom(
       tester.getCenter(find.text('page-4')),
-      const Offset(-160, 0),
+      const Offset(160, 0),
     );
     await tester.pumpAndSettle();
     expect(index.value, 4);
@@ -92,7 +92,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('swipe right returns to the previous page', (tester) async {
+  testWidgets('swipe left returns to the previous page', (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final index = ValueNotifier<int>(1);
@@ -101,7 +101,7 @@ void main() {
 
     await tester.dragFrom(
       tester.getCenter(find.text('page-1')),
-      const Offset(160, 0),
+      const Offset(-160, 0),
     );
     await tester.pumpAndSettle();
     expect(index.value, 0);
@@ -143,7 +143,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('page-0')),
     );
-    await gesture.moveBy(const Offset(-200, 0));
+    await gesture.moveBy(const Offset(200, 0));
     await tester.pump();
     await gesture.up();
     await tester.pump();
@@ -161,7 +161,7 @@ void main() {
 
     await tester.flingFrom(
       tester.getCenter(find.text('page-0')),
-      const Offset(-60, 0),
+      const Offset(60, 0),
       1500,
     );
     await tester.pumpAndSettle();

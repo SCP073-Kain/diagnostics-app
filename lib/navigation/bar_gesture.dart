@@ -9,8 +9,8 @@ import 'package:flutter/widgets.dart';
 /// Контракт:
 /// * [start] — палец коснулся панели; позиция индикатора перестаёт
 ///   следовать за пружиной и начинает следовать за пальцем;
-/// * [update] — индикатор двигается против направления пальца
-///   («свайп влево = следующий пункт», pager-направление), ближайший
+/// * [update] — индикатор следует за пальцем (палец влево = предыдущий
+///   пункт), ближайший
 ///   пункт отслеживается, смена ближайшего — [onNearestChanged]
 ///   (точка хаптики);
 /// * [end] — пружинное примагничивание: короткий быстрый flick двигает
@@ -70,7 +70,7 @@ class BarDragController {
     // Панель не скроллится: пункты стоят на местах, индикатор только
     // просматривает соседа, пока палец путешествует.
     _dragPx += deltaDx;
-    final position = (_startPosition - _dragPx / slotWidth).clamp(
+    final position = (_startPosition + _dragPx / slotWidth).clamp(
       0.0,
       upperBound,
     );
@@ -86,8 +86,8 @@ class BarDragController {
     if (!_dragging || slotWidth <= 0) return;
     _dragging = false;
     dragging.value = false;
-    final draggedSlots = -_dragPx / slotWidth;
-    final flingSlotsPerSecond = -velocityDx / slotWidth;
+    final draggedSlots = _dragPx / slotWidth;
+    final flingSlotsPerSecond = velocityDx / slotWidth;
     // The base is the COMMITTED tab at drag start, not the live nearest:
     // one gesture moves at most one tab (the original strip contract).
     // The live nearest ([_nearest]) only drives the crossing haptics and

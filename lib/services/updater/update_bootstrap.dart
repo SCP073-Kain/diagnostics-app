@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:ffi' show Abi;
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/services.dart' show MissingPluginException, PlatformException;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -69,6 +71,34 @@ class UpdateBootstrap {
     'APP_VERSION',
     defaultValue: '1.0.0',
   );
+
+  /// Overrides the Android platform check in [displayVersion] for host tests.
+  ///
+  /// `null` uses the real host platform (`Platform.isAndroid`).
+  @visibleForTesting
+  static bool? isAndroidOverride;
+
+  /// Version shown in the UI: what the system reports for the installed
+  /// package on Android, or [versionString] when the platform has no answer.
+  ///
+  /// The build number is deliberately not appended. Channel errors degrade to
+  /// the fallback instead of crashing startup.
+  static Future<String> displayVersion({
+    AndroidUpdateInstaller? androidInstaller,
+  }) async {
+    if (isAndroidOverride ?? Platform.isAndroid) {
+      try {
+        final installed = await (androidInstaller ?? AndroidUpdateInstaller())
+            .installedVersion();
+        if (installed != null) return installed.toString();
+      } on PlatformException {
+        // No package-manager answer; fall through to the compile-time default.
+      } on MissingPluginException {
+        // The installer plugin is not registered; use the compile-time default.
+      }
+    }
+    return versionString;
+  }
 
   /// Build number (versionCode) of the running app on Android; null elsewhere.
   ///

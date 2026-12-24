@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/services/updater/update_bootstrap.dart';
 import 'package:phone_intake_flutter/theme/app_dimens.dart';
 import 'package:phone_intake_flutter/theme/design_tokens.dart';
 import 'package:phone_intake_flutter/widgets/app_section.dart';
@@ -153,6 +155,47 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows the system-reported app version in the header and '
+      'overview card', (tester) async {
+    const channel = MethodChannel('app.updater/installer');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    addTearDown(() {
+      UpdateBootstrap.isAndroidOverride = null;
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'installedVersion') {
+        return {'name': '2.4.3-beta.7', 'code': 37};
+      }
+      return null;
+    });
+    UpdateBootstrap.isAndroidOverride = true;
+    await seedPreferences({});
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.binding.setSurfaceSize(const Size(360, 740));
+    await pumpApp(tester);
+
+    await tester.tap(find.byKey(const ValueKey('bottom-nav-about')));
+    await tester.pumpAndSettle();
+
+    const expected = 'Версия приложения: 2.4.3-beta.7';
+    expect(
+      find.descendant(of: headerKey, matching: find.text(expected)),
+      findsOneWidget,
+    );
+    final overviewCard = find.byKey(const ValueKey('entrance-about-overview'));
+    expect(overviewCard, findsOneWidget);
+    expect(
+      find.descendant(
+        of: overviewCard,
+        matching: find.text('Версия приложения: 2.4.3-beta.7'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('1.0.0'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

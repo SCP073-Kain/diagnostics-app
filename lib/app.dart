@@ -245,6 +245,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   UpdateController? _updater;
   bool _updateDialogOpen = false;
 
+  /// Version shown in the header and on the About screen. Starts with the
+  /// compile-time fallback and is replaced with the system-reported version
+  /// during startup (Android).
+  String _displayVersion = UpdateBootstrap.versionString;
+
   GlassQuality get _glassQuality =>
       LiquidGlassTheme.maxQuality(_glassMode, defaultTargetPlatform);
 
@@ -507,6 +512,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   Future<void> _startUpdater(SharedPreferences preferences) async {
     try {
       unawaited(_attachDeviceLog());
+      final version = await UpdateBootstrap.displayVersion();
+      if (mounted) setState(() => _displayVersion = version);
       final controller = await UpdateBootstrap.create(preferences: preferences);
       if (!mounted) {
         controller.dispose();
@@ -1640,7 +1647,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     1 => '${l10n.statsTotalCases}: ${_cases.length}',
     2 => '${l10n.statsScenarios}: ${widget.dataset.scenarios.length}',
     3 => _deviceHeaderSubtitle(l10n),
-    _ => l10n.aboutVersion(UpdateBootstrap.versionString),
+    _ => l10n.aboutVersion(_displayVersion),
   };
 
   /// Header context of the «Устройство» section: the connected count while
@@ -4441,7 +4448,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                     Text(l10n.aboutStorage),
                     const SizedBox(height: 8),
                     SelectableText(
-                      l10n.aboutVersion(UpdateBootstrap.versionString),
+                      l10n.aboutVersion(_displayVersion),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],

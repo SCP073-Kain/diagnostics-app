@@ -60,8 +60,12 @@ class _AppPressScaleState extends State<AppPressScale> {
 /// A tap on a tab/sidebar row still switches programmatically (the new page
 /// enters from the side of the destination and the old one leaves the other
 /// way with a [Motion.standard] spring). A horizontal drag across the page
-/// pulls the neighbouring page in from that side, tracks the finger 1:1 and
-/// settles with the release velocity. [swipeOrder] defines the pages the
+/// follows the finger («за пальцем»): the finger moving left reveals the
+/// previous page, which slides in from the right — the side of the finger
+/// travel — and the finger moving right reveals the next one in from the
+/// left; it tracks the finger 1:1 and settles with the
+/// release velocity. Programmatic transitions are unchanged.
+/// [swipeOrder] defines the pages the
 /// gesture may visit (the bottom bar's four tabs on narrow layouts, all five
 /// sections on wide ones); when the current page is not in the order the
 /// swipe is disabled, so the drawer-only «Устройство» page never becomes a
@@ -197,7 +201,7 @@ class _AppMotionSwitcherState extends State<AppMotionSwitcher>
   void _onDragUpdate(DragUpdateDetails details) {
     if (!_dragging || _width <= 0) return;
     final next = _drag.value + details.delta.dx;
-    final direction = next < 0 ? 1 : (next > 0 ? -1 : 0);
+    final direction = next < 0 ? -1 : (next > 0 ? 1 : 0);
     if (direction == 0) {
       _drag.value = 0;
       return;
@@ -236,7 +240,7 @@ class _AppMotionSwitcherState extends State<AppMotionSwitcher>
     }
     final neighbor = direction == null
         ? null
-        : _neighborFor(direction < 0 ? 1 : -1);
+        : _neighborFor(direction < 0 ? -1 : 1);
     if (neighbor == null) {
       _settleDragTo(0, velocity: velocity);
       return;
@@ -338,6 +342,11 @@ class _AppMotionSwitcherState extends State<AppMotionSwitcher>
                 final neighbor = _neighborPage;
                 if (!reduce && neighbor != null && drag.abs() > 0.01) {
                   final progress = (drag.abs() / width).clamp(0.0, 1.0);
+                  // Finger-tracking geometry: drag < 0 means the finger went
+                  // left, the current page slides out left (offset = drag)
+                  // and the neighbour (previous) page enters from the right
+                  // edge (width + drag) — the side of the finger travel.
+                  // Do not invert — see «за пальцем» doc.
                   final neighborOffset = drag < 0
                       ? width + drag
                       : -width + drag;

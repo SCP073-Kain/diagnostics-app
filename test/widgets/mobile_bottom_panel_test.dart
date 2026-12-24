@@ -129,7 +129,7 @@ void main() {
     expect(selected.value, 0);
   });
 
-  testWidgets('horizontal swipe left from the first tab switches to the next '
+  testWidgets('horizontal swipe right from the first tab switches to the next '
       'tab in every glass mode', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -143,36 +143,97 @@ void main() {
       final slot = rect.width / 4;
       await tester.dragFrom(
         Offset(rect.center.dx, rect.bottom - 12),
-        Offset(-slot, 0),
+        Offset(slot, 0),
       );
       await settleSpring(tester);
       expect(
         selected.value,
         1,
-        reason: 'swipe left must move to the next tab in ${mode.name}',
+        reason: 'swipe right must move to the next tab in ${mode.name}',
       );
 
-      // Swipe right returns to the previous tab.
+      // Swipe left returns to the previous tab.
       final rect2 = tester.getRect(bar());
       await tester.dragFrom(
         Offset(rect2.center.dx, rect2.bottom - 12),
-        Offset(rect2.width / 4, 0),
+        Offset(-rect2.width / 4, 0),
       );
       await settleSpring(tester);
       expect(
         selected.value,
         0,
-        reason: 'swipe right must move to the previous tab in ${mode.name}',
+        reason: 'swipe left must move to the previous tab in ${mode.name}',
       );
     }
+  });
+
+  testWidgets('bar swipe follows the finger: left → previous, right → next',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final selected = ValueNotifier<int>(2);
+    await tester.pumpWidget(mobileHarness(selected: selected));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final rect = tester.getRect(bar());
+    final slot = rect.width / 4;
+
+    // Finger left → the PREVIOUS bar item.
+    await tester.dragFrom(
+      Offset(rect.center.dx, rect.bottom - 12),
+      Offset(-slot, 0),
+    );
+    await settleSpring(tester);
+    expect(selected.value, 1);
+
+    // Finger right → the NEXT bar item.
+    final rect2 = tester.getRect(bar());
+    await tester.dragFrom(
+      Offset(rect2.center.dx, rect2.bottom - 12),
+      Offset(slot, 0),
+    );
+    await settleSpring(tester);
+    expect(selected.value, 2);
+  });
+
+  testWidgets('bar flick commits exactly one step', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final selected = ValueNotifier<int>(1);
+    await tester.pumpWidget(mobileHarness(selected: selected));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final rect = tester.getRect(bar());
+    final swipe = await tester.startGesture(
+      Offset(rect.center.dx, rect.bottom - 12),
+    );
+    await swipe.moveBy(
+      const Offset(10, 0),
+      timeStamp: const Duration(milliseconds: 100),
+    );
+    await swipe.moveBy(
+      const Offset(10, 0),
+      timeStamp: const Duration(milliseconds: 110),
+    );
+    await swipe.moveBy(
+      const Offset(10, 0),
+      timeStamp: const Duration(milliseconds: 120),
+    );
+    await swipe.moveBy(
+      const Offset(4, 0),
+      timeStamp: const Duration(milliseconds: 130),
+    );
+    await swipe.up(timeStamp: const Duration(milliseconds: 140));
+    await settleSpring(tester);
+    expect(selected.value, 2);
   });
 
   testWidgets('release velocity decides the tab', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    // A short fast flick (well under half a slot) still moves to the next
-    // tab: the release velocity is handed to the settle spring.
+    // A short fast flick to the right (well under half a slot) still moves
+    // to the next tab: the release velocity is handed to the settle spring.
     final selected = ValueNotifier<int>(0);
     await tester.pumpWidget(mobileHarness(selected: selected));
     await tester.pump(const Duration(milliseconds: 400));
@@ -181,19 +242,19 @@ void main() {
       Offset(rect.center.dx, rect.bottom - 12),
     );
     await swipe.moveBy(
-      const Offset(-10, 0),
+      const Offset(10, 0),
       timeStamp: const Duration(milliseconds: 100),
     );
     await swipe.moveBy(
-      const Offset(-10, 0),
+      const Offset(10, 0),
       timeStamp: const Duration(milliseconds: 110),
     );
     await swipe.moveBy(
-      const Offset(-10, 0),
+      const Offset(10, 0),
       timeStamp: const Duration(milliseconds: 120),
     );
     await swipe.moveBy(
-      const Offset(-5, 0),
+      const Offset(5, 0),
       timeStamp: const Duration(milliseconds: 130),
     );
     await swipe.up(timeStamp: const Duration(milliseconds: 140));
@@ -240,11 +301,11 @@ void main() {
     final gesture = await tester.startGesture(
       Offset(rect.center.dx, rect.bottom - 12),
     );
-    await gesture.moveBy(const Offset(-24, 0));
+    await gesture.moveBy(const Offset(24, 0));
     await tester.pump(const Duration(milliseconds: 16));
-    await gesture.moveBy(const Offset(-24, 0));
+    await gesture.moveBy(const Offset(24, 0));
     await tester.pump(const Duration(milliseconds: 16));
-    await gesture.moveBy(const Offset(-24, 0));
+    await gesture.moveBy(const Offset(24, 0));
     await tester.pump(const Duration(milliseconds: 16));
     // The menu itself stays pinned: only the selection pill previews the
     // neighbouring item; the tab labels do not scroll.
@@ -278,7 +339,7 @@ void main() {
       final rect = tester.getRect(bar());
       await tester.dragFrom(
         Offset(rect.center.dx, rect.bottom - 12),
-        Offset(-rect.width / 4, 0),
+        Offset(rect.width / 4, 0),
       );
       await tester.pump();
       expect(selected.value, 1);
