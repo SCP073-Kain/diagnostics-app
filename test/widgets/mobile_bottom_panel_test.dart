@@ -1,12 +1,10 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/app.dart';
-import 'package:phone_intake_flutter/l10n/app_localizations.dart';
 import 'package:phone_intake_flutter/models/diagnostics.dart';
 import 'package:phone_intake_flutter/theme/app_accessibility.dart';
-import 'package:phone_intake_flutter/theme/design_tokens.dart';
+import 'package:phone_intake_flutter/navigation/nav_resolver.dart';
 import 'package:phone_intake_flutter/theme/glass_tokens.dart';
 import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
 import 'package:phone_intake_flutter/widgets/app_controls.dart';
@@ -14,16 +12,16 @@ import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
 import 'package:phone_intake_flutter/widgets/launch_intro.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const handleKey = ValueKey('bottom-bar-handle');
-const capsuleKey = ValueKey('bottom-bar-handle-capsule');
 const barKey = ValueKey('bottom-bar');
 
-Finder handle() => find.byKey(handleKey);
-Finder capsule() => find.byKey(capsuleKey);
 Finder bar() => find.byKey(barKey);
 
 /// A phone-sized surface with the real mobile bottom bar. Selection is
 /// observable through [selected] so gestures can be verified end to end.
+///
+/// R2: the manual fold (vertical pull, handle tap) is removed — the bar
+/// collapses into the bubble only while the drawer is open, so these tests
+/// cover only the tab swipe and the drawer morph.
 Widget mobileHarness({
   required ValueNotifier<int> selected,
   LiquidGlassMode mode = LiquidGlassMode.off,
@@ -93,8 +91,9 @@ void main() {
         .clearLocalesTestValue();
   });
 
-  testWidgets('narrow 360×800: handle is visible, follows the finger and '
-      'folds the panel', (tester) async {
+  testWidgets('narrow 360×800: the resting bar spans the slot with four tabs', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final selected = ValueNotifier<int>(0);
@@ -103,139 +102,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(bar(), findsOneWidget);
-    expect(handle(), findsOneWidget);
-    expect(capsule(), findsOneWidget);
-    // The visible capsule uses the design-system capsule radius.
-    final capsuleBox = tester.widget<DecoratedBox>(capsule());
-    final decoration = capsuleBox.decoration as BoxDecoration;
+    // The manual fold handle is gone: no handle keys anywhere.
+    expect(find.byKey(const ValueKey('bottom-bar-handle')), findsNothing);
     expect(
-      decoration.borderRadius,
-      BorderRadius.circular(AppTokens.radiusCapsule),
+      find.byKey(const ValueKey('bottom-bar-handle-capsule')),
+      findsNothing,
     );
-    expect(tester.getSize(capsule()), const Size(36, 4));
-
     final initial = tester.getRect(bar());
     expect(initial.height, GlassTokens.barHeight);
     expect(initial.width, greaterThan(initial.height));
-
-    // Pull down: the panel's top edge follows the finger 1:1 while its
-    // bottom edge stays anchored above the system gesture area.
-    final gesture = await tester.startGesture(tester.getCenter(handle()));
-    // The first ~18 px are the gesture slop: the drag starts, then the panel
-    // begins to follow the finger.
-    for (var step = 0; step < 5; step++) {
-      await gesture.moveBy(const Offset(0, 8));
-      await tester.pump(const Duration(milliseconds: 16));
+    for (final tab in ['intake', 'journal', 'statistics', 'about']) {
+      expect(find.byKey(ValueKey('bottom-nav-$tab')), findsOneWidget);
     }
-    final mid = tester.getRect(bar());
-    expect(mid.height, lessThan(initial.height));
-    expect(mid.height, greaterThan(GlassTokens.barFoldedHeight));
-    expect(mid.bottom, moreOrLessEquals(initial.bottom, epsilon: 0.01));
-    expect(capsule(), findsOneWidget);
-
-    for (var step = 0; step < 4; step++) {
-      await gesture.moveBy(const Offset(0, 8));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    await gesture.up();
-    await settleSpring(tester);
-
-    final folded = tester.getRect(bar());
     expect(
-      folded.height,
-      moreOrLessEquals(GlassTokens.barFoldedHeight, epsilon: 0.5),
+      find.byKey(const ValueKey('bottom-nav-device')),
+      findsNothing,
+      reason: '«Устройство» is drawer-only (R2)',
     );
-    expect(
-      folded.width,
-      moreOrLessEquals(GlassTokens.barFoldedWidth, epsilon: 0.5),
-    );
-    expect(find.byKey(const ValueKey('bottom-nav-intake')), findsNothing);
-    expect(handle(), findsOneWidget);
-    final semantics = tester.widget<Semantics>(handle());
-    expect(semantics.properties.label, 'Развернуть нижнюю панель');
-    expect(selected.value, 0, reason: 'folding must not change the section');
-  });
-
-  testWidgets('tapping the handle toggles the panel, like the drag', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(360, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final selected = ValueNotifier<int>(0);
-
-    await tester.pumpWidget(mobileHarness(selected: selected));
-    await tester.pump(const Duration(milliseconds: 400));
-
-    await tester.tap(handle());
-    await settleSpring(tester);
-    expect(
-      tester.getRect(bar()).height,
-      moreOrLessEquals(GlassTokens.barFoldedHeight, epsilon: 0.5),
-    );
-    expect(find.byKey(const ValueKey('bottom-nav-intake')), findsNothing);
-    expect(handle(), findsOneWidget);
-
-    await tester.tap(handle());
-    await settleSpring(tester);
-    expect(
-      tester.getRect(bar()).height,
-      moreOrLessEquals(GlassTokens.barHeight, epsilon: 0.5),
-    );
-    expect(find.byKey(const ValueKey('bottom-nav-intake')), findsOneWidget);
     expect(selected.value, 0);
-  });
-
-  testWidgets('the handle is a semantic button and works from the keyboard', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(360, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final selected = ValueNotifier<int>(0);
-
-    await tester.pumpWidget(mobileHarness(selected: selected));
-    await tester.pump(const Duration(milliseconds: 400));
-
-    final handleSemantics = tester.widget<Semantics>(handle());
-    expect(handleSemantics.properties.button, isTrue);
-    expect(handleSemantics.properties.expanded, isTrue);
-    expect(handleSemantics.properties.label, 'Свернуть нижнюю панель');
-    expect(handleSemantics.properties.hint, contains('Потяните панель вниз'));
-    expect(handleSemantics.properties.onTap, isNotNull);
-    expect(handleSemantics.properties.onCollapse, isNotNull);
-    expect(handleSemantics.properties.onExpand, isNull);
-
-    // Tab reaches the focusable handle; Enter activates the same toggle as
-    // the tap (TalkBack's onTap is wired to the identical callback).
-    const handleButtonKey = ValueKey('bottom-bar-handle-button');
-    for (var press = 0; press < 8; press++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-      final focusedInk = FocusManager.instance.primaryFocus?.context
-          ?.findAncestorWidgetOfExactType<InkWell>();
-      if (focusedInk?.key == handleButtonKey) break;
-    }
-    final focusedInk = FocusManager.instance.primaryFocus?.context
-        ?.findAncestorWidgetOfExactType<InkWell>();
-    expect(focusedInk?.key, handleButtonKey);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await settleSpring(tester);
-    expect(
-      tester.getRect(bar()).height,
-      moreOrLessEquals(GlassTokens.barFoldedHeight, epsilon: 0.5),
-    );
-
-    // The collapsed handle exposes the expand semantics and arrow shortcuts.
-    final collapsedSemantics = tester.widget<Semantics>(handle());
-    expect(collapsedSemantics.properties.expanded, isFalse);
-    expect(collapsedSemantics.properties.label, 'Развернуть нижнюю панель');
-    expect(collapsedSemantics.properties.onExpand, isNotNull);
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await settleSpring(tester);
-    expect(
-      tester.getRect(bar()).height,
-      moreOrLessEquals(GlassTokens.barHeight, epsilon: 0.5),
-    );
   });
 
   testWidgets('horizontal swipe left from the first tab switches to the next '
@@ -250,7 +134,6 @@ void main() {
 
       final rect = tester.getRect(bar());
       final slot = rect.width / 4;
-      // Start below the handle so the drag is a tab swipe, not a handle pull.
       await tester.dragFrom(
         Offset(rect.center.dx, rect.bottom - 12),
         Offset(-slot, 0),
@@ -277,9 +160,7 @@ void main() {
     }
   });
 
-  testWidgets('release velocity decides the tab and fold targets', (
-    tester,
-  ) async {
+  testWidgets('release velocity decides the tab', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -311,39 +192,30 @@ void main() {
     await swipe.up(timeStamp: const Duration(milliseconds: 140));
     await settleSpring(tester);
     expect(selected.value, 1);
+  });
 
-    // A short fast pull down from the handle also folds the panel, even
-    // though the drag distance alone is below the halfway point.
-    final selected2 = ValueNotifier<int>(0);
-    await tester.pumpWidget(mobileHarness(selected: selected2));
+  testWidgets('a drag never starts inside the system back-gesture zone', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final selected = ValueNotifier<int>(0);
+    await tester.pumpWidget(mobileHarness(selected: selected));
     await tester.pump(const Duration(milliseconds: 400));
-    final pull = await tester.startGesture(tester.getCenter(handle()));
-    await pull.moveBy(
-      const Offset(0, 10),
-      timeStamp: const Duration(milliseconds: 100),
+
+    // Without system gesture insets the reserved zone is the first 24 dp of
+    // the screen; the glass surface starts at 21 dp (barHorizontalPadding),
+    // so a drag at its very left edge falls inside the zone and must not
+    // move the indicator or commit a tab — the gesture belongs to the
+    // system.
+    final rect = tester.getRect(bar());
+    expect(rect.left, lessThanOrEqualTo(NavResolver.backGestureMargin + 1));
+    await tester.dragFrom(
+      Offset(rect.left + 2, rect.center.dy),
+      Offset(-120, 0),
     );
-    await pull.moveBy(
-      const Offset(0, 10),
-      timeStamp: const Duration(milliseconds: 110),
-    );
-    await pull.moveBy(
-      const Offset(0, 4),
-      timeStamp: const Duration(milliseconds: 120),
-    );
-    await pull.moveBy(
-      const Offset(0, 4),
-      timeStamp: const Duration(milliseconds: 130),
-    );
-    await pull.moveBy(
-      const Offset(0, 4),
-      timeStamp: const Duration(milliseconds: 140),
-    );
-    await pull.up(timeStamp: const Duration(milliseconds: 150));
     await settleSpring(tester);
-    expect(
-      tester.getRect(bar()).height,
-      moreOrLessEquals(GlassTokens.barFoldedHeight, epsilon: 0.5),
-    );
+    expect(selected.value, 0, reason: 'the back-gesture zone owns the drag');
   });
 
   testWidgets('horizontal swipe switches items without scrolling the menu', (
@@ -395,22 +267,6 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
 
-      // Tap folds instantly: one frame after the tap the pill is already at
-      // its final height (no spring frames are needed).
-      await tester.tap(handle());
-      await tester.pump();
-      expect(
-        tester.getRect(bar()).height,
-        moreOrLessEquals(GlassTokens.barFoldedHeight, epsilon: 0.01),
-      );
-
-      await tester.tap(handle());
-      await tester.pump();
-      expect(
-        tester.getRect(bar()).height,
-        moreOrLessEquals(GlassTokens.barHeight, epsilon: 0.01),
-      );
-
       // A swipe still changes the tab, landing on the target immediately.
       final rect = tester.getRect(bar());
       await tester.dragFrom(
@@ -422,9 +278,7 @@ void main() {
     }
   });
 
-  testWidgets('wide desktop layout has no mobile bar or handle', (
-    tester,
-  ) async {
+  testWidgets('wide desktop layout has no mobile bar', (tester) async {
     SharedPreferences.setMockInitialValues({});
     LaunchIntro.enabled = false;
     await tester.binding.setSurfaceSize(const Size(1280, 900));
@@ -446,8 +300,7 @@ void main() {
     expect(find.byType(GlassSidebarDestination), findsNWidgets(5));
     expect(find.byType(AppCollapsingBottomBar), findsNothing);
     expect(bar(), findsNothing);
-    expect(handle(), findsNothing);
-    expect(capsule(), findsNothing);
+    expect(find.byKey(const ValueKey('bottom-bar-handle')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

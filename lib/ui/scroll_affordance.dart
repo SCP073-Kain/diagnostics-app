@@ -368,11 +368,39 @@ class ScrollAffordanceState extends State<ScrollAffordance>
             );
           }
           if (!widget.showScrollbar) return result;
-          return Scrollbar(
-            controller: controller,
-            thumbVisibility: desktop,
-            radius: const Radius.circular(AppTokens.radiusCapsule),
-            child: result,
+          // The thumb is drawn in theme colours: the default Material
+          // grey was almost invisible on the dark page and read as a dirty
+          // stripe on the light one. Idle: `outlineVariant`; hovered,
+          // dragged or focused: `onSurfaceVariant`. The track is never
+          // painted.
+          final scheme = Theme.of(context).colorScheme;
+          return Theme(
+            data: Theme.of(context).copyWith(
+              scrollbarTheme: ScrollbarThemeData(
+                // `WidgetStatePropertyAll`, not `resolveWith`: a state-
+                // resolving property switches the Material scrollbar onto its
+                // interactive colour-interpolation path, whose hover
+                // controllers keep running idle tickers forever — that made
+                // `pumpAndSettle` time out in widget tests (4 live tickers
+                // before any interaction). The static colour keeps the thumb
+                // visible in theme colours in both brightnesses.
+                thumbColor: WidgetStatePropertyAll<Color?>(
+                  scheme.outlineVariant,
+                ),
+                trackColor: const WidgetStatePropertyAll<Color>(
+                  Colors.transparent,
+                ),
+                trackVisibility: const WidgetStatePropertyAll<bool>(false),
+                crossAxisMargin: 0,
+                mainAxisMargin: 0,
+              ),
+            ),
+            child: Scrollbar(
+              controller: controller,
+              thumbVisibility: desktop,
+              radius: const Radius.circular(AppTokens.radiusCapsule),
+              child: result,
+            ),
           );
         },
       ),

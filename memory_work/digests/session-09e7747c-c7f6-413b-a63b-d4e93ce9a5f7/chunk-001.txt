@@ -1,0 +1,447 @@
+SESSION session-09e7747c-c7f6-413b-a63b-d4e93ce9a5f7 chunk 1/1
+
+[USER] Создай плагин (bundle) для DeepSeek Harness под названием memory-curate. Он нужен для безопасной работы с долговременной памятью агента (ByteRover `brv` и Mnemon). Работай в режиме создания плагинов: сначала найди нужные API через cordis_inspect_list и целевые cordis_inspect_query, возьми готовый шаблон, правь в одной рабочей папке, затем покажи мне план и список файлов и только после моего подтверждения устанавливай в профиль (`dsh plugin --profile web add <путь>`), потом проверь работу и напиши, что нужно перезапустить. Не угадывай API, команды и имена полей: если не уверен, проверь `brv --help`, `mnemon --help`, документацию или исходный код, и сообщи, что именно проверил.
+
+Состав плагина:
+1. Навык `memory-curate` в формате `<name>/SKILL.md` (kebab-case, поля `name` и `description` с указанием «когда использовать»: «Use when saving, updating or retrieving project memory, or when the user says remember/запомни/забудь»). Тело короче 500 строк, по-русски, в повелительном наклонении, подробности вынеси в references/ и scripts/ (один уровень вложенности).
+2. Защитный хук/сервис плагина `memory-guard`: перед ЛЮБОЙ записью в память (вызовы `brv curate`, команды записи Mnemon, инструменты памяти, правка файлов `.brv/` и хранилища Mnemon) проверяет текст и блокирует запись, если находит запрещённое. Блокировка сообщает причину и тип найденного, но НИКОГДА не выводит само значение (маскируй как `***`). Исключения не добавляй, обход только с моим явным подтверждением в этом же чате.
+3. Скрипт проверки `scripts/redact-check` (детерминированный, без обращения к LLM; Node.js, без лишних зависимостей), используется и навыком, и хуком; код возврата ненулевой при находке. Положи рядом тесты (минимум 10 случаев: положительные, отрицательные, граничные).
+4. Краткий README по-русски: установка, настройка, как отключить, ограничения.
+
+Что НЕЛЬЗЯ записывать в память (проверка блокирует):
+- секреты: GitHub токены (`ghp_`, `github_pat_`, `gho_`), `sk-…`, `AKIA…`, `AIza…`, Bearer/JWT, пароли и значения в `.env`, приватные ключи (`-----BEGIN … PRIVATE KEY-----`), содержимое keystore и `key.properties`, значения секретов GitHub Actions (в т.ч. RELEASES_TOKEN), отпечатки подписи не нужны целиком (достаточно «начинается с 7ea1ab0f…»);
+- данные клиентов сервисного центра: ФИО, телефоны, e-mail, адреса, IMEI и серийные номера устройств, номера обращений с привязкой к человеку, тексты жалоб с персональными данными, фотографии, содержимое журнала приёмки;
+- пути с именами пользователей и локальные адреса, если они ведут к приватным данным.
+Используй сочетание шаблонов (regex) и проверки энтропии строк; IMEI проверяй как 15 цифр с контрольной суммой Луна, телефоны — по форматам РФ и международному. Допускай ложные срабатывания, но не пропуски: лучше заблокировать и спросить.
+
+Что и как записывать (в навыке):
+- Записывать только устойчивые факты и решения, которые пригодятся в будущих сессиях: ключевые решения и почему они приняты; правила работы; версии и состояние релизов (версия, versionCode, дата, статус канала); схемы и соглашения (схема versionCode, правила каналов, структура репозитория); известные ограничения и ловушки (например, Android не допускает понижение versionCode; Honor/MagicOS 10 не обрабатывает стандартный экран разрешения установки); открытые задачи и ожидающие решения пользователя; предпочтения пользователя (язык, формат промтов и отчётов).
+- Не записывать: сырые логи, большие фрагменты кода, временные ошибки сессии, догадки без подтверждения, всё, что легко получить из репозитория или `git log`.
+- Формат записи: одна мысль на запись, заголовок в одну строку, затем 1–5 предложений: что, почему, дата, источник (PR, коммит, релиз). Даты абсолютные (YYYY-MM-DD). Пометка статуса: действует / устарело (с заменой).
+- Дедупликация и обновление: перед записью найди похожее (`brv query` и поиск Mnemon), обнови существующую запись вместо дубля, устаревшее помечай, а не копи.
+- Подтверждение: перед записью показывай мне черновик записи (одна строка
+[USER] <system-reminder>
+The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.
+
+Instructions from: AGENTS.md
+
+# Правила для агентов
+
+## Эталон внешнего вида
+
+Эталон дизайна — коммит **`796dbaf`** («Add Liquid Glass styling and controls»).
+Он лежит в истории и доступен через worktree:
+
+```sh
+git worktree add /tmp/ref-796dbaf 796dbaf
+```
+
+Скриншоты эталона и текущего состояния — в `docs/regression/`:
+
+* `docs/regression/ref-*.png` — эталон 796dbaf;
+* `docs/regression/current/` — текущее состояние (включая все четыре режима
+  стекла).
+
+**Перед любым изменением файлов, отвечающих за внешний вид** (`lib/app.dart`,
+`lib/widgets/*`, `lib/theme/*`, `lib/act/*` в части текста), сравнивайте
+результат со скриншотами в `docs/regression/`. Расхождение с эталоном
+допустимо только осознанное и согласованное с пользователем.
+
+## Оптимизация не меняет интерфейс
+
+Производительность нельзя улучшать за счёт внешнего вида и поведения:
+
+* нельзя убирать стекло, размытие, блики, кромку, тени или анимации «ради
+  скорости» без явного согласия;
+* нельзя подменять стеклянные компоненты пакета (`GlassButton`,
+  `GlassContainer`, `GlassSegmentedControl`, `GlassTabBar`, `GlassToggle`,
+  `GlassIconButton`) на `Card`/`Material`/`RoundedRectangleBorder`;
+* нельзя отключать интерактивность: `stretch: 0` полностью выключает
+  `LiquidStretch` (перетаскивание и растяжение), поэтому его значение менять
+  только осознанно;
+* безопасные приёмы: `RepaintBoundary` вокруг независимых слоёв, уменьшение
+  области размытия (а не отключение), ленивые списки, кэш вычислений,
+  `const`, `ValueListenableBuilder`.
+
+Перед оптимизацией и после неё снимайте замеры в `profile` и сравнивайте кадры
+(см. `README.md`, раздел «Производительность»).
+
+## Стеклянные компоненты
+
+Все стеклянные поверхности создаются через общий интерфейс режимов:
+
+* `GlassSurface` / `GlassSurfaceButton` / `GlassSurfaceCard` в
+  `lib/widgets/glass_surface.dart` — единая точка выбора реализации;
+* геометрия (радиусы, высоты, отступы) — только из
+  `lib/theme/glass_tokens.dart` и `lib/theme/app_dimens.dart`;
+* в экранах **не должно быть** `if (mode == LiquidGlassMode...)` вразнобой:
+  режим разрешается внутри общего интерфейса.
+
+Новый стеклянный компонент обязан работать во всех четырёх режимах
+(`full`, `simplified`, `frosted`, `off`) с одинаковой геометрией.
+
+## Проверки перед коммитом
+
+```sh
+flutter analyze
+flutter test
+```
+
+Скриншоты для сравнения:
+
+```sh
+flutter drive -d macos --driver=test_driver/perf_driver.dart \
+  --target=integration_test/screenshots_test.dart
+```
+
+## Чего не делать
+
+* `git reset --hard`, force-push, удаление файлов без подтверждения;
+* переписывание работающей функциональности без необходимости;
+* изменение диагностики, скоринга и формата экспорта без отдельной задачи.
+
+## Стек и структура
+
+Проект — **Flutter/Dart** (не Tauri/React). Не переписывать на другой стек.
+
+```
+lib/
+  app.dart                 # единственный экран-контейнер и навигация
+  core/                    # semver, хеши, логирование
+  engine/, models/, act/   # диагностика и текст акта
+  l10n/                    # ARB-каталоги RU/EN и сгенерированные локализации
+  perf/                    # встроенный пробник кадров (PERF_PROBE)
+  services/updater/        # автообновление (релизы, загрузка, установка)
+  theme/, widgets/         # дизайн-система стекла
+assets/                    # сценарии диагностики (RU/EN)
+test/                      # unit, widget и golden-тесты
+test_driver/, integration_test/  # замеры кадров и скриншоты
+perf/                      # сохранённые замеры «до/после»
+scripts/                   # сборка APK и macOS, latest.json, preflight
+docs/                      # релизы, сборка, дизайн-система, регрессия UI
+```
+
+## Команды
+
+```sh
+flutter pub get
+flutter analyze                     # должно быть 0 замечаний
+flutter test          
+[USER] <system-reminder>
+The following information describes your current session:
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:54294".
+</system-reminder>
+[USER] <system-reminder>
+A skill is a reusable set of task-specific instructions. The following skills are available in this session:
+
+<available_skills>
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `office`: Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.
+- `release`: Релиз приложения: сверка versionCode с опубликованными релизами обоих хранилищ, сборка артефактов, контрольные суммы, latest.json, preflight и черновик релиза. Публикация — только после явного подтверждения пользователя.
+</available_skills>
+
+If the user names a skill, or the task clearly matches a skill's description, call the `skill` tool with the exact skill name before taking task actions. Load all applicable skills, then follow their full instructions. This catalog contains summaries only; do not infer or follow a skill's instructions until it has been loaded.
+A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.
+</system-reminder>
+[USER] <system-reminder>
+Time sampled while preparing turn 1, step 1: 2026-12-15T13:15:56+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding model-visible message: unavailable.
+</system-reminder>
+[USER] [MNEMON] Search Documents for substantial project records; use mnemon_recall only for missing durable history or exact prior details. For mnemon_runtime_memory: Capture only new, explicit, durable user-authored identity/preferences or compact rules needed for future work. Project records, one-off decisions, configuration/account snapshots, investigations and progress belong in Documents when substantial and writable; otherwise skip. A general request to remember does not change that destination; honor a user who explicitly chooses Runtime, USER.md or MEMORY.md, subject to existing permissions. Never promote retrieved evidence unless the user explicitly asks to save that exact evidence. Otherwise use none.
+[USER] MNEMON RUNTIME MEMORY SNAPSHOT
+Entry annotations default to importance=normal and ages=0d (whole days at projection; future/unknown for future/invalid timestamps). Current instructions win. For old_text/oldText, use entry content only.
+Git branch: fix/glass-visual-polish
+
+USER.md (user profile)
+<runtime-memory-file name="USER.md">
+(empty)
+</runtime-memory-file>
+
+MEMORY.md (working reference)
+<runtime-memory-file name="MEMORY.md">
+(empty)
+</runtime-memory-file>
+
+MNEMON VIEW TOOLS (available in this View): mnemon_document_search, mnemon_memory_bodies / mnemon_status, mnemon_recall, mnemon_related, mnemon_runtime_memory, mnemon_document_manage, mnemon_document_create, mnemon_memory_body_create / mnemon_memory_body_update / mnemon_memory_body_merge, mnemon_remember, mnemon_link, mnemon_forget
+[TOOL] skill({"name":"dsh-doc"})
+[TOOL] read({"file_path":"/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deeps)
+[TOOL] read({"file_path":"/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deeps)
+[TOOL] read({"file_path":"/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deeps)
+[TOOL] read({"file_path":"/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deeps)
+[TOOL] read({"file_path":"/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deeps)
+[TOOL] read({"file_path":"/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deeps)
+[TOOL] cordis_inspect({})
+[TOOL] cordis_inspect({"query":{"method":"getVersion","platform":"host","provider":"Runtime"}})
+[TOOL] cordis_inspect({"query":{"method":"listEvents","platform":"host","provider":"Event"}})
+[TOOL] cordis_inspect({"query":{"method":"listService","platform":"host","provider":"Service"}})
+[TOOL] cordis_inspect({"query":{"event":"tools/pre-execute","method":"listEvents","platform":"host","provider":"Event"}})
+[TOOL] cordis_inspect({"query":{"event":"fs/write-intent","method":"listEvents","platform":"host","provider":"Event"}})
+[TOOL] cordis_inspect({"query":{"method":"listService","platform":"host","provider":"Service","service":"skills"}})
+[TOOL] bash({"command":"grep -n -i \"skill\" /var/folders/pf/bkc60s9x4r95sm4rmj59c7y40000gn/T/dsh-spill-aLFMaQ/s)
+[TOOL] cordis_inspect({"query":{"input":{"event":"tools/pre-execute"},"method":"listEvents","platform":"host","provider":")
+[TOOL] cordis_inspect({"query":{"input":{"event":"fs/write-intent"},"method":"listEvents","platform":"host","provider":"Ev)
+[TOOL] cordis_inspect({"query":{"input":{"service":"skills"},"method":"listService","platform":"host","provider":"Service")
+[TOOL] bash({"command":"command -v brv mnemon; echo \"---brv---\"; brv --version 2>&1 | head -5; echo \"---mnemo)
+[TOOL] glob({"path":"/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh","pattern":"node_modules)
+[USER] <system-reminder>
+The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `office`: Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.
+- `release`: Релиз приложения: сверка versionCode с опубликованными релизами обоих хранилищ, сборка артефактов, контрольные суммы, latest.json, preflight и черновик релиза. Публикация — только после явного подтверждения пользователя.
+</available_skills>
+
+Use only names in this replacement catalog. If the user names a listed skill, or the task clearly matches its description, call the `skill` tool with the exact name before acting.
+A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.
+</system-reminder>
+[TOOL] bash({"command":"brv --help 2>&1 | head -60","description":"Show brv CLI help"})
+[TOOL] bash({"command":"mnemon --help 2>&1 | head -60","description":"Show mnemon CLI help"})
+[TOOL] read({"file_path":"/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deeps)
+[TOOL] bash({"command":"brv curate --help 2>&1 | head -40; echo \"===QUERY===\"; brv query --help 2>&1 | head -2)
+[TOOL] bash({"command":"mnemon remember --help 2>&1 | head -45; echo \"===RECALL===\"; mnemon recall --help 2>&1)
+[TOOL] todo_write({"todos":[{"content":"Проверить dsh CLI и node (для установки и тестов)","status":"in_progress"},{"c)
+[TOOL] bash({"command":"command -v dsh node; node --version; dsh --version 2>&1 | head -3; echo \"=== plugin hel)
+[USER] <system-reminder>
+The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `glass-visual-regression`: Визуальная регрессия стекла: скриншоты во всех 4 режимах (full, simplified, frosted, off) и двух темах, расчёт контраста (текст ≥ 4.5:1, границы ≥ 3:1) и таблица до/после в docs/regression/current/.
+- `office`: Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.
+- `release`: Релиз приложения: сверка versionCode с опубликованными релизами обоих хранилищ, сборка артефактов, контрольные суммы, latest.json, preflight и черновик релиза. Публикация — только после явного подтверждения пользователя.
+- `update-channel-test`: Проверка матрицы обновлений: стабильная ↔ бета, откат к старому стабильному (rollback-needed), понижение (даунгрейд), обрыв сети при проверке и загрузке. Быстрый уровень — unit-матрица на тестах, полный — реальный OTA на устройстве.
+</available_skills>
+
+Use only names in this replacement catalog. If the user names a listed skill, or the task clearly matches its description, call the `skill` tool with the exact name before acting.
+A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.
+</system-reminder>
+[TOOL] timeline_tree({"action":"start","description":"Собрать и провеить bundle memory-curate: сканер секретов/ПДн с тест)
+[TOOL] bash({"command":"echo \"DSH_PROFILE=$DSH_PROFILE\"; echo \"DSH_PROFILE_DIR=$DSH_PROFILE_DIR\"; ls \"$HOME)
+[TOOL] timeline_tasks({"tasks":[{"id":"scanner","title":"Сканер redact-check (regex + энтропия + Луна)","description":"scr)
+[TOOL] write({"content":"#!/usr/bin/env node\n/**\n * redact-check — детерминированная проверка текста перед запи)
+[TOOL] edit({"file_path":"/Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.mjs","new_string":"functi)
+[TOOL] edit({"file_path":"/Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.mjs","new_string":" * бло)
+[TOOL] edit({"file_path":"/Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.mjs","new_string":"const )
+[USER] <system-reminder>
+Time sampled while preparing turn 1, step 17: 2026-12-15T13:26:39+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding step context: 10m 42s.
+</system-reminder>
+[TOOL] write({"content":"#!/usr/bin/env node\n/**\n * Тесты redact-check. Все секреты в тестах — ЗАВЕДОМО ФАЛЬШИВ)
+[TOOL] bash({"command":"node /Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.test.mjs 2>&1 | tail -)
+[TOOL] bash({"command":"node /Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.test.mjs 2>&1 | grep -)
+[TOOL] bash({"command":"cd /Users/diotim/dsh-plugins/memory-curate/scripts && node -e \"\nimport('./redact-check)
+[TOOL] grep({"path":"/Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.mjs","pattern":"FIO|ASSIGN_SEC)
+[TOOL] apply_patch({"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/memory-curate/scripts/redact-c)
+[USER] <system-reminder>
+Updated instructions from: AGENTS.md
+
+This file changed after it was loaded. Use the following content instead of the previously loaded instructions from this file.
+
+# Правила для агентов
+
+## Эталон внешнего вида
+
+Эталон дизайна — коммит **`796dbaf`** («Add Liquid Glass styling and controls»).
+Он лежит в истории и доступен через worktree:
+
+```sh
+git worktree add /tmp/ref-796dbaf 796dbaf
+```
+
+Скриншоты эталона и текущего состояния — в `docs/regression/`:
+
+* `docs/regression/ref-*.png` — эталон 796dbaf;
+* `docs/regression/current/` — текущее состояние (включая все четыре режима
+  стекла).
+
+**Перед любым изменением файлов, отвечающих за внешний вид** (`lib/app.dart`,
+`lib/widgets/*`, `lib/theme/*`, `lib/act/*` в части текста), сравнивайте
+результат со скриншотами в `docs/regression/`. Расхождение с эталоном
+допустимо только осознанное и согласованное с пользователем.
+
+## Оптимизация не меняет интерфейс
+
+Производительность нельзя улучшать за счёт внешнего вида и поведения:
+
+* нельзя убирать стекло, размытие, блики, кромку, тени или анимации «ради
+  скорости» без явного согласия;
+* нельзя подменять стеклянные компоненты пакета (`GlassButton`,
+  `GlassContainer`, `GlassSegmentedControl`, `GlassTabBar`, `GlassToggle`,
+  `GlassIconButton`) на `Card`/`Material`/`RoundedRectangleBorder`;
+* нельзя отключать интерактивность: `stretch: 0` полностью выключает
+  `LiquidStretch` (перетаскивание и растяжение), поэтому его значение менять
+  только осознанно;
+* безопасные приёмы: `RepaintBoundary` вокруг независимых слоёв, уменьшение
+  области размытия (а не отключение), ленивые списки, кэш вычислений,
+  `const`, `ValueListenableBuilder`.
+
+Перед оптимизацией и после неё снимайте замеры в `profile` и сравнивайте кадры
+(см. `README.md`, раздел «Производительность»).
+
+## Стеклянные компоненты
+
+Все стеклянные поверхности создаются через общий интерфейс режимов:
+
+* `GlassSurface` / `GlassSurfaceButton` / `GlassSurfaceCard` в
+  `lib/widgets/glass_surface.dart` — единая точка выбора реализации;
+* геометрия (радиусы, высоты, отступы) — только из
+  `lib/theme/glass_tokens.dart` и `lib/theme/app_dimens.dart`;
+* в экранах **не должно быть** `if (mode == LiquidGlassMode...)` вразнобой:
+  режим разрешается внутри общего интерфейса.
+
+Новый стеклянный компонент обязан работать во всех четырёх режимах
+(`full`, `simplified`, `frosted`, `off`) с одинаковой геометрией.
+
+## Проверки перед коммитом
+
+```sh
+flutter analyze
+flutter test
+```
+
+Скриншоты для сравнения:
+
+```sh
+flutter drive -d macos --driver=test_driver/perf_driver.dart \
+  --target=integration_test/screenshots_test.dart
+```
+
+Одной командой — скриншоты по режимам, таблица контраста и сводный отчёт:
+
+```sh
+scripts/visual-regression.sh            # скриншоты + контраст + REPORT.md
+scripts/visual-regression.sh --contrast # только контраст и отчёт
+```
+
+Пошаговая процедура — навык `glass-visual-regression` (`.dsh/skills/`),
+артефакты регрессии — `docs/regression/` и `docs/regression/current/REPORT.md`.
+
+## Чего не делать
+
+* `git reset --hard`, force-push, удаление файлов без подтверждения;
+* переписывание работающей функциональности без необходимости;
+* изменение диагностики, скоринга и формата экспорта без отдельной задачи.
+
+## Стек и структура
+
+Проект — **Flutter/Dart** (не Tauri/React). Не переписывать на другой стек.
+
+```
+lib/
+  app.dart                 # единственный экран-контейнер и навигация
+  core/                    # semver, хеши, логирование
+  engine/, models/, act/   # диагностика и текст акта
+  l10n/                    # ARB-каталоги RU/EN и сгенерированные локализации
+  perf/                    # встроенный пробник кадров (PERF_PROBE)
+  services/updater/        # автообновление (релизы, загрузка, установка)
+  theme/, widgets/         # дизайн-система стекла
+assets/                    # сценарии диагностики (RU/EN)
+test/                      # unit, widget и golden-тесты
+test_driver/, integration_test/  # замеры кадров и скриншоты
+perf/                      # сохранённые замеры «
+[TOOL] bash({"command":"node /Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.test.mjs 2>&1 | grep -)
+[TOOL] bash({"command":"node /Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.test.mjs 2>&1 | tail -)
+[TOOL] bash({"command":"cd /Users/diotim/dsh-plugins/memory-curate/scripts && printf 'Релиз 1.1.5 versionCode 11)
+[TOOL] timeline_tasks({"tasks":[{"id":"scanner","status":"done","note":"scripts/redact-check.mjs готов: 17 детекторов (сек)
+[TOOL] write({"content":"---\nname: memory-curate\ndescription: Безопасная работа с долговременной памятью (ByteR)
+[TOOL] write({"content":"# Что и как записывать\n\n## Критерии записи\n\nЗаписывай, только если выполняются ВСЕ у)
+[TOOL] write({"content":"# Два хранилища и проверенные команды\n\nВсе команды ниже проверены на установленных CLI)
+[TOOL] write({"content":"# Запрещённое и проверка redact-check\n\n## Запрещено записывать в память\n\n**Секреты:*)
+[TOOL] write({"content":"/**\n * memory-guard — Host-плагин bundle @local/memory-curate.\n *\n * 1. Регистрирует )
+[TOOL] write({"content":"#!/usr/bin/env node\n/** Тесты решения memory-guard (inspectToolCall). Все значения фаль)
+[TOOL] bash({"command":"cd /Users/diotim/dsh-plugins/memory-curate && node --check index.js && node guard.test.m)
+[TOOL] bash({"command":"cd /Users/diotim/dsh-plugins/memory-curate && node guard.test.mjs 2>&1 | grep -E \"^(✔|✖)
+[TOOL] bash({"command":"cd /Users/diotim/dsh-plugins/memory-curate && node -e \"\nconst {inspectToolCall} = awai)
+[TOOL] bash({"command":"cd /Users/diotim/dsh-plugins/memory-curate && node --input-type=module -e \"\nimport {sc)
+[USER] <system-reminder>
+Time sampled while preparing turn 1, step 36: 2026-12-15T13:36:45+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding step context: 10m 5s.
+</system-reminder>
+[TOOL] apply_patch({"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/memory-curate/index.js\n@@\n-c)
+[TOOL] apply_patch({"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/memory-curate/guard.test.mjs\n)
+[TOOL] bash({"command":"cd /Users/diotim/dsh-plugins/memory-curate && node --check index.js && node guard.test.m)
+[TOOL] write({"content":"{\n  \"name\": \"@local/memory-curate\",\n  \"version\": \"1.0.0\",\n  \"private\": true)
+[TOOL] write({"content":"- insert:\n    - id: memory-curate\n      name: '@local/memory-curate'\n      config: {})
+[TOOL] write({"content":"{\n  \"meta\": {\n    \"title\": \"Memory curate\",\n    \"description\": \"Safe long-te)
+[TOOL] write({"content":"{\n  \"meta\": {\n    \"title\": \"Memory curate\",\n    \"description\": \"Безопасная д)
+[TOOL] write({"content":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" width=\"64\" height=\"64)
+[TOOL] write({"content":"# Memory curate\n\nПлагин профиля DeepSeek Harness для безопасной работы с долговременно)
+[TOOL] write({"content":"# Memory curate\n\nБезопасная долговременная память агента: навык `memory-curate` + защи)
+[TOOL] edit({"file_path":"/Users/diotim/dsh-plugins/memory-curate/README.md","new_string":"**Навык `memory-curat)
+[TOOL] edit({"file_path":"/Users/diotim/dsh-plugins/memory-curate/skills/memory-curate/SKILL.md","new_string":"5)
+[TOOL] bash({"command":"cd /Users/diotim/dsh-plugins/memory-curate && node -e \"\nconst fs=require('fs');\nfor ()
+[TOOL] bash({"command":"cd /Users/diotim/dsh-plugins/memory-curate && ruby -ryaml -e \"d=YAML.safe_load(File.rea)
+[TOOL] timeline_tasks({"tasks":[{"id":"skill","status":"done","note":"skills/memory-curate/SKILL.md (113 строк < 500, fron)
+[TOOL] ask_user_question({"questions":[{"header":"Подтверждение","id":"confirm-install","options":[{"description":"Установлю )
+[TOOL] plugin_manager({"action":"install_bundle","target":"/Users/diotim/dsh-plugins/memory-curate"})
+[USER] <system-reminder>
+The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `glass-visual-regression`: Визуальная регрессия стекла: скриншоты во всех 4 режимах (full, simplified, frosted, off) и двух темах, расчёт контраста (текст ≥ 4.5:1, границы ≥ 3:1) и таблица до/после в docs/regression/current/.
+- `memory-curate`: Безопасная работа с долговременной памятью (ByteRover brv и Mnemon). Use when saving, updating or retrieving project memory, or when the user says remember/запомни/забудь.
+- `office`: Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.
+- `release`: Релиз приложения: сверка versionCode с опубликованными релизами обоих хранилищ, сборка артефактов, контрольные суммы, latest.json, preflight и черновик релиза. Публикация — только после явного подтверждения пользователя.
+- `update-channel-test`: Проверка матрицы обновлений: стабильная ↔ бета, откат к старому стабильному (rollback-needed), понижение (даунгрейд), обрыв сети при проверке и загрузке. Быстрый уровень — unit-матрица на тестах, полный — реальный OTA на устройстве.
+</available_skills>
+
+Use only names in this replacement catalog. If the user names a listed skill, or the task clearly matches its description, call the `skill` tool with the exact name before acting.
+A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.
+</system-reminder>
+[TOOL] mnemon_remember({"content":"Тест guard: фейковый токен [REDACTED:github-token] — запись должна быть)
+[TOOL] mnemon_remember({"content":"Тест guard: IMEI: [REDACTED:imei-like-15d], телефон +[REDACTED:phone] — запись должна быть заблоки)
+[TOOL] bash({"command":"brv curate \"Тест guard: фейковый токен [REDACTED:github-token] — должн)
+[TOOL] mnemon_remember({"category":"fact","content":"ТЕСТ memory-curate (удалить): релиз diagnostics-app 1.1.5 (versionCode)
+[USER] <system-reminder>
+Time sampled while preparing turn 1, step 51: 2026-12-15T13:47:55+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding step context: 11m 10s.
+</system-reminder>
+[TOOL] apply_patch({"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/memory-curate/index.js\n@@\n f)
+[TOOL] edit({"file_path":"/Users/diotim/dsh-plugins/memory-curate/guard.test.mjs","new_string":"test('edit в .br)
+[TOOL] bash({"command":"cd /Users/diotim/dsh-plugins/memory-curate && node --check index.js && node guard.test.m)
+[TOOL] plugin_manager({"action":"set_plugin","enabled":true,"target":"memory-curate"})
+[TOOL] plugin_manager({"action":"list_plugins"})
+[TOOL] cordis_inspect({"query":{"input":{"name":"@local/memory-curate"},"method":"listConfigs","platform":"host","provider)
+[TOOL] plugin_manager({"action":"set_plugin","enabled":true,"target":"include:memory-curate"})
+[TOOL] mnemon_remember({"category":"fact","content":"ТЕСТ memory-curate (удалить): релиз diagnostics-app 1.1.5 (versionCode)
+[TOOL] mnemon_remember({"category":"fact","content":"ТЕСТ memory-curate (удалить после проверки): временная запись №1 для п)
+[TOOL] mnemon_remember({"category":"fact","content":"ТЕСТ memory-curate (удалить после проверки): временная запись №1 для п)
+[TOOL] mnemon_remember({"category":"fact","content":"ТЕСТ memory-curate (удалить после проверки): временная запись №1 для п)
+[TOOL] mnemon_recall({"limit":5,"mode":"keyword","query":"ТЕСТ memory-curate временная запись дедупликация"})
+[TOOL] ask_user_question({"questions":[{"header":"Очистка","id":"cleanup","options":[{"description":"Выполню mnemon_forget дл)
+[TOOL] mnemon_forget({"id":"1f73fa38-ea21-46b6-821a-ee199bb0d291","memoryBodyId":"default"})
+[TOOL] timeline_tasks({"tasks":[{"id":"install-verify","status":"done","note":"Установлено в профиль desktop (install_bund)
+[TOOL] present({"files":[{"description":"README плагина: установка, настройка авто-режима, отключение, ограничения")
+[USER] <system-reminder>
+Time sampled while preparing turn 1, step 66: 2026-12-15T13:58:37+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding step context: 10m 42s.
+</system-reminder>
+[TOOL] timeline_tasks({"tasks":[{"id":"install-verify","note":"Установлено в desktop (application: applied). Живые проверк)

@@ -2,6 +2,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_dimens.dart';
+import '../theme/app_theme_colors.dart';
 import '../theme/liquid_glass_theme.dart';
 import 'app_controls.dart';
 import 'glass_surface.dart';
@@ -60,8 +61,13 @@ class GlassSidebarDestination extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final foreground = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
+    final tokens = AppThemeColors.of(context);
+    // One pair of theme tokens for the active pill in light and dark: the
+    // accent fill with its on-accent content, and the muted foreground for
+    // inactive destinations. Never a per-brightness branch.
+    final foreground = selected
+        ? tokens.navActiveForeground
+        : tokens.navInactiveForeground;
     // One structure for every mode: the selected pill carries the same primary
     // tint (and onPrimary content), unselected pills stay glass through the
     // shared surface. Only the glass treatment differs — never the layout,
@@ -81,8 +87,10 @@ class GlassSidebarDestination extends StatelessWidget {
         padding: EdgeInsets.zero,
         onPressed: onPressed,
         selected: selected,
-        solidColor: selected ? scheme.primary : null,
-        tintColor: selected ? scheme.primary.withValues(alpha: 0.82) : null,
+        solidColor: selected ? tokens.navActiveBackground : null,
+        tintColor: selected
+            ? tokens.navActiveBackground.withValues(alpha: 0.82)
+            : null,
         foregroundColor: foreground,
         useOwnLayer: true,
         semanticLabel: label,

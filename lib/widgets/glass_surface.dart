@@ -85,6 +85,11 @@ class GlassSurface extends StatelessWidget {
         tintColor ??
         (style.shader || style.blurSigma > 0
             ? GlassTokens.fill(scheme, brightness, style, panel: panel)
+            : panel
+            // A panel without blur (`off`) is a container for text: in dark
+            // mode it sits on the fully opaque page surface so no translucent
+            // backdrop can bleed through, keeping the theme's outline border.
+            ? GlassTokens.panelFallbackFill(scheme, brightness)
             : GlassTokens.offFill(scheme, brightness));
     final settings = panel
         ? LiquidGlassSettings(

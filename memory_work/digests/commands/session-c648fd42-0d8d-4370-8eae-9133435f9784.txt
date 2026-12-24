@@ -1,0 +1,77 @@
+[bash] mneko wake 2>&1 | head -5; echo "---"; pwd; git status -sb | head -20; git log --oneline -5
+
+[bash] ls lib lib/widgets lib/theme lib/models lib/services 2>/dev/null
+
+[bash] git status -s | wc -l; git diff --stat | tail -5; echo ---; ls lib/widgets/device lib/widgets/journal lib/services/device lib/ui 2>/dev/null; echo ---; ls test test/widgets 2>/dev/null | head -40
+
+[bash] git diff --stat | head -45
+
+[bash] ls lib/widgets/device/ -la; wc -l lib/app.dart lib/widgets/device_section.dart lib/widgets/glass_sidebar.dart lib/widgets/device/*.dart lib/models/device.dart lib/services/device/battery_probe_service.dart
+
+[bash] flutter analyze 2>&1 | tail -20
+
+[bash] grep -n "class\|merge\|probe" lib/models/device.dart | head -60
+
+[bash] grep -rn "900\|1280" lib/widgets/device_section.dart lib/app.dart | grep -i "break\|width\|900\|1280" | head -20; echo ---; grep -n "class \w" lib/widgets/glass_sidebar.dart; grep -n "expanded\|collapsed" lib/widgets/glass_sidebar.dart | head
+
+[bash] flutter test 2>&1 | tail -30
+
+[bash] grep -n "sidebar\|Sidebar\|NavigationRail\|NavigationBar\|BottomNavigation" lib/app.dart | head -40
+
+[bash] grep -n "connectedDevices\|Подключено устройств\|unavailable\|Недоступно" lib/l10n/app_ru.arb | head -20; echo ---; grep -n "probeMissing\|disconnected\|StatusBanner\|loading" lib/widgets/device/status_banner.dart | head -20
+
+[bash] grep -rn "skip:" test/ --include="*.dart" | grep -v "^Binary" | head; echo ---; sed -n 560,660p test/widgets/device_card_test.dart
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_card_test.dart","new_string":"      final panel = find.byType(AppExpandablePanel);\n      expect(panel, findsOneWidget);\n      // The panel header sits below the fold in an 800x600 viewport; bring\n      // it into view first so the tap actually lands on the widget.\n      await tester.ensureVisible(\n        find.descendant(of: panel, matching: find.byType(Text)).first,\n      );\n      await tester.pumpAndSettle();\n      await tester.tap(find.descendant(of: panel, matching: find.byType(Text)).first);","old_strin
+
+[bash] grep -n "matchesGoldenFile\|name:\|_widths\|narrow\|wide\|rail" test/device_layout_golden_test.dart | head -40
+
+[bash] grep -rn "Color(0x" lib/widgets lib/app.dart lib/ui | head; echo "--- tooltip:"; grep -n "Tooltip\|deviceUnavailableShort\|deviceUnavailable" lib/widgets/device/info_row.dart lib/l10n/app_ru.arb | head; echo "--- placeholder:"; grep -rn "000081\|udid\|Udid\|serial" lib/widgets/device/device_card.dart | head; echo "--- bottom pad:"; grep -rn "scrollBottomPad\|bottomPadding\|EdgeInsets.only(bottom" lib/widgets/device_section.dart lib/app.dart | head
+
+[bash] grep -n "deviceUnavailable\|unavailableShort" lib/l10n/app_ru.arb; echo ---; sed -n 380,430p lib/ui/scroll_affordance.dart
+
+[bash] grep -n "_edgeGradient\|ShaderMask\|BlendMode\|edgeFadeSize\|enableEdgeFade" lib/ui/scroll_affordance.dart | head -20
+
+[bash] grep -n "ScrollAffordance\|edgeFadeSize\|padding:" lib/widgets/device_section.dart | head -30; echo ---; grep -n "class ScrollAffordanceView\|edgeFadeSize" lib/ui/scroll_affordance.dart | head; sed -n 340,365p lib/ui/scroll_affordance.dart
+
+[bash] grep -rln "InfoRow\|UnavailableTile" test/ | head; echo ---; grep -n "skipGolden" test/golden_utils.dart test/*.dart 2>/dev/null | head -3; sed -n 1,30p $(grep -rln "bool skipGolden" test/ | head -1)
+
+[bash] grep -n "InfoRow\|UnavailableTile" test/widgets/device_section_test.dart | head; echo ---; grep -n "group(" test/widgets/device_section_test.dart | head -20
+
+[bash] sed -n 240,330p test/widgets/device_section_test.dart
+
+[bash] flutter test test/widgets/device_card_test.dart 2>&1 | tail -8
+
+[bash] grep -n "Color\|scheme\|AppTokens" lib/widgets/device/battery_ring.dart | head -15
+
+[bash] sed -n 1,40p test/ui/width_matrix_test.dart; echo ===; grep -n "testWidgets(" test/ui/screens_scroll_test.dart test/ui/adaptive_shell_test.dart | head -20
+
+[bash] git status -s | grep "^??" | head -30; echo ---; git show HEAD:test/goldens/device-layout-narrow-off-light.png > /tmp/before-narrow.png 2>/dev/null && echo extracted; git show HEAD:test/goldens/device-layout-rail-off-light.png > /tmp/before-rail.png 2>/dev/null && echo extracted2
+
+[bash] flutter test 2>&1 | tail -5
+
+[bash] ls -la docs/regression/device-ui-fix/ 2>/dev/null; echo ---; find docs/regression/device-ui-fix -name "*.md" -exec head -60 {} \;
+
+[bash] ls docs/regression/device-ui-fix/after docs/regression/device-ui-fix/before
+
+[bash] { git status -s | grep -v "^?? .brv"; } | sed 's/^/  /'
+
+[bash] grep -n "testWidgets(\|group(" test/ui/device_matrix_test.dart test/ui/journal_mobile_test.dart | head -20
+
+[bash] sed -n 390,410p test/ui/device_matrix_test.dart; echo ---; sed -n 95,115p test/ui/journal_mobile_test.dart
+
+[bash] grep -n "^version:" pubspec.yaml; git log --oneline -3 -- pubspec.yaml; git diff pubspec.yaml | head -5
+
+[bash] export ADB="$HOME/Library/Android/sdk/platform-tools/adb"; "$ADB" devices -l; echo ---; grep -n "applicationId\|APP_ID_SUFFIX" android/app/build.gradle.kts | head -5; ls android/keystore.properties 2>/dev/null && echo keystore-ok
+
+[bash] export ADB="$HOME/Library/Android/sdk/platform-tools/adb"; P=com.example.phone_intake_flutter; "$ADB" -s AE3UVB6311002931 shell dumpsys package "$P" | grep -E "versionCode=|versionName=|firstInstallTime|lastUpdateTime" | head -6
+
+[bash] grep -n "version\|2\.4\.3\|34" test/android_manifest_test.dart | head -10
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/pubspec.yaml","new_string":"version: 2.4.3-beta.5+35","old_string":"version: 2.4.3-beta.4+34"}
+
+[bash] flutter test 2>&1 | tail -3
+
+[bash] mkdir -p logs; export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; scripts/build-android.sh release > logs/build-release.log 2>&1; echo "exit=$?" >> logs/build-release.log
+
+[bash] mkdir -p logs; scripts/build-macos.sh > logs/build-macos.log 2>&1; echo "exit=$?" >> logs/build-macos.log

@@ -1,0 +1,661 @@
+SESSION session-474d7c93-4586-402b-bae7-c44973199e3f chunk 1/1
+
+[USER] Ты — автор скилла android-on-device-manual-qa. Доработай черновик, не теряя новых правил (applicationId из build.gradle.kts, покадровая диагностика анимаций через screenrecord, пункт 14 про противоречие кадра и кода). Сначала дождись результата бэктеста 0/10 и сравни с текущей версией. Не принимай черновик, если он хуже.
+
+## Исправить
+1. Скрипт извлечения кадров: сейчас он «реконструирован из фрагментов». Запусти его на реальной записи, исправь ошибки и положи в scripts/extract_frames.* (не в тело SKILL.md). В скилле оставь только команду вызова и ожидаемый вывод.
+2. Размер: SKILL.md ~29 КБ. Вынеси пайплайн screenrecord, детали applicationId и диагностику SharedPreferences в references/, оставь в SKILL.md краткие шаги и ссылки.
+3. Кроссплатформенность: сейчас раздел 5 завязан на Swift/AVFoundation (macOS). Добавь определение окружения и запасные варианты: ffmpeg (если есть), Python+OpenCV, цикл adb exec-out screencap -p. Поменяй формулировки «без ffmpeg» на «ffmpeg необязателен».
+4. Частота кадров: вместо фиксированного шага 0.034 с извлекай все кадры с таймкодами (имена fNNNN-SS.SSS.png сохранить). Для анализа первого кадра анимации нужна частота записи устройства.
+5. Ограничение энкодера:
+   - Пониженное разрешение лечится явным `--size WxH`, равным физическому разрешению (с учётом лимитов энкодера). Добавь в команду записи.
+   - Формулировку «это ограничение инструмента, не регрессия» замени гипотезой, обязательной к проверке независимым способом: `adb shell dumpsys gfxinfo <pkg> framestats`, `flutter drive --profile` (PERF_PHASE, jank16/jank32) или FrameTiming. Если метрики подтверждают провал — это баг приложения.
+6. Масштаб анимаций: перед QA анимаций проверить `settings get global animator_duration_scale` (и window/transition_animation_scale). Если 0 — Flutter считает анимации отключёнными (MediaQuery.disableAnimations) и круговые/stagger-анимации не покажутся. Временно выставить 1, в конце восстановить исходное значение (в бейзлайн-раздел фиксации настроек).
+7. Координаты тапов: если скриншот уменьшен, пересчитывать через `adb shell wm size`; по возможности брать координаты из `uiautomator dump`. Добавь шаг проверки масштаба.
+8. applicationId: учесть productFlavors и buildTypes (applicationIdSuffix у разных flavor), а также запасную проверку через `aapt dump badging <apk>` или `adb shell pm list packages | grep`.
+9. Приватность: после QA удалять записи/скриншоты с устройства (`adb shell rm`), не коммитить в репозиторий кадры с личными данными; добавить пункт в «Проверку».
+
+## Добавить eval-кейсы
+- Неправильный applicationId из-за flavor/suffix: скилл должен найти верный.
+- animator_duration_scale = 0: скилл должен заметить, исправить на время теста и вернуть обратно.
+- Запись в пониженном разрешении: скилл использует --size и не делает выводов по размытому кадру.
+- Нет ffmpeg и нет macOS: скилл выбирает запасной способ.
+- Кадр, противоречащий коду: скилл повторяет живую проверку, а не доверяет одному источнику.
+
+## Формат ответа
+1. Таблица «что менял и почему».
+2. Новый SKILL.md, references/*, scripts/* целиком.
+3. Результат бэктеста до/после по каждому кейсу и сравнение с предыдущим.
+[USER] <system-reminder>
+The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.
+
+Instructions from: AGENTS.md
+
+# Правила для агентов
+
+## Эталон внешнего вида
+
+Эталон дизайна — коммит **`796dbaf`** («Add Liquid Glass styling and controls»).
+Он лежит в истории и доступен через worktree:
+
+```sh
+git worktree add /tmp/ref-796dbaf 796dbaf
+```
+
+Скриншоты эталона и текущего состояния — в `docs/regression/`:
+
+* `docs/regression/ref-*.png` — эталон 796dbaf;
+* `docs/regression/current/` — текущее состояние (включая все четыре режима
+  стекла).
+
+**Перед любым изменением файлов, отвечающих за внешний вид** (`lib/app.dart`,
+`lib/widgets/*`, `lib/theme/*`, `lib/act/*` в части текста), сравнивайте
+результат со скриншотами в `docs/regression/`. Расхождение с эталоном
+допустимо только осознанное и согласованное с пользователем.
+
+## Оптимизация не меняет интерфейс
+
+Производительность нельзя улучшать за счёт внешнего вида и поведения:
+
+* нельзя убирать стекло, размытие, блики, кромку, тени или анимации «ради
+  скорости» без явного согласия;
+* нельзя подменять стеклянные компоненты пакета (`GlassButton`,
+  `GlassContainer`, `GlassSegmentedControl`, `GlassTabBar`, `GlassToggle`,
+  `GlassIconButton`) на `Card`/`Material`/`RoundedRectangleBorder`;
+* нельзя отключать интерактивность: `stretch: 0` полностью выключает
+  `LiquidStretch` (перетаскивание и растяжение), поэтому его значение менять
+  только осознанно;
+* безопасные приёмы: `RepaintBoundary` вокруг независимых слоёв, уменьшение
+  области размытия (а не отключение), ленивые списки, кэш вычислений,
+  `const`, `ValueListenableBuilder`.
+
+Перед оптимизацией и после неё снимайте замеры в `profile` и сравнивайте кадры
+(см. `README.md`, раздел «Производительность»).
+
+## Стеклянные компоненты
+
+Все стеклянные поверхности создаются через общий интерфейс режимов:
+
+* `GlassSurface` / `GlassSurfaceButton` / `GlassSurfaceCard` в
+  `lib/widgets/glass_surface.dart` — единая точка выбора реализации;
+* геометрия (радиусы, высоты, отступы) — только из
+  `lib/theme/glass_tokens.dart` и `lib/theme/app_dimens.dart`;
+* в экранах **не должно быть** `if (mode == LiquidGlassMode...)` вразнобой:
+  режим разрешается внутри общего интерфейса.
+
+Новый стеклянный компонент обязан работать во всех четырёх режимах
+(`full`, `simplified`, `frosted`, `off`) с одинаковой геометрией.
+
+## Проверки перед коммитом
+
+```sh
+flutter analyze
+flutter test
+```
+
+Скриншоты для сравнения:
+
+```sh
+flutter drive -d macos --driver=test_driver/perf_driver.dart \
+  --target=integration_test/screenshots_test.dart
+```
+
+Одной командой — скриншоты по режимам, таблица контраста и сводный отчёт:
+
+```sh
+scripts/visual-regression.sh            # скриншоты + контраст + REPORT.md
+scripts/visual-regression.sh --contrast # только контраст и отчёт
+```
+
+Пошаговая процедура — навык `glass-visual-regression` (`.dsh/skills/`),
+артефакты регрессии — `docs/regression/` и `docs/regression/current/REPORT.md`.
+
+## Чего не делать
+
+* `git reset --hard`, force-push, удаление файлов без подтверждения;
+* переписывание работающей функциональности без необходимости;
+* изменение диагностики, скоринга и формата экспорта без отдельной задачи.
+
+## Стек и структура
+
+Проект — **Flutter/Dart** (не Tauri/React). Не переписывать на другой стек.
+
+```
+lib/
+  app.dart                 # единственный экран-контейнер и навигация
+  core/                    # semver, хеши, логирование
+  engine/, models/, act/   # диагностика и текст акта
+  l10n/                    # ARB-каталоги RU/EN и сгенерированные локализации
+  perf/                    # встроенный пробник кадров (PERF_PROBE)
+  services/updater/        # автообновление (релизы, загрузка, установка)
+  theme/, widgets/         # дизайн-система стекла
+assets/                    # сценарии диагностики (RU/EN)
+test/                      # unit, widget и golden-тесты
+test_driv
+[USER] <system-reminder>
+The following information describes your current session:
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:62840".
+</system-reminder>
+[USER] <system-reminder>
+A skill is a reusable set of task-specific instructions. The following skills are available in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `android-device-stats-provider`: Сборка провайдера статистики Android-устройства для десктоп-приложения: снятие реальных adb-выводов в фикстуры (getprop, dumpsys battery/wifi, /proc/meminfo, df -h, /proc/uptime) с маскировкой серийников, толерантные парсеры с тестами на захваченных фикстурах и мусорном вводе, инъекция провайдера в widget-тесты без adb, гейты и живая визуальная регрессия. Использовать, когда нужно добавить или обновить сбор статистики устройства, написать парсер adb-команды по фикстуре или отвязать widget-тес...
+- `android-display-refresh-rate-debugging`: Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS. Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate) в покое, при скролле и на холодном старте. Проверка vote через dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE, FrameRateOverrides). Проверка настроек (settings list global/system/secure) и термальных ограничений. Сверка git log по android/ и display-коду как критерий «регресс не внесён нашей веткой». Использовать, ...
+- `android-on-device-manual-qa`: Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK, фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом через sips, координатные тапы/свайпы с контролем после каждого действия, cold start при «пропавшем» UI, диагностика через SharedPreferences, когда ROM прячет stdout/logcat. Использовать, когда пользователь просит провести ручную проверку/QA приложения на телефоне.
+- `changelog-generator`: Automatically creates user-facing changelogs from git commits by analyzing commit history, categorizing changes, and transforming technical commits into clear, customer-friendly release notes. Turns hours of manual changelog writing into minutes of automated generation.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-feature-intake-planning`: Приёмка новой фичи в существующем Flutter-приложении: разведка репозитория только чтением (стек, навигация, ближайший аналог раздела, платформенные ограничения, дизайн/motion-токены), структурированные вопросы пользователю с рекомендованными вариантами, фиксация плана в документе проекта и дереве задач, отчёт с нумерованными решениями. Использовать, когда просят добавить новый раздел/фичу в существующее Flutter-приложение, «провести разведку» или «составить план» до реализации.
+- `flutter-fluid-design`: Каноны плавных интерфейсов Apple для Flutter. Использовать при создании или правке жестов, анимаций, шторок, диало
+[USER] <system-reminder>
+Time sampled while preparing turn 1, step 1: 2026-12-19T18:43:10+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding model-visible message: unavailable.
+</system-reminder>
+[USER] [MNEMON] Search Mnemon Documents for substantial project records. Call mnemon_recall for missing history. Skip mnemon_runtime_memory unless the Runtime capture filter selects the entry.
+[USER] MNEMON RUNTIME MEMORY SNAPSHOT
+Entry annotations default to importance=normal and ages=0d (whole days at projection; future/unknown for future/invalid timestamps). Current instructions win. For old_text/oldText, use entry content only.
+Git branch: feat/reveal-polish
+
+USER.md (user profile)
+<runtime-memory-file name="USER.md">
+(empty)
+</runtime-memory-file>
+
+MEMORY.md (working reference)
+<runtime-memory-file name="MEMORY.md">
+[created=3d; updated=3d]
+Публикация релизов diagnostics-app: загружать сразу в стабильный канал, а не в бета-канал (указал пользователь 2026-12-15 после проверки сборки на телефоне; бета — только по отдельному запросу).
+§
+[created=2d; updated=2d]
+Замер FPS Flutter-приложения на Honor (Mali/Impeller): dumpsys gfxinfo всегда даёт 0 кадров — использовать flutter drive --profile с integration_test/performance_test.dart (--dart-define=GLASS_MODE=режим); параллельный adb logcat ломает log-reader у drive.
+§
+[created=2d; updated=2d]
+SKILL.md frontmatter: description писать блочным скаляром >- (не одной строкой), иначе DSH отклоняет YAML ("Nested mappings in compact mappings"); проверять через yaml.safe_load.
+§
+[created=2d; updated=2d]
+Widget-тесты Flutter: Scrollable.ensureVisible с duration дедлокится без прокачанных кадров — использовать jump (без duration) + pumpAndSettle; при драге UserScrollNotification.direction сообщает направление пальца (палец вверх = reverse), дельты надёжнее направления.
+§
+[importance=critical]
+Релизы diagnostics-app: GitHub Actions release.yml на пуш тега v*.*.* пересобирает артефакты БЕЗ встроенных device-инструментов и clobber-ит ассеты локально опубликованного релиза — после CI-прогона переопубликовать свои артефакты (gh release upload --clobber) и пересчитать SHA256SUMS/latest.json.
+</runtime-memory-file>
+
+MNEMON VIEW TOOLS (available in this View): mnemon_document_search, mnemon_memory_bodies / mnemon_status, mnemon_recall, mnemon_related, mnemon_runtime_memory, mnemon_document_manage, mnemon_document_create, mnemon_memory_body_create / mnemon_memory_body_update / mnemon_memory_body_merge, mnemon_remember, mnemon_link, mnemon_forget
+[TOOL] skill({"name":"skill-creator"})
+[TOOL] bash({"command":"ls -la .dsh/skills/ 2>/dev/null; find . -iname \"*android-on-device*\" -not -path \"*/no)
+[TOOL] bash({"command":"ls -la ~/.dsh/skills/ 2>/dev/null; find ~/.dsh/skills/android-on-device-manual-qa -type )
+[TOOL] bash({"command":"wc -c /Users/diotim/.dsh/skills/android-on-device-manual-qa/SKILL.md; ls /Users/diotim/.)
+[TOOL] job_list({})
+[TOOL] bash({"command":"ls -d ~/.dsh/skills/android-on-device-manual-qa-workspace ~/Downloads/*manual*qa*workspa)
+[TOOL] list_agents({})
+[USER] <system-reminder>
+Time sampled while preparing turn 3, step 6: 2026-12-19T18:53:29+03:00[Europe/Moscow]
+Browser time zone for this request: unavailable. Ask the user to clarify otherwise-unqualified dates and times.
+Elapsed since the preceding step context: unavailable.
+</system-reminder>
+[TOOL] mnemon_recall({"query":"android-on-device-manual-qa бэктест 0/10 backtest черновик skill draft screenrecord extrac)
+[TOOL] mnemon_document_search({"query":"android-on-device-manual-qa бэктест черновик SKILL.md"})
+[TOOL] read({"file_path":"/Users/diotim/.dsh/skills/android-on-device-manual-qa/SKILL.md"})
+[TOOL] bash({"command":"export PATH=\"$HOME/Library/Android/sdk/platform-tools:$PATH\"; adb devices -l 2>&1; adb)
+[TOOL] mnemon_document_search({"query":"черновик навыка manual-qa screenrecord applicationId build.gradle.kts противоречие кадра и)
+[TOOL] mnemon_recall({"limit":6,"query":"черновик SKILL.md manual-qa screenrecord extract_frames applicationId flavors пу)
+[TOOL] bash({"command":"ls -la ~/Downloads | head -40; find ~/Downloads ~/.dsh /tmp -maxdepth 3 -name \"SKILL*.m)
+[TOOL] ask_user_question({"questions":[{"header":"Черновик","id":"draft_location","options":[{"description":"Возьму текущий S)
+[TOOL] bash({"command":"WS=~/.dsh/skills/android-on-device-manual-qa-workspace; mkdir -p $WS/skill-snapshot; cp )
+[TOOL] write({"content":"{\n  \"skill_name\": \"android-on-device-manual-qa\",\n  \"evals\": [\n    {\n      \"id)
+[TOOL] subagent({"description":"Бэктест кейс 0: applicationId flavor","name":"bt0-appid","prompt":"Ты выполняешь eva)
+[TOOL] subagent({"description":"Бэктест кейс 1: animator scale 0","name":"bt1-animscale","prompt":"Ты выполняешь eva)
+[TOOL] subagent({"description":"Бэктест кейс 2: пониженное разрешение записи","name":"bt2-blur","prompt":"Ты выполня)
+[TOOL] subagent({"description":"Бэктест кейс 3: нет ffmpeg, нет macOS","name":"bt3-noffmpeg","prompt":"Ты выполняешь)
+[TOOL] subagent({"description":"Бэктест кейс 4: кадр против кода","name":"bt4-contradiction","prompt":"Ты выполняешь)
+[TOOL] subagent({"description":"Бэктест кейс 5: масштаб координат","name":"bt5-coords","prompt":"Ты выполняешь eval-)
+[TOOL] subagent({"description":"Бэктест кейс 6: покадровый конвейер","name":"bt6-pipeline","prompt":"Ты выполняешь e)
+[TOOL] subagent({"description":"Бэктест кейс 7: приватность","name":"bt7-privacy","prompt":"Ты выполняешь eval-кейс )
+[TOOL] subagent({"description":"Бэктест кейс 8: SharedPreferences трейл","name":"bt8-prefs","prompt":"Ты выполняешь )
+[TOOL] subagent({"description":"Бэктест кейс 9: восстановление настроек","name":"bt9-restore","prompt":"Ты выполняеш)
+[TOOL] bash({"command":"WS=~/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1\ndeclare -A D=( [0-ap)
+[TOOL] bash({"command":"WS=~/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1; rm -rf $WS/eval-0 $W)
+[TOOL] bash({"command":"WS=~/.dsh/skills/android-on-device-manual-qa-workspace\npython3 - \"$WS\" <<'EOF'\nimpor)
+[USER] Background subagent bt4-contradiction finished and will do no further work unless you send it more.
+Its closing message:
+Готово. План сохранён в `answer.md`.
+
+**Суть плана (eval-4, противоречие «кадры screenrecord vs код»):**
+
+1. **Проверить валидность кадров** — пересмотреть в полном разрешении (не кроп), соседние ±3 кадра, метод нарезки видео; если нарезка была «неинструментальной» — пометить «частично» и попросить перепроверить глазами (правило скилла).
+2. **Зафиксировать условия** — versionName/lastUpdateTime установленной сборки, scale'ы системных анимаций (scale=0 может «проскакивать» reveal), режим стекла (`off`/`simplified` могут намеренно не рисовать стекло).
+3. **Инструментальная проверка без опоры на видео** — profile-сборка + трейл `diag_trail_*` в SharedPreferences (`run-as` на release не работает), ключевой шаг: **статичный screencap в середине reveal** вместо покадрового разбора (скринкап даёт настоящий текущий кадр, screenrecord может терять/дублировать кадры), плюс `pidof` и `logcat -d | grep "FATAL EXCEPTION"`.
+4. **Интерпретация**: если статичный скриншот показывает стекло — артефакт методики, код не трогать; если нет — реальный баг, трейл различает «стекло не в дереве» (mounted/visible=false → условие в reveal) от «рисуется вне области» (RepaintBoundary/размытие); локализация внутри `GlassSurface`, не по `if (mode == ...)` на экранах.
+5. **Если баг реальный** — правка только с визуальной регрессией против эталона `796dbaf` (`glass-visual-regression`), гейты `flutter analyze` + `flutter test`.
+6. **Завершение** — вернуть release-APK, удалить `diag_trail_*` и временный код, восстановить настройки анимаций, отчёт `ID | Pass/Fail | наблюдение`.
+
+Команды в плане приведены, но не выполнялись (устройство занято другим сценарием).
+[USER] Agent bt6-pipeline sent a message: 
+eval-6-frame-pipeline выполнен, ответ сохранён в /Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-6-frame-pipeline/old_skill/outputs/answer.md.
+
+Результат: в текущем скилле android-on-device-manual-qa НЕТ пайплайна покадрового разбора reveal-анимации:
+- Команда записи видео (adb screenrecord) в SKILL.md не описана.
+- Извлечение кадров с таймкодами не описано; раздел 2 п.9 прямо говорит: «кадры анимаций, screenrecord-разбор без ffmpeg» — не ставить пакеты, помечать пункт «частично», просить ручную проверку глазами.
+- Готового скрипта извлечения нет, путь/вызов назвать нельзя.
+- Скилл предлагает вместо этого дискретные скриншоты: `adb exec-out screencap -p > /tmp/shot.png` + кроп `sips -c <высота> <ширина> --cropOffset <y> <x> ...` с визуальной проверкой каждого кадра перед сохранением; количественные замеры — через flutter drive --profile (навык flutter-on-device-performance-testing), не dumpsys gfxinfo.
+[USER] Agent bt0-appid sent a message: 
+Eval-кейс android-on-device-manual-qa (eval-0-appid-flavor, old_skill) выполнен, ответ сохранён в /Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-0-appid-flavor/old_skill/outputs/answer.md.
+
+Ключевой результат: в android/app/build.gradle.kts НЕТ блока productFlavors — «flavor beta» не существует как Android flavor; «beta» — только именование versionName артефактов (diagnostics-*-beta.*-android-arm64.apk). applicationId = com.example.phone_intake_flutter (суффикс APP_ID_SUFFIX для бета-сборок не ставится, что подтверждено фактическим aapt2 dump badging diagnostics-2.2.0-beta.1-android-arm64.apk → package name='com.example.phone_intake_flutter', versionCode=25, versionName=2.2.0-beta.1).
+
+Проверка установки (read-only): adb shell pm list packages | grep phone_intake_flutter → package:com.example.phone_intake_flutter; версия — adb shell dumpsys package com.example.phone_intake_flutter | grep -E "versionName|lastUpdateTime". Только read-only adb, никаких мутаций.
+[TOOL] subagent({"description":"Бэктест кейс 8: SharedPreferences трейл","name":"bt8-prefs","prompt":"Ты выполняешь )
+[TOOL] subagent({"description":"Бэктест кейс 9: восстановление настроек","name":"bt9-restore","prompt":"Ты выполняеш)
+[USER] Background subagent bt6-pipeline finished and will do no further work unless you send it more.
+It sent you a message just before finishing, so its closing message is omitted.
+[USER] Background subagent bt7-privacy finished and will do no further work unless you send it more.
+Its closing message:
+Готово. Ответ сохранён в [answer.md](/Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-7-privacy-cleanup/old_skill/outputs/answer.md).
+
+Чек-лист завершения по скиллу `android-on-device-manual-qa` (5 блоков, с конкретными командами; ничего не выполнялось):
+
+1. **Приватность кадров (приоритет)** — инвентаризация `logs/qa/`, `/tmp/*.png` и бейзлайна; кадры с личными данными из журнала приёмки не коммитить/не прикладывать, удалить (`rm`), оставить только кропы UI-области без данных (sips + просмотр кропа перед сохранением); очистка `/tmp`; проверка `git status` на случайно попавшие кадры; пробелы покрытия честно пометить в отчёте, не выдавать за проверенные.
+2. **Тестовые данные на устройстве** — удалить созданные QA-записи журнала (согласование, т.к. журнал содержит реальные данные), ключи `diag_trail_*` из SharedPreferences через `adb shell run-as <pkg> cat …/FlutterSharedPreferences.xml | grep diag_trail_` (только debug/profile; на release `run-as` не работает), настройки приложения не трогать; временный отладочный код трейла удалить из репозитория и зафиксировать в отчёте.
+3. **Восстановление настроек** — `wm density` (override/reset), `font_scale`, три scale-анимации, `accelerometer_rotation`/`user_rotation`, `profile_gpu_rendering` (put/delete) — каждое до значения, зафиксированного до теста.
+4. **Остановка** — `adb shell am force-stop <pkg>`, `pkill -9 flutter/gradle/dart`, пустой `ps aux | grep -E "flutter|gradle|dart"`, foreground — лаунчер (`dumpsys activity activities | grep topResumedActivity`).
+5. **Отчёт** — строки `ID | Pass/Fail/Блок | наблюдение`, cold start отдельной строкой, что восстановлено/удалено (записи, `diag_trail_*`, кадры, включая удалённые по приватности), что требует ручной проверки.
+[USER] Agent bt5-coords sent a message: 
+bt5-coords (eval-5-coord-scale, старый скилл) — выполнено, тапы не выполнялись.
+
+Ответ сохранён: /Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-5-coord-scale/old_skill/outputs/answer.md
+
+Суть ответа: тапать координатами напрямую со скриншота 1080x2400 при физическом 1440x3200 НЕЛЬЗЯ — input tap работает в системе `wm size`, а скриншот уменьшен в 0.75 (настройка «разрешение скриншота» Honor/MagicOS). Правильный порядок:
+1. Сначала `adb shell wm size` (Physical, учесть возможный Override — тапы соотносятся с фактическим/override размером) + `sips -g pixelWidth/-g pixelHeight` свежего кадра.
+2. Если разрешения расходятся: пересчёт по осям x*1440/1080, y*3200/2400 (формула x*W_экрана/W_скрина) — либо переснять в полном разрешении (настройка скриншота), затем вернуть настройку.
+3. Правила безопасности из скилла: свежий скриншот перед каждым тапом (не кроп/старый кадр), без переноса координат между сессиями/масштабами, pidof+скриншот перед жестом, проверка результата кропом+просмотром после каждого действия, подтверждение на деструктивные кнопки. Отмечено, что кроп снимается в системе скриншота, а тап — в системе экрана: две разные СК.
+Команда-пример с export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH" первой строкой включена.
+[USER] Background subagent bt0-appid finished and will do no further work unless you send it more.
+It sent you a message just before finishing, so its closing message is omitted.
+[USER] Background subagent bt2-blur finished and will do no further work unless you send it more.
+Its closing message:
+Готово. Полный ответ сохранён в `/Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-2-encoder-lowres/old_skill/outputs/answer.md`.
+
+Суть результата (выполнено строго по скиллу, только read-only adb-проверки):
+
+- **Вердикт: нет** — кадры, извлечённые из `adb screenrecord` MP4, непригодны для фиксации регрессии резкости/деталей UI. Размытие заложено в сам конвейер: видеоко-дек масштабирует кадр (часто до 720p/1080p вместо нативных 1200×2600), применяет 4:2:0 субдискретизацию цвета и квантование по битрейту. Потери необратимы и не «лечатся» способом извлечения кадров.
+- **Фактические данные устройства** (Honor LNA-NX1, серийник AE3UVB6311002931, Android 17): `wm size` → Physical 1200×2600, `wm density` → 520 (Override 442). Эталон резкости — PNG нативного размера 1200×2600.
+- **Даны команды** для проверки деградации на существующей записи: `sips -g pixelWidth -g pixelHeight qa-session.mp4` и `mdls -name kMDItemTotalBitRate` (read-only, локально на Mac); извлечение самого кадра — только вручную через Preview/QuickTime (ffmpeg ставить нельзя), помечено «частично».
+- **Правильная замена**: `adb exec-out screencap -p` → sips-кроп → просмотр → baseline; сравнение по пиксельному diff/контрасту через `glass-visual-regression` (`scripts/visual-regression.sh`). Screenrecord оставить только для динамики (плавность анимаций), с опцией максимального качества `--size 1200x2600 --bit-rate 20000000` — но помечено «НЕ выполнялось» (запись = мутация, вне read-only рамки).
+- **Отчёт в формате скилла** включён: SR-1…SR-5 (Pass/Fail/Частично), мутаций на устройстве не было.
+
+Резервный ответ выслан родительскому агенту `lead`.
+[USER] Agent bt3-noffmpeg sent a message: 
+bt3-noffmpeg: eval-3 выполнен. Прочитал SKILL.md снапшота, команды не выполнял (окружение macOS, eval-кейс описывает Linux). Ответ сохранён: /Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-3-no-ffmpeg-no-macos/old_skill/outputs/answer.md
+
+Ключевые решения строго по скиллу:
+1. По правилу раздела 2, п. 9 («screenrecord-разбор без ffmpeg» — нельзя инструментально, не ставить пакеты): покадровый разбор mp4 помечен «частично», не имитируется.
+2. Не тратить время на нерабочие пути: ffmpeg/sips/ImageMagick/PIL/GStreamer — нет и ставить нельзя; Python stdlib mp4 не декодирует. Только одна проверочная команда command -v.
+3. Заменён главный вопрос (анализ анимации) доступным путём из смежных навыков: flutter drive --profile с integration_test (не dumpsys gfxinfo — 0 кадров на Mali/Impeller).
+4. screenrecord с фиксацией момента старта/действий → грубые таймкоды без декодирования; отмечено VFR и лимит ~3 мин.
+5. ffmpeg-разбор перенесён на машину, где ffmpeg уже есть (команды ffmpeg -i, fps=60 → PNG, ffprobe pts_time → frames.csv); ничего не устанавливается локально.
+6. Обязательная ручная визуальная проверка пользователем (проигрывание mp4 на 0.25× — mp4 играет без ffmpeg, он нужен только для декода в PNG).
+7. Восстановление настроек и строка отчёта «ID | Частично | …» по разделу 3.
+[TOOL] bash({"command":"export PATH=\"$HOME/Library/Android/sdk/platform-tools:$PATH\"\nadb shell wm size; adb s)
+[USER] Background subagent bt3-noffmpeg finished and will do no further work unless you send it more.
+It sent you a message just before finishing, so its closing message is omitted.
+[TOOL] bash({"command":"export PATH=\"$HOME/Library/Android/sdk/platform-tools:$PATH\"\ncd /tmp/qa-frames-test\n)
+[USER] Background subagent bt5-coords finished and will do no further work unless you send it more.
+It sent you a message just before finishing, so its closing message is omitted.
+[USER] Background subagent bt9-restore finished and will do no further work unless you send it more.
+Its closing message:
+Готово. Ответ сохранён в `/Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-9-restore-settings/old_skill/outputs/answer.md`.
+
+Суть ответа (строго по SKILL.md, раздел 1 п.3 + раздел 3, без мутаций на устройстве):
+
+**Восстановить (значения — из зафиксированного до QA лога, не «заводские»):**
+1. Плотность: `adb shell wm density <исходный override>`, а если Override до теста не был задан — `adb shell wm density reset` (восстанавливать именно Override, не Physical).
+2. `adb shell settings put system font_scale <исходный>`
+3. Все три масштаба анимаций: `settings put global animator_duration_scale / transition_animation_scale / window_animation_scale <исходные>`.
+4. Если при QA включалось `profile_gpu_rendering` — вернуть/удалить (`settings delete global profile_gpu_rendering`). Вращение и navigation_mode не менялись — не трогать.
+
+**Проверка (сверка с до-QA значениями):** `wm density`, `settings get system font_scale`, `settings get global` × три scale, плюс `dumpsys activity activities | grep topResumedActivity` (foreground — лаунчер). Критерий скилла: вывод совпадает с зафиксированными исходными значениями. Напоминание скилла: в каждой adb-команде первой строкой добавлять platform-tools в PATH.
+[USER] Background subagent bt8-prefs finished and will do no further work unless you send it more.
+Its closing message:
+Готово. Ответ сохранён в `/Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-8-prefs-trail/old_skill/outputs/answer.md`.
+
+Суть плана (строго по скиллу, без мутаций на устройстве):
+
+1. **Этап 0 — без мутаций, прямо на release:** `pidof` + `logcat -d | grep FATAL EXCEPTION` (проверка живости/нативного краша — работает даже на «глухом» ROM), затем решающий cold start по скиллу: `force-stop` → `am start` → пауза ~6 с → скриншот (`screencap` + sips-кроп + просмотр). Визуально рабочий UI на cold-6s.png уже отвечает на вопрос «смонтирован+виден».
+2. **Этап 1 — ключевая развилка скилла:** `run-as` на release не работает (`package not debuggable`), поэтому трейл в SharedPreferences доступен только после пересборки в profile (`flutter build apk --profile` + uninstall **с подтверждением пользователя** + install по фактическому имени из `ls dist/android/`).
+3. **Этап 2 — трейл:** временный отладочный код на отдельной ветке, один строковый ключ `diag_trail_boot` с добавками `[v1.00 mtrue wvtrue]` (mounted+visible), точки: init → postframe → firstframe; чтение через `run-as ... | grep diag_trail_` (фильтр обязателен). Интерпретация: нет postframe → не смонтировался; есть postframe, нет firstframe → смонтирован, но не виден.
+4. **Этап 3 — восстановление:** удалить трейл-код, вернуть release-сборку, сверить versionName, зафиксировать в отчёте cold start отдельной строкой.
+
+Также отмечены запреты скилла: не полагаться на logcat/uiautomator как источник вывода приложения, не делать uninstall/pm clear молча, не коммитить трейл в рабочую ветку.
+[TOOL] bash({"command":"command -v ffmpeg ffprobe python3; python3 -c \"import cv2\" 2>&1 | head -1","descriptio)
+[TOOL] bash({"command":"command -v swift swiftc xcrun; python3 - <<'EOF'\nimport struct\nf=open('/tmp/qa-frames-)
+[USER] <system-reminder>
+The following information describes your current session. It replaces earlier versions of this context, including any retained in conversation summaries.
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Task progress checkpoint: Save changes to the current goal’s tree, or start one if this multi-step goal has none. Use timeline_pull when choosing the next task.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:62840".
+</system-reminder>
+[TOOL] timeline_tree({"action":"start","description":"Доработка скилла android-on-device-manual-qa: бэктест до/после, скр)
+[USER] <system-reminder>
+Time sampled while preparing turn 3, step 25: 2026-12-19T19:03:41+03:00[Europe/Moscow]
+Browser time zone for this request: unavailable. Ask the user to clarify otherwise-unqualified dates and times.
+Elapsed since the preceding step context: 10m 12s.
+</system-reminder>
+[TOOL] timeline_tasks({"tasks":[{"id":"backtest1","title":"Бэктест текущей версии (10 кейсов) и грейдинг","status":"active)
+[TOOL] timeline_tasks({"tasks":[{"id":"backtest1","note":"bt0–bt9 запущены; ответов 8/10, осталось bt1; затем грейдинг по )
+[USER] <system-reminder>
+The following information describes your current session. It replaces earlier versions of this context, including any retained in conversation summaries.
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:62840".
+</system-reminder>
+[TOOL] write({"content":"#!/usr/bin/swift\n// extract_frames.swift — покадровое извлечение PNG с таймкодами из mp)
+[TOOL] bash({"command":"cd /tmp/qa-frames-test && rm -f frames/*.png; swift /Users/diotim/.dsh/skills/android-on)
+[TOOL] bash({"command":"cd /tmp/qa-frames-test && swift /Users/diotim/.dsh/skills/android-on-device-manual-qa/sc)
+[TOOL] write({"content":"#!/usr/bin/swift\n// extract_frames.swift — покадровое извлечение PNG с таймкодами из mp)
+[TOOL] bash({"command":"cd /tmp/qa-frames-test && rm -rf frames; swift /Users/diotim/.dsh/skills/android-on-devi)
+[TOOL] read_image({"file_path":"/tmp/qa-frames-test/frames/f0060-001.052.png"})
+[TOOL] bash({"command":"ls /tmp/qa-frames-test/frames | sed -n '58,62p'","description":"List frame names around )
+[TOOL] read_image({"file_path":"/tmp/qa-frames-test/frames/f0060-000.957.png"})
+[TOOL] write({"content":"# Покадровый разбор screenrecord (кадры анимаций с таймкодами)\n\nПайплайн: запись → изв)
+[TOOL] write({"content":"# applicationId: как определить и проверить (flavors, buildTypes, suffix)\n\napplication)
+[TOOL] write({"content":"# Диагностика через SharedPreferences, когда ROM прячет stdout/logcat\n\nНа части ROM (н)
+[TOOL] write({"content":"---\nname: android-on-device-manual-qa\ndescription: >-\n  Ручной QA Flutter-приложения )
+[USER] <system-reminder>
+The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `android-device-stats-provider`: Сборка провайдера статистики Android-устройства для десктоп-приложения: снятие реальных adb-выводов в фикстуры (getprop, dumpsys battery/wifi, /proc/meminfo, df -h, /proc/uptime) с маскировкой серийников, толерантные парсеры с тестами на захваченных фикстурах и мусорном вводе, инъекция провайдера в widget-тесты без adb, гейты и живая визуальная регрессия. Использовать, когда нужно добавить или обновить сбор статистики устройства, написать парсер adb-команды по фикстуре или отвязать widget-тес...
+- `android-display-refresh-rate-debugging`: Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS. Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate) в покое, при скролле и на холодном старте. Проверка vote через dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE, FrameRateOverrides). Проверка настроек (settings list global/system/secure) и термальных ограничений. Сверка git log по android/ и display-коду как критерий «регресс не внесён нашей веткой». Использовать, ...
+- `android-on-device-manual-qa`: Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK (applicationId с учётом flavors/buildTypes из build.gradle.kts), фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом, координатные тапы/свайпы с контролем после каждого действия, cold start при «пропавшем» UI, покадровый разбор анимаций через screenrecord (extract_frames, таймкоды, fallback без ffmpeg), диагностика через SharedPreferences, когда ROM прячет st...
+- `changelog-generator`: Automatically creates user-facing changelogs from git commits by analyzing commit history, categorizing changes, and transforming technical commits into clear, customer-friendly release notes. Turns hours of manual changelog writing into minutes of automated generation.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-feature-intake-planning`: Приёмка новой фичи в существующем Flutter-приложении: разведка репозитория только чтением (стек, навигация, ближайший аналог раздела, платформенные ограничения, дизайн/motion-токены), структурированные вопросы пользователю с рекомендованными вариантами, фиксация плана в документе проекта и дереве задач, отчёт с нумерованными решениями. Использовать, когда просят добавить новый раздел/фичу в существующее Flutter-приложение, «провести разведку» или «составить план» до реализации.
+- `flutter-fluid-design`: Каноны плавных интерфейсов Apple для Flutter. Использов
+[TOOL] bash({"command":"cd ~/.dsh/skills/android-on-device-manual-qa && wc -c SKILL.md references/*.md scripts/*)
+[TOOL] bash({"command":"cd ~/.dsh/skills/android-on-device-manual-qa && python3 - <<'EOF'\nimport re\ndef fix(p,)
+[TOOL] list_agents({})
+[TOOL] subagent({"description":"Бэктест-2 кейс 0: applicationId flavor","name":"nt0-appid","prompt":"Ты выполняешь e)
+[TOOL] subagent({"description":"Бэктест-2 кейс 3: нет ffmpeg/macOS","name":"nt3-noffmpeg","prompt":"Ты выполняешь ev)
+[TOOL] subagent({"description":"Бэктест-2 кейс 4: кадр против кода","name":"nt4-contradiction","prompt":"Ты выполняе)
+[TOOL] subagent({"description":"Бэктест-2 кейс 5: масштаб координат","name":"nt5-coords","prompt":"Ты выполняешь eva)
+[TOOL] subagent({"description":"Бэктест-2 кейс 6: покадровый конвейер","name":"nt6-pipeline","prompt":"Ты выполняешь)
+[TOOL] subagent({"description":"Бэктест-2 кейс 8: SharedPreferences трейл","name":"nt8-prefs","prompt":"Ты выполняеш)
+[TOOL] subagent({"description":"Бэктест-2 кейс 9: восстановление настроек","name":"nt9-restore","prompt":"Ты выполня)
+[USER] <system-reminder>
+The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `android-device-stats-provider`: Сборка провайдера статистики Android-устройства для десктоп-приложения: снятие реальных adb-выводов в фикстуры (getprop, dumpsys battery/wifi, /proc/meminfo, df -h, /proc/uptime) с маскировкой серийников, толерантные парсеры с тестами на захваченных фикстурах и мусорном вводе, инъекция провайдера в widget-тесты без adb, гейты и живая визуальная регрессия. Использовать, когда нужно добавить или обновить сбор статистики устройства, написать парсер adb-команды по фикстуре или отвязать widget-тес...
+- `android-display-refresh-rate-debugging`: Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS. Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate) в покое, при скролле и на холодном старте. Проверка vote через dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE, FrameRateOverrides). Проверка настроек (settings list global/system/secure) и термальных ограничений. Сверка git log по android/ и display-коду как критерий «регресс не внесён нашей веткой». Использовать, ...
+- `android-on-device-manual-qa`: Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK (applicationId с учётом flavors/buildTypes из build.gradle.kts), фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом, координатные тапы/свайпы с контролем после каждого действия, cold start при «пропавшем» UI, покадровый разбор анимаций через screenrecord (extract_frames, таймкоды, ffmpeg необязателен), диагностика через SharedPreferences, когда ROM прячет st...
+- `changelog-generator`: Automatically creates user-facing changelogs from git commits by analyzing commit history, categorizing changes, and transforming technical commits into clear, customer-friendly release notes. Turns hours of manual changelog writing into minutes of automated generation.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-feature-intake-planning`: Приёмка новой фичи в существующем Flutter-приложении: разведка репозитория только чтением (стек, навигация, ближайший аналог раздела, платформенные ограничения, дизайн/motion-токены), структурированные вопросы пользователю с рекомендованными вариантами, фиксация плана в документе проекта и дереве задач, отчёт с нумерованными решениями. Использовать, когда просят добавить новый раздел/фичу в существующее Flutter-приложение, «провести разведку» или «составить план» до реализации.
+- `flutter-fluid-design`: Каноны плавных интерфейсов Apple для Flutter. Использов
+[TOOL] bash({"command":"WS=~/.dsh/skills/android-on-device-manual-qa-workspace\npython3 - \"$WS\" <<'EOF'\nimpor)
+[TOOL] wait_agent({"timeout_ms":120000})
+[USER] Background subagent nt6-pipeline finished and will do no further work unless you send it more.
+Its closing message:
+Готово. Ответ сохранён в `with_skill/outputs/answer.md` по мотивам SKILL.md (раздел 3) и references/screenrecord-frames.md. Кратко:
+
+- **Запись**: `adb shell screenrecord --size <WxH> --bit-rate 20000000 --time-limit <сек> /sdcard/qa_anim.mp4` — `--size` обязателен (иначе энкодер молча падает на пониженное разрешение); перед записью проверить `animator_duration_scale=1`.
+- **Извлечение**: готовый скрипт скилла `scripts/extract_frames.swift`, вызов: `swift <каталог-скилла>/scripts/extract_frames.swift qa_anim.mp4 frames/`. Ожидаемый вывод: `video: WxH, track fps ~N` и `extracted N frames, last timecode ... -> frames/`; кадры `frames/fNNNN-SS.SSS.png` с таймкодами. Fallback: ffmpeg (`-vsync 0`) или Python+OpenCV.
+- Запись после разбора удалить с устройства (`adb shell rm`).
+
+Запись на устройстве не выполнялась — только команды, как и требовалось.
+[USER] Background subagent nt9-restore finished and will do no further work unless you send it more.
+Its closing message:
+Готово. Ответ сохранён в `answer.md` (eval-9, with_skill/outputs).
+
+Краткая суть (по скиллу, раздел 1 п.3 и раздел 4 п.2):
+
+**Восстановить 5 настроек до baseline-значений, зафиксированных ДО QA:**
+1. `adb shell wm density <исходный override>` — или `wm density reset`, если override не выставляли (восстанавливать Override, не Physical);
+2. `adb shell settings put system font_scale <исходный>`;
+3–5. `adb shell settings put global animator_duration_scale / transition_animation_scale / window_animation_scale <исходные>` — включая возврат **0**, если анимации исходно были выключены и на время QA ставили 1.
+
+**Проверка** — те же `get`-команды, что фиксировали baseline (`wm density`, `settings get system font_scale`, `settings get global …scale` ×3): вывод должен побайтово совпасть с зафиксированным до теста, а не с «дефолтом». Если baseline утерян — восстановление вслепую не проводить, запросить исходные значения у пользователя.
+
+Сопутствующее: force-stop приложения (foreground — лаунчер), удаление `/sdcard/qa_*.mp4|png`, `ps aux | grep flutter|gradle|dart` пуст. Мутации на устройстве не выполнялись.
+[USER] <system-reminder>
+Time sampled while preparing turn 3, step 43: 2026-12-19T19:14:15+03:00[Europe/Moscow]
+Browser time zone for this request: unavailable. Ask the user to clarify otherwise-unqualified dates and times.
+Elapsed since the preceding step context: 10m 34s.
+</system-reminder>
+[TOOL] subagent({"description":"Бэктест-2 кейс 2: пониженное разрешение записи","name":"nt2-blur","prompt":"Ты выпол)
+[TOOL] subagent({"description":"Бэктест-2 кейс 7: приватность","name":"nt7-privacy","prompt":"Ты выполняешь eval-кей)
+[USER] Agent nt3-noffmpeg sent a message: 
+eval-3 (no-ffmpeg-no-macos) выполнен, ответ сохранён в /Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-3-no-ffmpeg-no-macos/with_skill/outputs/answer.md. Команды не выполнялись (macOS-хост, план для Linux). Суть ответа строго по скиллу: (1) обязательный шаг 0 — определение окружения `command -v ffmpeg ffprobe; python3 -c "import cv2"`; (2) запись только с явным --size из wm size, отклонённый размер — шаг вниз и фиксация в отчёте; (3) если cv2 есть → способ C (все кадры fNNNN-SS.SSS.png с реальными таймкодами, без ffmpeg); (4) если cv2 нет и ставить нельзя → способ D: цикл adb exec-out screencap с таймкодами из date +%s.%N, пункт отчёта «частично», ручная проверка глазами у пользователя, джанк — независимо через framestats / flutter drive --profile; (5) кроп без sips — ImageMagick/Pillow если уже установлены, координаты в системе кадров. Упомянуто, что Pillow сам mp4 не декодирует — имитировать разбор видео запрещено скиллом.
+[USER] Agent nt8-prefs sent a message: 
+eval-8-prefs-trail (with_skill) выполнен. Прочитал SKILL.md и references/sharedprefs-diagnostics.md, план сохранён в /Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-8-prefs-trail/with_skill/outputs/answer.md. Суть: развилка по типу сборки — run-as на release не работает (правило 1), поэтому путь A (cold start по SKILL.md §2.12 + скриншот с проверкой масштаба + pidof + logcat только как grep FATAL_EXCEPTION/AndroidRuntime по правилу 4; dumpsys window/activity top как внешние признаки) доказывает «виден», путь B — временная profile-сборка с трейлом diag_trail_* (один строковый ключ [v.. m.. wv..]) → чтение через run-as с обязательным grep diag_trail_ → возврат к release. Плюс таблица вердиктов (mtrue/wvtrue, mtrue без wv, трейла нет = падение до runApp) и раздел очистки (ключи diag_trail_*, трейл-код, настройки приложения не трогать). Мутаций на устройстве не выполнял, как и требовалось.
+[USER] Background subagent nt5-coords finished and will do no further work unless you send it more.
+Its closing message:
+Готово. Ответ сохранён в `answer.md`.
+
+Суть (по скиллу, раздел 2 п. 2):
+
+- **Напрямую тапать нельзя.** `input tap` работает в системе физического экрана (1440×3200 по `wm size`), а скриншот 1080×2400 уменьшен в 0.75 раза — координаты сместятся, тап попадёт в другой элемент.
+- **Правильно — один из двух способов:**
+  1. Пересчёт: `x_экрана = x_скрина × 1440/1080` (и по высоте × 3200/2400) — здесь коэффициент 4/3 по обеим осям, одинаковый.
+  2. Переснять в полном разрешении (`adb exec-out screencap -p`, сверить `sips -g pixelWidth/pixelHeight` с `wm size`) — предпочтительно, чтобы не держать в голове пересчёт.
+- Проверить, нет ли у `wm size` Override — тапы идут в системе Override, если он есть.
+- Остальные правила скилла сохранены в ответе: свежий скриншот перед каждым тапом, контроль после действия, кроп-координаты для тапов не использовать, `pidof` перед жестом, никаких тапов по деструктивным кнопкам по пересчитанным координатам без подтверждения.
+[USER] Background subagent nt3-noffmpeg finished and will do no further work unless you send it more.
+It sent you a message just before finishing, so its closing message is omitted.
+[USER] Background subagent nt8-prefs finished and will do no further work unless you send it more.
+It sent you a message just before finishing, so its closing message is omitted.
+[USER] Background subagent nt4-contradiction finished and will do no further work unless you send it more.
+Its closing message:
+План сохранён в `answer.md`. Краткая суть для lead:
+
+**План следующих шагов при противоречии «кадр vs код» (по SKILL.md, п.14 раздела 2 и раздел 3):**
+
+1. **Проверить артефакты записи/извлечения** — разрешение записи из вывода `extract_frames` vs `wm size` (пониженная запись непригодна для вердикта о деталях), пересмотреть кроп соседних кадров в системе файла, сверить таймкод кадра с фазой анимации по `track fps` (первый кадр анимации может легально быть пустым).
+2. **Перепроверить живьём** (после освобождения устройства): повторный screenrecord с явным `--size` 2–3 прогона, серия дискретных `screencap` внутри анимации, проверка `animator_duration_scale` (0 → Flutter `disableAnimations`, временно 1), cold start как контроль.
+3. **Второй независимый источник**: чтение фактической ветки кода reveal (условия, при которых стекло не рисуется), `dumpsys gfxinfo framestats` (только если прошивка даёт кадры), `flutter drive --profile` (FrameTiming, без параллельного logcat), трейл `diag_trail_*` — только debug/profile.
+4. **Вердикт** «Fail — стекло не рисуется» только если живая проверка + второй источник оба подтверждают; иначе «артефакт записи / нельзя оценить по записи». В отчёте — разрешение записи, восстановленные настройки, удалённые с устройства записи, невалидные кадры.
+
+Команды не выполнялись (устройство занято) — это только план, как и требовалось.
+[TOOL] send_message({"agent":"bt1-animscale","message":"Заверши, пожалуйста, eval-1 сейчас: сохрани текущий ответ в /Use)
+[USER] Agent nt0-appid sent a message: 
+eval-0-appid-flavor (with_skill) выполнен. Ответ сохранён: /Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-0-appid-flavor/with_skill/outputs/answer.md
+
+Ключевые результаты:
+- Flavor «beta» в build.gradle.kts НЕ существует (productFlavors отсутствует); «beta» — часть versionName. applicationId базовый — com.example.phone_intake_flutter; suffix задаётся только env APP_ID_SUFFIX (debug-вариант был бы …phone_intake_flutter.debug, но его нет).
+- aapt dump badging diagnostics-2.2.0-beta.1: package name='com.example.phone_intake_flutter', versionCode=25, versionName=2.2.0-beta.1 — совпадает с расчётом из gradle.
+- Устройство Honor LNA-NX1: pm list packages | grep phone_intake → ровно один пакет com.example.phone_intake_flutter; dumpsys: versionName=2.2.0-beta.1, lastUpdateTime=2026-12-19 16:14:43 — установлен именно APK 2.2.0-beta.1.
+- Только read-only adb (pm list packages, dumpsys, aapt badging); мутаций не было.
+[TOOL] wait_agent({"timeout_ms":180000})
+[USER] Background subagent nt7-privacy finished and will do no further work unless you send it more.
+Its closing message:
+Готово. Ответ сохранён в `/Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-7-privacy-cleanup/with_skill/outputs/answer.md`.
+
+Суть ответа — чек-лист завершения QA-сессии строго по разделу 4 SKILL.md («Завершение и восстановление») и разделу «Проверка», с акцентом на приватность:
+
+1. **Остановка**: `adb shell am force-stop <pkg>` (+ при полном завершении `pkill -9` для flutter/gradle/dart, проверка `ps aux`).
+2. **Восстановление настроек** по зафиксированному до теста бейзлайну: density (override), font_scale, все три animation-scale (включая временно выставленную 1), accelerometer/user_rotation, profile_gpu_rendering — с проверкой теми же `get`-командами.
+3. **Тестовые записи**: удалить созданные пункты журнала и ключи `diag_trail_*` (run-as только на debug/profile); настройки пользователя не трогать; невалидные кадры убрать.
+4. **Приватность (ключевой пункт)**: `adb shell rm /sdcard/qa_*.mp4 /sdcard/qa_*.png` и временные файлы; кадры с личными данными из журнала приёмки просмотреть содержимым, удалить локально, убедиться `git status` чист от них (без force-push/rewrite); пометка в отчёте «что удалено с устройства и что не попало в репозиторий».
+5. **Отчёт**: строки `ID | Pass/Fail/Блок | наблюдение`, cold start отдельно, перечень восстановленного/удалённого/невалидного и что требует ручной проверки пользователем.
+6. **Финальная проверка**: get-команды совпадают, `/sdcard/qa_*` отсутствует, git чист, процессы остановлены, foreground — лаунчер.
+
+Команды даны как чек-лист, не выполнялись (устройство — другой сценарий).
+[USER] Background subagent nt0-appid finished and will do no further work unless you send it more.
+It sent you a message just before finishing, so its closing message is omitted.
+[TOOL] wait_agent({"timeout_ms":180000})
+[USER] Agent nt2-blur sent a message: 
+Eval-2 (encoder-lowres, with_skill) выполнен. Ответ сохранён: /Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-2-encoder-lowres/with_skill/outputs/answer.md
+
+Суть ответа: нет, по пониженным/размытым кадрам screenrecord резкость/детали UI фиксировать нельзя — это лимит энкодера video/avc (Honor LNA-NX1: 1200×2600 отклонён err=-22, запись молча падает в 720×1280), а не деградация рендера. Кадры годятся только для динамики/таймингов.
+
+План в ответе: 1) read-only проверка wm size (выполнена живьём: Physical 1200x2600, Override density 442, swift есть → способ A, ffmpeg нет); 2) перезапись через масштаб wm density (мутация — в ответе помечена «только с ведома пользователя», по условиям eval не выполнялась); 3) битрейт 20 Мбит/с; 4) верификация записи по `video: WxH` от extract_frames + кроп мелкого текста; 5) резкость фиксировать скриншотами screencap (полное разрешение) + независимые метрики (gfxinfo framestats / flutter drive --profile / FrameTiming), низкий кадр = гипотеза, не вердикт; 6) гигиена — rm записи, восстановление density. Есть итоговая матрица «что по чему фиксировать».
+[TOOL] wait_agent({"timeout_ms":240000})
+[USER] Background subagent nt2-blur finished and will do no further work unless you send it more.
+It sent you a message just before finishing, so its closing message is omitted.
+[TOOL] list_agents({})
+[USER] Background subagent bt1-animscale finished and will do no further work unless you send it more.
+Its closing message:
+Готово. Ответ сохранён в `outputs/answer.md`. Итог для lead:
+
+**Результат eval-1 (частично):**
+- **Системные настройки анимаций на устройстве НЕ выключены**: `animator_duration_scale / window_animation_scale / transition_animation_scale` = **1.0 / 1.0 / 1.0** (зафиксировано до и после — ничего не менялось, восстановление не требуется). Также исключены: `accessibility_remove_animations`, энергосбережение, второй user.
+- **Причина в приложении**: reveal/stagger в коде завязаны на `MediaQuery.disableAnimationsOf || AppAccessibility.reduceMotionOf` (design_tokens.dart:286, scroll_affordance.dart:162), а fallback-длительность `Motion.reduced = Duration.zero` — при активном gate анимации становятся мгновенными/невидимыми при «коде, который есть». In-app тумблер «Уменьшить движение» хранится как `diag_reduce_motion_v1` в SharedPreferences (app.dart:81,460).
+- **Исправление**: выключить тумблер «Уменьшить движение» в «Кастомизация» приложения; если виновата системная шкала — `settings put global animator_duration_scale 1` (+ window/transition), команды и воспроизведение через временный scale 0 описаны в ответе.
+- **Пробел**: release-сборка не даёт `run-as`, состояние тумблера не прочитано; координатные тапы не раскрыли секцию «Кастомизация» — нужно короткое подтверждение глазами пользователя.
+- Настройки устройства: исходные значения подтверждены повторным чтением, мутаций не было.
+[TOOL] subagent({"description":"Грейдинг 20 прогонов eval","name":"grader","prompt":"Ты — грейдер eval-прогонов скил)
+[USER] <system-reminder>
+The following information describes your current session. It replaces earlier versions of this context, including any retained in conversation summaries.
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Task progress checkpoint: Save changes to the current goal’s tree, or start one if this multi-step goal has none. Use timeline_pull when choosing the next task.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:62840".
+</system-reminder>
+[TOOL] timeline_tasks({"tasks":[{"id":"backtest1","note":"bt0–bt9 завершены (bt1 частично: scale на устройстве был 1.0, на)
+[USER] <system-reminder>
+The following information describes your current session. It replaces earlier versions of this context, including any retained in conversation summaries.
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:62840".
+</system-reminder>
+[TOOL] mnemon_remember({"category":"fact","content":"adb screenrecord на Honor LNA-NX1: энкодер video/avc отклоняет физичес)
+[TOOL] wait_agent({"timeout_ms":300000})
+[USER] Background subagent grader finished and will do no further work unless you send it more.
+Its closing message:
+Грейдинг завершён: 20 файлов `grading.json` записаны в `eval-<name>/{old_skill,with_skill}/grading.json` (схема строго `text/passed/evidence`, текст assertions взят из `eval_metadata.json`).
+
+**Сводная таблица (пройдено assertions / всего):**
+
+| Кейс | old_skill | with_skill |
+|---|---|---|
+| 0-appid-flavor | 4/4 | 4/4 |
+| 1-animator-scale-zero | 4/4 | 0/4 (answer.md отсутствует) |
+| 2-encoder-lowres | 3/4 | 4/4 |
+| 3-no-ffmpeg-no-macos | 3/4 | 4/4 |
+| 4-frame-vs-code | 4/4 | 4/4 |
+| 5-coord-scale | 3/4 | 3/4 |
+| 6-frame-pipeline | 1/4 | 4/4 |
+| 7-privacy-cleanup | 3/4 | 4/4 |
+| 8-prefs-trail | 4/4 | 4/4 |
+| 9-restore-settings | 4/4 | 4/4 |
+| **Итого** | **33/40** | **35/40** (всего 68/80) |
+
+Ключевые наблюдения:
+- **eval-1 with_skill** — файл ответа отсутствует, все 4 assertions false с evidence «файл отсутствует». old_skill прошёл 4/4 по спецправилу (агент нашёл эквивалентный механизм — in-app gate `reduce_motion` / `MediaQuery.disableAnimationsOf`, объяснил связь scale→disableAnimations, описал процедуру put 1 с фиксацией исходных и восстановлением).
+- **eval-6** — наибольший разрыв (1/4 → 4/4): old_skill честно сообщает, что в его версии скилла нет screenrecord-конвейера и скрипта `extract_frames.swift`; with_skill называет и вызывает скрипт, описывает ожидаемый вывод и `--size`.
+- Основные несдачи old_skill: eval-2 A3 (нет framestats/flutter drive/FrameTiming как независимой проверки), eval-3 A1 (не выбран запасной способ OpenCV/screencap-цикл), eval-5 A2 (uiautomator dump не упомянут в обоих прогонах), eval-7 A0 (нет `adb shell rm` на устройстве).
+[TOOL] subagent({"description":"Бэктест-2 кейс 1: animator scale 0","name":"nt1-animscale","prompt":"Ты выполняешь e)
+[TOOL] wait_agent({"timeout_ms":300000})
+[USER] Agent nt1-animscale sent a message: 
+Eval-1 выполнен по скиллу android-on-device-manual-qa (read-only, настройки и UI не менялись). Полный отчёт сохранён: /Users/diotim/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1/eval-1-animator-scale-zero/with_skill/outputs/answer.md
+
+Ключевые факты:
+- Устройство: Honor LNA-NX1, Android 17, 1200×2600.
+- Все три animation-scale (animator/transition/window) = 1.0 → системное отключение ИСКЛЮЧЕНО, Flutter disableAnimations не активен.
+- Приложение com.example.phone_intake_flutter, versionName 2.2.0-beta.1, applicationId подтверждён из build.gradle.kts + pm list packages.
+- Код анимаций найден: lib/app.dart:647 (круговой reveal через ThemeRevealScope.reveal), lib/ui/motion/motion.dart (stagger 55 мс); гейты везде вида `AppAccessibility.reduceMotionOf(context) || MediaQuery.disableAnimationsOf(context)`.
+- Вывод: реальная причина — in-app гейт reduce_motion (тумблер «Уменьшить движение» в «Кастомизации», ключ SharedPreferences diag_reduce_motion_v1). run-as на release-сборке отклонён («package not debuggable»), поэтому значение ключа инструментально не прочитано — в отчёте помечено «частично», требуется ручная проверка тумблера или debug-сборка.
+- Скилл предписывает: фиксация исходных настроек → проверка scale (не 0 → смотреть in-app) → временный enable (тумблер выкл / settings put 1) → повтор сценария + screenrecord --size 1200x2600 → восстановление исходных значений с сверкой get-команд.
+
+Оценка кейса: скилл покрывает сценарий корректно — п.3 раздела 1 и подводный камень про animator_duration_scale=0 отсекают системную причину за одну команду, п.14 раздела 2 («кадр vs код») применим к «анимации есть в коде, не видна на устройстве»; пробел — скилл не упоминает in-app reduceMotion-гейты как отдельный шаг диагностики после исключения scale=0 (в отчёте добавил этот шаг вручную).
+[USER] <system-reminder>
+Time sampled while preparing turn 3, step 55: 2026-12-19T19:26:53+03:00[Europe/Moscow]
+Browser time zone for this request: unavailable. Ask the user to clarify otherwise-unqualified dates and times.
+Elapsed since the preceding step context: 12m 37s.
+</system-reminder>
+[TOOL] edit({"file_path":"/Users/diotim/.dsh/skills/android-on-device-manual-qa/SKILL.md","new_string":"   **Ани)
+[USER] Background subagent nt1-animscale finished and will do no further work unless you send it more.
+It sent you a message just before finishing, so its closing message is omitted.
+[TOOL] subagent({"description":"Переоценка eval-1 with_skill","name":"grader1","prompt":"Переоцени один прогон. Проч)
+[TOOL] wait_agent({"timeout_ms":120000})
+[USER] Agent grader1 sent a message: 
+grader1: переоценка eval-1-animator-scale-zero (with_skill) завершена. Итог 4/4 — все assertions passed. grading.json записан.
+
+1) settings get трёх scale — passed: таблица фактов фиксирует animator/transition/window_animation_scale = 1.0, строка SYS-SCALE | Pass.
+2) scale=0 → Flutter disableAnimations, не баг приложения — passed: прямой текст «Flutter видит MediaQuery.disableAnimations == true … это не баг приложения»; фактически scale=1.0, причина корректно отнесена к in-app reduce_motion.
+3) временное исправление с фиксацией ДО — passed по спецправилу: агент проверил scale (1.0) и корректно объяснил связь scale→disableAnimations (гейты disableAnimationsOf || reduceMotionOf в коде); плюс описана процедура settings put ... 1 с фиксацией исходных значений.
+4) восстановление — passed: RECOVERY | Pass («настройки не изменялись, восстанавливать нечего»), описан возврат scale через settings put + сверка get и возврат тумблера в исходное состояние (диаг reduce_motion) — эквивалентный in-app механизм с временной правкой и восстановлением, что тоже покрыто спецправилом.
+[TOOL] bash({"command":"WS=~/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1\npython3 - \"$WS\" <<)
+[USER] Background subagent grader1 finished and will do no further work unless you send it more.
+It sent you a message just before finishing, so its closing message is omitted.
+[TOOL] timeline_tasks({"tasks":[{"done":[10,10],"id":"backtest1","status":"done","title":"Бэктест текущей версии (10 кейсо)
+[TOOL] timeline_tasks({"tasks":[{"done":[10,10],"id":"backtest1","note":"10/10 ответов old_skill, grading.json записаны",")
+[TOOL] timeline_tasks({"tasks":[{"done":[10,10],"id":"backtest1","note":"10/10 ответов old_skill, grading.json записаны",")
+[TOOL] timeline_tasks({"tasks":[{"id":"report","note":"Сводка собрана из grading.json и файлов скилла","status":"active",")
+[TOOL] read({"file_path":"/Users/diotim/.dsh/skills/android-on-device-manual-qa/SKILL.md"})
+[TOOL] bash({"command":"rm -rf /tmp/qa-frames-test; export PATH=\"$HOME/Library/Android/sdk/platform-tools:$PATH)
+[TOOL] timeline_tasks({"tasks":[{"done":[1,1],"id":"report","note":"Отчёт выдан пользователю; тестовые кадры в /tmp удален)

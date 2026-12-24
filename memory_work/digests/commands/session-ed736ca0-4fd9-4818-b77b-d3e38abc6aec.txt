@@ -1,0 +1,167 @@
+[bash] command -v mneko; mneko --help 2>&1 | head -60
+
+[bash] pwd; ls -la; git -C . status --short | head -20
+
+[bash] grep -n "mneko" AGENTS.md; echo "exit=$?"; mneko doctor . 2>&1 | tail -30
+
+[bash] mneko attach --help 2>&1 | head -30
+
+[bash] mneko attach . 2>&1; echo "exit=$?"; echo '---'; git diff --stat AGENTS.md; grep -n "mneko" AGENTS.md | head
+
+[bash] mneko doctor . 2>&1 | tail -12; echo '---'; git diff AGENTS.md
+
+[bash] mneko wake 2>&1; echo "exit=$?"
+
+[bash] mneko --help 2>&1; echo '====='; mneko config 2>&1; echo '====='; mneko init 2>&1 | head -80
+
+[bash] ls -la /opt/homebrew/bin/mneko; readlink /opt/homebrew/bin/mneko; ls ~/.mneko 2>/dev/null | head -30
+
+[bash] ls -la /Applications/Mneko.app/Contents/; ls -la /Applications/Mneko.app/Contents/Resources 2>/dev/null | head -40; ls -la /Applications/Mneko.app/Contents/MacOS
+
+[bash] cat ~/.mneko/config.json 2>/dev/null; echo '---'; ls -la ~/.mneko/memory ~/.mneko/horizon ~/.mneko/bin 2>/dev/null | head -60
+
+[bash] for c in help version remember memory view topic list status index sync watch serve mcp daemon desktop; do echo "== $c"; mneko "$c" --help 2>&1 | head -8; done
+
+[bash] strings -n 8 /Applications/Mneko.app/Contents/MacOS/mnekod | grep -iE "usage:|commands:|remember|memory|view|topic|recall" | head -80
+
+[bash] ps aux | grep -iE "mneko|mnemon" | grep -v grep | awk '{print $2, $11, $12, $13}' | head -20; echo '---'; ls -la ~/.mneko/state ~/.mneko/index 2>/dev/null | head -40
+
+[bash] strings -n 6 /Applications/Mneko.app/Contents/MacOS/mneko-desktop | grep -iE "auto.?organ|dream|source|watch|index|memory|settings|onboard|workspace|consent|permission" | grep -vE "^[A-Za-z0-9_+/=]{40,}$" | sort -u | head -80
+
+[bash] jq -r 'keys' ~/.mneko/runtime.json 2>/dev/null; echo '---'; curl -s -m 3 -i http://127.0.0.1:53854/ | head -20; echo '---'; lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | grep -iE "mneko|mnemon" | head
+
+[bash] ls ~/.dsh/ 2>/dev/null | head -40; echo '---'; cat ~/.dsh/AGENTS.md 2>/dev/null | head -40; echo '---'; ls ~/.dsh/skills 2>/dev/null | grep -i mneko
+
+[bash] mneko wake 2>&1; echo "exit=$?"; echo '---'; mneko doctor . 2>&1 | tail -12; echo '---'; mneko recall "phone_intake_flutter" 2>&1 | head -40
+
+[bash] curl -s -m 5 -i "http://127.0.0.1:53854/app/" | head -20; echo '---'; curl -s -m 5 "http://127.0.0.1:53854/app/" | head -c 800
+
+[bash] cd /tmp && curl -s -m 20 "http://127.0.0.1:53854/app/assets/index-C36cQ3vB.js" -o mneko_index.js && ls -la mneko_index.js && grep -oE '"/api/[a-zA-Z0-9_/{:.-]+' mneko_index.js | sort -u | head -80
+
+[bash] cd /tmp && for p in 'api/' 'fetch\(' 'remember' 'recall' 'dream' 'Dream' 'habit' 'Habit' 'memory' 'Memory' 'Память' 'Запомн' 'Автоорган' 'wake' 'wakeup' 'agent' 'AGENTS'; do echo "== $p"; grep -oE ".{0,60}$p.{0,80}" mneko_index.js | head -4; done
+
+[bash] cd /tmp && python3 - <<'EOF'
+import re
+s=open('mneko_index.js',encoding='utf-8',errors='replace').read()
+for pat in ['Сновид','сновид','Память','память','Автоорган','автоорган','привыч','Привыч','Глобальн','глобальн','профил','Профил','Продолж','продолж','AGENTS','mneko wake','mneko recall','mneko zoom','dreaming','Dreaming','habits','globalFacts']:
+    idxs=[m.start() for m in re.finditer(re.escape(pat),s)][:6]
+    print('==',pat,len(idxs))
+    for i in idxs:
+        print('  ',s[max(0,i-120):i+160].replace('\n',' ')[:300])
+EOF
+
+[bash] cd /tmp && python3 - <<'EOF'
+import re
+s=open('mneko_index.js',encoding='utf-8',errors='replace').read()
+for pat in ['locales','i18n','ru.json','translations','language','languagePack','messages/','assets/']:
+    idxs=[m.start() for m in re.finditer(re.escape(pat),s)][:5]
+    print('==',pat,len(idxs))
+    for i in idxs:
+        print('  ',s[max(0,i-100):i+150].replace('\n',' ')[:250])
+EOF
+echo '--- try locales'; for u in /app/locales/ru.json /app/locales/ru/translation.json /app/i18n/ru.json /app/assets/ru.json /app/locale/ru.json; do echo "$u: $(curl -s -m 3 -o /dev/null -w '%{http_code} %{si
+
+[bash] cd /tmp && grep -oE '[A-Za-z0-9_./-]+\.js' mneko_index.js | sort -u | head -40; echo '---'; grep -oE 'assets/[A-Za-z0-9_.-]+' mneko_index.js | sort -u | head -40
+
+[bash] cd /tmp && curl -s -m 10 "http://127.0.0.1:53854/app/assets/ru-BBpQChtF.js" -o mneko_ru.js && curl -s -m 10 "http://127.0.0.1:53854/app/assets/en-D84sgBn9.js" -o mneko_en.js && ls -la mneko_ru.js mneko_en.js && head -c 600 mneko_ru.js
+
+[bash] cd /tmp && python3 - <<'EOF'
+import re,json
+s=open('mneko_ru.js',encoding='utf-8').read()
+pairs=re.findall(r'"((?:[^"\\]|\\.)*)":"((?:[^"\\]|\\.)*)"',s)
+print('pairs',len(pairs))
+terms=['память','Память','сновид','Сновид','организ','Организ','привыч','Привыч','факт','Факт','профил','Профил','продолж','Продолж','AGENTS','wake','recall','zoom','агент','Агент','источник','Источник','читать','Чтение','подключ','Подключ','автоматич','Автоматич','предлаг','Предлаг']
+seen=set()
+for k,v in pairs:
+    t=k+' '+v
+    if any(x in t for x in terms) and t not in seen:
+        seen.add(t)
+        print(repr(
+
+[bash] cd /tmp && python3 - <<'EOF'
+import re
+s=open('mneko_ru.js',encoding='utf-8').read()
+pairs=re.findall(r'"((?:[^"\\]|\\.)*)":"((?:[^"\\]|\\.)*)"',s)
+with open('/tmp/mneko_ru_pairs.txt','w',encoding='utf-8') as f:
+    for k,v in pairs:
+        f.write(v+'\n')
+print(len(pairs))
+EOF
+sed -n '1,200p' /tmp/mneko_ru_pairs.txt
+
+[bash] sed -n '200,340p' /tmp/mneko_ru_pairs.txt
+
+[bash] cd /tmp && python3 - <<'EOF'
+import re
+s=open('mneko_index.js',encoding='utf-8',errors='replace').read()
+for pat in ['mneko\\x20wake','mneko\\x20zoom','mneko\\x20recall','AGENTS.md','You\\x20are\\x20awake','Keep\\x20~/.mneko']:
+    idxs=[m.start() for m in re.finditer(re.escape(pat),s)]
+    print('==',pat,len(idxs))
+    for i in idxs[:4]:
+        print(s[max(0,i-500):i+700].replace('\n',' '))
+        print('-----')
+EOF
+
+[bash] cd /tmp && for w in упорядоч Упорядоч Автоматическ фоновой Фоновой сновид Сновид память Память профил Профил факт Факт привыч Привыч; do echo "== $w"; grep -oE ".{0,80}$w.{0,120}" mneko_ru.js | head -6; done
+
+[bash] cd /tmp && python3 - <<'EOF'
+import re
+s=open('mneko_index.js',encoding='utf-8',errors='replace').read()
+for pat in ['dreamingPolicy','dreamingDailyUsage','AutoOrganize','autoOrganize','organize','tokensBudget','dailyTokenBudget','consolidat','memoryTreeNode','globalFacts','habits']:
+    idxs=[m.start() for m in re.finditer(pat,s)]
+    print('==',pat,len(idxs))
+    for i in idxs[:3]:
+        print(s[max(0,i-300):i+400].replace('\n',' ')[:700])
+        print('---')
+EOF
+
+[bash] for a in "wake memory" "wake facts" "wake habits" "wake profile" "wake tasks" "zoom @"; do echo "=== mneko $a"; mneko $a 2>&1 | head -25; echo; done
+
+[bash] cd /tmp && python3 - <<'EOF'
+import re
+s=open('mneko_index.js',encoding='utf-8',errors='replace').read()
+for pat in ['dreaming-execution-mode-card','dreamingPolicy','dailyTokenBudget','DreamingPolicy','autoPreworkCandidate']:
+    i=s.find(pat)
+    print('==',pat,i)
+    if i>=0:
+        print(s[max(0,i-2500):i+2500].replace('\n',' '))
+        print('---')
+EOF
+
+[bash] ls -d ~/*/ 2>/dev/null | head -50; echo '--- Downloads'; ls -d ~/Downloads/*/ 2>/dev/null | head -60; echo '--- project markers'; for d in ~/Downloads/*/ ~/Projects/*/ ~/Documents/*/; do [ -d "$d" ] || continue; if [ -e "$d/pubspec.yaml" ] || [ -e "$d/package.json" ] || [ -e "$d/.git" ] || [ -e "$d/Cargo.toml" ]; then echo "$d"; fi; done 2>/dev/null | head -40
+
+[bash] git remote -v | head -4; echo '--- dirs'; for base in ~/dsh-plugins ~/service_intake ~/dsh-backup-2026-12-16 ~/Programs ~/Signum ~/MiAssistantTool ~/Parser; do echo "== $base"; ls "$base" 2>/dev/null | head -12; done
+
+[bash] strings -n 6 /Applications/Mneko.app/Contents/MacOS/mnekod | grep -iE "mneko/memory|memory/|MEMORY\.md|globalFacts|global_facts|habit" | sort -u | head -40; echo '--- ~/.mnemon'; ls -la ~/.mnemon 2>/dev/null | head; find ~/.mnemon -maxdepth 3 -type d 2>/dev/null | head -20
+
+[bash] ls -la ~/.mnemon/documents; echo '--- active'; ls -la ~/.mnemon/documents/active 2>/dev/null | head -30; echo '--- docs'; find ~/.mnemon/documents -maxdepth 2 -type f | head -20
+
+[bash] sed -n '1,80p' ~/.mnemon/documents/active/handoff-52a38fdd.md; echo '---'; sed -n '1,60p' ~/.mnemon/documents/active/github-pages-site-2026-12-21-d8277f51.md
+
+[bash] cd /tmp && for w in заметк Заметк пользовател Пользовател "о вас" "О вас" факт Факт память Память знани; do echo "== $w"; grep -oE ".{0,70}$w.{0,100}" mneko_ru.js | head -5; done
+
+[bash] for d in ~/Downloads/phone_intake_flutter ~/service_intake ~/dsh-plugins ~/MiAssistantTool; do echo "== $d"; find "$d" \( -name .git -o -name node_modules -o -name build -o -name .dart_tool \) -prune -o -type f \( -iname '*.md' -o -iname '*.markdown' -o -iname '*.mdx' -o -iname '*.txt' -o -iname '*.log' -o -iname '*.pdf' -o -iname '*.html' -o -iname '*.htm' -o -iname '*.xhtml' -o -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.heic' -o -iname '*.gif' \) -print 2>/dev/null | wc -l; done
+
+[bash] for d in ~/Downloads/phone_intake_flutter ~/service_intake ~/dsh-plugins ~/MiAssistantTool; do echo "== $d"; if [ -d "$d/.git" ]; then git -C "$d" log -1 --format='%ad %h %s' --date=short 2>/dev/null; git -C "$d" remote get-url origin 2>/dev/null; else echo "(no git)"; fi; stat -f 'mtime=%Sm' -t '%Y-%m-%d' "$d" 2>/dev/null; done
+
+[bash] mneko recall "визуальная регрессия стекла" 2>&1 | head -20; echo '---'; mneko recall "phone_intake_flutter AGENTS.md" 2>&1 | head -12
+
+[bash] mneko recall "b991550" 2>&1 | head -12; echo '---'; mneko recall "ANDROID_KEYSTORE_PATH" 2>&1 | head -8
+
+[bash] for sc in current /Users/diotim/Downloads/phone_intake_flutter; do echo "== scope $sc"; mneko recall --scope "$sc" "b991550" 2>&1 | head -12; done
+
+[bash] grep -aoE '.{0,120}\.mneko/memory.{0,120}' /Applications/Mneko.app/Contents/MacOS/mnekod | head -10; echo '---'; grep -aoE '.{0,160}Keep ~/.mneko.{0,160}' /Applications/Mneko.app/Contents/MacOS/mnekod | head -5
+
+[bash] sed -n '1,80p' README.md; echo '--- CHANGELOG head'; sed -n '1,40p' CHANGELOG.md; echo '--- pubspec'; sed -n '1,25p' pubspec.yaml
+
+[bash] sed -n '1,30p' ~/service_intake/README.md 2>/dev/null; echo '--- dsh-plugins'; ls ~/dsh-plugins; for d in ~/dsh-plugins/*/; do echo "== $d"; sed -n '1,12p' "$d/README.md" 2>/dev/null; done | head -60
+
+[bash] ls -la ~/.dsh/skills/memory-curate 2>/dev/null; find ~/.dsh/skills/memory-curate -maxdepth 2 -type f 2>/dev/null | head
+
+[bash] find ~/dsh-plugins/memory-curate -maxdepth 3 -type f | head -20; echo '---'; ls -la ~/dsh-plugins/memory-curate
+
+[bash] command -v mnemon; mnemon --version 2>&1 | head -3; echo '--- help'; mnemon --help 2>&1 | head -40; echo '--- brv'; command -v brv; brv --version 2>&1 | head -3
+
+[bash] mneko doctor . 2>&1 | tail -6; echo '---'; mnemon status 2>&1 | head -20
+
+[bash] brv query "diagnostics-app" 2>&1 | head -15; echo '---'; mnemon search "phone_intake_flutter" 2>&1 | head -15

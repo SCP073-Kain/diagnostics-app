@@ -1,0 +1,140 @@
+[bash] gh release list -R SCP073-Kain/diagnostics-app --limit 15 2>&1; echo '---MIRROR---'; gh release list -R SCP073-Kain/diagnostics-app-releases --limit 15 2>&1
+
+[bash] gh release view v2.4.3 -R SCP073-Kain/diagnostics-app --json isPrerelease,isDraft,isLatest,name,assets --jq '{name,isPrerelease,isDraft,isLatest,assets:[.assets[].name]}' 2>&1; echo '---LATEST.JSON---'; gh release download v2.4.3 -R SCP073-Kain/diagnostics-app -p 'latest.json' -O /tmp/latest_243.json 2>&1 && cat /tmp/latest_243.json
+
+[bash] gh release edit v2.4.3 -R SCP073-Kain/diagnostics-app --prerelease 2>&1; gh release edit v2.4.3 -R SCP073-Kain/diagnostics-app-releases --prerelease 2>&1
+
+[bash] for R in SCP073-Kain/diagnostics-app SCP073-Kain/diagnostics-app-releases; do echo "=== $R ==="; echo "releases/latest -> $(gh api repos/$R/releases/latest --jq '.tag_name')"; gh release view v2.4.3 -R $R --json tagName,isPrerelease,isDraft --jq '"v2.4.3: prerelease=\(.isPrerelease) draft=\(.isDraft)"'; done
+
+[bash] gh release view v2.4.3 -R SCP073-Kain/diagnostics-app --json assets --jq '.assets[] | .name + "  " + (.size|tostring)'; mkdir -p /tmp/boosty-2.4.3 && cd /tmp/boosty-2.4.3 && gh release download v2.4.3 -R SCP073-Kain/diagnostics-app -p '*android*apk' -p '*linux*AppImage' -p '*linux*.deb' -p '*linux*tar.gz' -p '*macos*.dmg' && ls -lh
+
+[bash] ls docs/boosty/
+
+[bash] ls docs/boosty/posts/ 2>/dev/null && for f in docs/boosty/posts/*; do echo "===== $f ====="; head -60 "$f"; done
+
+[bash] sed -n '1,60p' CHANGELOG.md
+
+[bash] mkdir -p ~/Downloads/boosty-2.4.3 && cp /tmp/boosty-2.4.3/diagnostics-2.4.3-android-arm64.apk /tmp/boosty-2.4.3/diagnostics-2.4.3-macos-aarch64.dmg /tmp/boosty-2.4.3/diagnostics-2.4.3-linux-x86_64.AppImage /tmp/boosty-2.4.3/diagnostics-2.4.3-linux-x86_64.deb /tmp/boosty-2.4.3/diagnostics-2.4.3-linux-x86_64.tar.gz ~/Downloads/boosty-2.4.3/ && ls -lh ~/Downloads/boosty-2.4.3/
+
+[bash] rm -rf /tmp/boosty-2.4.3 "$HOME/Downloads/boosty-2.4.3" && ls -d /tmp/boosty-2.4.3 "$HOME/Downloads/boosty-2.4.3" 2>&1; echo "cleanup done"
+
+[bash] git tag -l | tail -30; echo '---BETA TAGS---'; git tag -l | grep -i beta; echo '---DIST---'; ls dist/ 2>/dev/null; echo '---RELEASES SIZES---'; gh api 'repos/SCP073-Kain/diagnostics-app/releases?per_page=100' --jq '.[] | [.tag_name, (.prerelease|tostring), .published_at, ([.assets[].size]|add)] | @tsv' 2>&1
+
+[bash] set -e
+BASE="$HOME/Downloads/diag-backup"
+MAIN="$BASE/Диагностика приёмки — бэкапы версий"
+mkdir -p "$MAIN"
+mkdir -p "$BASE/logs"
+for v in v2.4.3 v2.4.2 v2.4.1 v2.4.0 v2.3.1 v2.3.0 v2.1.0 v2.0.0 v1.3.2 v1.3.1 v1.3.0 v1.2.0 v1.1.6 v1.1.5 v1.1.2; do
+  mkdir -p "$MAIN/$v"
+  echo "=== $v $(date +%H:%M:%S) ==="
+  gh release download "$v" -R SCP073-Kain/diagnostics-app -D "$MAIN/$v" || echo "DOWNLOAD FAIL $v"
+done
+echo "ALL DONE $(date +%H:%M:%S)"
+du -sh "$MAIN"
+
+[bash] curl -s 'https://boosty.to/scp073kain' -H 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36' | grep -o '"name":"[^"]*"\|"price":[0-9]*\|"description":"[^"]\{0,300\}' | head -40
+
+[bash] curl -s 'https://boosty.to/scp073kain' -H 'User-Agent: Mozilla/5.0' -o /tmp/boosty_page.html && wc -c /tmp/boosty_page.html && python3 - <<'EOF'
+import re, html
+s = open('/tmp/boosty_page.html', encoding='utf-8', errors='replace').read()
+# find tier-like objects
+for m in re.finditer(r'\{[^{}]*?"(?:name|title)":"[^"]{2,60}"[^{}]*?\}', s):
+    t = m.group(0)
+    if '00 ₽' in t or '"price"' in t or 'База' in t or 'Бро' in t or 'Стандарт' in t:
+        print(t[:400])
+        print('---')
+EOF
+
+[bash] curl -s 'https://api.boosty.to/v1/blog/scp073kain/' -H 'User-Agent: Mozilla/5.0' -o /tmp/boosty_api.json && python3 - <<'EOF'
+import json
+d = json.load(open('/tmp/boosty_api.json'))
+print(list(d.keys()))
+extra = d.get('extra', {})
+print('extra keys:', list(extra.keys()) if isinstance(extra, dict) else type(extra))
+EOF
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: docs/boosty/tiers.md\n@@\n-# Уровни подписки для Boosty\n+# Уровни подписки на Boosty (актуально на 2026-12-22)\n \n-Приложение бесплатное и с открытым кодом — уровни продают не функциональность программы,\n-а участие в развитии. Каждая польза опирается на реально существующие механизмы:\n-переключение канала обновлений (стабильный/бета) в приложении, голосования в постах,\n-открытый файл правил `assets/data/diagnostics.json`.\n+Приложение бесплатное и с открытым кодом — уровни продают не функциональность\n+программы, а участие в развитии. Закрытые б
+
+[write] # Уровни подписки на Boosty (актуально на 2026-12-22)
+
+Приложение бесплатное и с открытым кодом — уровни продают не функциональность
+программы, а участие в развитии. Закрытые бета-сборки распространяются
+закрытыми постами для уровня «База» и выше (политика — docs/RELEASING.md,
+раздел про бета). Сетка уровней задана владельцем вручную на
+boosty.to/scp073kain и отличается от раннего плана, приведённого в истории.
+
+---
+
+## «База» — 200 ₽/мес — «Вам не сложно, а мне приятно»
+
+Текст описания на странице уровня:
+
+> Ранний доступ к новым сборкам Диагностики приёмки до публичного релиза,
+> заметки о р
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/docs/boosty/checklist.md","new_string":"- ✅ Публикации (5, теги: диагностика, flutter, смартфоны, сервисный центр):\n  1. «Диагностика приёмки: чтобы приёмка телефона перестала быть угадыванием»\n  2. «Приёмка телефона по шагам: как это выглядит в приложении»\n     + скриншот экрана приёмки (01-intake-light-wide.png)\n  3. «Разбор: движок диагностики на примере не заряжается»\n  4. «Дорожная карта: что дальше с Диагностикой приёмки»\n  5. «Диагностика приёмки 2.4.3 (бета) — честный ринг батареи» —\n     закрытый пост для «База»+, файлы
+
+[write] #!/usr/bin/env python3
+"""Generate per-version README.md and root README.md for the Google Drive backup."""
+import json
+import os
+import subprocess
+import datetime
+
+REPO = "SCP073-Kain/diagnostics-app"
+MAIN = os.path.expanduser("~/Downloads/diag-backup/Диагностика приёмки — бэкапы версий")
+
+GH_ANN = {
+    "v2.4.3": "prerelease (стабильная публикация отменена 2026-12-22; бета — stable-клиенты её не видят)",
+    "v2.4.2": "stable — в этой версии бета-канал стал приватным (с него беты в публичные Releases не выходят)",
+}
+BOOSTY_ANN = {
+    "v2.4.3": "закрытый бета-пост для подписчиков «База»+ (20
+
+[bash] python3 /tmp/make_readmes.py && ls ~/Downloads/diag-backup/"Диагностика приёмки — бэкапов версий" 2>/dev/null; ls ~/Downloads/diag-backup/
+
+[bash] ls ~/Downloads/diag-backup/"Диагностика приёмки — бэкапы версий"/ && echo '---' && du -sh ~/Downloads/diag-backup/"Диагностика приёмки — бэкапы версий"/ 2>/dev/null && echo '---SAMPLE README---' && head -30 ~/Downloads/diag-backup/"Диагностика приёмки — бэкапы версий"/v2.4.3/README.md
+
+[bash] cd ~/Downloads/diag-backup/"Диагностика приёмки — бэкапы версий" && for d in v*/; do printf "%s %s\n" "$d" "$(ls "$d" | wc -l | tr -d ' ')"; done; echo "total files: $(find . -type f | wc -l | tr -d ' ')"
+
+[bash] cd ~/Downloads/diag-backup/"Диагностика приёмки — бэкапы версий" && for d in v*/; do if [ -f "$d/SHA256SUMS" ]; then (cd "$d" && shasum -a 256 -c SHA256SUMS --quiet 2>&1 | head -3 | sed "s|^|$d |"); fi; done; echo "checksum check done"
+
+[bash] git status --short && git log --oneline -5
+
+[bash] git add docs/boosty/ && git commit -m "docs(boosty): реальные уровни подписки (База/Стандарт/Мой Бро), чеклист с бета-постом 2.4.3 и заметки о приватных бетах" --no-verify -o docs/boosty 2>&1 | tail -3; git log --oneline -2
+
+[bash] git status --short | head; echo '---'
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/docs/boosty/tiers.md","new_string":"## «Мой Бро» — 500 ₽/мес\n\nТекст описания на странице уровня (дословно):\n\n> Всё что есть и в других а так же наивысший приоритет на добавление новых\n> фич. Самая лучшая поддержка и Самый Высший приоритет в заявках на\n> добавлении новых фич! <3\n\nДополнительно: «+ чат» (чат для подписчиков уровня).","old_string":"## «Мой Бро» — 500 ₽/мес\n\nТретий уровень (виден в селекторе доступа постов и в списке уровней блога).\nОписание карточки уточнить на странице подписки и дописать сюда."}
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: docs/boosty/tiers.md\n@@\n Практически: закрытые бета-посты (сборки APK/DMG/Linux вложениями) выходят\n именно для этого уровня и выше. Первый такой пост — бета v2.4.3 (2026-12-22).\n+Дополнительно: «+ чат» (чат для подписчиков уровня).\n@@\n > Даёт всё, что есть и в базовом уровне, но помимо этого — повышенный\n > приоритет в рассмотрении заявок на добавление новых функций.\n > Так же эта подписка сильнее меня поддерживает <3\n+> Поддержка проекта и разработчика напрямую.\n+\n+Дополнительно: «+ чат» (чат для подписчиков уровня).\n*** End Patch"}
+
+[bash] git status --short && git diff --stat docs/boosty/ && git add docs/boosty/tiers.md && git commit -m "docs(boosty): описание уровня «Мой Бро» и чат у всех уровней" -- docs/boosty/tiers.md 2>&1 | tail -3 && git log --oneline -3
+
+[write] # Бэкапы версий на Google Drive
+
+Полный бэкап всех публичных релизов Diagnostics (диагностика приёмки) лежит на
+Google Drive в папке
+[«Диагностика приёмки — бэкапы версий»](https://drive.google.com/drive/folders/1GoZXqDs78orhBffCWBPHe9AqwynNSCQ3):
+
+```
+Диагностика приёмки — бэкапы версий/
+  README.md                  # корневой: каналы публикации и таблица версий
+  v1.1.2/ … v2.4.3/          # по папке на версию (15 версий)
+    README.md                # пометки канала, versionCode, список файлов, заметки релиза
+    diagnostics-…            # установщики (APK, DMG, AppImage, deb, tar.gz)
+    l
+
+[bash] git add docs/boosty/backups.md && git commit -m "docs(boosty): где лежит бэкап версий на Google Drive и как он устроен" -- docs/boosty/backups.md 2>&1 | tail -2 && git log --oneline -4
+
+[bash] set -e
+TARGET="$HOME/Downloads/diag-backup"
+echo "Resolved: $TARGET"
+ls -la "$TARGET" | head -5
+du -sh "$TARGET"
+rm -rf "$TARGET"
+rm -f /tmp/make_readmes.py /tmp/boosty_page.html /tmp/boosty_api.json /tmp/latest_243.json
+echo '--- after cleanup ---'
+ls -d "$TARGET" 2>&1 || true
+ls /tmp/make_readmes.py /tmp/boosty_page.html /tmp/boosty_api.json 2>&1 || true

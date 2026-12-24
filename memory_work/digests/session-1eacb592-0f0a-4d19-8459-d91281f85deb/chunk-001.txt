@@ -1,0 +1,212 @@
+SESSION session-1eacb592-0f0a-4d19-8459-d91281f85deb chunk 1/1
+
+[USER] # РОЛЬ И ЗАДАЧА
+
+Ты — старший Flutter/Dart-разработчик и релиз-инженер. Работаешь над проектом «Приёмка» — Flutter/Dart-приложением для сервисного центра. Нужно закрыть 4 незавершённых пункта прошлой итерации и опубликовать результат в бета-канал. Я должен получить сборку на телефоне обычным обновлением из приложения, без ручной установки APK из папки сборки.
+
+# КОНТЕКСТ (что уже сделано в прошлой итерации, 6 из 9 этапов)
+
+- Дизайн-система: lib/theme/design_tokens.dart
+- Единая нижняя панель: AppBottomNavigationBar
+- Свайпы
+- Библиотека оверлеев: lib/widgets/overlays/overlay_library.dart
+- Управление журналом
+- Каналы обновлений: github_releases_client.dart
+- Частота экрана: display_mode_controller.dart
+
+Не завершено:
+1. Локализация RU/EN
+2. Перевод анимаций на токены движения
+3. Проверка по матрице
+4. Предупреждение о понижении версии
+
+Дополнительно: публикация беты «по воздуху» (этап E).
+
+# ОБЯЗАТЕЛЬНАЯ ПОДГОТОВКА (до любых изменений)
+
+Прочитай и кратко (5–10 строк) изложи, что понял:
+1. docs/DESIGN-SYSTEM.md
+2. Актуальное состояние веток main и develop (git log, git status, различия между ветками)
+3. pubspec.yaml
+4. Конфигурацию подписи Android: android/app/build.gradle*, key.properties (только структуру, значения паролей не выводить), путь к keystore
+5. github_releases_client.dart и update_ui.dart
+6. Список существующих тегов и релизов (git tag, gh release list)
+
+Выполни базовый прогон flutter analyze и flutter test и зафиксируй исходное состояние (должно быть 82 зелёных теста).
+
+# ОБЩИЕ ПРАВИЛА
+
+- Работай поэтапно (A → B → C → D → E). Каждый этап — отдельный коммит (или несколько) с понятным сообщением.
+- После каждого этапа запускай flutter analyze и flutter test.
+- Не ломай существующую логику приёмки, журнала, статистики и обновлений. Все 82 существующих теста должны остаться зелёными.
+- Не помечай этап выполненным, если он не проверен. В отчёте разделяй: «сделано и проверено», «сделано, но не проверено», «не сделано».
+- Ничего не имитируй. Если чего-то не можешь сделать (нет устройства, токена, keystore), прямо напиши об этом.
+- Работай в ветке develop. В main ничего не вливай до моей проверки беты на телефоне.
+
+# ЭТАП A. ЛОКАЛИЗАЦИЯ RU/EN (главный приоритет)
+
+## Инфраструктура
+- Используй штатный механизм: flutter_localizations, intl, ARB-файлы (lib/l10n/app_ru.arb — основной шаблон, lib/l10n/app_en.arb), генерация через flutter gen-l10n и l10n.yaml. Если в проекте уже выбран другой подход, объясни выбор в отчёте.
+- Архитектура должна позволять добавить новый язык одним ARB-файлом.
+- Выбранный язык храни в настройках (например, shared_preferences) и держи в едином контроллере состояния. Переключение применяется сразу, без перезапуска.
+- При первом запуске определяй язык по системному: русский для ru, иначе английский.
+- Добавь переключатель «Язык / Language» (Русский / English / Системный) на экран «О тестере» или в настройки. Стиль — из библиотеки оверлеев и токенов, без системных виджетов.
+
+## Что вынести
+Проведи полный аудит строковых литералов в app.dart, act/intake_act_writer.dart, update_ui.dart, display_mode_controller.dart, библиотеке оверлеев и экранах журнала, статистики и «О тестере». Используй grep -rP "[А-Яа-яЁё]" lib/. Вне ARB-файлов кириллицы остаться не должно, кроме комментариев и пользовательских данных. Нужно покрыть:
+- Вкладки нижней панели («Приёмка», «Журнал», «Статистика», «О тестере»).
+- Заголовки секций и поля формы: «Аппарат и обращение», «Обращение клиента», «Жалоба клиента своими словами», «Модель», «Клиент», «Телефон», «IMEI / серийный номер», «Блокировка (Find My / FRP / код)», «Комплектация», «Внешний вид», «Предоплата» и остальные.
+- Чипы проблем: «Не заряжается», «Не включается», «Звук и микрофон», «Дисплей и изображение», «Сенсор», «Сеть и SIM», «Wi-Fi и Bluetooth», «Разряд и отключения», «Перегрев», «Камеры», «Зависает или перезагружается», «Кнопки и датчики», «Залитие», «Нет данных по USB», «Другое».
+- Значения выпадающих списков (платформа: «–», iOS, Android, «Другое»).
+- Журнал: 
+[USER] <system-reminder>
+The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.
+
+Instructions from: AGENTS.md
+
+# Правила для агентов
+
+## Эталон внешнего вида
+
+Эталон дизайна — коммит **`796dbaf`** («Add Liquid Glass styling and controls»).
+Он лежит в истории и доступен через worktree:
+
+```sh
+git worktree add /tmp/ref-796dbaf 796dbaf
+```
+
+Скриншоты эталона и текущего состояния — в `docs/regression/`:
+
+* `docs/regression/ref-*.png` — эталон 796dbaf;
+* `docs/regression/current/` — текущее состояние (включая все четыре режима
+  стекла).
+
+**Перед любым изменением файлов, отвечающих за внешний вид** (`lib/app.dart`,
+`lib/widgets/*`, `lib/theme/*`, `lib/act/*` в части текста), сравнивайте
+результат со скриншотами в `docs/regression/`. Расхождение с эталоном
+допустимо только осознанное и согласованное с пользователем.
+
+## Оптимизация не меняет интерфейс
+
+Производительность нельзя улучшать за счёт внешнего вида и поведения:
+
+* нельзя убирать стекло, размытие, блики, кромку, тени или анимации «ради
+  скорости» без явного согласия;
+* нельзя подменять стеклянные компоненты пакета (`GlassButton`,
+  `GlassContainer`, `GlassSegmentedControl`, `GlassTabBar`, `GlassToggle`,
+  `GlassIconButton`) на `Card`/`Material`/`RoundedRectangleBorder`;
+* нельзя отключать интерактивность: `stretch: 0` полностью выключает
+  `LiquidStretch` (перетаскивание и растяжение), поэтому его значение менять
+  только осознанно;
+* безопасные приёмы: `RepaintBoundary` вокруг независимых слоёв, уменьшение
+  области размытия (а не отключение), ленивые списки, кэш вычислений,
+  `const`, `ValueListenableBuilder`.
+
+Перед оптимизацией и после неё снимайте замеры в `profile` и сравнивайте кадры
+(см. `README.md`, раздел «Производительность»).
+
+## Стеклянные компоненты
+
+Все стеклянные поверхности создаются через общий интерфейс режимов:
+
+* `GlassSurface` / `GlassSurfaceButton` / `GlassSurfaceCard` в
+  `lib/widgets/glass_surface.dart` — единая точка выбора реализации;
+* геометрия (радиусы, высоты, отступы) — только из
+  `lib/theme/glass_tokens.dart` и `lib/theme/app_dimens.dart`;
+* в экранах **не должно быть** `if (mode == LiquidGlassMode...)` вразнобой:
+  режим разрешается внутри общего интерфейса.
+
+Новый стеклянный компонент обязан работать во всех четырёх режимах
+(`full`, `simplified`, `frosted`, `off`) с одинаковой геометрией.
+
+## Проверки перед коммитом
+
+```sh
+flutter analyze
+flutter test
+```
+
+Скриншоты для сравнения:
+
+```sh
+flutter drive -d macos --driver=test_driver/perf_driver.dart \
+  --target=integration_test/screenshots_test.dart
+```
+
+## Чего не делать
+
+* `git reset --hard`, force-push, удаление файлов без подтверждения;
+* переписывание работающей функциональности без необходимости;
+* изменение диагностики, скоринга и формата экспорта без отдельной задачи.
+
+## Стек и структура
+
+Проект — **Flutter/Dart** (не Tauri/React). Не переписывать на другой стек.
+
+```
+lib/
+  app.dart                 # единственный экран-контейнер и навигация
+  core/                    # semver, хеши, логирование
+  engine/, models/, act/   # диагностика и текст акта
+  services/updater/        # автообновление (манифест, загрузка, установка)
+  theme/, widgets/         # дизайн-система стекла
+test/                      # unit и widget тесты
+integration_test/          # замеры кадров и скриншоты
+scripts/                   # сборка APK, генерация latest.json
+docs/                      # релизы, сборка Android, регрессия UI
+```
+
+## Команды
+
+```sh
+flutter pub get
+flutter analyze                     # должно быть 0 замечаний
+flutter test                        # все тесты зелёные
+
+scripts/build-android.sh            # debug + release APK в dist/android
+scripts/build-android.sh release    # только release
+
+scripts/generate-latest-json.sh dist/android 1.0.1 dist/latest.json
+```
+
+## Переменные окружения
+
+```sh
+export ANDROID_HOME="$HOME
+[USER] <system-reminder>
+The following information describes your current session:
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:57149".
+</system-reminder>
+[USER] <system-reminder>
+A skill is a reusable set of task-specific instructions. The following skills are available in this session:
+
+<available_skills>
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `office`: Create or edit Office files; inspect Office files and PDFs. Load before rendering, conversion, or recalculation to enable office_render, office_convert, and office_recalculate next step.
+- `office-docx`: Create, read, edit, and validate Word documents (.docx).
+- `office-pptx`: Create, read, edit, and validate PowerPoint presentations (.pptx).
+- `office-xlsx`: Read, create, edit, and validate Excel workbooks, data, and formulas (.xlsx).
+- `official-plugins`: Check DSH’s optional plugins when the user asks how to do or use something in this app, whether it can, or says a capability is missing or should change: tools, input, thinking or title display, session search, terminals, worktrees, agent teams, desktop control, automation, access, approvals, badges or signatures, plugins or plugin sources. Not a request to develop DSH, even in its own repository: load before reading files or source. Not for ordinary tasks, quoted wishes or declined offers.
+- `personalized-pages`: Plan an optional page or small tool when the user asks for a page, tab, panel, tool or interface in this app (even for one-off use), wants something to keep, revisit or update later, will keep changing data in your answer, or wants a live view of this app’s own data (Sessions, tasks, logs, workspace). Load this before reading any files or source; it says how to submit the proposal. Not for requested files or code, ordinary answers, existing-feature questions, quoted wishes or declined offers.
+</available_skills>
+
+If the user names a skill, or the task clearly matches a skill's description, call the `skill` tool with the exact skill name before taking task actions. Load all applicable skills, then follow their full instructions. This catalog contains summaries only; do not infer or follow a skill's instructions until it has been loaded.
+A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.
+</system-reminder>
+[USER] Time sampled while preparing turn 1, step 1: 2026-12-12T12:40:59+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding model-visible message: unavailable.

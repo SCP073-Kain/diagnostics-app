@@ -1,0 +1,34 @@
+Установи и настрой PowerContext (https://github.com/oceanbase/powercontext) для DeepSeek Harness Desktop на этом Mac (MacBook Pro M1, 8 ГБ ОЗУ). Отвечай на русском. Следуй официальным руководствам и не придумывай команды:
+- https://powercontext.oceanbase.io/en/docs/integrations/dsh/
+- https://powercontext.oceanbase.io/en/llms.mdx/docs/get-started/agent-install/content.md
+- https://powercontext.oceanbase.io/en/docs/get-started/quickstart/
+
+ЖЁСТКИЕ ПРАВИЛА
+1. Ничего не ставь, не удаляй, не перезаписывай и не останавливай без моего подтверждения. Перед каждым шагом, который меняет систему, покажи точную команду и что она изменит, и жди «ок».
+2. Никогда не читай, не выводи и не логируй мои ключи, токены и содержимое .env. Если нужен ключ, скажи, где его вписать, а вписываю я сам.
+3. Не трогай и не отключай без вопроса: Mnemon (dsh-mnemon), ByteRover, плагины memory-curate и context-graph, dsh-context, а также cordis.patch.yml и пользовательские настройки профилей. Не меняй конфигурации других проектов.
+4. Не делай сетевых запросов с содержимым моих сессий, кроме загрузки пакетов. Реальные данные клиентов сервисного центра (ФИО, телефоны, IMEI, серийные номера, номера обращений) в тестах не используй.
+5. Режим памяти: только Basic memory (явные сохранения и поиск), без автоматического извлечения (Full memory) и без внешней генерирующей модели. Хранилище SQLite. Gateway не ставить. Если мастер настройки предлагает иное, выбери Basic memory и скажи мне.
+6. Не заявляй «готово», пока не прошли все проверки. Прямо перечисляй, что не проверено.
+
+ЭТАП 0 — РАЗВЕДКА (только чтение)
+- Версия macOS, свободная память и место на диске.
+- Установлены ли: Python 3.11+, Git, uv, Node/npm. Чего не хватает — перечисли, не ставь.
+- Где DeepSeek Harness Desktop (путь к DeepSeek Harness.app), версия приложения, значение DSH_HOME (по умолчанию ~/.dsh), какие профили есть (web/desktop), какие плагины включены в профиле desktop.
+- Зарегистрирована ли Desktop-команда dsh (в PATH или по пути DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh). Нет ли уже PowerContext (powercontext, ~/.dsh/powercontext, порт 8000 занят ли).
+- Есть ли конфликт: уже включённая запись PowerContext в конфигурации профиля, запущенные Mnemon/ByteRover, которые используют тот же порт.
+Покажи отчёт и план установки с точными версиями. Версии сервера и плагина должны совпадать, одна и та же ветка/тег. Жди моего «ок».
+
+ЭТАП 1 — РЕЗЕРВНАЯ КОПИЯ
+Перед изменениями скопируй (с подтверждением): профиль $DSH_HOME/profiles/desktop (package.json и cordis.patch.yml) и $DSH_HOME/powercontext, если есть, в ~/dsh-backup-<дата>. Покажи, что скопировано. Это план отката.
+
+ЭТАП 2 — СЕРВЕР POWERCONTEXT
+- Установи недостающие зависимости из разведки (по одной, с подтверждением).
+- Установи сервер: uv tool install с powercontext[cli,server] строго по руководству для DSH (источник и ветка/тег те же, что для плагина). Запиши версию.
+- В отдельной папке (например ~/powercontext-config) выполни powercontext config init, выбрав: язык русский или английский на моё усмотрение, Basic memory, SQLite, без Gateway, без внешних моделей. Затем powercontext config validate. Файлы .env и .env.next-steps.md не показывай и не коммить; убедись, что права на них 600.
+- Запусти как фоновую службу (powercontext service install --env-file .env, на macOS через launchd), проверь powercontext service status и powercontext ready. Если нужна память, оцени потребление ОЗУ службой и скажи мне.
+- Создай Scope для проекта diagnostics-app по инструкции из .env.next-steps.md и запомни настоящий scope_id, который вернул сервер. Отдельный Scope под этот проект, не общий.
+
+ЭТАП 3 — ПЛАГИН В DESKTOP
+- Убедись, что Desktop-команда dsh установлена («Manage dsh Command…»), и попроси меня полностью закрыть Desktop (Cmd+Q), не просто окно. Не закрывай его сам.
+- Выполни powercontext setup dsh --profile desktop (при необходимости с --dsh-command на путь из DeepSeek Harness.app). Не включай плагин в профиле web. Подтверждение перед выпо

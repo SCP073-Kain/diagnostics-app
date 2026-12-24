@@ -1,0 +1,384 @@
+[bash] grep '^version:' pubspec.yaml && gh release view --repo SCP073-Kain/diagnostics-app --json tagName,name,publishedAt,assets -q '.tagName + " | " + .name + " | " + .publishedAt + " | assets: " + ([.assets[].name] | join(", "))' 2>&1 | head -5
+
+[bash] ls docs/regression/ docs/regression/current/ 2>/dev/null | head -40
+
+[bash] sips -g pixelWidth -g pixelHeight docs/regression/current/01-intake-light-wide.png docs/regression/ref-intake-light-wide.png docs/regression/current/05-journal-light-wide.png 2>/dev/null
+
+[bash] ls docs/ site/ 2>/dev/null; echo ---; ls docs/regression/current/*.png | head -20; echo ---; gh release list --repo SCP073-Kain/diagnostics-app --limit 3 2>/dev/null; echo ---; ls assets 2>/dev/null; find . -name "*.png" -path "*icon*" | grep -v regression | grep -v build | head -10
+
+[bash] head -60 assets/data/diagnostics.json; echo ...; python3 -c "
+import json
+d=json.load(open('assets/data/diagnostics.json'))
+print(type(d), list(d.keys())[:10] if isinstance(d,dict) else len(d))
+" 2>&1 | head; echo ---; head -40 site/index.html
+
+[bash] python3 -c "
+import json
+d=json.load(open('assets/data/diagnostics.json'))
+sc=d['scenarios']
+print(list(sc.keys()))
+s=sc['Не заряжается']
+print(list(s.keys()))
+for h in s['H'][:6]: print(h)
+"
+
+[bash] mkdir -p docs/boosty/posts docs/boosty/assets && "/Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3" - <<'EOF'
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import os
+
+ICON = "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_512.png"
+OUT = "docs/boosty/assets"
+FONT_PATHS = [
+    "/System/Library/Fonts/SFNS.ttf",
+    "/System/Library/Fonts/Helvetica.ttc",
+    "/System/Library/Fonts/Supplemental/Arial.ttf",
+]
+def font(size):
+    for p in FONT_PATHS:
+        if os.path.exists(p):
+            try: return ImageFont.truetype(p, size)
+            e
+
+[bash] "/Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3" - <<'EOF'
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import os
+
+ICON = "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_512.png"
+OUT = "docs/boosty/assets"
+def font(size):
+    for p in ["/System/Library/Fonts/SFNS.ttf","/System/Library/Fonts/Helvetica.ttc","/System/Library/Fonts/Supplemental/Arial.ttf"]:
+        if os.path.exists(p):
+            try: return ImageFont.truetype(p, size)
+            except Exception: pass
+    return ImageFont.load_default()
+
+def bg(w, h):
+    img = Image.n
+
+[bash] "/Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3" - <<'EOF'
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import os
+ICON = "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_512.png"
+OUT = "docs/boosty/assets"
+def font(size):
+    for p in ["/System/Library/Fonts/SFNS.ttf","/System/Library/Fonts/Helvetica.ttc","/System/Library/Fonts/Supplemental/Arial.ttf"]:
+        if os.path.exists(p):
+            try: return ImageFont.truetype(p, size)
+            except Exception: pass
+    return ImageFont.load_default()
+def bg(w, h):
+    img = Image.new
+
+[bash] "/Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3" - <<'EOF'
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import os
+ICON = "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_512.png"
+OUT = "docs/boosty/assets"
+def font(size):
+    for p in ["/System/Library/Fonts/SFNS.ttf","/System/Library/Fonts/Helvetica.ttc","/System/Library/Fonts/Supplemental/Arial.ttf"]:
+        if os.path.exists(p):
+            try: return ImageFont.truetype(p, size)
+            except Exception: pass
+    return ImageFont.load_default()
+def bg(w, h):
+    img = Image.new
+
+[write] # Заголовок профиля и подпись
+
+**Вариант (рекомендую, 96 символов):**
+
+> Диагностика приёмки — приложение для сервисных центров: приёмка телефонов без угадывания, акт за минуту
+
+**Запасной вариант (88 символов):**
+
+> Приложение для мастеров СЦ: быстрая приёмка телефонов, вероятные причины неисправности, акт
+
+Подпись под именем на Boosty (поле «чем вы занимаетесь», уже стоит на странице):
+
+> Разработчик приложения для диагностики смартфонов
+
+---
+
+# Блок «Об авторе»
+
+Привет! Я инженер сервисного центра и делаю «Диагностику приёмки» — приложение, которым сам пользуюсь каждый день. Оно появилось и
+
+[write] # Уровни подписки для Boosty
+
+Приложение бесплатное и с открытым кодом — уровни продают не функциональность программы,
+а участие в развитии. Каждая польза опирается на реально существующие механизмы:
+переключение канала обновлений (стабильный/бета) в приложении, голосования в постах,
+открытый файл правил `assets/data/diagnostics.json`.
+
+---
+
+## Уровень 1 — «Поддержка» — 99 ₽/мес
+
+Для тех, кому приложение уже экономит время и хочется сказать спасибо.
+
+- Доступ к закрытым постам о разработке: что сейчас в работе и почему
+- Ранние анонсы новых сценариев диагностики и моделей
+- Ваше имя в списке п
+
+[write] # Пост 1 — «Что это и зачем»
+
+## Диагностика приёмки: чтобы приёмка телефона перестала быть угадыванием
+
+Клиент кладёт на стойку телефон: «не работает». И начинается викторина — что именно не работает, когда сломалось, роняли ли, ремонтировали ли. Пока приёмщик задаёт вопросы, у окна копится очередь, а самый важный вопрос легко забыть задать.
+
+Я делаю приложение «Диагностика приёмки» и сам работаю в сервисном центре, так что писалось оно под реальную стойку, а не под презентацию.
+
+Что оно делает на приёмке:
+
+— **Ведёт по шагам.** Выбираете жалобу («не заряжается», «не включается», «заливание» 
+
+[write] # Пост 2 — «Как выглядит приёмка»
+
+## Приёмка телефона по шагам: как это выглядит в приложении
+
+Покажу на реальном потоке приёмки, как устроен экран за экраном. Всё снято с рабочих скриншотов приложения.
+
+**Шаг 1. Карточка приёмки.**
+Журнал — центральный экран. Нажимаете «Новая приёмка», выбираете модель телефона из базы (iPhone, Galaxy, Redmi, Honor, Pixel — список моделей открытый и постоянно растёт) и записываете жалобу клиента своими словами. Ставки на память нет: всё попадает в карточку.
+
+**Шаг 2. Опрос при клиенте.**
+Приложение задаёт те вопросы, которые легко забыть у окошка: падал ли, 
+
+[write] # Пост 3 — «Как работает диагностика»
+
+## Разбор: движок диагностики на примере «не заряжается»
+
+Самая частая загадка на стойке звучит коротко: «не заряжается». За этими двумя словами может прятаться и грязный разъём, и дохлый кабель, и севший аккумулятор, и проблема на плате. Разберу, как приложение раскладывает такую жалобу на вероятные причины.
+
+**Правила, а не магия.**
+Внутри нет нейросети, которая «думает за мастера». Есть открытый файл правил: для каждой жалобы — список проверок и список гипотез. Каждая проверка по-своему сдвигает вес гипотез. Правила лежат в открытом доступе, их можно ч
+
+[write] # Пост 4 — «Дорожная карта»
+
+## Дорожная карта: что дальше с «Диагностикой приёмки»
+
+Рассказываю честно, без обещаний «скоро всё будет». Порядок может меняться — приоритеты голосуем с подписчиками.
+
+**Скоро — база моделей и правил.**
+Самое живое направление. В базе уже десятки моделей: iPhone, Galaxy, Redmi, Poco, Honor, Realme, Tecno, Infinix, Pixel. Расширяем список моделей и добавляем проверки в сценарии диагностики — база открытая, предложения из комментариев попадают в очередь на следующий релиз.
+
+**Скоро — бета-канал для подписчиков.**
+В приложении уже есть переключение канала обновлений
+
+[write] # Чеклист: что на Boosty делаете вы сами
+
+За вас это сделать невозможно — требуется ваш аккаунт, ваши данные и ваша мышь.
+
+## 1. Верификация аккаунта (блокирует всё, что связано с деньгами)
+
+- [ ] На странице автора нажать оранжевую кнопку **«ПЕРЕЙТИ»** в баннере «Чтобы начать принимать платежи…»
+- [ ] Пройти верификацию: данные паспорта и платёжные реквизиты вводите только вы, передавать их мне нельзя
+- [ ] Дождаться подтверждения — после этого разблокируется создание платных уровней подписки и приём платежей
+
+## 2. Загрузить картинки
+
+- [ ] **Аватар** — загрузить `docs/boosty/assets/avatar-5
+
+[bash] for f in docs/boosty/posts/*.md; do n=$(python3 -c "import sys;print(len(open('$f').read()))"); echo "$f: $n chars"; done; ls -R docs/boosty/
+
+[bash] python3 - <<'EOF'
+import re, glob
+for f in sorted(glob.glob('docs/boosty/posts/*.md')):
+    t = open(f).read()
+    # strip markdown markup, count visible characters (Знак = character incl. spaces)
+    plain = re.sub(r'[#>*`\-\[\]\(\)]', '', t)
+    plain = re.sub(r'https?://\S+', '', plain)
+    plain = re.sub(r'\n{2,}', '\n', plain).strip()
+    print(f, len(plain))
+EOF
+
+[write] # Пост 1 — «Что это и зачем»
+
+## Диагностика приёмки: чтобы приёмка телефона перестала быть угадыванием
+
+Клиент кладёт на стойку телефон: «не работает». И начинается викторина: что именно, когда сломалось, роняли ли. Пока приёмщик задаёт вопросы, у окна копится очередь, а важный вопрос легко забыть.
+
+Я делаю приложение «Диагностика приёмки» и сам работаю в сервисном центре — писалось под реальную стойку.
+
+Что оно делает:
+
+— **Ведёт по шагам.** 14 сценариев жалоб — от «не заряжается» до «заливание»; для каждого свой список проверок при клиенте.
+
+— **Оценивает причины.** Ответы rule-движок превр
+
+[write] # Пост 2 — «Как выглядит приёмка»
+
+## Приёмка телефона по шагам: как это выглядит в приложении
+
+Реальный поток приёмки, экран за экраном — на рабочих скриншотах.
+
+**Шаг 1. Карточка приёмки.** Журнал — центральный экран. «Новая приёмка», модель из базы (iPhone, Galaxy, Redmi, Honor, Pixel — список открытый и растёт), жалоба клиента своими словами.
+
+**Шаг 2. Опрос при клиенте.** Приложение задаёт то, что легко забыть у окошка: падал ли, был ли ремонт, жидкость, что с зарядкой. Каждый ответ сразу в карточке — переспрашивать и спорить не придётся.
+
+**Шаг 3. Проверки и причины.** Дальше — список пр
+
+[write] # Пост 3 — «Как работает диагностика»
+
+## Разбор: движок диагностики на примере «не заряжается»
+
+Самая частая загадка на стойке: «не заряжается». За двумя словами может прятаться грязный разъём, дохлый кабель, уставший аккумулятор или плата. Показываю, как приложение раскладывает жалобу на вероятные причины.
+
+**Правила, а не магия.** Внутри нет нейросети «которая думает за мастера». Есть открытый файл правил: для каждой жалобы — проверки и гипотезы, каждая проверка сдвигает их веса. Правила можно читать и править — приёмщик всегда понимает, откуда цифра.
+
+**Пример: «не заряжается».** После отв
+
+[write] # Пост 4 — «Дорожная карта»
+
+## Дорожная карта: что дальше с «Диагностикой приёмки»
+
+Честно и без «скоро всё будет». Порядок может меняться — приоритеты голосуем с подписчиками.
+
+**База моделей и правил.** Самое живое направление. В базе десятки моделей: iPhone, Galaxy, Redmi, Poco, Honor, Realme, Tecno, Infinix, Pixel. Расширяем список и добавляем проверки в сценарии. База открытая — предложения из комментариев идут в очередь на следующий релиз.
+
+**Бета-канал для подписчиков.** В приложении уже есть переключение канала обновлений: стабильный и бета. В бете — новые правила и правки до публично
+
+[bash] python3 - <<'EOF'
+import re, glob
+for f in sorted(glob.glob('docs/boosty/posts/*.md')):
+    t = open(f).read()
+    plain = re.sub(r'https?://\S+', '', t)
+    plain = re.sub(r'[#>*`\[\]()]', '', plain)
+    plain = re.sub(r'\n{2,}', '\n', plain).strip()
+    print(f.split('/')[-1], len(plain))
+EOF
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/docs/boosty/posts/03-kak-rabotaet-diagnostika.md","new_string":"**Правила, а не магия.** Внутри нет нейросети «которая думает за мастера». Есть открытый файл правил: проверки и гипотезы для каждой жалобы, каждая проверка сдвигает веса. Правила можно читать и править — приёмщик понимает, откуда цифра.","old_string":"**Правила, а не магия.** Внутри нет нейросети «которая думает за мастера». Есть открытый файл правил: для каждой жалобы — проверки и гипотезы, каждая проверка сдвигает их веса. Правила можно читать и править — приёмщик всегд
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/docs/boosty/posts/03-kak-rabotaet-diagnostika.md","new_string":"**Зачем уровни уверенности.** Это не диагноз, а порядок: с чего начинать, чтобы не разбирать телефон раньше времени. Каждый ответ пересчитывает картину: «влаги нет» — одни гипотезы вверх, другие вниз.","old_string":"**Зачем уровни уверенности.** Это не диагноз, а порядок: с чего начинать, чтобы не разбирать телефон раньше времени. Каждый ответ пересчитывает картину: «следов влаги нет» — одни гипотезы вверх, другие вниз."}
+
+[bash] python3 - <<'EOF'
+import re, glob
+for f in sorted(glob.glob('docs/boosty/posts/*.md')):
+    t = open(f).read()
+    plain = re.sub(r'https?://\S+', '', t)
+    plain = re.sub(r'[#>*`\[\]()]', '', plain)
+    plain = re.sub(r'\n{2,}', '\n', plain).strip()
+    print(f.split('/')[-1], len(plain))
+EOF
+ls docs/boosty/posts/ docs/boosty/assets/
+
+[bash] cat > docs/boosty/checklist.md <<'EOF'
+# Чеклист: что осталось сделать вам
+
+Автоматически уже применено на boosty.to/scp073kain (см. итог в чате):
+аватар, обложка, занятие, «О себе», 4 опубликованных поста, черновик уровня подписки.
+
+## Осталось вам (лично)
+
+- [ ] **Верификация аккаунта** — баннер «Чтобы начать принимать платежи…» → кнопка «ПЕРЕЙТИ».
+      Паспортные данные и реквизиты вводите только вы.
+- [ ] **Создать уровень подписки** после верификации: страница → «ДОБАВИТЬ УРОВЕНЬ».
+      Форма уже была заполнена («Ранний доступ», 99 ₽/мес) — сверьте с docs/boosty/tiers.md,
+      при жела
+
+[bash] cp docs/regression/current/01-intake-light-wide.png ~/Desktop/boosty-1-intake.png
+cp docs/regression/current/05-journal-light-wide.png ~/Desktop/boosty-2-journal.png
+cp docs/regression/current/09-act-example-wide.png ~/Desktop/boosty-3-act.png
+ls -la ~/Desktop/boosty-*
+
+[bash] ls -la ~/Desktop/boosty-*.png
+
+[bash] shasum ~/Desktop/boosty-2-journal.png ~/Desktop/boosty-3-act.png; echo ---; ls docs/regression/current/ | head -30; echo ---; shasum docs/regression/current/05-journal-light-wide.png docs/regression/current/09-act-example-wide.png 2>/dev/null
+
+[bash] ls docs/regression/; echo ---; ls docs/regression/current/ | tail -20; echo ---; find docs site assets -iname "*act*" -o -iname "*ак*" 2>/dev/null | grep -iv "regression/current" | head
+
+[bash] shasum docs/regression/baseline-pre-customization/macos/09-act-example-wide.png docs/regression/current/05-journal-light-wide.png; sips -g pixelWidth -g pixelHeight docs/regression/baseline-pre-customization/macos/09-act-example-wide.png
+
+[bash] find docs -name "*.png" | xargs -I{} sh -c 'echo "{}"' | head -60; echo ===; ls docs/
+
+[bash] ls docs/boosty/posts/; grep -l "5a819c11" -r docs/boosty 2>/dev/null; grep -rn "09-act-example\|05-journal" docs/boosty/ | head
+
+[bash] shasum docs/regression/current/05-journal-light-wide.png docs/regression/current/07-stats-light-wide.png; sips -g pixelWidth -g pixelHeight docs/regression/current/07-stats-light-wide.png docs/regression/current/05-journal-light-wide.png
+
+[bash] grep -rn "!\[" README.md docs/RELEASING.md 2>/dev/null | head; find site -name "*.png" -o -name "*.jpg" -o -name "*.webp" 2>/dev/null | head -20
+
+[bash] ls build/macos/Build/Products/ 2>/dev/null; ls /Applications | grep -i диаг; mdfind "kMDItemCFBundleIdentifier == '*phone_intake*'" 2>/dev/null | head -3
+
+[bash] ls ~/Downloads/phone_intake_flutter/build 2>/dev/null; find ~/Downloads/phone_intake_flutter -maxdepth 4 -name "*.app" 2>/dev/null | head; ls dist 2>/dev/null
+
+[bash] git log --oneline --all --follow -- docs/regression/current/09-act-example-wide.png | head; echo ===; git log --all --oneline -- 'docs/regression/**/act*' | head
+
+[bash] git show d4092d1:docs/regression/current/09-act-example-wide.png 2>/dev/null | shasum; git show d4092d1 --stat --oneline | grep -i act | head; git log --all --format='%h' -n 200 -- docs/regression/current/ | head -20
+
+[bash] git show d4092d1^:docs/regression/current/09-act-example-wide.png > /tmp/act-old.png 2>/dev/null && shasum /tmp/act-old.png && sips -g pixelWidth -g pixelHeight /tmp/act-old.png
+
+[bash] grep -n "act\|09" integration_test/screenshots_test.dart | head -20
+
+[bash] grep -rn "AppExpandablePanel" lib/ | head; echo ===; ls lib/widgets/ | head -30
+
+[bash] grep -rln "Журнал\|journal" lib/act lib/app.dart lib/overlays 2>/dev/null | head; grep -rn "actPreview\|АКТ ПРИЁМКИ\|акт приёма" lib --include=*.dart -l | head
+
+[bash] grep -n "АКТ\|actText\|buildAct\|printAct" lib/l10n/app_localizations_ru.dart | head; grep -rn "act" lib/app.dart | grep -in "panel\|expand\|section\|copy" | head
+
+[bash] sed -n '3620,3760p' lib/app.dart
+
+[bash] grep -n "_journalItem" lib/app.dart | head -3; sed -n "$(grep -n 'Widget _journalItem' lib/app.dart | cut -d: -f1),+80p" lib/app.dart
+
+[bash] grep -n "class AppSection" lib/widgets/app_section.dart; sed -n '1,120p' lib/widgets/app_section.dart
+
+[bash] ls test_driver/; which flutter; flutter --version 2>/dev/null | head -2
+
+[write] import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/app.dart';
+import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/widgets/app_section.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// One-off helper for the Boosty post: opens the journal, ex
+
+[bash] mkdir -p logs && export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; flutter analyze integration_test/act_shot_tmp.dart 2>&1 | tail -5
+
+[edit] {"file_path":"integration_test/act_shot_tmp.dart","new_string":"  IntegrationTestWidgetsFlutterBinding.ensureInitialized();","old_string":"  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();"}
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; flutter drive -d macos --driver=test_driver/perf_driver.dart --target=integration_test/act_shot_tmp.dart > logs/act-shot.log 2>&1; echo "exit=$?" >> logs/act-shot.log
+
+[write] # Чеклист настройки Boosty — итог (2026-12-21)
+
+Всё основное настроено на boosty.to/scp073kain. Верификация пройдена
+(баннер исчез, денежные функции разблокированы).
+
+## Готово (проверено на странице)
+
+- ✅ Аватар: иконка приложения (docs/boosty/assets/avatar-512x512.png)
+- ✅ Обложка: брендированный баннер (docs/boosty/assets/cover-1600x400.png)
+- ✅ Занятие: «Разработчик приложения для диагностики смартфонов»
+- ✅ «О себе»: 4 абзаца + ссылки на сайт и GitHub
+- ✅ Публикации (4, теги: диагностика, flutter, смартфоны, сервисный центр):
+  1. «Диагностика приёмки: чтобы приёмка телефона перестала быт
+
+[edit] {"file_path":"docs/boosty/posts/02-kak-vyglyadit-priyomka.md","new_string":"*Скриншоты: docs/regression/current/01-intake-light-wide.png,\n05-journal-light-wide.png и скриншот акта из одноразового теста\nintegration_test/act_shot_tmp.dart (файл 09-act-example-wide.png в\nрегрессии — дубликат журнала, см. checklist.md).*","old_string":"*Скриншоты: docs/regression/current/01-intake-light-wide.png, 05-journal-light-wide.png, 09-act-example-wide.png.*"}
+
+[bash] tail -5 logs/act-shot.log 2>/dev/null; ls /tmp/intake-screenshots/ 2>/dev/null
+
+[bash] tail -40 logs/act-shot.log
+
+[bash] grep -in "error\|fail\|exception\|exit\|cannot\|denied" logs/act-shot.log | head -20; wc -l logs/act-shot.log
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; flutter drive -d macos --driver=test_driver/perf_driver.dart --target=integration_test/act_shot_tmp.dart 2>&1 | tail -30
+
+[bash] sleep 90; ps aux | grep -c "[f]lutter_tools"; echo ---
+
+[bash] ps aux | grep -E "[x]codebuild|[s]wift-frontend|[f]lutter_tester|[D]iagnostic" | head; echo "---clean---"
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; flutter drive -d macos --driver=test_driver/perf_driver.dart --target=integration_test/act_shot_tmp.dart 2>&1 | tail -25
+
+[bash] sleep 120; tail -6 logs/act-shot.log 2>/dev/null; ls /tmp/intake-screenshots/ 2>/dev/null
+
+[bash] ls -la /tmp/intake-screenshots/ 2>/dev/null; grep -n "SCREENSHOT" logs/act-shot.log | tail -3
+
+[bash] sleep 5; ps aux | grep -cE "[f]lutter_tools|[x]codebuild"; cp "/Users/diotim/Library/Containers/com.example.phoneIntakeFlutter/Data/tmp/intake-screenshots/boosty-act-current.png" ~/Desktop/boosty-3-act.png && shasum ~/Desktop/boosty-3-act.png ~/Desktop/boosty-2-journal.png; sips -g pixelWidth -g pixelHeight ~/Desktop/boosty-3-act.png
+
+[bash] rm integration_test/act_shot_tmp.dart && ls integration_test/

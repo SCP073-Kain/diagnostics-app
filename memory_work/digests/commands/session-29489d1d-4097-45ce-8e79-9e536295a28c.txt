@@ -1,0 +1,192 @@
+[bash] pwd && git status --short --branch && ls docs/regression/ 2>/dev/null
+
+[bash] ls docs/regression/current/ && ls docs/ && ls lib/theme/
+
+[bash] ls -la docs/regression/current/mode-*.png && ls test/ && git log --oneline -8
+
+[bash] cat docs/regression/README.md 2>/dev/null | head -80; echo ---; git diff --stat
+
+[bash] git log --oneline -3 -- docs/regression/current/mode-full-light-narrow.png; echo ---; git log -1 --format='%H %ci %s' -- docs/regression/current/mode-full-light-narrow.png; echo ---; which flutter && flutter devices --machine 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print([(x['name'],x['id']) for x in d])" 2>/dev/null || flutter devices | head -10
+
+[bash] sed -n 1,120p lib/theme/glass_tokens.dart
+
+[bash] git diff --stat d4092d1..HEAD -- lib/theme lib/widgets lib/app.dart | tail -5; echo ---; git diff d4092d1..HEAD --stat | tail -3; echo ---; sed -n 120,320p lib/theme/glass_tokens.dart
+
+[bash] git show HEAD:lib/theme/glass_tokens.dart | grep -n -E "static (Color|GlassStyle|double|LiquidGlassSettings)|panelFillOpacity|panelBlurSigma" | head -40; echo ---; ls test_driver/; echo ---; git show HEAD:lib/theme/design_tokens.dart | grep -n "scrim"
+
+[bash] git show HEAD:lib/theme/glass_tokens.dart | sed -n 1,175p
+
+[bash] git show HEAD:lib/theme/liquid_glass_theme.dart | grep -n "BackdropBase\|seedColor"; echo ---; cat test_driver/perf_driver.dart
+
+[bash] git worktree add /tmp/before-glass-visual HEAD && cd /tmp/before-glass-visual && git log -1 --oneline
+
+[write] import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/app.dart';
+import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Captures the intake screen in every glass mode x theme (narrow layout) —
+/// the canonical before/after set for the visua
+
+[bash] cp /Users/diotim/Downloads/phone_intake_flutter/integration_test/mode_shots_test.dart /tmp/before-glass-visual/integration_test/ && cp /Users/diotim/Downloads/phone_intake_flutter/test/goldens/bottom-bar-*.png /tmp/before-glass-visual/test/goldens/ 2>/dev/null; git -C /tmp/before-glass-visual checkout -- test/goldens 2>/dev/null; git -C /tmp/before-glass-visual status --short | head
+
+[write] import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/theme/design_tokens.dart';
+import 'package:phone_intake_flutter/theme/glass_tokens.dart';
+import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
+
+/// "Before" (HEAD) contrast audit of the glass polish branch, adapted to the
+/// HEAD token API (no panel-specific fill yet).
+double _luminance(Color c) {
+  double channel(double v) => v <= 0.03928
+      ? v / 12.92
+      : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  retu
+
+[bash] export PATH="/Users/diotim/flutter/bin:$PATH" && cd /tmp/before-glass-visual && flutter pub get >/tmp/pubget-before.log 2>&1; echo "pubget exit: $?"; tail -2 /tmp/pubget-before.log
+
+[bash] export PATH="/Users/diotim/flutter/bin:$PATH" && mkdir -p /Users/diotim/Downloads/phone_intake_flutter/logs /tmp/mode-shots-before && cd /tmp/before-glass-visual && MODE_SHOTS_DIR=/tmp/mode-shots-before flutter drive -d macos --driver=test_driver/perf_driver.dart --target=integration_test/mode_shots_test.dart >logs-drive-before.log 2>&1; echo "drive-before exit: $?"; tail -5 logs-drive-before.log; ls /tmp/mode-shots-before/
+
+[bash] export PATH="/Users/diotim/flutter/bin:$PATH" && cd /tmp/before-glass-visual && flutter test test/glass_contrast_before_test.dart > /tmp/contrast-before.log 2>&1; echo "exit: $?"; grep -E "body text|secondary text|rim|pill label|off outline|All tests" /tmp/contrast-before.log | head -40
+
+[bash] ls ~/.deepseek* 2>/dev/null; ls ~/Library/Application\ Support/DeepSeek* 2>/dev/null | head; find ~/Library/Application\ Support -maxdepth 4 -name "SKILL.md" -o -maxdepth 4 -type d -name "skills" 2>/dev/null | head
+
+[bash] mdfind -name "SKILL.md" 2>/dev/null | head -20; echo ---; find ~/Library/Application\ Support/kimi-desktop/daimon-share/daimon/skills -maxdepth 2 2>/dev/null | head -30
+
+[bash] find /Users/diotim/Downloads/phone_intake_flutter -maxdepth 3 -name "*.md" -path "*skill*" 2>/dev/null; find /Users/diotim/Downloads/phone_intake_flutter -maxdepth 3 -type d -name "*skill*" -o -maxdepth 3 -type d -name ".dsh" -o -maxdepth 3 -type d -name ".agents" 2>/dev/null; ls -a /Users/diotim/Downloads/phone_intake_flutter | head -30
+
+[bash] cd "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh" && grep -rn "skills" --include="*.md" node_modules/@deepseek-ai/dsh-agent-preset/skills/dsh-doc/references/locate-docs.md 2>/dev/null | head; grep -rln "SKILL.md" node_modules/@deepseek-ai/dsh-agent-preset/*.md node_modules/@deepseek-ai/dsh-agent-preset/AGENTS.md 2>/dev/null; ls node_modules/@deepseek-ai/dsh-agent-preset/
+
+[bash] find /Users/diotim/Downloads/phone_intake_flutter/.dsh -type f | head -20
+
+[bash] mkdir -p "/Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/glass-visual-regression/scripts"
+
+[write] ---
+name: glass-visual-regression
+description: "Визуальная регрессия стекла: скриншоты во всех 4 режимах (full, simplified, frosted, off) и двух темах, расчёт контраста (текст ≥ 4.5:1, границы ≥ 3:1) и таблица до/после в docs/regression/current/."
+whenToUse: "Когда менялись файлы внешнего вида (lib/app.dart, lib/widgets/*, lib/theme/*, тексты lib/act/*) и нужно снять до/после, посчитать контраст и свести таблицу регрессии стекла."
+---
+
+# Визуальная регрессия стекла (glass-visual-regression)
+
+Прогон фиксирует вид приложения во **всех четырёх режимах стекла**
+(`full`, `simplified`, `frosted`, `o
+
+[bash] tail -40 /tmp/before-glass-visual/logs-drive-before.log
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/integration_test/mode_shots_test.dart","new_string":"/// Captures the intake screen in every glass mode x theme (narrow layout) —\n/// the canonical before/after set for the visual regression table.\n///\n/// The macOS runner is sandboxed: PNGs land in the app container temp\n/// directory (`mode-shots/`) and are copied out by the caller from the\n/// `MODE-SHOTS DIR` line of the drive log.\n///\n/// ```sh\n/// flutter drive -d macos --driver=test_driver/perf_driver.dart \\\n///   --target=integration_test/mode_shots_test.dart\n/// # c
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/glass-visual-regression/SKILL.md","new_string":"```sh\nexport PATH=\"/Users/diotim/flutter/bin:$PATH\"\nflutter drive -d macos \\\n  --driver=test_driver/perf_driver.dart \\\n  --target=integration_test/mode_shots_test.dart\n```\n\n* Скрипт снимает 8 файлов `mode-<режим>-<тема>-narrow.png` (приёмка,\n  `pixelRatio: 2`, интро запуска успевает отыграть).\n* macOS-раннер сэндбоксится: PNG попадают в temp-каталог контейнера\n  приложения. Путь — строка `MODE-SHOTS DIR <путь>` в выводе drive;\n  вынуть снимки:\n\n  ```sh\n  cp <
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/glass-visual-regression/SKILL.md","new_string":"```sh\ngit worktree add /tmp/before-glass-visual HEAD\ncp integration_test/mode_shots_test.dart /tmp/before-glass-visual/integration_test/\ncd /tmp/before-glass-visual && flutter pub get\nflutter drive -d macos \\\n  --driver=test_driver/perf_driver.dart \\\n  --target=integration_test/mode_shots_test.dart\n# cp <путь из MODE-SHOTS DIR>/*.png docs/regression/current/before/\n```","old_string":"```sh\ngit worktree add /tmp/before-glass-visual HEAD\ncp integration_test/mode_shot
+
+[bash] cp /Users/diotim/Downloads/phone_intake_flutter/integration_test/mode_shots_test.dart /tmp/before-glass-visual/integration_test/ && export PATH="/Users/diotim/flutter/bin:$PATH" && cd /tmp/before-glass-visual && flutter drive -d macos --driver=test_driver/perf_driver.dart --target=integration_test/mode_shots_test.dart > /Users/diotim/Downloads/phone_intake_flutter/logs/drive-before.log 2>&1; echo "drive-before exit: $?"; grep "MODE-SHOTS DIR" /Users/diotim/Downloads/phone_intake_flutter/logs/drive-before.log
+
+[write] #!/usr/bin/env python3
+"""Pixel-level contrast measurement for glass regression screenshots.
+
+For each screenshot (intake, narrow 390x844 @ pixelRatio 2) it measures:
+
+* text contrast — the extreme-luminance cluster (text and icons) against
+  the median panel fill of the floating bottom bar;
+* rim contrast — the strongest luminance step at the capsule top edge
+  against the panel fill.
+
+Ratios use the WCAG relative-luminance formula. These are render-level
+ESTIMATES: the extreme cluster approximates the label colour and the median
+approximates the fill. The authoritative check is the token tes
+
+[bash] export PATH="/Users/diotim/flutter/bin:$PATH" && cd /tmp/before-glass-visual && flutter test test/glass_contrast_before_test.dart > /tmp/contrast-before.log 2>&1; echo "exit: $?"; grep -oE "[a-z]+/(light|dark): [a-z ]+ \([0-9.]+\)" /tmp/contrast-before.log | sort | head -40; tail -3 /tmp/contrast-before.log
+
+[bash] /Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3 "/Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/glass-visual-regression/scripts/contrast_pixels.py" /Users/diotim/Downloads/phone_intake_flutter/docs/regression/current/mode-*.png
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/glass-visual-regression/scripts/contrast_pixels.py","new_string":"# Logical geometry of the floating bottom bar (lib/theme/glass_tokens.dart):\n# barHeight 62 + vertical padding 20 → the capsule sits 82..20 logical px\n# above the bottom edge. Derived from the frame height, because older\n# screenshots were captured at an 800-logical-px surface and newer ones at\n# 844.\nSCALE = 2\nRIM_BAND = 6 * SCALE                           # search band around the edge\n\n\ndef _capsule_y(img):\n    h_logical = img.height / SCALE\n    
+
+[bash] mkdir -p /Users/diotim/Downloads/phone_intake_flutter/docs/regression/current/before && cp "/Users/diotim/Library/Containers/com.example.phoneIntakeFlutter/Data/tmp/mode-shots"/mode-*.png /Users/diotim/Downloads/phone_intake_flutter/docs/regression/current/before/ && ls -la /Users/diotim/Downloads/phone_intake_flutter/docs/regression/current/before/ && grep -E "pill label|off outline" /tmp/contrast-before.log | grep -oE "[a-z]+: [a-z ]+\([0-9.]+\)|off outline contrast \([0-9.]+\)" | head
+
+[bash] export PATH="/Users/diotim/flutter/bin:$PATH" && cd /Users/diotim/Downloads/phone_intake_flutter && flutter drive -d macos --driver=test_driver/perf_driver.dart --target=integration_test/mode_shots_test.dart > logs/drive-after.log 2>&1; echo "drive-after exit: $?"; grep "MODE-SHOTS DIR" logs/drive-after.log
+
+[bash] grep -A2 "off outline" /tmp/contrast-before.log | head -8; /Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3 -c "from PIL import Image; im=Image.open('/Users/diotim/Downloads/phone_intake_flutter/docs/regression/current/before/mode-full-light-narrow.png'); print(im.size)"
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/glass-visual-regression/scripts/contrast_pixels.py","new_string":"def measure(path: str) -> dict:\n    img = Image.open(path).convert(\"RGB\")\n    if abs(img.width / img.height - 390 / 844) > 0.02:\n        return {\"file\": path, \"error\": f\"unexpected size {img.size}\"}\n\n    capsule_top, capsule_bottom = _capsule_y(img)\n    y_mid = (capsule_top + capsule_bottom) // 2\n    left, right = _capsule_bounds(img, y_mid)\n    inner = img.crop((left + MARGIN, capsule_top + MARGIN,\n                      right - MARGIN, capsu
+
+[bash] grep -n "MARGIN\|SCALE\|RIM_BAND" "/Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/glass-visual-regression/scripts/contrast_pixels.py" | head
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/glass-visual-regression/scripts/contrast_pixels.py","new_string":"SCALE = 2\nMARGIN = 8 * SCALE                             # skip the rim when sampling fill\nRIM_BAND = 6 * SCALE                           # search band around the edge","old_string":"SCALE = 2\nRIM_BAND = 6 * SCALE                           # search band around the edge"}
+
+[bash] /Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3 "/Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/glass-visual-regression/scripts/contrast_pixels.py" /Users/diotim/Downloads/phone_intake_flutter/docs/regression/current/before/mode-*.png
+
+[bash] tail -30 /Users/diotim/Downloads/phone_intake_flutter/logs/drive-after.log
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/glass-visual-regression/scripts/contrast_pixels.py","new_string":"    # Rim: strongest step against the fill just inside the top edge (pixels\n    # above the edge belong to the page backdrop and would swamp the rim).\n    rim_c = 0.0\n    band_top, band_bottom = capsule_top + 1, capsule_top + RIM_BAND","old_string":"    # Rim: strongest step against the fill within the band at the top edge.\n    rim_c = 0.0\n    band_top, band_bottom = capsule_top - RIM_BAND, capsule_top + RIM_BAND"}
+
+[bash] ls -la lib/widgets/overlays/overlay_library.dart && export PATH="/Users/diotim/flutter/bin:$PATH" && dart analyze lib/widgets/overlays/overlay_library.dart 2>&1 | tail -5
+
+[bash] export PATH="/Users/diotim/flutter/bin:$PATH" && cd /Users/diotim/Downloads/phone_intake_flutter && flutter drive -d macos --driver=test_driver/perf_driver.dart --target=integration_test/mode_shots_test.dart > logs/drive-after.log 2>&1; echo "drive-after exit: $?"; grep "MODE-SHOTS DIR" logs/drive-after.log
+
+[bash] /Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3 "/Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/glass-visual-regression/scripts/contrast_pixels.py" /Users/diotim/Downloads/phone_intake_flutter/docs/regression/current/before/mode-*.png 2>/dev/null
+
+[bash] export PATH="/Users/diotim/flutter/bin:$PATH" && cd /Users/diotim/Downloads/phone_intake_flutter && flutter test test/glass_contrast_test.dart test/glass_structure_test.dart > /tmp/contrast-after.log 2>&1; echo "exit: $?"; grep -oE "[a-z]+/(light|dark): [a-z ]+\([0-9.]+\)" /tmp/contrast-after.log | sort -u; tail -2 /tmp/contrast-after.log
+
+[bash] grep -oE "(body text|secondary text|rim|pill label) \([0-9.]+\)|[a-z]+/(light|dark): [a-z ]+\([0-9.]+\)" /tmp/contrast-after.log | sort -u | head -40
+
+[bash] cp "/Users/diotim/Library/Containers/com.example.phoneIntakeFlutter/Data/tmp/mode-shots"/mode-*.png /Users/diotim/Downloads/phone_intake_flutter/docs/regression/current/ && ls -la /Users/diotim/Downloads/phone_intake_flutter/docs/regression/current/mode-*.png | head -9 && /Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3 "/Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/glass-visual-regression/scripts/contrast_pixels.py" /Users/diotim/Downloads/phone_intake_flutter/docs/regression/current/mode-*.png 2>/dev/null
+
+[bash] head -30 /tmp/contrast-after.log; echo ===; grep -c "rim" /tmp/contrast-after.log
+
+[bash] ls -la scripts/ | grep -i visual; head -60 scripts/visual-regression.sh 2>/dev/null
+
+[bash] sed -n 60,200p scripts/visual-regression.sh; echo ===; ls test/glass_contrast_report_test.dart docs/regression/current/REPORT.md 2>&1
+
+[bash] sed -n 200,280p scripts/visual-regression.sh; echo ===REPORT===; cat docs/regression/current/REPORT.md; echo ===; ls -la docs/regression/current/ | grep -E "REPORT|mode-" | head
+
+[bash] export PATH="/Users/diotim/flutter/bin:$PATH" && cd /Users/diotim/Downloads/phone_intake_flutter && scripts/visual-regression.sh --contrast > logs/visual-regression-rerun.log 2>&1; echo "exit: $?"; tail -5 logs/visual-regression-rerun.log
+
+[write] ---
+name: glass-visual-regression
+description: "Визуальная регрессия стекла: скриншоты во всех 4 режимах (full, simplified, frosted, off) и двух темах, расчёт контраста (текст ≥ 4.5:1, границы ≥ 3:1) и таблица до/после в docs/regression/current/."
+whenToUse: "Когда менялись файлы внешнего вида (lib/app.dart, lib/widgets/*, lib/theme/*, тексты lib/act/*) и нужно снять до/после, посчитать контраст и свести таблицу регрессии стекла."
+---
+
+# Визуальная регрессия стекла (glass-visual-regression)
+
+Прогон фиксирует вид приложения во **всех четырёх режимах стекла**
+(`full`, `simplified`, `frosted`, `o
+
+[write] # Стекло: контраст до/после полировки — 2026-12-15
+
+| | |
+|---|---|
+| Ветка | `fix/glass-visual-polish` @ `ebd78b2` |
+| «До» | HEAD `ebd78b2` без рабочих правок (worktree) |
+| «После» | рабочее дерево ветки (25 файлов: `lib/theme/*`, `lib/widgets/*`, `lib/app.dart`) |
+| Способ | «после»: `scripts/visual-regression.sh` + `test/glass_contrast_report_test.dart`; «до»: `integration_test/mode_shots_test.dart` + адаптированный токен-тест в worktree; пиксели: `contrast_pixels.py` |
+
+Пороги: **текст ≥ 4.5:1**, **граница/кромка ≥ 3:1**. Числа — WCAG-контраст по
+композитным цветам токенов (арбитражный м
+
+[bash] grep -n "current/" docs/regression/README.md | head; grep -n "Визуальный обзор" docs/regression/current/REPORT.md
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: docs/regression/README.md\n@@\n | `current/mode-*.png` | сейчас, все четыре режима стекла |\n+| `current/before/mode-*.png` | «до» полировки стекла: HEAD `ebd78b2` без рабочих правок, те же 4 режима × 2 темы |\n | `current/android-*.png` | сейчас, Honor LNA-NX1 (Android 16): приёмка в разных режимах, журнал, статистика, «О тестере», диалог стекла |\n@@\n | `current/REPORT.md` | сводный отчёт последнего прогона: ветка/хэш, матрица скриншотов 4×2 с размерами, таблица контраста |\n+| `current/before-after.md` | таблица контраста «до → после» полировки: 
+
+[bash] export PATH="/Users/diotim/flutter/bin:$PATH" && cd /Users/diotim/Downloads/phone_intake_flutter && flutter analyze > logs/analyze.log 2>&1; echo "analyze exit: $?"; flutter test > logs/test.log 2>&1; echo "test exit: $?"; tail -2 logs/test.log
+
+[bash] grep -B5 -A25 "bottom bar matches golden — full" logs/test.log | head -60
+
+[bash] ls -la test/failures/ | tail -8; ls -la test/goldens/bottom-bar-full.png; git diff --stat HEAD -- test/goldens/bottom-bar-full.png
+
+[bash] ls -la test/failures/ | grep -i "bottom-bar-full"; git log --oneline -2 -- test/goldens/bottom-bar-full.png
+
+[bash] export PATH="/Users/diotim/flutter/bin:$PATH" && flutter test test/glass_golden_test.dart 2>&1 | tail -3
+
+[bash] git worktree remove --force /tmp/before-glass-visual && git worktree list

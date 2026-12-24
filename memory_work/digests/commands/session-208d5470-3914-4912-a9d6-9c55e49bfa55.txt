@@ -1,0 +1,18 @@
+[bash] ls ~/.dsh/skills/ 2>/dev/null; ls ~/.dsh/skills/flutter-on-device-performance-testing 2>/dev/null; find ~/.dsh -name "SKILL.md" -path "*performance*" 2>/dev/null
+
+[write] ---
+name: flutter-on-device-performance-testing
+description: >-
+  Runs on-device Flutter performance benchmarks (profile mode via flutter
+  drive on a connected Android device) and writes a per-run log plus a
+  summary report. Use when asked to measure frame performance or FPS of a
+  Flutter app on a device.
+---
+
+# Flutter On-Device Performance Testing
+
+## Why not dumpsys gfxinfo
+
+On Flutter apps rendering through Impeller (e.g. Mali devices), `adb shell dumpsys gfxinfo` reports `Total frames rendered: 0` and flat ~4950ms percentiles — Flutter frames never enter the HWUI profile. Never use gfx
+
+[bash] uv run --with pyyaml python -c "import yaml; t=open('/Users/diotim/.dsh/skills/flutter-on-device-performance-testing/SKILL.md').read().split('---')[1]; d=yaml.safe_load(t); assert set(d)=={'name','description'}; print(d['name'])"; grep -nP '^\s*[a-z]+: ' /Users/diotim/.dsh/skills/flutter-on-device-performance-testing/SKILL.md | head -5; grep -nP '\t' /Users/diotim/.dsh/skills/flutter-on-device-performance-testing/SKILL.md || echo "no tabs"

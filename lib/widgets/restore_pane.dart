@@ -14,6 +14,8 @@ import 'app_controls.dart';
 import 'app_notice.dart';
 import 'app_section.dart';
 import 'glass_surface.dart' show GlassModeScope;
+import 'overlays/overlay_library.dart'
+    show OverlayActions, OverlayHeader, OverlaySurface;
 
 /// «Прошивка» for an iPhone in Recovery/DFU: signed version query, source
 /// and mode selection (erase needs an explicit confirmation), stage
@@ -53,19 +55,37 @@ class _RestorePaneState extends State<RestorePane> {
     if (_mode == RestoreMode.erase) {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.restoreEraseConfirmTitle),
-          content: Text(l10n.restoreEraseConfirmBody(l10n.devicePlatformIos)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        // Shared overlay surface: opaque dark panel with readable text, the
+        // same chrome as every other confirmation in the app.
+        builder: (context) => Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: const EdgeInsets.all(AppTokens.space5),
+          child: OverlaySurface(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OverlayHeader(title: l10n.restoreEraseConfirmTitle),
+                const SizedBox(height: AppTokens.space3),
+                Text(l10n.restoreEraseConfirmBody(l10n.devicePlatformIos)),
+                OverlayActions(
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: Text(
+                        MaterialLocalizations.of(context).cancelButtonLabel,
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.of(context).pop(true),
+                      child: Text(l10n.restoreEraseConfirmAction),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.restoreEraseConfirmAction),
-            ),
-          ],
+          ),
         ),
       );
       if (confirmed != true) return;
@@ -91,15 +111,29 @@ class _RestorePaneState extends State<RestorePane> {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.restoreCriticalTitle),
-        content: Text(l10n.restoreCriticalBody),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.restoreCriticalStay),
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.all(AppTokens.space5),
+        child: OverlaySurface(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OverlayHeader(title: l10n.restoreCriticalTitle),
+              const SizedBox(height: AppTokens.space3),
+              Text(l10n.restoreCriticalBody),
+              OverlayActions(
+                actions: [
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(l10n.restoreCriticalStay),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

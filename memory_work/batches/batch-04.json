@@ -1,0 +1,32 @@
+{
+ "sessions": [
+  {
+   "session_id": "session-e9ccf6ca-d384-4355-bce6-5fdb32f2e646",
+   "date": "2026-12-21T10:27:14.585000+00:00",
+   "title": "у меня в браузере Comet",
+   "chunks": 1,
+   "chunk_bytes": 118374,
+   "prompt_bytes": 286,
+   "events": 466
+  },
+  {
+   "session_id": "session-861e3bc1-f0d8-45c5-9b30-bd523740bcf1",
+   "date": "2026-12-23T07:31:35.034000+00:00",
+   "title": "Роль: ты — senior Flutter-раз",
+   "chunks": 1,
+   "chunk_bytes": 110234,
+   "prompt_bytes": 5893,
+   "events": 459
+  },
+  {
+   "session_id": "session-7ef013fe-4424-48bd-90a7-e3a1e508efb6",
+   "date": "2026-12-11T06:20:09.035000+00:00",
+   "title": "у меня в VS Code",
+   "chunks": 1,
+   "chunk_bytes": 106261,
+   "prompt_bytes": 107,
+   "events": 1004
+  }
+ ],
+ "total_bytes": 334869
+}

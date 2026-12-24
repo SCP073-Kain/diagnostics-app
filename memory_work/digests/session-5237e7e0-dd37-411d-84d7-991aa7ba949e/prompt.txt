@@ -1,0 +1,34 @@
+Задача: полностью удалить PowerContext с этого Mac (пользователь diotim) и из DeepSeek Harness. Работай в два этапа.Если нужно используй Субагенттов
+
+ЭТАП 1. Только поиск, ничего не удаляй.
+Найди и выведи списком (путь/имя + что это) всё, что связано с PowerContext:
+1. Процессы: `lsof -nP -iTCP:8000 -sTCP:LISTEN`, `pgrep -fl powercontext`, `ps aux | grep -i powercontext`. Сейчас сервер слушает 127.0.0.1:8000 (python3.1, PID 55426).
+2. Установленные пакеты и CLI: `which powercontext`, `pipx list`, `uv tool list`, `pip3 list | grep -i powercontext`, `npm ls -g --depth=0 | grep -i powercontext`.
+3. Фоновая служба: `powercontext service status`, а также файлы в ~/Library/LaunchAgents и /Library/LaunchDaemons с "powercontext" в имени; `launchctl list | grep -i powercontext`.
+4. Данные и настройки: каталог из POWERCONTEXT_HOME, ~/.powercontext, ~/Library/Application Support/powercontext, ~/Library/Caches/powercontext, каталог observability (POWERCONTEXT_OBSERVABILITY_HOME), сохранённое подключение после `powercontext setup dsh`.
+5. Docker (если установлен): контейнеры, тома и сети с "powercontext", grafana, phoenix, tempo, loki, prometheus, созданные командой `powercontext observability up`.
+6. Переменные окружения: строки POWERCONTEXT_* в ~/.zshrc, ~/.zprofile, ~/.zshenv, ~/.bash_profile.
+7. Harness: плагин `powercontext-dsh` (и `@oceanbase/...`, если есть) в профилях ~/.dsh/profiles/web и ~/.dsh/profiles/desktop; записи `id: powercontext-dsh` в cordis.patch.yml этих профилей; сессии и навыки, созданные агентом по установке PowerContext. Каталог ~/.dsh/profiles/desktop.backup-2026-12-15 не трогай и не изменяй.
+8. Клонированные репозитории и скачанные архивы PowerContext (поиск по `~` с ограничением глубины, без чтения содержимого).
+
+ЭТАП 2. Удаление — только после моего ответа "да".
+Покажи итоговый список и спроси подтверждение. После "да" удаляй в таком порядке:
+1. Останови службу и процессы (`powercontext service stop` и `uninstall`, `kill` по PID, `docker compose down -v` для стека observability).
+2. Удали плагин из профиля web командой `dsh plugin --profile web remove powercontext-dsh`. Профиль desktop управляется приложением, поэтому для него попроси меня закрыть Harness (Cmd+Q) и удалить плагин на странице "Плагины", либо после закрытия приложения убери запись `powercontext-dsh` из ~/.dsh/profiles/desktop/cordis.patch.yml. Перед правкой любого cordis.patch.yml сделай копию с суффиксом .bak.
+3. Удали CLI тем же менеджером, которым он ставился (pipx uninstall / uv tool uninstall / pip3 uninstall / npm uninstall -g).
+4. Удали каталоги данных и кэша, найденные на этапе 1.
+5. Удали строки POWERCONTEXT_* из файлов оболочки, предварительно сохранив копии .bak. Не удаляй остальные строки.
+6. Удали клонированные репозитории и архивы PowerContext.
+
+ЗАПРЕТЫ:
+- Не трогай Mnemon (npm-пакет @mnemon-dev/mnemon, его настройки и память), Ollama (модели qwen3:4b, qwen3-embedding:0.6b и другие), плагин dsh-local-ai, context-graph, dsh-token-lens.
+- Не выполняй `rm -rf` по широким путям (~, ~/.dsh, ~/Library). Удаляй только точные пути из списка.
+- Не используй sudo без моего явного разрешения.
+- Не удаляй ничего, что не содержит "powercontext" в имени или не относится к нему по содержимому конфига.
+
+ПРОВЕРКА в конце:
+- `lsof -nP -iTCP:8000 -sTCP:LISTEN` должен быть пустым.
+- `which powercontext` ничего не находит.
+- `dsh plugin --profile web ls` не содержит powercontext.
+- `grep -ri powercontext ~/.zshrc ~/.zprofile ~/.zshenv` пусто.
+- Выведи отчёт: что удалено, что пропущено и почему, и что мне нужно сделать вручную.

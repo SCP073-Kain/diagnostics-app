@@ -1,0 +1,13 @@
+[bash] sw_vers; uname -m
+
+[bash] node --version; npm --version; (pnpm --version || echo "PNPM_NOT_FOUND"); (dsh --version || echo "DSH_NOT_FOUND")
+
+[bash] ls -la ~/.dsh/profiles
+
+[bash] npm view eac-plugin-suite-assets version 2>&1 || echo "NPM_VIEW_FAILED"
+
+[bash] pgrep -fl "DeepSeek Harness" || echo "NOT_RUNNING"
+
+[bash] grep -n "dsh-plugin-suite\|eac-plugin-suite" ~/.dsh/profiles/desktop/package.json 2>/dev/null || echo "NO_MATCH_IN_PACKAGE_JSON"; echo "---"; ls ~/.dsh/profiles/desktop/ 2>/dev/null
+
+[bash] dsh plugin --help 2>&1 | head -50

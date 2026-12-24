@@ -1,0 +1,251 @@
+[bash] gh auth status 2>&1; echo "---exit:$?"
+
+[bash] ls -la ~/.dsh/ 2>&1; echo "---"; ls ~/.dsh/skills 2>&1 | head -30; echo "---"; ls ~/.dsh/sessions 2>&1 | head -10
+
+[bash] ls -la ~/.dsh/profiles/ 2>&1; echo "==="; find ~/.dsh/profiles -maxdepth 3 -type f | head -40; echo "==="; ls ~/.dsh/*.json ~/.dsh/*.yaml ~/.dsh/*.patch 2>/dev/null; echo "==="; find ~/.dsh -maxdepth 2 -name "plugins.lock.json" -o -maxdepth 2 -name "cordis.patch" 2>/dev/null
+
+[bash] SESS=~/.dsh/sessions; ls -la $SESS; echo "==="; for d in "$SESS"/*/; do echo "DIR: $d"; ls "$d" | head -5; done; echo "==="; find "$SESS" -maxdepth 3 -name "*.json" | head -10
+
+[bash] S=~/.dsh/sessions/--Users-diotim-Documents-deepseek-harness-default-workspace--/session-1f6a9122-50c3-4521-9989-06f38b006a74; ls -la "$S"; echo "==="; for f in "$S"/*.json "$S"/*.yaml; do [ -f "$f" ] && echo "--- $f" && head -c 600 "$f" && echo; done 2>/dev/null; echo "==="; grep -rl "SESSION_FORMAT_VERSION" ~/.dsh/sessions 2>/dev/null | head -3
+
+[bash] grep -rn "plugins.lock" ~/.dsh/profiles/desktop/package.json 2>/dev/null; echo "==="; cat ~/.dsh/profiles/desktop/package.json 2>/dev/null | head -30; echo "==="; find ~/.dsh/profiles/desktop -maxdepth 1 | head; echo "==="; ls ~/.dsh/storages 2>/dev/null | head
+
+[bash] DSH="/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/"; grep -rl "SESSION_FORMAT_VERSION" "$DSH" 2>/dev/null | head -3; echo "==="; grep -rh "SESSION_FORMAT_VERSION\s*=" "$DSH" 2>/dev/null | head -5
+
+[bash] DSH="/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/"; grep -rl "plugins.lock" "$DSH" 2>/dev/null | head -5; echo "==="; ls ~/.dsh/profiles/desktop/.plugin-manager/ ~/.dsh/profiles/desktop/.plugin-market/ 2>/dev/null; echo "==="; which dsh; dsh plugin --help 2>&1 | head -30
+
+[bash] dsh --version 2>&1; echo "==="; ASAR="/Applications/DeepSeek Harness.app/Contents/Resources/app.asar"; ls -la "$ASAR" 2>/dev/null | head -3; strings "$ASAR" 2>/dev/null | grep -m3 "SESSION_FORMAT_VERSION"; echo "==="; strings "$ASAR" 2>/dev/null | grep -m5 "session\.v.*\.jsonl"
+
+[bash] ASAR="/Applications/DeepSeek Harness.app/Contents/Resources/app.asar"; strings "$ASAR" 2>/dev/null | grep -m6 "SESSION_FORMAT_VERSION = \|SESSION_FORMAT_VERSION=\|const SESSION_FORMAT_VERSION"
+
+[bash] head -c 2000 ~/.dsh/profiles/desktop/cordis.yml; echo; echo "===PATCH==="; head -c 1500 ~/.dsh/profiles/desktop/cordis.patch.yml
+
+[bash] node --version; git config --global user.name; git config --global user.email; echo "==="; du -sh ~/.dsh/sessions 2>/dev/null; du -sh ~/.dsh/skills 2>/dev/null; echo "==="; [ -f ~/.zshrc ] && echo "zshrc exists"; ls ~/bin 2>/dev/null | head -3; echo "==="; echo $PATH | tr ':' '\n' | grep -i -m5 -E "\.dsh|homebrew/bin"
+
+[bash] gh repo view SCP073-Kain/dsh-sync-data 2>&1 | head -5; echo "---"; gh repo create SCP073-Kain/dsh-sync-data --private --description "Синхронизация окружения DSH между Mac и Windows (навык dsh-sync)" 2>&1
+
+[bash] gh repo clone SCP073-Kain/dsh-sync-data ~/.dsh-sync-repo 2>&1 && ls -la ~/.dsh-sync-repo
+
+[write] #!/usr/bin/env node
+// dsh-sync — синхронизация окружения DeepSeek Harness (~/.dsh) между машинами
+// (macOS / Windows / Linux) через приватный GitHub-репозиторий.
+//
+// Внешних зависимостей нет: только Node.js (>= 18) и git (через child_process).
+//
+//   dsh-sync push  [--dry-run] [--with-sessions] [--only skills,profiles,plugins] [--yes]
+//   dsh-sync pull  [--dry-run] [--with-sessions] [--only skills,profiles,plugins] [--yes]
+//
+// Переменные окружения: DSH_HOME (по умолчанию ~/.dsh), DSH_SYNC_REPO
+// (по умолчанию ~/.dsh-sync-repo).
+
+import { execFileSync, spawnSync } from 'node:child_proc
+
+[write] #!/usr/bin/env node
+// Добавляет ~/.dsh-sync-repo/bin в PATH:
+//   Windows — через переменную Path пользователя (reg query HKCU\\Environment + setx);
+//   macOS/Linux — строкой export PATH в ~/.zshrc.
+// Запускается автоматически как npm-скрипт install (`npm install` в каталоге репозитория)
+// и вручную: node scripts/install-path.mjs
+
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+
+const HOME = os.homedir();
+const BIN = path.join(HOME, '.dsh-sync-repo', 'bin');
+const IS_WIN = process.platform === 'win32';
+
+conso
+
+[write] @echo off
+rem dsh-sync: запуск синхронизации DSH из cmd / Проводника / Task Scheduler
+node "%~dp0..\scripts\dsh-sync.mjs" %*
+exit /b %ERRORLEVEL%
+
+[write] # dsh-sync: запуск синхронизации DSH из PowerShell
+# Использование: dsh-sync push --dry-run  (после добавления bin/ в PATH)
+& node (Join-Path $PSScriptRoot '..\scripts\dsh-sync.mjs') @args
+exit $LASTEXITCODE
+
+[write] #!/usr/bin/env bash
+# dsh-sync: запуск синхронизации DSH на macOS/Linux.
+# Работает после добавления каталога bin/ в PATH (см. scripts/install-path.mjs).
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec node "$SCRIPT_DIR/../scripts/dsh-sync.mjs" "$@"
+
+[write] @echo off
+rem Установка dsh-sync на Windows: добавляет %USERPROFILE%\.dsh-sync-repo\bin
+rem в переменную Path ПОЛЬЗОВАТЕЛЯ (reg query HKCU\Environment + setx, без трюков с системным PATH).
+setlocal
+set "BIN=%USERPROFILE%\.dsh-sync-repo\bin"
+if not exist "%BIN%\dsh-sync.cmd" (
+  echo Ожидался файл %BIN%\dsh-sync.cmd не найден.
+  echo Выполните этот скрипт из клона репозитория: %USERPROFILE%\.dsh-sync-repo\bin\install.cmd
+  exit /b 1
+)
+set "USERPATH="
+for /f "tokens=2,*" %%A in ('reg query HKCU\Environment /v Path 2^>nul') do set "USERPATH=%%B"
+echo %USERPATH%; | findstr /I /C:"%BIN%;" >nul
+if %
+
+[write] #!/usr/bin/env bash
+# Установка dsh-sync на macOS/Linux: добавляет ~/.dsh-sync-repo/bin в PATH (~/.zshrc).
+set -euo pipefail
+ZSHRC="$HOME/.zshrc"
+LINE='export PATH="$HOME/.dsh-sync-repo/bin:$PATH"'
+if [ -f "$ZSHRC" ] && grep -Fxq "$LINE" "$ZSHRC"; then
+  echo "~/.zshrc уже содержит нужную строку."
+else
+  printf '\n# dsh-sync (добавлено bin/install.sh)\n%s\n' "$LINE" >> "$ZSHRC"
+  echo "Строка добавлена в ~/.zshrc. Выполните: source ~/.zshrc"
+fi
+echo "Проверка: dsh-sync --help"
+
+[write] {
+  "name": "dsh-sync-data",
+  "private": true,
+  "type": "module",
+  "description": "Синхронизация окружения DeepSeek Harness (~/.dsh) между Mac и Windows через приватный GitHub-репозиторий.",
+  "scripts": {
+    "install": "node scripts/install-path.mjs",
+    "sync": "node scripts/dsh-sync.mjs",
+    "push": "node scripts/dsh-sync.mjs push",
+    "pull": "node scripts/dsh-sync.mjs pull"
+  }
+}
+
+[write] # Нормализация переводов строк: репозиторий используется и на Windows, и на Mac,
+# поэтому LF везде, а сжатые истории сессий — бинарные файлы без преобразований.
+* text=auto eol=lf
+*.zstd binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.mp4 binary
+*.wav binary
+*.mp3 binary
+
+[write] # Никогда не коммитим даже случайно:
+node_modules/
+.dsh-sync-state.local.json
+.DS_Store
+Thumbs.db
+*.log
+logs/
+*.backup-*/
+.env
+.env.*
+*.pem
+*.key
+.credentials*
+
+[write] ---
+name: dsh-sync
+description: >-
+  Синхронизация окружения DeepSeek Harness (~/.dsh) между Mac и Windows через
+  приватный GitHub-репозиторий: команды dsh-sync push/pull, allowlist
+  (skills, профили, plugins.lock.json), опциональная выгрузка сессий с проверкой
+  версии формата и бэкапом. Использовать, когда пользователь просит перенести
+  навыки, профили или плагины DSH на другую машину, настроить dsh-sync,
+  выгрузить/загрузить окружение (push/pull), разрешить конфликты синхронизации
+  или подготовить новый компьютер к работе с DSH.
+---
+
+# dsh-sync — синхронизация окружения DSH между машин
+
+[write] # dsh-sync
+
+Синхронизация окружения **DeepSeek Harness** (`~/.dsh`) между Mac и Windows
+через приватный GitHub-репозиторий. Одна команда на любой машине:
+
+```sh
+dsh-sync push   # выгрузить окружение этой машины в репозиторий
+dsh-sync pull   # забрать окружение из репозитория на эту машину
+```
+
+## Что синхронизируется (allowlist)
+
+| Область | Что именно | Когда |
+|---|---|---|
+| `skills/` | все навыки целиком (без `*-workspace` — тестовых артефактов skill-creator) | всегда |
+| `profiles/<профиль>/` | `cordis.yml` и `cordis.patch.yml` (без секретов) | всегда |
+| `plugins.lock.json` | генерируетс
+
+[bash] chmod +x ~/.dsh-sync-repo/bin/dsh-sync ~/.dsh-sync-repo/bin/install.sh && ls -la ~/.dsh-sync-repo/bin/ && node --check ~/.dsh-sync-repo/scripts/dsh-sync.mjs && echo "SYNTAX OK" && node --check ~/.dsh-sync-repo/scripts/install-path.mjs && echo "SYNTAX OK 2"
+
+[bash] ~/.dsh-sync-repo/bin/dsh-sync push --dry-run 2>&1 | head -80; echo "---exit:${PIPESTATUS[0]}"
+
+[bash] uv run --with pyyaml python - <<'EOF'
+import re, yaml
+text = open('/Users/diotim/.dsh-sync-repo/skills/dsh-sync/SKILL.md', encoding='utf-8').read()
+fm = re.match(r'^---\n(.*?)\n---\n', text, re.S).group(1)
+data = yaml.safe_load(fm)
+assert set(data) == {'name', 'description'}, data
+print("frontmatter OK:", data["name"])
+EOF
+
+[edit] {"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"  // Проверяем только управляемые области: незакоммиченный код навыка (scripts/, bin/, …)\n  // staging не трогает, поэтому мешать ему не должен.\n  const dirty = (git(REPO_DIR, 'status', '--porcelain') || '')\n    .split('\\n')\n    .map((l) => l.slice(3).trim().replace(/^\"|\"$/g, ''))\n    .filter((p) => /^(skills|profiles|sessions)\\//.test(p));\n  if (dirty.length) {\n    fail('в клоне репозитория есть незакоммиченные изменения в синхронизируемых областях (skills/, profiles/, sessions/)',\n      'dsh-sync не бу
+
+[bash] ~/.dsh-sync-repo/bin/dsh-sync push --dry-run 2>&1 | head -100; echo "---exit:${PIPESTATUS[0]}"
+
+[bash] mkdir -p ~/.dsh/skills/dsh-sync && cp ~/.dsh-sync-repo/skills/dsh-sync/SKILL.md ~/.dsh/skills/dsh-sync/SKILL.md && ls -la ~/.dsh/skills/dsh-sync/ && cd ~/.dsh-sync-repo && git add -A && git -c user.name="SCP073-Kain" -c user.email="[REDACTED:email]" commit -m "dsh-sync: кроссплатформенная синхронизация ~/.dsh (скрипт, обёртки, навык, документация)" --quiet && git log --oneline
+
+[bash] ~/.dsh-sync-repo/bin/dsh-sync push --dry-run 2>&1 | head -120; echo "---exit:${PIPESTATUS[0]}"
+
+[bash] ~/.dsh-sync-repo/bin/dsh-sync push --dry-run >/dev/null 2>&1; ls /tmp/dsh-sync-gen-* 2>/dev/null | head -2; echo "=== plugins.lock.json:"; cat /tmp/dsh-sync-gen-* 2>/dev/null | head -50
+
+[bash] ~/.dsh-sync-repo/bin/dsh-sync push --dry-run --only profiles 2>&1; echo "---exit:$?"
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs\n@@\n   const headFiles = headTreeFiles() || new Map();\n   const planSet = new Set(plan.map((i) => i.rel));\n   const adds = [], mods = [], dels = [];\n@@\n       if (blobHash(buf) !== h) mods.push(item.rel);\n     }\n   }\n+  // Удаления считаем только по областям, которые этот запуск вообще обслуживает.\n+  const managedPrefixes = ['skills', 'profiles', 'sessions']\n+    .filter((a) => areas.has(a))\n+    .map((a) => AREAS[a].repoDir);\n   for (const rel of headFiles.keys()) {\n-    if (!planSet.ha
+
+[bash] ~/.dsh-sync-repo/bin/dsh-sync push --dry-run --only profiles 2>&1 | grep -E "Уйдут|удалённ" ; echo "==="; TMPDIR=/tmp ~/.dsh-sync-repo/bin/dsh-sync push --dry-run >/dev/null 2>&1; cat /tmp/dsh-sync-gen-* 2>/dev/null | head -40; rm -f /tmp/dsh-sync-gen-*
+
+[bash] mkdir -p /tmp/fake-dsh/skills/leak && printf -- '---\nname: leak\ndescription: test\n---\n\nkey = [REDACTED:api-key]\n[REDACTED:github-token]\nAuthorization: Bearer abc123def456ghi\napi_key=[REDACTED]"\n' > /tmp/fake-dsh/skills/leak/SKILL.md && DSH_HOME=/tmp/fake-dsh ~/.dsh-sync-repo/bin/dsh-sync push --dry-run 2>&1 | head -15; echo "---exit:${PIPESTATUS[0]}"
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs\n@@\n const HELP = `\n dsh-sync — синхронизация окружения DSH (~/.dsh) между машинами через приватный GitHub-репозиторий.\n@@\n Переменные окружения: DSH_HOME (по умолчанию ~/.dsh), DSH_SYNC_REPO (по умолчанию ~/.dsh-sync-repo).\n+Отладка: DSH_SYNC_DEBUG=1 — не удалять временные сгенерированные файлы.\n `;\n+\n+function cleanupTmp(item) {\n+  if (item.generated == null || process.env.DSH_SYNC_DEBUG) return;\n+  try { fs.rmSync(item.src, { force: true }); } catch { /* tmp */ }\n+}\n@@\n   if (opts.dryR
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs\n@@\n-  if (opts.dryRun) {\n-    for (const item of plan) {\n-      if (item.generated != null) { try { fs.rmSync(item.src, { force: true }); } catch { /* tmp */ } }\n-    }\n+  if (opts.dryRun) {\n+    for (const item of plan) cleanupTmp(item);\n@@\n-  for (const item of plan) {\n-    if (item.generated != null) { try { fs.rmSync(item.src, { force: true }); } catch { /* tmp */ } }\n-  }\n+  for (const item of plan) cleanupTmp(item);\n*** End Patch\n"}
+
+[edit] {"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"function stagePlan(plan) {","old_string":"function cleanupTmp(item) {\n  if (item.generated == null || process.env.DSH_SYNC_DEBUG) return;\n  try { fs.rmSync(item.src, { force: true }); } catch { /* tmp */ }\n}\n\nfunction stagePlan(plan) {","replace_all":false}
+
+[edit] {"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"function cleanupTmp(item) {\n  if (item.generated == null || process.env.DSH_SYNC_DEBUG) return;\n  try { fs.rmSync(item.src, { force: true }); } catch { /* tmp */ }\n}\n\nfunction stagePlan(plan) {","old_string":"function stagePlan(plan) {"}
+
+[bash] node --check ~/.dsh-sync-repo/scripts/dsh-sync.mjs && DSH_SYNC_DEBUG=1 TMPDIR=/tmp ~/.dsh-sync-repo/bin/dsh-sync push --dry-run >/dev/null 2>&1; cat /tmp/dsh-sync-gen-*; rm -f /tmp/dsh-sync-gen-*
+
+[edit] {"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"      // Переустанавливаем все зависимости профилей: dsh plugin add пересылает в pnpm.\n      // kind: 'bundle' — справочное (пакет входит в dsh.profile.bundles), не блокирует установку.\n      const plugins = lock.entries.filter((e) => e.enabled !== false);\n      console.log(`\\nПлагины к переустановке (${plugins.length}):`);\n      for (const p of plugins) {\n        console.log(`  • ${p.name}@${p.version}  [профиль: ${p.profile}]${p.kind === 'bundle' ? ' (bundle)' : ''}`);\n      }","old_string":"      const plu
+
+[edit] {"file_path":"/Users/diotim/.dsh-sync-repo/skills/dsh-sync/SKILL.md","new_string":"5. **Плагины.** Бинарники и node_modules не переносятся. На pull все зависимости\n   профилей переустанавливаются командой\n   `dsh plugin --profile <профиль> add <имя>` по `plugins.lock.json`\n   (поле `kind: bundle` — справочное). Локальные `link:`-зависимости скрипт\n   пропускает с предупреждением — их настраивают вручную на машине.","old_string":"5. **Плагины.** Бинарники и node_modules не переносятся. На pull плагины\n   переустанавливаются командой\n   `dsh plugin --profile <профиль> add <имя>`. Бандлы (k
+
+[bash] node --check ~/.dsh-sync-repo/scripts/dsh-sync.mjs && ~/.dsh-sync-repo/bin/dsh-sync pull --dry-run 2>&1 | head -20; echo "---exit:$?"
+
+[edit] {"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"  if (gitTry(REPO_DIR, 'pull') == null) {\n    fail('git pull не удался',\n      'Если в репозитории ещё нет ветки main — сначала выполните dsh-sync push. Иначе проверьте сеть и gh auth status.');\n  }","old_string":"  git(REPO_DIR, 'pull');"}
+
+[bash] cd ~/.dsh-sync-repo && git add -A && git -c user.name="SCP073-Kain" -c user.email="[REDACTED:email]" commit --quiet -m "dsh-sync: правки dry-run (--only, cleanup), единая переустановка зависимостей, понятная ошибка пустого remote" && git push -u origin main 2>&1 | tail -3 && git log --oneline
+
+[bash] cd ~/.dsh-sync-repo && git status --porcelain; git log --oneline -1; echo "==="; ~/.dsh-sync-repo/bin/dsh-sync pull --dry-run 2>&1 | head -15
+
+[bash] cp ~/.dsh-sync-repo/skills/dsh-sync/SKILL.md ~/.dsh/skills/dsh-sync/SKILL.md && ~/.dsh-sync-repo/bin/dsh-sync pull --dry-run 2>&1 | sed -n '1,8p'; echo "=== sessions dry-run:"; ~/.dsh-sync-repo/bin/dsh-sync push --dry-run --with-sessions 2>&1 | sed -n '1,12p'; echo "..."; ~/.dsh-sync-repo/bin/dsh-sync push --dry-run --with-sessions 2>&1 | tail -8
+
+[bash] ~/.dsh-sync-repo/bin/dsh-sync push --yes 2>&1 | tail -15; echo "---exit:${PIPESTATUS[0]}"
+
+[edit] {"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"  const stamp = new Date().toISOString().replace('T', ' ').slice(0, 16);\n  const manifest = {\n    pushedAt: new Date().toISOString(),\n    hostname: os.hostname(),\n    platform: process.platform,\n    dshVersion: dshVersion(),\n    sessionFormat: withSessions ? maxSessionGeneration(sessionFiles) : null,\n    withSessions,\n  };\n  fs.writeFileSync(MANIFEST_FILE, JSON.stringify(manifest, null, 2) + '\\n');\n  // Добавляем только реально существующие пути: sessions/ может отсутствовать,\n  // а git add падает на не
+
+[bash] cd ~/.dsh-sync-repo && git status --porcelain | head -5; echo "==="; git clean -fdq skills profiles sessions && rm -f plugins.lock.json sync-manifest.json && git status --porcelain && echo "CLEAN-OK" && node --check scripts/dsh-sync.mjs && echo SYNTAX-OK
+
+[bash] ~/.dsh-sync-repo/bin/dsh-sync push --yes 2>&1 | tail -8; echo "---exit:${PIPESTATUS[0]}"
+
+[edit] {"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"  const dirtyAny = (gitTry(REPO_DIR, 'status', '--porcelain') || '').trim();\n  if (dirtyAny) {\n    fail('в клоне есть незакоммиченные изменения — git pull --rebase не будет работать',\n      'Закоммитьте или уберите изменения в ' + REPO_DIR + ' и повторите push.');\n  }\n  git(REPO_DIR, 'pull', '--rebase');","old_string":"  git(REPO_DIR, 'pull', '--rebase');"}
+
+[bash] cd ~/.dsh-sync-repo && git add scripts/dsh-sync.mjs && git -c user.name="SCP073-Kain" -c user.email="[REDACTED:email]" commit --quiet -m "dsh-sync: git add по существующим путям, manifest до add, чистое дерево перед pull --rebase" && git log --oneline | head -3
+
+[bash] cd ~/.dsh-sync-repo && git add scripts/dsh-sync.mjs && git -c user.name="SCP073-Kain" -c user.email="[REDACTED:email]" commit --quiet -m "dsh-sync: явная ошибка при грязном дереве перед pull --rebase" && ~/.dsh-sync-repo/bin/dsh-sync push --yes 2>&1 | tail -6; echo "---exit:${PIPESTATUS[0]}"
+
+[bash] ~/.dsh-sync-repo/bin/dsh-sync push --yes 2>&1 | tail -6; echo "---exit:${PIPESTATUS[0]}"
+
+[bash] cd ~/.dsh-sync-repo && git fetch --quiet && git log --oneline origin/main | head -6 && echo "=== файлы в origin/main:" && git ls-tree -r --name-only origin/main | grep -Ev "^skills/" && echo "=== skills: $(git ls-tree -r --name-only origin/main | grep -c '^skills/') файлов" && echo "=== pull --dry-run:" && ~/.dsh-sync-repo/bin/dsh-sync pull --dry-run 2>&1 | sed -n '1,6p'

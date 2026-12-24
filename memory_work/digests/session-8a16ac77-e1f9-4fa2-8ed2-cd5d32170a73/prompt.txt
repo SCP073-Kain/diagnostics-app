@@ -1,0 +1,28 @@
+# РОЛЬ И ЗАДАЧА
+
+Ты — старший Flutter/Dart-разработчик и релиз-инженер. Проект «Приёмка» (пакет phoneintakeflutter, applicationId com.example.phoneintakeflutter, имя APK diagnostics-*.apk) — Flutter-приложение для сервисного центра. Корень проекта: /Users/diotim/Downloads/phoneintakeflutter.
+
+Закрой незавершённые пункты прошлой итерации и опубликуй результат в бета-канал. Я должен получить сборку на телефоне обычным обновлением из приложения, без ручной установки APK и без adb install.
+
+# ФАКТЫ О ТЕКУЩЕМ СОСТОЯНИИ (проверь каждый, не доверяй слепо)
+
+- Тесты: последний известный прогон — flutter analyze 0 замечаний; flutter test 66 зелёных и 12 пропущенных golden-тестов. Зафиксируй точные числа до начала работы. Число «82» из прошлого ТЗ неактуально.
+- Установленная на телефоне версия: 1.0.0, versionCode 1.
+  - Устройство: Honor, Android 16, серийный номер AE3UVB6311002931.
+  - Подпись: release keystore, apksigner verify OK (v1/v2).
+  - adb: ~/Library/Android/sdk/platform-tools/adb.
+- В dist/android/ лежат diagnostics-1.0.0-release.apk и diagnostics-1.0.1-release.apk. Выясни, откуда взялся 1.0.1, и учти, что у обоих versionCode мог остаться равным 1. Следующий versionCode должен быть строго больше любого уже выпущенного или установленного.
+- SHA-256 текущего diagnostics-1.0.0-release.apk: edd0ba9e009e5bd6178b20dddaa832fe729273bda7eeb081ee26ad0a22c83fe2.
+- Сборка и подпись: scripts/build-android.sh [debug|release]. Он собирает APK, прогоняет apksigner, печатает versionName/versionCode и SHA-256, кладёт результат в dist/android/.
+- Keystore: .android-keys/diagnostics-release.jks, пароли в credentials.txt рядом, конфиг android/keystore.properties. Всё это в .gitignore. Содержимое паролей не выводить и не коммитить.
+- Клиент обновлений:
+  - Код: lib/services/updater/ (github_releases_client.dart, github_update_service.dart, update_bootstrap.dart, update_service.dart) и lib/core/semver.dart.
+  - Канал «Релиз» читает releases/latest. Канал «Бета» читает список релизов (per_page=20) и берёт максимальную SemVer-версию среди пре-релизов и стабильных. Черновики игнорируются.
+  - Лимиты GitHub (403/429) обрабатываются отдельной ошибкой. Фоновая проверка идёт раз в 12 часов.
+  - Релизы читаются из публичного зеркала SCP073-Kain/diagnostics-app-releases. Значения заданы в update_bootstrap.dart и переопределяются через UPDATE_RELEASES_OWNER и UPDATE_RELEASES_REPO. Исходный репозиторий приватный.
+  - Выбор ассета: GithubRelease.assetFor(platformKey) ищет по имени файла, а не по позиции. Для Android ключ платформы android-arm64, поэтому имя должно содержать токены android и arm64 и быть установочным файлом (.apk). Файлы контрольных сумм клиент не берёт.
+  - Проверка SHA-256: клиент берёт хеш из поля digest ассета, которое GitHub заполняет сам (sha256:...). Прочитай assetFor и looksInstallable и назови APK строго по найденному правилу. Если текущая схема diagnostics-X.Y.Z-release.apk не содержит android-arm64, исправь схему именования или сам клиент и объясни выбор.
+- Версия в pubspec.yaml сейчас около 1.0.0+1. Уточни фактическое значение.
+- Инструментов публикации нет: gh не установлен. Нужны brew install gh и gh auth login, либо токен с правом создавать релизы в зеркале. Если доступа нет, не имитируй публикацию (см. этап E).
+- Известная проблема: на macOS сетевые запросы падали с EPERM из-за отсутствия entitlement com.apple.security.network.client. Проверь, исправлено ли это в macos/Runner/*.entitlements.
+- Структура проекта отличается от моих прежних описаний. Сейчас есть lib/theme/liquid_glass_theme.dart, lib/theme/app_dimens.dart, lib/widgets/app_controls.dart, lib/widgets/app_motion.dart, glass_sidebar.dart, lib/act/intake_act_writer.dart, lib/models/intake_case.dart, lib/engine/scoring_engine.dart. Файлов lib/theme/design_tokens.dart, overlay_library.dart и display_mode_controller.dart я в сессии не нашёл. Найди фактические пути (AppAnimatedCollapse, AppEntrance, AppBottomNavigationBar, оверлеи, управление частотой экрана, flutter_displa

@@ -1,0 +1,14 @@
+{
+ "sessions": [
+  {
+   "session_id": "session-4b8a6ede-50b9-453f-828d-eef9a5e26815",
+   "date": "2026-12-18T11:06:15.134000+00:00",
+   "title": "# РОЛЬ Ты — старший",
+   "chunks": 2,
+   "chunk_bytes": 397044,
+   "prompt_bytes": 6471,
+   "events": 1792
+  }
+ ],
+ "total_bytes": 397044
+}

@@ -1,0 +1,29 @@
+Роль: ты — senior Flutter-разработчик в репозитории SCP073-Kain/diagnostics-app («Диагностика приёмки», Flutter, Android/macOS/Windows/Linux; ветка main; текущая версия 2.4.3+31). Перед работой прочитай AGENTS.md / CLAUDE.md / README.md / CHANGELOG.md, если они есть, и соблюдай принятые в проекте конвенции (токены AppTokens, l10n ru/en, reduce-motion через AppAccessibility, стиль коммитов feat/fix(scope): ...).
+
+## Проблема
+На мобильном устройстве (Android-смартфон) в нижней панели полностью не работают «свайпы», и у неё нет «тянущихся» элементов: ни drag-handle, ни раскрытия/сворачивания жестом, ни горизонтального переключения вкладок, ни смахивания. На десктопе (боковая glass-панель) всё должно остаться как есть.
+
+## Шаги
+1. Найди реализацию нижней панели на мобильной раскладке. Начни с lib/app.dart (≈207 КБ, адаптивный layout и навигация), затем lib/widgets/app_drawer.dart, glass_sidebar.dart, glass_surface.dart, app_controls.dart, app_section.dart, lib/widgets/overlays/, lib/ui/motion/, lib/widgets/app_motion.dart. Ищи: bottomNavigationBar, NavigationBar, BottomSheet, DraggableScrollableSheet, GestureDetector, onHorizontalDrag*/onVerticalDrag*, PageView, Dismissible, Draggable, breakpoint по ширине экрана.
+2. Найди причину. Проверь по очереди:
+   - не перехватывают ли жесты вложенные виджеты (GestureDetector/Listener/AbsorbPointer/IgnorePointer, HitTestBehavior.deferToChild вместо opaque);
+   - не блокирует ли обёртка lib/ui/scroll_affordance.dart (NotificationListener, ShaderMask, PrimaryScrollController, snap-логика): горизонтальный Axis, общий контроллер, возвращаемое значение onNotification;
+   - не заменены ли ScrollPhysics на NeverScrollableScrollPhysics или не отключён ли drag у PageView/TabBarView;
+   - не отключены ли жесты флагом reduce-motion / disableAnimations (AppAccessibility.reduceMotionOf);
+   - не завязана ли ветка на defaultTargetPlatform, kIsWeb или ширину окна так, что на телефоне выбирается десктопная раскладка без жестов;
+   - конфликт с системными жестами Android (gesture navigation, edge-to-edge, SafeArea, viewPadding, systemGestureInsets) и с Drawer;
+   - не удалён ли обработчик в недавних коммитах (git log -p по затронутым файлам, особенно последние релизы).
+3. Исправь. Требования:
+   - вернуть рабочие свайпы нижней панели на мобильных устройствах;
+   - добавить видимый «тянущийся» элемент (drag-handle, капсула с AppTokens.radiusCapsule), который показывает, что панель можно потянуть или смахнуть;
+   - жест должен быть интерактивным (панель следует за пальцем), с пружиной из lib/ui/motion (Motion.standard) и с учётом velocity на отпускании;
+   - обязательно сделать доступную альтернативу жесту: тап по handle или кнопке, Semantics-подписи, поддержка клавиатуры/TalkBack; при reduce-motion — без анимации, но с тем же результатом;
+   - не ломать десктоп, тёмную тему, glass-стиль, боковую панель и текущую логику экранов;
+   - строки через l10n (ru и en), без хардкода;
+   - без новых зависимостей, если можно обойтись SDK.
+4. Тесты. Добавь widget-тесты: (а) на узком экране (~360×800) handle отображается и свайп/drag меняет состояние панели; (б) тап по handle делает то же самое; (в) на широком экране (десктоп) мобильных элементов нет; (г) reduce-motion не ломает результат. Запусти flutter analyze (должно быть 0 замечаний) и flutter test (сейчас 489 passed / 1 skipped, регрессий быть не должно).
+5. Проверка на устройстве. Если доступен adb-девайс, запусти debug-сборку и проверь жесты руками. Если нет — опиши ручной чек-лист (жест вверх/вниз, влево/вправо, при системной навигации жестами и кнопками, при включённом reduce-motion).
+
+## Присвоение версии: 2.4.3 beta 3
+6. Присвой этой сборке номер «2.4.3 beta 3».
+   - Сначала изучи, как в проекте оформлялись предыдущие беты: git tag, CHANGELOG.md, pubspec.yaml, репозиторий SCP073-Kain/diagnostics-app-releases (latest.json, имена APK/DMG), логика автообновления в lib/widgets/update_ui.dart и lib/services, скрипты сборки и CI (.github/workflows, scripts/). Повто

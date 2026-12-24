@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -123,7 +125,7 @@ class GlassTokens {
   static const double barIconSize = 27.5;
   static const double barIconLabelSpacing = 2;
   static const double barLabelFontSize = 11;
-  static const double barTabPadding = 4;
+  static const double barTabPadding = 2;
 
   /// Active indicator inset inside the bar.
   static const double barIndicatorInset = 6;
@@ -219,13 +221,29 @@ class GlassTokens {
     Brightness brightness,
     GlassStyle style, {
     bool panel = false,
-  }) =>
-      (brightness == Brightness.dark
-              ? scheme.surfaceContainerHigh
-              : scheme.surfaceContainerLowest)
-          .withValues(
-            alpha: panel ? style.panelFillOpacityOf() : style.fillOpacity,
-          );
+  }) {
+    var opacity = panel ? style.panelFillOpacityOf() : style.fillOpacity;
+    // Dark panels with text (dialogs, sheets, the sidebar, the bottom bar)
+    // must not let a translucent backdrop bleed through as a dirty sheen:
+    // the blur stays, but the fill is floored to a dense 0.92 so the panel
+    // reads as the opaque dark surface while keeping its glass rim.
+    if (brightness == Brightness.dark && panel) {
+      opacity = math.max(opacity, 0.92);
+    }
+    return (brightness == Brightness.dark
+            ? scheme.surfaceContainerHigh
+            : scheme.surfaceContainerLowest)
+        .withValues(alpha: opacity);
+  }
+
+  /// Opaque fallback fill of a large panel that renders without blur (`off`):
+  /// dialogs, sheets and the sidebar contain text, so in dark mode they use
+  /// the theme's fully opaque surface instead of a translucent container.
+  /// Light theme keeps the plain opaque [offFill].
+  static Color panelFallbackFill(ColorScheme scheme, Brightness brightness) =>
+      brightness == Brightness.dark
+      ? scheme.surface
+      : offFill(scheme, brightness);
 
   /// Top-to-bottom sheen that keeps glass surfaces from looking flat.
   ///

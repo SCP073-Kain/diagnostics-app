@@ -1,0 +1,29 @@
+[bash] ls ~/.dsh/skills/ 2>/dev/null; find ~/.dsh -maxdepth 4 -name "SKILL.md" -path "*android-on-device-manual-qa*" 2>/dev/null
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/.dsh/skills/android-on-device-manual-qa/SKILL.md\n@@\n ---\n name: android-on-device-manual-qa\n-description: \"Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK, фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом через sips, координатные тапы/свайпы с контролем после каждого действия. Использовать, когда пользователь просит провести ручную проверку/QA приложения на телефоне.\"\n-version: 1\n+description: >-\n+  Ручной QA Flutter-приложения на реально
+
+[write] ---
+name: android-on-device-manual-qa
+description: >-
+  Ручной QA Flutter-приложения на реальном Android-устройстве через adb:
+  установка APK, фиксация и восстановление исходных настроек (плотность, шрифт,
+  анимации, вращение), скриншоты с кропом через sips, координатные тапы/свайпы
+  с контролем после каждого действия, cold start при «пропавшем» UI,
+  диагностика через SharedPreferences, когда ROM прячет stdout/logcat.
+  Использовать, когда пользователь просит провести ручную проверку/QA
+  приложения на телефоне.
+---
+
+# Ручной QA Flutter-приложения на Android-устройстве через adb
+
+## Шаги
+
+
+
+[bash] cd ~/.dsh/skills/android-on-device-manual-qa && uv run --with pyyaml python -c "import yaml; t=open('SKILL.md').read().split('---')[1]; d=yaml.safe_load(t); assert set(d)=={'name','description'}; print(d['name'])" && python3 -c "
+import yaml
+t=open('SKILL.md').read().split('---')[1]
+d=yaml.safe_load(t)
+print('keys:', sorted(d))
+print('desc starts:', d['description'][:60])
+print('desc mentions adb:', 'adb' in d['description'])"

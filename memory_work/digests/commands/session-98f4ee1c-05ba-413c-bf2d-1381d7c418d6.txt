@@ -1,0 +1,329 @@
+[bash] gh api repos/SCP073-Kain/diagnostics-app-releases/releases --jq '.[] | {tag:.tag_name, name:.name, date:.published_at, assets:[.assets[].name]}' | head -40
+
+[write] <!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCP073-Kain · GitHub карточка</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="https://avatars.githubusercontent.com/u/311173295?v=4">
+<script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/two.js@0.8.14/build/two.min.js"></script>
+<script src="https://unpkg.com/ola"></script>
+<script src="https://unpkg.com/motion@10.16.2/dist/motion.min.js"></script>
+</head>
+<body
+
+[write] /* Сайт-карточка SCP073-Kain — тёмная «стеклянная» тема */
+* { box-sizing: border-box; margin: 0; }
+:root { --txt:#e8eef8; --dim:#9fb0c8; --acc:#7fb2ff; }
+html { color-scheme: dark; }
+body {
+  min-height: 100vh; background: radial-gradient(1200px 700px at 70% -10%, #17233b 0%, #0b1120 55%, #070b14 100%);
+  color: var(--txt); font: 15px/1.55 -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  padding: 32px 16px 64px;
+}
+#bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0; }
+.wrap { position: relative; z-index: 1; max-width: 880px; 
+
+[write] <!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диагностика устройства · SCP073-Kain</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="https://avatars.githubusercontent.com/u/311173295?v=4">
+<script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/konva@9/konva.min.js"></script>
+<script src="https://unpkg.com/ola"></script>
+<script src="https://unpkg.com/motion@10.16.2/dist/motion.min.js"></script>
+</head>
+<body>
+<
+
+[edit] {"file_path":"site/style.css","new_string":".score-ring { display: inline-block; padding: 18px 34px; border-radius: 50%; }\n.cat ul li { padding: 3px 0; }\n.reveal-circle { position: fixed;","old_string":".reveal-circle { position: fixed;","replace_all":false}
+
+[bash] node -e '
+const fs=require("fs");
+for (const f of ["site/index.html","site/diagnose.html"]) {
+  const html=fs.readFileSync(f,"utf8");
+  const scripts=[...html.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+  scripts.forEach((s,i)=>{ try{ new Function(s); }catch(e){ console.log(f,"script",i,"SYNTAX ERROR:",e.message);} });
+  console.log(f, "inline scripts:", scripts.length, "ok");
+}' && (python3 -m http.server 8791 --directory site >/dev/null 2>&1 & echo $! > /tmp/srv.pid; sleep 1; curl -s -o /dev/null -w "index: %{http_code}\n" http://127.0.0.1:8791/index.html; curl 
+
+[bash] python3 -m http.server 8791 --directory site > /tmp/site_srv.log 2>&1 &
+sleep 1
+curl -s -o /dev/null -w "code:%{http_code}\n" http://127.0.0.1:8791/index.html || true
+cat /tmp/site_srv.log | head -5
+
+[bash] lsof -nP -iTCP:8791 -sTCP:LISTEN 2>/dev/null; ps aux | grep -i "http.server 8791" | grep -v grep | head -3
+
+[bash] open -a Safari "file:///Users/diotim/Downloads/phone_intake_flutter/site/index.html" && sleep 3 && echo opened
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: site/index.html\n@@\n-<div class=\"reveal-circle\" id=\"reveal\"></div>\n-\n <main class=\"wrap\">\n@@\n <script>\n+try { // весь скрипт не должен уронить отображение\n /* ---------- two.js: вращающиеся орбиты фона ---------- */\n@@\n   addEventListener('resize', () => two.width = innerWidth, two.height = innerHeight);\n }\n+} catch (e) { console.warn('two.js', e); }\n \n /* ---------- motion (Motion One): вход карточек ---------- */\n-const m = window.motion;\n-document.querySelectorAll('.glass').forEach((el, i) => {\n-  if (m?.animate) m.animate(el
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: site/index.html\n@@\n-<div class=\"reveal-circle\" id=\"reveal\"></div>\n-\n <main class=\"wrap\">\n@@\n <script>\n+try {\n /* ---------- two.js: вращающиеся орбиты фона ---------- */\n@@\n   addEventListener('resize', () => two.width = innerWidth, two.height = innerHeight);\n }\n+} catch (e) { console.warn('two.js', e); }\n \n /* ---------- motion (Motion One): вход карточек ---------- */\n-const m = window.motion;\n-document.querySelectorAll('.glass').forEach((el, i) => {\n-  if (m?.animate) m.animate(el, { opacity: [0, 1], y: [24, 0] }, { duration
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: site/index.html\n@@\n /* ---------- motion (Motion One): вход карточек ---------- */\n try {\n   const m = window.motion;\n   document.querySelectorAll('.glass').forEach((el, i) => {\n-    if (m?.animate) m.animate(el, { opacity: [0, 1], y: [24, 0] }, { duration: .6, delay: i * .09, easing: [22, 100, 40, 99] });\n+    if (m?.animate) m.animate(el, { opacity: [0, 1] }, { duration: .6, delay: i * .09, easing: 'ease-out' });\n   });\n } catch (e) { console.warn('motion', e); }\n*** Update File: site/diagnose.html\n@@\n initRadar();\n-if (M?.animate) M.a
+
+[bash] node -e '
+const fs=require("fs");
+for (const f of ["site/index.html","site/diagnose.html"]) {
+  const html=fs.readFileSync(f,"utf8");
+  [...html.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].forEach((m,i)=>{ try{ new Function(m[1]); }catch(e){ console.log(f,"ERR",e.message);} });
+  console.log(f,"ok");
+}' && lsof -nP -iTCP:8791 -sTCP:LISTEN | tail -1
+
+[bash] head -80 README.md; ls assets/ lib/ 2>/dev/null; ls assets/scenarios 2>/dev/null | head
+
+[bash] grep -m2 -A2 '"title"' assets/data/diagnostics.json | head -8; python3 -c "
+import json
+d=json.load(open('assets/data/diagnostics.json'))
+print(type(d), list(d.keys())[:10] if isinstance(d,dict) else len(d))
+" 2>/dev/null; sed -n '80,150p' README.md
+
+[bash] python3 - <<'EOF'
+import json
+d=json.load(open('assets/data/diagnostics.json'))
+print('scenarios:', len(d['scenarios']))
+s=d['scenarios'][0]
+print(json.dumps(s, ensure_ascii=False)[:600])
+print('keys sample:', [x.get('title','?') for x in d['scenarios']][:12])
+print('models:', len(d.get('models',[])) if isinstance(d.get('models'),list) else d.get('models'))
+EOF
+
+[bash] python3 - <<'EOF'
+import json
+d=json.load(open('assets/data/diagnostics.json'))
+s=d['scenarios']
+print(type(s))
+if isinstance(s,dict):
+    ks=list(s.keys()); print(ks)
+    print(json.dumps(s[ks[0]], ensure_ascii=False)[:500])
+EOF
+ls docs/ | head -20
+
+[bash] python3 - <<'EOF'
+import json
+d=json.load(open('assets/data/diagnostics.json'))
+print('alpha',d.get('alpha'),'k',d.get('k'),'modelWeight',d.get('modelWeight'),'empty',d.get('emptyValues'))
+s=d['scenarios']
+print('icons:', {k:v.get('icon') for k,v in s.items()})
+nz=s['Не заряжается']
+print('desc?', {k:v for k,v in nz.items() if k not in('H',)})
+for h,(w,tip) in zip([x[0] for x in nz['H']],[(x[1],x[2]) for x in nz['H']]):
+    print(h, w, tip[:60])
+EOF
+
+[write] <!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диагностика приёмки — приёмка и диагностика телефонов для сервисного центра</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="https://avatars.githubusercontent.com/u/311173295?v=4">
+<script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/two.js@0.8.14/build/two.min.js"></script>
+<script src="https://unpkg.com/ola"></script>
+<script src="https://unpkg.com/motion@10.16
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: site/index.html\n@@\n     <h3>14 сценариев диагностики <small>как в приложении —assets/data/diagnostics.json</small></h3>\n*** Update File: site/style.css\n@@\n .hero-stats { display: flex; gap: 26px; margin-left: auto; flex-wrap: wrap; }\n+.app-badge { width: 104px; height: 104px; flex: none; display: grid; place-items: center; font-size: 44px;\n+  border-radius: 26px; background: linear-gradient(135deg, rgba(127,178,255,.25), rgba(176,127,255,.2));\n+  border: 1px solid rgba(255,255,255,.14); box-shadow: 0 0 34px rgba(127,178,255,.25); }\n+.cta-row
+
+[edit] {"file_path":"site/index.html","new_string":"<small>как в приложении — из assets/data/diagnostics.json</small>","old_string":"<small>как в приложении —assets/data/diagnostics.json</small>"}
+
+[edit] {"file_path":"site/diagnose.html","new_string":"      <h1 style=\"font-size:24px\">🔍 Веб-пробник устройства</h1>\n      <p class=\"tagline\">Онлайн-версия идеи приложения «Диагностика приёмки»: категории проверок, оценка каждой от 0 до 100,\n      радар и итоговый балл — как скоринг гипотез в самом приложении</p>","old_string":"      <h1 style=\"font-size:24px\">🔍 Диагностика устройства</h1>\n      <p class=\"tagline\">Онлайн-пробник в духе «Диагностики приёмки»: проверка аппаратной части, сети, графики и производительности прямо в браузере</p>"}
+
+[edit] {"file_path":"site/diagnose.html","new_string":"<a class=\"btn ghost\" href=\"index.html\">← О приложении</a>","old_string":"<a class=\"btn ghost\" href=\"index.html\">← Карточка GitHub</a>"}
+
+[bash] node -e '
+const fs=require("fs");
+for (const f of ["site/index.html","site/diagnose.html"]) {
+  const html=fs.readFileSync(f,"utf8");
+  [...html.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].forEach(m=>{ try{ new Function(m[1]); }catch(e){ console.log(f,"ERR",e.message);} });
+  console.log(f,"ok");
+}'; lsof -nP -iTCP:8791 -sTCP:LISTEN | tail -1
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: site/index.html\n@@\n <script src=\"https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js\"></script>\n <script src=\"https://cdn.jsdelivr.net/npm/two.js@0.8.14/build/two.min.js\"></script>\n+<script src=\"https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js\"></script>\n+<script src=\"https://cdnjs.cloudflare.com/ajax/libs/tweenjs/1.0.2/tweenjs.min.js\"></script>\n <script src=\"https://unpkg.com/ola\"></script>\n <script src=\"https://unpkg.com/motion@10.16.2/dist/motion.min.js\"></script>\n@@\n   <header class=\"hero gla
+
+[bash] grep -n "printBtn\|dlBtn\|</script>" site/diagnose.html | head; grep -n "shifty\|" /dev/null; true
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: site/index.html\n@@\n <script src=\"https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js\"></script>\n <script src=\"https://cdn.jsdelivr.net/npm/two.js@0.8.14/build/two.min.js\"></script>\n+<script src=\"https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js\"></script>\n+<script src=\"https://cdnjs.cloudflare.com/ajax/libs/tweenjs/1.0.2/tweenjs.min.js\"></script>\n <script src=\"https://unpkg.com/ola\"></script>\n@@\n-    <div class=\"app-badge\" id=\"badge\">📱</div>\n+    <div class=\"app-badge\" id=\"badge\"><div id=\"lo
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: site/diagnose.html\n@@\n <script src=\"https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js\"></script>\n <script src=\"https://cdn.jsdelivr.net/npm/konva@9/konva.min.js\"></script>\n+<script src=\"https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js\"></script>\n+<script src=\"https://cdn.jsdelivr.net/npm/shifty@2/dist/shifty.umd.js\"></script>\n <script src=\"https://unpkg.com/ola\"></script>\n@@\n     <div class=\"score-ring\">\n-      <div><b id=\"scoreNum\" class=\"num\" style=\"font-size:56px;color:var(--acc)\">0</b>
+
+[edit] {"file_path":"site/diagnose.html","new_string":"<script src=\"https://cdn.jsdelivr.net/npm/konva@9/konva.min.js\"></script>\n<script src=\"https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js\"></script>\n<script src=\"https://cdn.jsdelivr.net/npm/shifty@2/dist/shifty.umd.js\"></script>","old_string":"<script src=\"https://cdn.jsdelivr.net/npm/konva@9/konva.min.js\"></script>"}
+
+[edit] {"file_path":"site/diagnose.html","new_string":"      <div style=\"position:relative\"><div id=\"lottieScore\" style=\"position:absolute;inset:-24px;pointer-events:none\"></div>\n      <b id=\"scoreNum\" class=\"num\" style=\"font-size:56px;color:var(--acc)\">0</b><span style=\"display:block;color:var(--dim)\">из 100</span></div>","old_string":"      <div><b id=\"scoreNum\" class=\"num\" style=\"font-size:56px;color:var(--acc)\">0</b><span style=\"display:block;color:var(--dim)\">из 100</span></div>"}
+
+[edit] {"file_path":"site/diagnose.html","new_string":"      <button class=\"btn ghost\" id=\"dlBtn\" disabled>⬇ Экспорт JSON</button>\n      <button class=\"btn ghost\" id=\"gifBtn\" disabled>🎞 Экспорт GIF-радара</button>","old_string":"      <button class=\"btn ghost\" id=\"dlBtn\" disabled>⬇ Экспорт JSON</button>"}
+
+[edit] {"file_path":"site/diagnose.html","new_string":"  document.getElementById('dlBtn').disabled = false;\n  document.getElementById('gifBtn').disabled = false;","old_string":"  document.getElementById('dlBtn').disabled = false;"}
+
+[edit] {"file_path":"site/diagnose.html","new_string":"  // shifty: count-up очков (tween-движок из поста), фолбэк на anime.js\n  const scoreNum = document.getElementById('scoreNum');\n  if (window.shifty?.Tween) {\n    new window.shifty.Tween({ v: 0 }).to({ v: state.score },\n      { duration: 1500, easing: 'easeOutExpo', render: o => { scoreNum.textContent = Math.round(o.v); } }).start();\n  } else if (A) {\n    A({ targets: '#scoreNum', innerHTML: [0, state.score], round: 1, duration: 1500, easing: 'easeOutExpo' });\n  }\n  // anime.js: радар и раскрытие результатов\n  drawRadar();\n  if (A) {\n  
+
+[edit] {"file_path":"site/diagnose.html","new_string":"document.getElementById('printBtn').addEventListener('click', () => window.print());\n\n/* ---------- lottie-web: пульс вокруг итогового очка ---------- */\ntry {\n  if (window.lottie) {\n    const pulse = {\"v\":\"5.7.4\",\"fr\":30,\"ip\":0,\"op\":60,\"w\":120,\"h\":120,\"nm\":\"pulse2\",\"assets\":[],\n      \"layers\":[{\"ddd\":0,\"ind\":1,\"ty\":4,\"nm\":\"ring\",\"sr\":1,\n        \"ks\":{\"o\":{\"a\":0,\"k\":55},\"r\":{\"a\":0,\"k\":0},\"p\":{\"a\":0,\"k\":[60,60,0]},\"a\":{\"a\":0,\"k\":[0,0,0]},\n          \"s\":{\"a\":1,\"k\":[{\"t\":0,\
+
+[bash] sed -n '225,260p' site/diagnose.html
+
+[edit] {"file_path":"site/diagnose.html","new_string":"document.getElementById('printBtn').addEventListener('click', () => window.print());\n\n/* ---------- lottie-web: пульс вокруг итогового очка ---------- */\ntry {\n  if (window.lottie) {\n    const pulse = {\"v\":\"5.7.4\",\"fr\":30,\"ip\":0,\"op\":60,\"w\":120,\"h\":120,\"nm\":\"pulse2\",\"assets\":[],\n      \"layers\":[{\"ddd\":0,\"ind\":1,\"ty\":4,\"nm\":\"ring\",\"sr\":1,\n        \"ks\":{\"o\":{\"a\":0,\"k\":55},\"r\":{\"a\":0,\"k\":0},\"p\":{\"a\":0,\"k\":[60,60,0]},\"a\":{\"a\":0,\"k\":[0,0,0]},\n          \"s\":{\"a\":1,\"k\":[{\"t\":0,\
+
+[edit] {"file_path":"site/diagnose.html","new_string":"} catch (e) { console.warn('lottie', e); }\n\ninitRadar();\nif (M?.animate) try { M.animate(document.querySelectorAll('.glass'), { opacity: [0, 1] }, { duration: .6, delay: M.stagger(.08), easing: 'ease-out' }); } catch (e) { console.warn('motion', e); }\n</script>","old_string":"} catch (e) { console.warn('lottie', e); }\n</script>"}
+
+[bash] node -e '
+const fs=require("fs");
+for (const f of ["site/index.html","site/diagnose.html"]) {
+  const html=fs.readFileSync(f,"utf8");
+  const ms=[...html.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)];
+  ms.forEach((m,i)=>{ try{ new Function(m[1]); }catch(e){ console.log(f,"script",i,"ERR",e.message);} });
+  console.log(f,"scripts:",ms.length,"ok");
+}'
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git remote -v && git status --porcelain site/ | head -3
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git worktree add --detach /tmp/ghpages HEAD >/dev/null && cd /tmp/ghpages && git checkout --orphan gh-pages >/dev/null 2>&1 && rm -rf * && cp -R /Users/diotim/Downloads/phone_intake_flutter/site/* . && cat > .nojekyll </dev/null && printf '<!doctype html><meta http-equiv="refresh" content="0;url=index.html">' > /dev/null && git add -A && git -c user.name=SCP073-Kain -c user.email=[REDACTED:email] commit -m "site: лендинг «Диагностика приёмки» + веб-пробник (GitHub Pages)" >/dev/null && git push origin gh-pages 2>&1 | tail -2
+
+[bash] cd /tmp/ghpages && ls && cd /Users/diotim/Downloads/phone_intake_flutter && gh api -X POST repos/SCP073-Kain/diagnostics-app/pages -f "source[branch]"=gh-pages -f "source[path]"=/ --jq '.html_url' 2>&1; gh repo edit SCP073-Kain/diagnostics-app --homepage "https://scp073-kain.github.io/diagnostics-app/" && echo homepage-set
+
+[bash] gh api repos/SCP073-Kain/diagnostics-app/pages --jq '{url:.html_url, status:.status, branch:.source.branch, path:.source.path}'; gh repo view SCP073-Kain/diagnostics-app --json homepageUrl --jq .homepageUrl; rm -rf /tmp/ghpages; git -C /Users/diotim/Downloads/phone_intake_flutter worktree prune
+
+[bash] sleep 25; curl -s -o /dev/null -w "%{http_code}" https://scp073-kain.github.io/diagnostics-app/ || echo " (curl из песочницы может не ходить в интернет — проверьте в браузере)"
+
+[edit] {"file_path":"README.md","new_string":"# Diagnostics App\n\n🌐 **Лендинг и веб-пробник устройства:** https://scp073-kain.github.io/diagnostics-app/ (исходники в `site/`, публикуются из ветки `gh-pages`)\n\nPhone intake and diagnostics tool for a repair service center.","old_string":"# Diagnostics App\n\nPhone intake and diagnostics tool for a repair service center."}
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git add README.md site/ && git -c user.name=SCP073-Kain -c user.email=[REDACTED:email] commit -m "docs: ссылка на лендинг (GitHub Pages); site/ — исходники лендинга" >/dev/null && git push origin main 2>&1 | tail -1
+
+[bash] ls lib/engine/ lib/act/; grep -n "alpha\|confidence\|score\|k\b" lib/engine/*.dart | head -30
+
+[bash] sed -n 110,175p lib/engine/scoring_engine.dart
+
+[bash] grep -n "setTitle\|append\|writeln\|'[А-Я]" lib/act/intake_act_writer.dart | head -25
+
+[bash] python3 - <<'EOF'
+import json
+d=json.load(open('assets/data/diagnostics.json'))
+sh=d['shared']
+print(type(sh), list(sh.keys()) if isinstance(sh,dict) else len(sh))
+s=json.dumps(sh,ensure_ascii=False)[:800]; print(s)
+# какие поля встречаются в условиях, но не в F сценария
+EOF
+
+[bash] python3 - <<'EOF'
+import json, re
+d=json.load(open('assets/data/diagnostics.json'))
+out={'shared': d['shared'], 'scenarios': []}
+for name, s in d['scenarios'].items():
+    qs=[]
+    for item in s['F']:
+        label, kind = item[0], item[1]
+        if isinstance(kind, list):
+            qs.append({'id': label, 'label': label, 'type': 'select', 'options': kind})
+        elif kind in ('v','a'):
+            qs.append({'id': label, 'label': label, 'type': 'number', 'unit': 'В' if kind=='v' else 'А'})
+        else:
+            qs.append({'id': label, 'label': label, 'type': 'bool'})
+    rules=[]
+  
+
+[bash] python3 - <<'EOF'
+import json
+d=json.load(open('assets/data/diagnostics.json'))
+out={'shared': d['shared'], 'scenarios': []}
+for name, s in d['scenarios'].items():
+    qs=[]
+    for item in s['F']:
+        label, kind = item[0], item[1]
+        if isinstance(kind, list):
+            qs.append({'id': label, 'label': label, 'type': 'select', 'options': kind})
+        elif kind in ('v','a'):
+            qs.append({'id': label, 'label': label, 'type': 'number', 'unit': 'В' if kind=='v' else 'А'})
+        else:
+            qs.append({'id': label, 'label': label, 'type': 'bool'})
+    tips={h[0]: h[2
+
+[write] <!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диагностика приёмки — приёмка и диагностика телефонов для сервисного центра</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="https://avatars.githubusercontent.com/u/311173295?v=4">
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/two.js@0.8.14/build/two.min.js"></script>
+<script src="https://unpkg.com/ola"></script>
+<script src
+
+[edit] {"file_path":"site/index.html","new_string":"      '<div class=\"bar\"><i style=\"width:0\" data-w=\"' + (sc > 0 ? sc / max * 100 : 0) + '\"></i></div>' +","old_string":"      '<div class=\"bar\"><i style=\"width:' + (sc > 0 ? sc / max * 100 : 0) + '%\"></i></div>' +"}
+
+[edit] {"file_path":"site/index.html","new_string":"  showStep('stepResult');\n  if (window.anime) anime({ targets: '#hypoList .bar i',\n    width: el => el.dataset.w + '%', duration: 1100, delay: anime.stagger(70), easing: 'easeOutExpo' });","old_string":"  showStep('stepResult');\n  if (window.anime) anime({ targets: '.hypo .bar i', width: el => el.style.width, duration: 0 });\n  requestAnimationFrame(() => window.anime && anime({ targets: '#hypoList .bar i',\n    width: el => el.style.width, duration: 1100, delay: anime.stagger(70), easing: 'easeOutExpo',\n    begin: els => els.forEach(el => { el.
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: site/style.css\n@@\n-.scen { padding: 12px 10px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07);\n+.scen { padding: 12px 10px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07);\n   font-size: 13px; color: var(--txt); display: flex; align-items: center; gap: 8px; }\n+.scen:hover { border-color: var(--acc); cursor: pointer; }\n+.step-label { color: var(--acc); font-weight: 600; margin-bottom: 12px; }\n+.qa-grid { display: grid; grid-template-columns: repeat(
+
+[bash] node -e '
+const fs=require("fs");
+const html=fs.readFileSync("site/index.html","utf8");
+const ms=[...html.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)];
+ms.forEach((m,i)=>{ try{ new Function(m[1]); console.log("script",i,"ok"); }catch(e){ console.log("script",i,"ERR:",e.message);} });
+const data=fs.readFileSync("site/data.js","utf8");
+new Function(data.replace("window.DIAG","globalThis.DIAG")); console.log("data.js ok");
+'
+
+[bash] node -e '
+globalThis.window = {};
+require("/Users/diotim/Downloads/phone_intake_flutter/site/data.js");
+const D = window.DIAG;
+function atomOk(ans, atom) {
+  const m = atom.match(/^(.+?)(<=|>=|=|<|>)(.+)$/); if (!m) return false;
+  const label=m[1].trim(), op=m[2], want=m[3].trim(); const got=ans[label];
+  if (got===undefined||got===null||got===""||["не проверено","не замерено","не замерялся"].includes(got)) return false;
+  if (op==="=") return String(got)===want;
+  const g=parseFloat(got), w=parseFloat(want); if (isNaN(g)||isNaN(w)) return false;
+  return op==="<"?g<w:op===">"?g>w:op==="<="?g
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git add site/ && git -c user.name=SCP073-Kain -c user.email=[REDACTED:email] commit -m "site: живое демо приёмки — 14 сценариев, 218 правил движка, генерация акта" >/dev/null && git push origin main 2>&1 | tail -1 && git worktree add --detach /tmp/ghp HEAD >/dev/null 2>&1 && cd /tmp/ghp && git checkout gh-pages >/dev/null 2>&1 && git rm -rf . >/dev/null 2>&1; cp -R /Users/diotim/Downloads/phone_intake_flutter/site/* . && touch .nojekyll && git add -A && git -c user.name=SCP073-Kain -c user.email=[REDACTED:email] commit -m "site: интерактивное 
+
+[bash] curl -s https://scp073-kain.github.io/diagnostics-app/style.css | grep -c "qa-grid\|seg button"; curl -s https://scp073-kain.github.io/diagnostics-app/style.css | tail -3
+
+[write] /* Диагностика приёмки — тёмная стеклянная тема (v2) */
+* { box-sizing: border-box; margin: 0; }
+:root { --txt:#e8eef8; --dim:#9fb0c8; --acc:#7fb2ff; --acc2:#b07fff; --ok:#59e2c4; }
+html { color-scheme: dark; }
+body {
+  min-height: 100vh; color: var(--txt);
+  font: 15px/1.6 -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  padding: 40px 16px 72px; background: #070b14; overflow-x: hidden;
+}
+/* дышащие градиентные пятна фона */
+body::before, body::after {
+  content: ""; position: fixed; z-index: 0; width: 60vw; height: 60vw; border-radius: 50%;
+  filter: blur(90px); opacity: .35; p
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: site/index.html\n@@\n-<link rel=\"stylesheet\" href=\"style.css\">\n+<link rel=\"stylesheet\" href=\"style.css?v=3\">\n@@\n   <section class=\"glass panel\" id=\"demo\">\n     <h3>Демо: примите «звонок» клиента <small>данные и правила — из движка приложения (assets/data/diagnostics.json, 218 правил)</small></h3>\n+\n+    <div class=\"steps-nav\" id=\"stepsNav\">\n+      <div class=\"st\" data-s=\"stepComplaint\"><i>1</i> Жалоба</div>\n+      <div class=\"st\" data-s=\"stepForm\"><i>2</i> Проверки</div>\n+      <div class=\"st\" data-s=\"stepResult\">
+
+[bash] grep -n "style.css\|scrollIntoView\|backgroundColor\|step-label\|q.type === 'number'\|hypo big\|if (window.anime) anime" site/index.html | head -12
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: site/index.html\n@@\n-<link rel=\"stylesheet\" href=\"style.css\">\n+<link rel=\"stylesheet\" href=\"style.css?v=3\">\n@@\n     <h3>Демо: примите «звонок» клиента <small>данные и правила — из движка приложения (assets/data/diagnostics.json, 218 правил)</small></h3>\n+\n+    <div class=\"steps-nav\" id=\"stepsNav\">\n+      <div class=\"st\" data-s=\"stepComplaint\"><i>1</i> Жалоба</div>\n+      <div class=\"st\" data-s=\"stepForm\"><i>2</i> Проверки</div>\n+      <div class=\"st\" data-s=\"stepResult\"><i>3</i> Вердикт движка</div>\n+      <div class
+
+[edit] {"file_path":"site/index.html","new_string":"<link rel=\"stylesheet\" href=\"style.css?v=3\">","old_string":"<link rel=\"stylesheet\" href=\"style.css\">"}
+
+[edit] {"file_path":"site/index.html","new_string":"Демо: примите «звонок» клиента <small>данные и правила — из движка приложения (assets/data/diagnostics.json, 218 правил)</small></h3>\n\n    <div class=\"steps-nav\" id=\"stepsNav\">\n      <div class=\"st\" data-s=\"stepComplaint\"><i>1</i> Жалоба</div>\n      <div class=\"st\" data-s=\"stepForm\"><i>2</i> Проверки</div>\n      <div class=\"st\" data-s=\"stepResult\"><i>3</i> Вердикт движка</div>\n      <div class=\"st\" data-s=\"stepAct\"><i>4</i> Акт приёма</div>\n    </div>","old_string":"Демо: примите «звонок» клиента <small>данные и правила — 
+
+[edit] {"file_path":"site/index.html","new_string":"  if (window.anime) anime({ targets: '#' + id, opacity: [0, 1], translateY: [14, 0], duration: 500, easing: 'easeOutQuad' });\n  const seq = ['stepComplaint', 'stepForm', 'stepResult', 'stepAct'];\n  document.querySelectorAll('#stepsNav .st').forEach(st => {\n    const i = seq.indexOf(st.dataset.s), cur = seq.indexOf(id);\n    st.classList.toggle('on', st.dataset.s === id);\n    st.classList.toggle('done', i < cur);\n    st.querySelector('i').textContent = i < cur ? '✓' : (i + 1);\n  });\n  document.getElementById('demo').scrollIntoView({ behavior: 
+
+[edit] {"file_path":"site/index.html","new_string":"    if (q.type === 'number') return '<div class=\"qa\"><label>' + q.label + '</label><div class=\"input-row\"><input type=\"number\" step=\"0.01\" data-q=\"' + q.id + '\" placeholder=\"—\"><span class=\"unit\">' + q.unit + '</span></div></div>';","old_string":"    if (q.type === 'number') return '<div class=\"qa\"><label>' + q.label + '</label><input type=\"number\" step=\"0.01\" data-q=\"' + q.id + '\" placeholder=\"' + q.unit + '\"></div>';"}
+
+[edit] {"file_path":"site/index.html","new_string":"  document.querySelectorAll('.scen').forEach(x => x.classList.remove('sel'));\n  b.classList.add('sel');","old_string":"  if (window.anime) anime({ targets: '.scen', backgroundColor: [{ value: 'rgba(127,178,255,0)' }] });\n  b.style.borderColor = 'var(--acc)';"}
+
+[edit] {"file_path":"site/index.html","new_string":"    return '<div class=\"hypo big' + (i === 0 && sc > 0 ? ' leader' : '') + '\"><div class=\"hypo-head\"><b>' + (i === 0 && sc > 0 ? '🎯 ' : '') + (i + 1) + '. ' + h + '</b><span style=\"color:' + color + '\">' +","old_string":"    return '<div class=\"hypo big\"><div class=\"hypo-head\"><b>' + (i + 1) + '. ' + h + '</b><span style=\"color:' + color + '\">' +"}
+
+[bash] node -e '
+const fs=require("fs");
+const html=fs.readFileSync("site/index.html","utf8");
+[...html.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].forEach((m,i)=>{ try{ new Function(m[1]); console.log("script",i,"ok"); }catch(e){ console.log("script",i,"ERR:",e.message);} });'
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git add site/ && git -c user.name=SCP073-Kain -c user.email=[REDACTED:email] commit -m "site: редизайн анкеты — пилюли да/нет, карточки вопросов, шаги, glass-тема v2" >/dev/null && git push origin main 2>&1 | tail -1 && git worktree add --detach /tmp/ghp HEAD >/dev/null 2>&1 && cd /tmp/ghp && git checkout gh-pages >/dev/null 2>&1 && git rm -rf . >/dev/null 2>&1; cp -R /Users/diotim/Downloads/phone_intake_flutter/site/* . && touch .nojekyll && git add -A && git -c user.name=SCP073-Kain -c user.email=[REDACTED:email] commit -m "site: glass-редиз

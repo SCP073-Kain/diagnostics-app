@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../../models/device.dart';
@@ -81,10 +82,12 @@ class BatteryProbeService {
     this.resultTimeout = const Duration(seconds: 15),
     this.pollInterval = const Duration(milliseconds: 700),
     Future<void> Function(Duration delay)? delay,
+    DateTime Function()? clock,
   }) : _runner = runner ?? const ProcessRunner(environment: AdbBinaryResolver.serverEnvironment, timeout: Duration(seconds: 20)),
        _adb = adb ?? AdbBinaryResolver(),
        _apkPathProvider = apkPathProvider ?? _assetApkPath,
-       _delay = delay ?? Future<void>.delayed;
+       _delay = delay ?? Future<void>.delayed,
+       _now = clock ?? DateTime.now;
 
   final ProcessRunner _runner;
   final AdbBinaryResolver _adb;
@@ -96,6 +99,17 @@ class BatteryProbeService {
   final Duration resultTimeout;
   final Duration pollInterval;
   final Future<void> Function(Duration delay) _delay;
+
+  /// Wall clock used for the result deadline (injectable for tests; the
+  /// wait loop calls `_delay(0)` so a fake async can fast-forward it).
+  final DateTime Function() _now;
+
+  /// Whether a probe cycle is currently running for [serial] (install →
+  /// run → read → uninstall). Lets the UI show a stable «probe in flight»
+  /// state instead of guessing from timers.
+  bool isCycleRunning(String serial) => _running.contains(serial);
+
+  final Set<String> _running = {};
 
   /// Serials with a possibly-installed probe (persisted so a crash or an
   /// unplug never orphans the package silently).
@@ -146,6 +160,32 @@ class BatteryProbeService {
   /// succeeded (or never ran).
   ProbeErrorKind? lastError(String serial) => _lastErrors[serial];
 
+  /// Whether a probe cycle has already finished for [serial] in this
+  /// session (successfully or not). Lets the UI derive a stable probe
+  /// status synchronously instead of re-querying adb on every rebuild.
+  bool hasCompleted(String serial) => _completed.containsKey(serial);
+
+  /// The report captured by the completed probe cycle, or null when the
+  /// probe never ran / returned nothing. Cached for the session.
+  BatteryProbeReport? completedReport(String serial) => _completed[serial];
+
+  /// Test seam: records a finished probe cycle for [serial] without touching
+  /// adb, so widget tests can exercise the probe-backed statuses with a real
+  /// service instance (the UI only reads the synchronous getters above).
+  @visibleForTesting
+  void seedCompletedForTest(
+    String serial,
+    BatteryProbeReport? report, {
+    ProbeErrorKind? error,
+  }) {
+    _completed[serial] = report;
+    if (error != null) {
+      _lastErrors[serial] = error;
+    } else {
+      _lastErrors.remove(serial);
+    }
+  }
+
   // -- Public lifecycle ---------------------------------------------------
 
   /// Full cycle for one device: install → run → read → uninstall (finally).
@@ -153,22 +193,28 @@ class BatteryProbeService {
   /// cleaned before anything else. Never throws — a failure is remembered
   /// (null) and reported through the journal.
   Future<BatteryProbeReport?> collectOnce(DeviceIdentity device) async {
-    await _ensureResidueLoaded();
     if (device.platform == DetectedPlatform.ios) return null;
     final serial = device.id;
     if (_completed.containsKey(serial)) {
-      // Reconnect path: a device that escaped a cycle (unplugged before
-      // the uninstall) gets its residue checked right here.
+      // The cycle already ran this session: no file probe, no adb — the
+      // cached report is returned synchronously. A device that escaped a
+      // cycle (unplugged before the uninstall) still gets its residue
+      // checked right here when the store was already loaded.
       if (isFlagged(serial)) {
         unawaited(_cleanupFlagged(serial));
+      } else if (_residueLoad == null) {
+        await _ensureResidueLoaded();
+        if (isFlagged(serial)) unawaited(_cleanupFlagged(serial));
       }
       return _completed[serial];
     }
+    await _ensureResidueLoaded();
     if (device.issue == DeviceIssue.androidUnauthorized ||
         device.state == 'unauthorized') {
       return null;
     }
     BatteryProbeReport? report;
+    _running.add(serial);
     try {
       report = await _runCycle(serial);
       _lastErrors.remove(serial);
@@ -179,6 +225,7 @@ class BatteryProbeService {
       _lastErrors[serial] = ProbeErrorKind.installFailed;
       _logEvent('probe cycle crashed serial=$serial: $error');
     } finally {
+      _running.remove(serial);
       _completed[serial] = report;
     }
     return report;
@@ -395,7 +442,7 @@ class BatteryProbeService {
     String adb,
     String serial,
   ) async {
-    final deadline = DateTime.now().add(resultTimeout);
+    final deadline = _now().add(resultTimeout);
     final receiver = await _shell(
       adb,
       serial,
@@ -425,7 +472,7 @@ class BatteryProbeService {
       return BatteryProbeParser.parseJson(file.stdout);
     }
 
-    while (DateTime.now().isBefore(deadline)) {
+    while (_now().isBefore(deadline)) {
       final report = await readOnce();
       if (report != null) return report;
       await _delay(pollInterval);

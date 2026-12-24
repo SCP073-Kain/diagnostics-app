@@ -1,0 +1,240 @@
+SESSION session-600922c3-26de-44c7-af51-f6fc6467d49a chunk 1/1
+
+[USER] Ты — автор скилла flutter-fluid-motion-refactor. Доработай черновик 1.2.0. Он набрал в бэктесте 45 против 57 у текущей версии, и один кейс не запустился. Задача — вернуть и превзойти 57, не потеряв новые правила.
+
+## Исправить в черновике
+1. Разведи два механизма и закрепи это в шаге 5 и в Pitfalls:
+   - Circle-reveal — ТОЛЬКО для смены темы. Якорь — центр кнопки переключения темы (в моём приложении она справа в верхней капсуле, а не гамбургер). Центр считается через Builder + RenderBox.localToGlobal(size.center), а радиус — до самого дальнего угла экрана.
+   - Всплывающее меню/drawer — ПОЭТАПНАЯ анимация (stagger): контейнер fade + scale 0.95→1.0, пункты сверху вниз через Interval/Slide+Fade, шаг 50–70 мс, ~200–250 мс на пункт, Curves.easeOutCubic. Никаких ClipPath/circular reveal для меню.
+   Удали из шага 5 слова «drawer, любой route-оверлей». Переработай пункт 6.5 и соответствующий pitfall: панель закреплена под кнопкой меню, пункты появляются по очереди, круг не используется.
+2. Убери из SKILL.md привязки к сессии: хэш f639f85, номера шагов, «подтверждено покадрово». Правила формулируй универсально.
+3. Pitfall про screenrecord: перепиши как гипотезу, которую нужно проверить, а не как оправдание. Требуй подтверждение через FrameTiming/`flutter drive --profile` (build/raster, jank16/jank32) или `adb shell dumpsys gfxinfo`. Если метрики подтверждают провал — это регрессия.
+4. Pitfall про ui.Image: замени «не диспоузить» на «диспоузить в dispose() State-владельца оверлея после полного удаления, не в момент завершения Future showGeneralDialog; никогда не использовать картинку после dispose». Сохрани guard `if (!mounted || !context.mounted) return;`.
+5. Тестирование: вместо «два pump после runAsync» опиши инъекцию фейкового провайдера снапшота (без runAsync) и pumpAndSettle. Старый приём оставь как запасной вариант с пометкой «хрупкий».
+6. Проверь нумерацию шагов и все ссылки («по разделу 4», references/checklists.md). Не должно остаться битых ссылок и дубликатов строк version.
+
+## Добавить
+- Основной рекомендуемый способ для темы: двойной снапшот (старая тема → переключение → снапшот новой), круг анимируется между двумя статичными картинками без живой пересборки. Порядок «первый кадр круга до переключения» оставь как вариант для случаев без двойного снапшота.
+- Стеклянные компоненты: на время reveal отключать/заменять BackdropFilter и blur снапшотом, иначе raster блокирует анимацию.
+- Граничные случаи: повторный тап во время анимации (игнор или reverse), поворот экрана, MediaQuery.disableAnimations (без анимации), сохранение темы и отсутствие мерцания на старте, SafeArea/жест-бар.
+- Позиция плавающей капсулы: правый нижний угол через Scaffold.floatingActionButton/endFloat или Positioned(right, bottom + padding.bottom), учитывать жест-бар, меню не должно её перекрывать.
+- Motion-токены: в app_motion.dart добавить stagger-токены (menuStaggerStep, menuItemDuration, menuCurve) и themeRevealDuration/themeRevealCurve. Никаких литералов в виджетах.
+
+## Eval-кейсы (обязательно добавить, чтобы бэктест не падал)
+1. Меню открывается stagger-ом, в коде меню нет ClipPath/CircularClipper/ThemeCircleAnimation.
+2. Круг смены темы стартует из центра кнопки темы (справа), радиус до дальнего угла.
+3. Плавающая капсула в правом нижнем углу, не по центру.
+4. Смена темы работает при двойном тапе, повороте и disableAnimations.
+5. Тесты проходят без runAsync-хаков.
+Найди причину кейса, который не запустился, и почини его или замени. Не исключай его молча.
+
+## Формат ответа
+1. Таблица «что менял и почему».
+2. Полный SKILL.md и references/checklists.md версии 1.2.1.
+3. Ожидаемый результат бэктеста по каждому кейсу и почему он должен быть не ниже 57.
+[USER] <system-reminder>
+The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.
+
+Instructions from: AGENTS.md
+
+# Правила для агентов
+
+## Эталон внешнего вида
+
+Эталон дизайна — коммит **`796dbaf`** («Add Liquid Glass styling and controls»).
+Он лежит в истории и доступен через worktree:
+
+```sh
+git worktree add /tmp/ref-796dbaf 796dbaf
+```
+
+Скриншоты эталона и текущего состояния — в `docs/regression/`:
+
+* `docs/regression/ref-*.png` — эталон 796dbaf;
+* `docs/regression/current/` — текущее состояние (включая все четыре режима
+  стекла).
+
+**Перед любым изменением файлов, отвечающих за внешний вид** (`lib/app.dart`,
+`lib/widgets/*`, `lib/theme/*`, `lib/act/*` в части текста), сравнивайте
+результат со скриншотами в `docs/regression/`. Расхождение с эталоном
+допустимо только осознанное и согласованное с пользователем.
+
+## Оптимизация не меняет интерфейс
+
+Производительность нельзя улучшать за счёт внешнего вида и поведения:
+
+* нельзя убирать стекло, размытие, блики, кромку, тени или анимации «ради
+  скорости» без явного согласия;
+* нельзя подменять стеклянные компоненты пакета (`GlassButton`,
+  `GlassContainer`, `GlassSegmentedControl`, `GlassTabBar`, `GlassToggle`,
+  `GlassIconButton`) на `Card`/`Material`/`RoundedRectangleBorder`;
+* нельзя отключать интерактивность: `stretch: 0` полностью выключает
+  `LiquidStretch` (перетаскивание и растяжение), поэтому его значение менять
+  только осознанно;
+* безопасные приёмы: `RepaintBoundary` вокруг независимых слоёв, уменьшение
+  области размытия (а не отключение), ленивые списки, кэш вычислений,
+  `const`, `ValueListenableBuilder`.
+
+Перед оптимизацией и после неё снимайте замеры в `profile` и сравнивайте кадры
+(см. `README.md`, раздел «Производительность»).
+
+## Стеклянные компоненты
+
+Все стеклянные поверхности создаются через общий интерфейс режимов:
+
+* `GlassSurface` / `GlassSurfaceButton` / `GlassSurfaceCard` в
+  `lib/widgets/glass_surface.dart` — единая точка выбора реализации;
+* геометрия (радиусы, высоты, отступы) — только из
+  `lib/theme/glass_tokens.dart` и `lib/theme/app_dimens.dart`;
+* в экранах **не должно быть** `if (mode == LiquidGlassMode...)` вразнобой:
+  режим разрешается внутри общего интерфейса.
+
+Новый стеклянный компонент обязан работать во всех четырёх режимах
+(`full`, `simplified`, `frosted`, `off`) с одинаковой геометрией.
+
+## Проверки перед коммитом
+
+```sh
+flutter analyze
+flutter test
+```
+
+Скриншоты для сравнения:
+
+```sh
+flutter drive -d macos --driver=test_driver/perf_driver.dart \
+  --target=integration_test/screenshots_test.dart
+```
+
+Одной командой — скриншоты по режимам, таблица контраста и сводный отчёт:
+
+```sh
+scripts/visual-regression.sh            # скриншоты + контраст + REPORT.md
+scripts/visual-regression.sh --contrast # только контраст и отчёт
+```
+
+Пошаговая процедура — навык `glass-visual-regression` (`.dsh/skills/`),
+артефакты регрессии — `docs/regression/` и `docs/regression/current/REPORT.md`.
+
+## Чего не делать
+
+* `git reset --hard`, force-push, удаление файлов без подтверждения;
+* переписывание работающей функциональности без необходимости;
+* изменение диагностики, скоринга и формата экспорта без отдельной задачи.
+
+## Стек и структура
+
+Проект — **Flutter/Dart** (не Tauri/React). Не переписывать на другой стек.
+
+```
+lib/
+  app.dart                 # единственный экран-контейнер и навигация
+  core/                    # semver, хеши, логирование
+  engine/, models/, act/   # диагностика и текст акта
+  l10n/                    # ARB-каталоги RU/EN и сгенерированные локализации
+  perf/                    # встроенный пробник кадров (PERF_PROBE)
+  services/updater/        # автообновление (релизы, загрузка, установка)
+  theme/, widgets/         # дизайн-система стекла
+assets/                    # сценарии диагностики (RU/EN)
+test/                      # unit, widget и golden-тесты
+test_driv
+[USER] <system-reminder>
+The following information describes your current session:
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:62840".
+</system-reminder>
+[USER] <system-reminder>
+A skill is a reusable set of task-specific instructions. The following skills are available in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `android-device-stats-provider`: Сборка провайдера статистики Android-устройства для десктоп-приложения: снятие реальных adb-выводов в фикстуры (getprop, dumpsys battery/wifi, /proc/meminfo, df -h, /proc/uptime) с маскировкой серийников, толерантные парсеры с тестами на захваченных фикстурах и мусорном вводе, инъекция провайдера в widget-тесты без adb, гейты и живая визуальная регрессия. Использовать, когда нужно добавить или обновить сбор статистики устройства, написать парсер adb-команды по фикстуре или отвязать widget-тес...
+- `android-display-refresh-rate-debugging`: Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS. Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate) в покое, при скролле и на холодном старте. Проверка vote через dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE, FrameRateOverrides). Проверка настроек (settings list global/system/secure) и термальных ограничений. Сверка git log по android/ и display-коду как критерий «регресс не внесён нашей веткой». Использовать, ...
+- `android-on-device-manual-qa`: Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK, фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом через sips, координатные тапы/свайпы с контролем после каждого действия, cold start при «пропавшем» UI, диагностика через SharedPreferences, когда ROM прячет stdout/logcat. Использовать, когда пользователь просит провести ручную проверку/QA приложения на телефоне.
+- `changelog-generator`: Automatically creates user-facing changelogs from git commits by analyzing commit history, categorizing changes, and transforming technical commits into clear, customer-friendly release notes. Turns hours of manual changelog writing into minutes of automated generation.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-feature-intake-planning`: Приёмка новой фичи в существующем Flutter-приложении: разведка репозитория только чтением (стек, навигация, ближайший аналог раздела, платформенные ограничения, дизайн/motion-токены), структурированные вопросы пользователю с рекомендованными вариантами, фиксация плана в документе проекта и дереве задач, отчёт с нумерованными решениями. Использовать, когда просят добавить новый раздел/фичу в существующее Flutter-приложение, «провести разведку» или «составить план» до реализации.
+- `flutter-fluid-design`: Каноны плавных интерфейсов Apple для Flutter. Использовать при создании или правке жестов, анимаций, шторок, диало
+[USER] <system-reminder>
+Time sampled while preparing turn 1, step 1: 2026-12-19T18:42:06+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding model-visible message: unavailable.
+</system-reminder>
+[USER] [MNEMON] Search Mnemon Documents for substantial project records. Call mnemon_recall for missing history. Skip mnemon_runtime_memory unless the Runtime capture filter selects the entry.
+[USER] MNEMON RUNTIME MEMORY SNAPSHOT
+Entry annotations default to importance=normal and ages=0d (whole days at projection; future/unknown for future/invalid timestamps). Current instructions win. For old_text/oldText, use entry content only.
+Git branch: feat/reveal-polish
+
+USER.md (user profile)
+<runtime-memory-file name="USER.md">
+(empty)
+</runtime-memory-file>
+
+MEMORY.md (working reference)
+<runtime-memory-file name="MEMORY.md">
+[created=3d; updated=3d]
+Публикация релизов diagnostics-app: загружать сразу в стабильный канал, а не в бета-канал (указал пользователь 2026-12-15 после проверки сборки на телефоне; бета — только по отдельному запросу).
+§
+[created=2d; updated=2d]
+Замер FPS Flutter-приложения на Honor (Mali/Impeller): dumpsys gfxinfo всегда даёт 0 кадров — использовать flutter drive --profile с integration_test/performance_test.dart (--dart-define=GLASS_MODE=режим); параллельный adb logcat ломает log-reader у drive.
+§
+[created=2d; updated=2d]
+SKILL.md frontmatter: description писать блочным скаляром >- (не одной строкой), иначе DSH отклоняет YAML ("Nested mappings in compact mappings"); проверять через yaml.safe_load.
+§
+[created=2d; updated=2d]
+Widget-тесты Flutter: Scrollable.ensureVisible с duration дедлокится без прокачанных кадров — использовать jump (без duration) + pumpAndSettle; при драге UserScrollNotification.direction сообщает направление пальца (палец вверх = reverse), дельты надёжнее направления.
+§
+[importance=critical]
+Релизы diagnostics-app: GitHub Actions release.yml на пуш тега v*.*.* пересобирает артефакты БЕЗ встроенных device-инструментов и clobber-ит ассеты локально опубликованного релиза — после CI-прогона переопубликовать свои артефакты (gh release upload --clobber) и пересчитать SHA256SUMS/latest.json.
+</runtime-memory-file>
+
+MNEMON VIEW TOOLS (available in this View): mnemon_document_search, mnemon_memory_bodies / mnemon_status, mnemon_recall, mnemon_related, mnemon_runtime_memory, mnemon_document_manage, mnemon_document_create, mnemon_memory_body_create / mnemon_memory_body_update / mnemon_memory_body_merge, mnemon_remember, mnemon_link, mnemon_forget
+[TOOL] skill({"name":"skill-creator"})
+[TOOL] bash({"command":"find ~/.dsh .dsh -type d -name \"*fluid-motion*\" 2>/dev/null; find / -path /System -pru)
+[TOOL] bash({"command":"ls -R /Users/diotim/.dsh/skills/flutter-fluid-motion-refactor","description":"List skill)
+[TOOL] read({"file_path":"/Users/diotim/.dsh/skills/flutter-fluid-motion-refactor/SKILL.md"})
+[TOOL] read({"file_path":"/Users/diotim/.dsh/skills/flutter-fluid-motion-refactor/references/checklists.md"})
+[TOOL] bash({"command":"ls /Users/diotim/.dsh/skills/ ; grep -rln \"1\\.2\\.0\" /Users/diotim/.dsh/skills --incl)
+[TOOL] bash({"command":"find /Users/diotim/Downloads /Users/diotim/Documents /Users/diotim/Downloads/phone_intak)
+[TOOL] job_output({"job_id":"bash-176b8cb844354dac","wait":true})
+[TOOL] bash({"command":"ls /Users/diotim/Downloads/phone_intake_flutter; ls /Users/diotim/Downloads | grep -i -E)
+[TOOL] bash({"command":"ls /Users/diotim/Downloads | head -50; ls -d /Users/diotim/.dsh/skills/flutter-fluid-mot)
+[TOOL] bash({"command":"job_kill_bash() { :; }; ls /Users/diotim/Downloads | grep -iE \"fluid|skill\" ; find /Us)
+[TOOL] bash({"command":"ls /Users/diotim/Documents 2>/dev/null | head -30; mdfind -name \"fluid-motion\" 2>/dev/)
+[TOOL] mnemon_document_search({"query":"flutter-fluid-motion-refactor черновик 1.2.0 бэктест круг reveal меню stagger"})
+[TOOL] job_output({"job_id":"bash-ea65beb6a391410b"})
+[TOOL] job_output({"job_id":"bash-176b8cb844354dac"})
+[TOOL] bash({"command":"find /Users/diotim/.dsh/sessions -maxdepth 4 -type d -iname \"*fluid*\" 2>/dev/null | he)
+[TOOL] bash({"command":"find /Users/diotim/.dsh/sessions/default-workspace -maxdepth 5 \\( -iname \"*fluid*\" -o)
+[TOOL] job_kill({"job_id":"bash-ea65beb6a391410b"})
+[TOOL] job_kill({"job_id":"bash-176b8cb844354dac"})
+[TOOL] bash({"command":"timeout 50 find /Users/diotim/.dsh/storages /Users/diotim/.dsh/cache /Users/diotim/Obsid)
+[TOOL] bash({"command":"git branch -a 2>/dev/null | head; git status --short | head; find . -path ./build -prune)
+[TOOL] bash({"command":"ls .dsh/skills; grep -rn \"1\\.2\\.0\" .dsh 2>/dev/null | head; ls logs docs | grep -i -)
+[TOOL] bash({"command":"mkdir -p /Users/diotim/.dsh/skills/flutter-fluid-motion-refactor-workspace/iteration-2 &)
+[USER] <system-reminder>
+Time sampled while preparing turn 2, step 3: 2026-12-19T18:53:02+03:00[Europe/Moscow]
+Browser time zone for this request: unavailable. Ask the user to clarify otherwise-unqualified dates and times.
+Elapsed since the preceding step context: unavailable.
+</system-reminder>
+[TOOL] write({"content":"---\nname: flutter-fluid-motion-refactor\ndescription: >-\n  Плейбук поэтапного fluid-ре)
+[TOOL] write({"content":"# Checklists: диагностика и верификация (v1.2.1)\n\n## 1. Диагностика падения visual-reg)
+[TOOL] bash({"command":"cd /Users/diotim/.dsh/skills/flutter-fluid-motion-refactor && uv run --with pyyaml pytho)
+[TOOL] write({"content":"{\n  \"skill_name\": \"flutter-fluid-motion-refactor\",\n  \"evals\": [\n    {\n      \")
+[TOOL] bash({"command":"python3 -c \"import json; json.load(open('/Users/diotim/.dsh/skills/flutter-fluid-motion)
+[TOOL] present({"files":[{"path":"/Users/diotim/.dsh/skills/flutter-fluid-motion-refactor/SKILL.md","description":")

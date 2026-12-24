@@ -187,7 +187,11 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(740, 380));
     await pumpApp(tester);
 
-    await tester.tap(find.byKey(const ValueKey('bottom-nav-about')));
+    // 740×380 is the landscape rail (compact, scrollable icons).
+    final about = find.byKey(const ValueKey('navigation-about'));
+    await tester.ensureVisible(about);
+    await tester.pumpAndSettle();
+    await tester.tap(about);
     await tester.pumpAndSettle();
     // The glass dialog is gone: the header opens no overlay at all, the mode
     // picker lives inside the «Кастомизация» section.

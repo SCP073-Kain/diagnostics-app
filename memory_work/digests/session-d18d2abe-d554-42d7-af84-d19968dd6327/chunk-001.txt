@@ -1,0 +1,217 @@
+SESSION session-d18d2abe-d554-42d7-af84-d19968dd6327 chunk 1/1
+
+[USER] Задача: установить плагин-набор EAC-Pack (пакет eac-plugin-suite) в мой официальный DeepSeek Harness Desktop на macOS. Сначала диагностика, потом действия. Секреты и токены не выводить. Каждое изменение профиля, установку и удаление выполняй только после моего подтверждения. Ничего не публикуй и не меняй вне профиля Harness.
+
+Шаг 0. Проверка (ничего не менять)
+- sw_vers, uname -m. Версии: node, npm, pnpm (pnpm --version; если нет, предложи npm install -g pnpm и спроси разрешение), dsh (dsh --version).
+- Версия Harness Desktop и ядра. Каталог профиля: ls ~/.dsh/profiles (ожидается desktop). Если Harness Desktop запущен, попроси меня закрыть его и дождись подтверждения.
+- Установлен ли старый dsh-plugin-suite (в package.json профиля или в списке плагинов). Если да, скажи мне: его нужно отключить до установки нового пакета.
+- npm view eac-plugin-suite-assets version (ожидается 0.2.4; если недоступен, остановись и сообщи).
+- Открой репозиторий Ebony-Vinyl/EAC-Pack и DSH-EAC/EAC-Pack: какой из них существует и доступен, какой свежее, совпадают ли package.json (версия eac-plugin-suite). Возьми README.md и docs/DISTRIBUTION.md: проверь, на какую версию ядра рассчитан Pack, и сообщи о расхождении с моей.
+
+Шаг 1. Резервная копия
+- cp -R ~/.dsh/profiles/desktop ~/.dsh/profiles/desktop.backup-<дата> (после моего «да»). Покажи размер и путь.
+
+Шаг 2. Установка
+- Команда: dsh plugin --profile desktop add "github:Ebony-Vinyl/EAC-Pack" (если репозиторий недоступен, используй github:DSH-EAC/EAC-Pack). Сначала покажи команду и жди подтверждения.
+- Путь логов: ~/.dsh/profiles/desktop/.plugin-manager/logs/. Если pnpm блокирует скрипты сборки, не отключай защиту и не правь allowBuilds вслепую: покажи, какой ключ и какой скрипт, прочитай его в репозитории пакета и спроси меня.
+- Если ошибка (ENOENT pnpm, 404 зависимости, несовместимая версия): покажи точный текст и 2–3 варианта.
+
+Шаг 3. Проверка
+- Пакет eac-plugin-suite появился в профиле (package.json и node_modules), зависимость eac-plugin-suite-assets@0.2.4 установлена.
+- Целостность: сверь суммы с suite/assets/bootstrap.json, если плагин предоставляет скрипт проверки (suite/scripts/verify-package.mjs), запусти его.
+- Скажи мне перезапустить Harness Desktop, затем включить eac-plugin-suite в «Настройки → Плагины». После запуска проверь по логам, что ошибок загрузки плагина нет.
+- Не включай подплагины сам. Составь список подплагинов из catalog/eac.json и пометь: безопасные для macOS; только Windows (computer-user, wallpaper-engine и другие, где в описании сказано Windows); тяжёлые и опасные (удалённый доступ, WeChat, управление экраном, phone, openclaw-bridge): включать осознанно.
+
+Шаг 4. Откат
+- Опиши, как откатить: отключить и удалить плагин (dsh plugin --profile desktop remove eac-plugin-suite, проверь точную команду по dsh plugin --help) и вернуть резервную копию профиля (после закрытия приложения). Данные плагина лежат в $DSH_HOME/eac-plugin-suite/.
+
+Отчёт (кратко): версии, какой репозиторий использован, результат установки (PASS/FAIL с доказательством), список подплагинов по категориям, что я должна сделать вручную (перезапуск, включение), как откатить.
+[USER] <system-reminder>
+The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.
+
+Instructions from: AGENTS.md
+
+# Правила для агентов
+
+## Эталон внешнего вида
+
+Эталон дизайна — коммит **`796dbaf`** («Add Liquid Glass styling and controls»).
+Он лежит в истории и доступен через worktree:
+
+```sh
+git worktree add /tmp/ref-796dbaf 796dbaf
+```
+
+Скриншоты эталона и текущего состояния — в `docs/regression/`:
+
+* `docs/regression/ref-*.png` — эталон 796dbaf;
+* `docs/regression/current/` — текущее состояние (включая все четыре режима
+  стекла).
+
+**Перед любым изменением файлов, отвечающих за внешний вид** (`lib/app.dart`,
+`lib/widgets/*`, `lib/theme/*`, `lib/act/*` в части текста), сравнивайте
+результат со скриншотами в `docs/regression/`. Расхождение с эталоном
+допустимо только осознанное и согласованное с пользователем.
+
+## Оптимизация не меняет интерфейс
+
+Производительность нельзя улучшать за счёт внешнего вида и поведения:
+
+* нельзя убирать стекло, размытие, блики, кромку, тени или анимации «ради
+  скорости» без явного согласия;
+* нельзя подменять стеклянные компоненты пакета (`GlassButton`,
+  `GlassContainer`, `GlassSegmentedControl`, `GlassTabBar`, `GlassToggle`,
+  `GlassIconButton`) на `Card`/`Material`/`RoundedRectangleBorder`;
+* нельзя отключать интерактивность: `stretch: 0` полностью выключает
+  `LiquidStretch` (перетаскивание и растяжение), поэтому его значение менять
+  только осознанно;
+* безопасные приёмы: `RepaintBoundary` вокруг независимых слоёв, уменьшение
+  области размытия (а не отключение), ленивые списки, кэш вычислений,
+  `const`, `ValueListenableBuilder`.
+
+Перед оптимизацией и после неё снимайте замеры в `profile` и сравнивайте кадры
+(см. `README.md`, раздел «Производительность»).
+
+## Стеклянные компоненты
+
+Все стеклянные поверхности создаются через общий интерфейс режимов:
+
+* `GlassSurface` / `GlassSurfaceButton` / `GlassSurfaceCard` в
+  `lib/widgets/glass_surface.dart` — единая точка выбора реализации;
+* геометрия (радиусы, высоты, отступы) — только из
+  `lib/theme/glass_tokens.dart` и `lib/theme/app_dimens.dart`;
+* в экранах **не должно быть** `if (mode == LiquidGlassMode...)` вразнобой:
+  режим разрешается внутри общего интерфейса.
+
+Новый стеклянный компонент обязан работать во всех четырёх режимах
+(`full`, `simplified`, `frosted`, `off`) с одинаковой геометрией.
+
+## Проверки перед коммитом
+
+```sh
+flutter analyze
+flutter test
+```
+
+Скриншоты для сравнения:
+
+```sh
+flutter drive -d macos --driver=test_driver/perf_driver.dart \
+  --target=integration_test/screenshots_test.dart
+```
+
+Одной командой — скриншоты по режимам, таблица контраста и сводный отчёт:
+
+```sh
+scripts/visual-regression.sh            # скриншоты + контраст + REPORT.md
+scripts/visual-regression.sh --contrast # только контраст и отчёт
+```
+
+Пошаговая процедура — навык `glass-visual-regression` (`.dsh/skills/`),
+артефакты регрессии — `docs/regression/` и `docs/regression/current/REPORT.md`.
+
+## Чего не делать
+
+* `git reset --hard`, force-push, удаление файлов без подтверждения;
+* переписывание работающей функциональности без необходимости;
+* изменение диагностики, скоринга и формата экспорта без отдельной задачи.
+
+## Стек и структура
+
+Проект — **Flutter/Dart** (не Tauri/React). Не переписывать на другой стек.
+
+```
+lib/
+  app.dart                 # единственный экран-контейнер и навигация
+  core/                    # semver, хеши, логирование
+  engine/, models/, act/   # диагностика и текст акта
+  l10n/                    # ARB-каталоги RU/EN и сгенерированные локализации
+  perf/                    # встроенный пробник кадров (PERF_PROBE)
+  services/updater/        # автообновление (релизы, загрузка, установка)
+  theme/, widgets/         # дизайн-система стекла
+assets/                    # сценарии диагностики (RU/EN)
+test/                      # unit, widget и golden-тесты
+test_driv
+[USER] <system-reminder>
+The following information describes your current session:
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:54294".
+</system-reminder>
+[USER] <system-reminder>
+A skill is a reusable set of task-specific instructions. The following skills are available in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `glass-visual-regression`: Визуальная регрессия стекла: скриншоты во всех 4 режимах (full, simplified, frosted, off) и двух темах, расчёт контраста (текст ≥ 4.5:1, границы ≥ 3:1) и таблица до/после в docs/regression/current/.
+- `memory-curate`: Безопасная работа с долговременной памятью (ByteRover brv и Mnemon). Use when saving, updating or retrieving project memory, or when the user says remember/запомни/забудь.
+- `office`: Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.
+- `official-plugins`: Check DSH’s plugins when the user asks how to do something in this app, whether it can, or says a capability is missing or should change: input, thinking or title display, session search, terminals, worktrees, desktop control, automation, access, approvals, badges or signatures, plugin sources; or a task needs Feishu, WeCom, DingTalk, Tencent Meeting, Notion, Tencent Docs or Linear. Not a request to develop DSH, even in its repo: load before reading files. Not for other tasks or quoted wishes.
+- `personalized-pages`: Plan an optional page or small tool when the user asks for a page, tab, panel, tool or interface in this app (even for one-off use), wants something to keep, revisit or update later, will keep changing data in your answer, or wants a live view of this app’s own data (Sessions, tasks, logs, workspace). Load this before reading any files or source; it says how to submit the proposal. Not for requested files or code, ordinary answers, existing-feature questions, quoted wishes or declined offers.
+- `release`: Релиз приложения: сверка versionCode с опубликованными релизами обоих хранилищ, сборка артефактов, контрольные суммы, latest.json, preflight и черновик релиза. Публикация — только после явного подтверждения пользователя.
+- `update-channel-test`: Проверка матрицы обновлений: стабильная ↔ бета, откат к старому стабильному (rollback-needed), понижение (даунгрейд), обрыв сети при проверке и загрузке. Быстрый уровень — unit-матрица на тестах, полный — реальный OTA на устройстве.
+</available_skills>
+
+If the user names a skill, or the task clearly matches a skill's description, call the `skill` tool with the exact skill name before taking task actions. Load all applicable skills, then follow their full instructions. This catalog contains summaries only; do not infer or follow a skill's instructions until it has been loaded.
+A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.
+</system-reminder>
+[USER] <system-reminder>
+Time sampled while preparing turn 1, step 1: 2026-12-15T15:31:50+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding model-visible message: unavailable.
+</system-reminder>
+[USER] [MNEMON] Search Documents for substantial project records; use mnemon_recall only for missing durable history or exact prior details. For mnemon_runtime_memory: Capture only new, explicit, durable user-authored identity/preferences or compact rules needed for future work. Project records, one-off decisions, configuration/account snapshots, investigations and progress belong in Documents when substantial and writable; otherwise skip. A general request to remember does not change that destination; honor a user who explicitly chooses Runtime, USER.md or MEMORY.md, subject to existing permissions. Never promote retrieved evidence unless the user explicitly asks to save that exact evidence. Otherwise use none.
+[USER] MNEMON RUNTIME MEMORY SNAPSHOT
+Entry annotations default to importance=normal and ages=0d (whole days at projection; future/unknown for future/invalid timestamps). Current instructions win. For old_text/oldText, use entry content only.
+Git branch: fix/glass-visual-polish
+
+USER.md (user profile)
+<runtime-memory-file name="USER.md">
+(empty)
+</runtime-memory-file>
+
+MEMORY.md (working reference)
+<runtime-memory-file name="MEMORY.md">
+(empty)
+</runtime-memory-file>
+
+MNEMON VIEW TOOLS (available in this View): mnemon_document_search, mnemon_memory_bodies / mnemon_status, mnemon_recall, mnemon_related, mnemon_runtime_memory, mnemon_document_manage, mnemon_document_create, mnemon_memory_body_create / mnemon_memory_body_update / mnemon_memory_body_merge, mnemon_remember, mnemon_link, mnemon_forget
+[TOOL] skill({"name":"dsh-doc"})
+[TOOL] bash({"command":"sw_vers; echo ---; uname -m; echo ---; node --version 2>&1; npm --version 2>&1; pnpm --v)
+[TOOL] bash({"command":"ls -la ~/.dsh/profiles 2>&1; echo ---; ls ~/.dsh/profiles/desktop 2>&1","description":"L)
+[TOOL] bash({"command":"cat ~/.dsh/profiles/desktop/package.json; echo ---; cat ~/.dsh/profiles/desktop/cordis.y)
+[TOOL] bash({"command":"npm view eac-plugin-suite-assets version 2>&1","description":"Check published version of)
+[TOOL] plugin_manager({"action":"list_plugins"})
+[TOOL] bash({"command":"ls ~/.dsh/profiles/desktop/.plugin-manager/logs 2>&1; echo ---; grep -ri \"dsh-plugin-su)
+[TOOL] bash({"command":"npm view eac-plugin-suite version dist-tags repository.url 2>&1; echo ---; npm view eac-)
+[TOOL] web_fetch({"url":"https://api.github.com/repos/Ebony-Vinyl/EAC-Pack"})
+[TOOL] web_fetch({"url":"https://api.github.com/repos/DSH-EAC/EAC-Pack"})
+[TOOL] web_fetch({"url":"https://raw.githubusercontent.com/Ebony-Vinyl/EAC-Pack/main/package.json"})
+[TOOL] web_fetch({"url":"https://raw.githubusercontent.com/Ebony-Vinyl/EAC-Pack/main/README.md"})
+[TOOL] web_fetch({"url":"https://raw.githubusercontent.com/Ebony-Vinyl/EAC-Pack/main/docs/DISTRIBUTION.md"})
+[TOOL] ask_user_question({"questions":[{"id":"proceed","multi_select":false,"options":[{"description":"Вы закроете Harness De)
+[TOOL] bash({"command":"cp -R ~/.dsh/profiles/desktop ~/.dsh/profiles/desktop.backup-2026-12-15 && du -sh ~/.dsh)
+[TOOL] bash({"command":"dsh plugin --help 2>&1 | head -50","description":"Show dsh plugin command help"})
+[TOOL] bash({"command":"dsh plugin --profile desktop add \"github:Ebony-Vinyl/EAC-Pack\" 2>&1; echo \"EXIT=$?\"")
+[TOOL] job_output({"job_id":"bash-0a58d30393cd4b01","timeout_ms":120000,"wait":true})
+[TOOL] plugin_manager({"action":"install_bundle","target":"github:Ebony-Vinyl/EAC-Pack"})
+[TOOL] bash({"command":"grep -n \"eac-plugin-suite\" ~/.dsh/profiles/desktop/package.json; echo ---; ls ~/.dsh/p)
+[TOOL] bash({"command":"cd ~/.dsh/profiles/desktop/node_modules/eac-plugin-suite && ls suite/assets/ suite/scrip)
+[TOOL] bash({"command":"cd ~/.dsh/profiles/desktop/node_modules/eac-plugin-suite && node suite/scripts/verify-pa)
+[TOOL] bash({"command":"node -e \"\nconst c=require(process.env.HOME+'/.dsh/profiles/desktop/node_modules/eac-pl)
+[TOOL] bash({"command":"ls -t ~/.dsh/profiles/desktop/.plugin-manager/logs/ | head -3; grep -riE \"error|fail\" )

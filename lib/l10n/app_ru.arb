@@ -1259,5 +1259,31 @@
   "supportOpenFailed": "Не удалось открыть ссылку. Проверьте, что доступен браузер, и попробуйте снова.",
   "bottomBarCollapse": "Свернуть нижнюю панель",
   "bottomBarExpand": "Развернуть нижнюю панель",
-  "bottomBarHandleHint": "Потяните панель вниз, чтобы свернуть, или вверх, чтобы развернуть. Двойное касание переключает панель."
+  "bottomBarHandleHint": "Потяните панель вниз, чтобы свернуть, или вверх, чтобы развернуть. Двойное касание переключает панель.",
+  "deviceHeaderConnected": "Подключено устройств: {count}",
+  "@deviceHeaderConnected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceNamePending": "Определение модели…",
+  "deviceStatusLoading": "Получение данных…",
+  "deviceStatusReady": "Данные получены",
+  "deviceStatusProbeMissing": "Зонд не установлен",
+  "deviceStatusDisconnected": "Устройство отключилось",
+  "deviceStatusError": "Не удалось получить данные",
+  "deviceUpdatedJustNow": "обновлено только что",
+  "deviceUpdatedAgo": "обновлено {count} с назад",
+  "@deviceUpdatedAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deviceUnknownValue": "н/д",
+  "deviceStatusStale": "данные устарели",
+  "journalSearchHintShort": "Поиск по модели…"
 }

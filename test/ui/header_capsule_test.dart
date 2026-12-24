@@ -175,7 +175,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('wide desktop uses the same header capsule and a rail toggle', (
+  testWidgets('wide desktop keeps the header capsule and permanent sidebar', (
     tester,
   ) async {
     await seedPreferences({});
@@ -184,7 +184,9 @@ void main() {
     await pumpApp(tester);
 
     expect(headerKey, findsOneWidget);
-    expect(find.byKey(const ValueKey('header-menu')), findsOneWidget);
+    // R2: the hamburger lives only in the bottom-bar shell; the desktop
+    // sidebar folds by width, so the desktop header has no menu button.
+    expect(find.byKey(const ValueKey('header-menu')), findsNothing);
     expect(find.byType(AppBar), findsNothing);
     expect(find.byKey(const ValueKey('sidebar-expanded')), findsOneWidget);
     expect(
@@ -196,26 +198,11 @@ void main() {
     expect(headerRect.left, greaterThan(sidebarRect.right));
     expect(headerRect.right, greaterThan(1280 - 100));
 
-    await tester.tap(find.byKey(const ValueKey('header-menu')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('sidebar-rail')), findsOneWidget);
-    final rail = tester.widgetList<GlassSidebarDestination>(
+    final destinations = tester.widgetList<GlassSidebarDestination>(
       find.byType(GlassSidebarDestination),
     );
-    expect(rail, hasLength(5));
-    expect(rail.every((destination) => destination.compact), isTrue);
-
-    await tester.tap(find.byKey(const ValueKey('header-menu')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('sidebar-expanded')), findsOneWidget);
-    expect(
-      tester
-          .widgetList<GlassSidebarDestination>(
-            find.byType(GlassSidebarDestination),
-          )
-          .every((destination) => !destination.compact),
-      isTrue,
-    );
+    expect(destinations, hasLength(5));
+    expect(destinations.every((destination) => !destination.compact), isTrue);
     expect(tester.takeException(), isNull);
   });
 

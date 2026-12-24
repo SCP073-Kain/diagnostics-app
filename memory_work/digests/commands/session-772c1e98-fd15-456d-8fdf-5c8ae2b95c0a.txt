@@ -1,0 +1,33 @@
+[bash] ls ~/.claude/skills/android-display-refresh-rate-debugging/ 2>/dev/null; ls .dsh/skills/ 2>/dev/null; find ~ -maxdepth 6 -path "*android-display-refresh-rate-debugging*" -name SKILL.md 2>/dev/null | head
+
+[bash] ls ~/.claude/skills 2>/dev/null; find ~/.dsh ~/Library -maxdepth 6 -path "*android-display-refresh*" 2>/dev/null | head; git -C /Users/diotim/Downloads/phone_intake_flutter log --oneline -3 -- .dsh/skills/android-display-refresh-rate-debugging
+
+[bash] adb devices; adb shell dumpsys SurfaceFlinger 2>/dev/null | grep -E "VRI-|requestedFrameRate" | head -5
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb devices; adb shell "dumpsys SurfaceFlinger | grep -E 'VRI-|requestedFrameRate' | head -5" 2>&1 | head -10
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb shell "dumpsys SurfaceFlinger" 2>/dev/null | grep -E "requestedFrameRate" | head -5; echo ---; adb shell "dumpsys SurfaceFlinger | grep -n 'VRI-com.example.phone_intake_flutter' | head -3"; echo ---; adb shell "dumpsys SurfaceFlinger" 2>/dev/null | grep -B2 -A6 "VRI-com.example.phone_intake_flutter" | grep -iE "requestedFrameRate|FrameRate|VRI-com" | head -10
+
+[write] ---
+name: android-display-refresh-rate-debugging
+description: >-
+  Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS.
+  Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate)
+  в покое, при скролле и на холодном старте. Проверка vote через
+  dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE,
+  FrameRateOverrides). Проверка настроек (settings list global/system/secure)
+  и термальных ограничений. Сверка git log по android/ и display-коду
+  как критерий «регресс не внесён нашей веткой». Использовать, когда
+  приложение не де
+
+[bash] uv run --with pyyaml python -c "import yaml; t=open('.dsh/skills/android-display-refresh-rate-debugging/SKILL.md').read().split('---')[1]; d=yaml.safe_load(t); assert set(d)=={'name','description'}; print(d['name'])" 2>/dev/null || python3 -c "import yaml; t=open('.dsh/skills/android-display-refresh-rate-debugging/SKILL.md').read().split('---')[1]; d=yaml.safe_load(t); assert set(d)=={'name','description'}; print(d['name'])"
+
+[bash] ls ~/.dsh 2>/dev/null; ls ~/.claude/skills 2>/dev/null; find ~ -maxdepth 5 -type d -name skills 2>/dev/null | grep -v Library | head
+
+[bash] ls ~/.dsh/skills/ | head -30; ls ~/.dsh/skills/android-display-refresh-rate-debugging 2>/dev/null && echo EXISTS
+
+[bash] mv /Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/android-display-refresh-rate-debugging ~/.dsh/skills/ && ls ~/.dsh/skills/ && cat ~/.dsh/skills/android-display-refresh-rate-debugging/SKILL.md | head -3
+
+[bash] python3 -c "import yaml; t=open('/Users/diotim/.dsh/skills/android-display-refresh-rate-debugging/SKILL.md').read().split('---')[1]; assert '\t' not in t; d=yaml.safe_load(t); assert set(d)=={'name','description'}; print('OK:', d['name'])"
+
+[bash] uv run --with pyyaml python -c "import yaml; t=open('/Users/diotim/.dsh/skills/android-display-refresh-rate-debugging/SKILL.md').read().split('---')[1]; assert '\t' not in t; d=yaml.safe_load(t); assert set(d)=={'name','description'}; print('OK:', d['name'])"

@@ -1,0 +1,41 @@
+{
+ "sessions": [
+  {
+   "session_id": "session-fc337c55-1fc7-46cf-b399-eb6f91df5660",
+   "date": "2026-12-21T07:40:40.669000+00:00",
+   "title": "Ты — главный агент-ор",
+   "chunks": 1,
+   "chunk_bytes": 61659,
+   "prompt_bytes": 6563,
+   "events": 55
+  },
+  {
+   "session_id": "session-062d2cbd-a7a2-4476-9fe0-77da5a5cf624",
+   "date": "2026-12-16T11:02:45.329000+00:00",
+   "title": "Установи и настрой Power",
+   "chunks": 1,
+   "chunk_bytes": 44996,
+   "prompt_bytes": 6077,
+   "events": 102
+  },
+  {
+   "session_id": "session-1bc08e56-88c7-418e-aa5f-ba9c51064c52",
+   "date": "2026-12-22T14:01:59.158000+00:00",
+   "title": "ОТМЕНИ ПУБЛИКАЦИЮ СТА",
+   "chunks": 1,
+   "chunk_bytes": 42027,
+   "prompt_bytes": 92,
+   "events": 193
+  },
+  {
+   "session_id": "session-cedd3f50-c69a-4869-922c-e3a7e2688c2c",
+   "date": "2026-12-16T07:03:10.495000+00:00",
+   "title": "Создай плагин (bundle) дл",
+   "chunks": 1,
+   "chunk_bytes": 40846,
+   "prompt_bytes": 6217,
+   "events": 125
+  }
+ ],
+ "total_bytes": 189528
+}

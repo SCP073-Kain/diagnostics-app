@@ -113,6 +113,11 @@ abstract final class MotionDurations {
   /// navigation drawer is open (see `AppCollapsingBottomBar`).
   static const Duration bottomBarCollapseDuration = Duration(milliseconds: 360);
 
+  /// Expand of the bubble back into the full bar when the drawer closes
+  /// (N-03: the only remaining collapse path — the manual fold is gone).
+  /// Kept inside the 250–350 ms band agreed for the resolver refactor.
+  static const Duration bottomBarExpandDuration = Duration(milliseconds: 300);
+
   /// Entrance stagger step.
   static const Duration stagger = Duration(milliseconds: 55);
 

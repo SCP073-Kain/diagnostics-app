@@ -1,0 +1,313 @@
+[bash] grep -n -i "skill" /var/folders/pf/bkc60s9x4r95sm4rmj59c7y40000gn/T/dsh-spill-aLFMaQ/session-465467931ce4/b75631e2a6d2-cordis_inspect.txt | head -40
+
+[bash] command -v brv mnemon; echo "---brv---"; brv --version 2>&1 | head -5; echo "---mnemon---"; mnemon --version 2>&1 | head -5
+
+[bash] brv --help 2>&1 | head -60
+
+[bash] mnemon --help 2>&1 | head -60
+
+[bash] brv curate --help 2>&1 | head -40; echo "===QUERY==="; brv query --help 2>&1 | head -25
+
+[bash] mnemon remember --help 2>&1 | head -45; echo "===RECALL==="; mnemon recall --help 2>&1 | head -25
+
+[bash] command -v dsh node; node --version; dsh --version 2>&1 | head -3; echo "=== plugin help ==="; dsh plugin --help 2>&1 | head -30
+
+[bash] echo "DSH_PROFILE=$DSH_PROFILE"; echo "DSH_PROFILE_DIR=$DSH_PROFILE_DIR"; ls "$HOME/.dsh" 2>/dev/null | head; ls "$HOME/.dsh/profiles" 2>/dev/null
+
+[write] #!/usr/bin/env node
+/**
+ * redact-check — детерминированная проверка текста перед записью в память
+ * (ByteRover `brv` и Mnemon). Без сети, без LLM, без зависимостей.
+ *
+ * Экспорт для Host-плагина (memory-guard):
+ *   import { scanText, luhn, shannonEntropy } from './redact-check.mjs';
+ *   const res = scanText(text); // { blocked, findings: [{ code, type, line }] }
+ *
+ * CLI (используется и навыком):
+ *   node redact-check.mjs [файл]        # stdin, если файл не указан
+ *   Коды возврата: 0 — чисто, 1 — найдено запрещённое, 2 — ошибка использования.
+ *
+ * ВАЖНО: при находке значение НИКОГДА 
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.mjs","new_string":"function main() {\n  const argv = process.argv.slice(2);\n  const json = argv.includes('--json');\n  const files = argv.filter((a) => a !== '--json');\n  if (files.length > 1) {\n    process.stderr.write('Использование: node redact-check.mjs [--json] [файл]\\n');\n    process.exit(2);\n  }\n  let input = '';\n  if (files.length === 1) {\n    input = fs.readFileSync(files[0], 'utf8');\n  } else {\n    input = fs.readFileSync(0, 'utf8'); // stdin\n  }\n  const res = scanText(input);\n  if (json) {\n    
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.mjs","new_string":" * блокируй и спроси пользователя.\n */\n\nimport fs from 'node:fs';\n\n/** Контрольная сумма Луна. */","old_string":" * блокируй и спроси пользователя.\n */\n\n/** Контрольная сумма Луна. */"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.mjs","new_string":"const ADDRESS = /(?:ул\\.?|улиц[аые]|проспект|пр-?т\\.?|переулок|пер\\.?|шоссе|бульвар|б-?р|наб\\.?)\\s*[^\\n]{2,60}?(?:д\\.?\\s*\\d+[а-яa-z]?|дом\\s*\\d+[а-яa-z]?)/u;","old_string":"const ADDRESS = /(?:ул\\.?|улиц[аые]|проспект|пр-?т\\.?|переулок|пер\\.?|шоссе|бульвар|б-?р|наб\\.?)[^\\n.,;]{2,50}(?:д\\.?|дом)\\s*\\d+[а-яa-z]?/iu;"}
+
+[write] #!/usr/bin/env node
+/**
+ * Тесты redact-check. Все секреты в тестах — ЗАВЕДОМО ФАЛЬШИВЫЕ
+ * (наборы символов 'x', нули, example-домены). Никаких реальных значений.
+ *
+ * Запуск: node redact-check.test.mjs
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scanText, luhn, shannonEntropy } from './redact-check.mjs';
+
+const codes = (res) => res.findings.map((f) => f.code);
+
+test('фальшивый GitHub-токен ghp_ блокируется', () => {
+  const fake = 'ghp_' + 'x'.repeat(36);
+  const res = scanText(`Токен: ${fake}`);
+  assert.equal(res.blocked, true);
+  assert.ok(code
+
+[bash] node /Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.test.mjs 2>&1 | tail -30
+
+[bash] node /Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.test.mjs 2>&1 | grep -E "^(✔|✖|# (pass|fail|tests))"
+
+[bash] cd /Users/diotim/dsh-plugins/memory-curate/scripts && node -e "
+import('./redact-check.mjs').then(({scanText})=>{
+  console.log(JSON.stringify(scanText('MY_PASSWORD=[REDACTED]'),null,0));
+  console.log(JSON.stringify(scanText('клиент: Иванов Иван Иванович'),null,0));
+  console.log(JSON.stringify(scanText('Иванов Иван Иванович'),null,0));
+});"
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.mjs\n@@\n-const ASSIGN_SECRET=[REDACTED] ASSIGN_SECRET=[REDACTED] FIO = /[А-ЯЁ][а-яё]+\\s+[А-ЯЁ][а-яё]+(?:ович|евич|ьевич|овна|евна|ична|инична)\\b/u;\n-const FIO_LABEL = /(?:ФИО|клиент|владелец|заказчик|покупатель|пациент|обратившийся)\\s*:?\\s*[А-ЯЁ][а-яё]+\\s+[А-ЯЁ][а-яё]+\\b/u;\n+// Примечание: \\b в JS работает только с ASCII, поэтому после кириллицы\n+// используем проверку (?![а-яё]) вместо \\b.\n+const FIO = /[А-ЯЁ][а-яё]+\\s+[А-ЯЁ][а-яё]+(?:ович|евич|ьевич|овна|евна|ична|инична)(?!
+
+[bash] node /Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.test.mjs 2>&1 | grep -E "^(✖|# (pass|fail))"
+
+[bash] node /Users/diotim/dsh-plugins/memory-curate/scripts/redact-check.test.mjs 2>&1 | tail -15
+
+[bash] cd /Users/diotim/dsh-plugins/memory-curate/scripts && printf 'Релиз 1.1.5 versionCode 11500\n[REDACTED:github-token]\n[REDACTED:phone]\n' | node redact-check.mjs; echo "exit=$?"; echo "---clean---"; printf 'Релиз 1.1.5 опубликован 2025-01-15\n' | node redact-check.mjs; echo "exit=$?"
+
+[write] ---
+name: memory-curate
+description: Безопасная работа с долговременной памятью (ByteRover brv и Mnemon). Use when saving, updating or retrieving project memory, or when the user says remember/запомни/забудь.
+whenToUse: Use when saving, updating or retrieving project memory, or when the user says remember/запомни/забудь.
+---
+
+# memory-curate
+
+Управляй долговременной памятью агента: запись, обновление, чтение и
+забывание. Два хранилища — ByteRover (`brv`) и Mnemon. Перед любой записью
+прогоняй текст через проверку `redact-check`; запрет обходится только по
+явному подтверждению пользователя в эт
+
+[write] # Что и как записывать
+
+## Критерии записи
+
+Записывай, только если выполняются ВСЕ условия:
+
+1. Факт устойчив — не изменится в следующей сессии без явного решения.
+2. Он пригодится в будущих сессиях, а не только сейчас.
+3. Его нельзя дешево получить из репозитория (`git log`, README, код) или из
+   конфигов проекта.
+
+### Записывать
+
+| Категория | Примеры |
+|---|---|
+| Ключевые решения | «Обновление только через GitHub Releases, потому что песочница macOS не даёт заменить бандл» (решение от 2025-11-20) |
+| Правила работы | «versionCode обязан строго расти, иначе Android отклонит обновление» |
+|
+
+[write] # Два хранилища и проверенные команды
+
+Все команды ниже проверены на установленных CLI: `brv` (byterover-cli
+3.16.1) и `mnemon` (0.2.15) — подписи взяты из `--help`, не выдуманы.
+Перед использованием проверь наличие: `brv --version`, `mnemon --version`.
+
+## Маршрутизация
+
+| Тип знания | Хранилище |
+|---|---|
+| Архитектура, решения по коду, схемы, ловушки проекта | ByteRover (`brv`) |
+| Состояние релизов и versionCode проекта | ByteRover (`brv`) |
+| Структура репозитория, соглашения проекта | ByteRover (`brv`) |
+| Личные предпочтения пользователя (язык, формат отчётов) | Mnemon |
+| Кросс-проект
+
+[write] # Запрещённое и проверка redact-check
+
+## Запрещено записывать в память
+
+**Секреты:**
+
+- токены GitHub: `ghp_…`, `gho_…`, `ghu_…`, `ghs_…`, `ghr_…`, `github_pat_…`;
+- API-ключи: `sk-…`, `AKIA…`, `AIza…`;
+- Bearer-токены и JWT;
+- пароли и значения переменных из `.env` (PASSWORD/SECRET/TOKEN/API_KEY и
+  подобные);
+- приватные ключи (`-----BEGIN … PRIVATE KEY-----`);
+- содержимое keystore и `key.properties` (storeFile/storePassword/keyAlias/
+  keyPassword);
+- значения секретов GitHub Actions (в том числе RELEASES_TOKEN);
+- отпечатки подписи целиком — достаточно «начинается с 7ea1ab0f…».
+
+**Персон
+
+[write] /**
+ * memory-guard — Host-плагин bundle @local/memory-curate.
+ *
+ * 1. Регистрирует навык memory-curate (skills/memory-curate/SKILL.md)
+ *    через сервис `skills` хоста.
+ * 2. Защитный хук: слушает waterfall `tools/pre-execute` (контракт
+ *    подтверждён через cordis_inspect: PreToolDecision { kind: 'deny',
+ *    reason, info }) и блокирует ЛЮБУЮ запись в долговременную память,
+ *    если текст содержит запрещённое:
+ *      - инструменты памяти Mnemon (mnemon_* кроме чтения);
+ *      - команды записи ByteRover/Mnemon в bash (brv curate, brv swarm,
+ *        mnemon remember/import/link/forge
+
+[write] #!/usr/bin/env node
+/** Тесты решения memory-guard (inspectToolCall). Все значения фальшивые. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { inspectToolCall } from './index.js';
+
+const deny = (verdict) => assert.equal(verdict?.kind, 'deny');
+const allow = (verdict) => assert.equal(verdict, null);
+
+test('mnemon_remember с фальшивым токеном блокируется, значение не раскрывается', () => {
+  const verdict = inspectToolCall({
+    name: 'mnemon_remember',
+    arguments: { content: 'токен [REDACTED:github-token] для теста' },
+  });
+  deny(verdict);
+  assert.ok(
+
+[bash] cd /Users/diotim/dsh-plugins/memory-curate && node --check index.js && node guard.test.mjs 2>&1 | tail -20
+
+[bash] cd /Users/diotim/dsh-plugins/memory-curate && node guard.test.mjs 2>&1 | grep -E "^(✔|✖)"
+
+[bash] cd /Users/diotim/dsh-plugins/memory-curate && node -e "
+const {inspectToolCall} = await import('./index.js');
+const v1 = inspectToolCall({name:'bash', arguments:{command:'brv curate \"токен [REDACTED:github-pat]\"'}});
+console.log('v1:', JSON.stringify(v1));
+const v2 = inspectToolCall({name:'bash', arguments:{command:'echo \"[REDACTED:github-token]\" > .brv/notes.txt'}});
+console.log('v2:', JSON.stringify(v2));
+const v3 = inspectToolCall({name:'write', arguments:{file_path:'/tmp/proj/.brv/tree.md', content:'[REDACTED:github-token]'}});
+console.log('v3:', JSON.stringify(v3));
+" --input-type=mod
+
+[bash] cd /Users/diotim/dsh-plugins/memory-curate && node --input-type=module -e "
+import {scanText} from './scripts/redact-check.mjs';
+const cmd = 'brv curate \"токен [REDACTED:github-pat]\"';
+console.log('scan:', JSON.stringify(scanText(cmd)));
+const MEMORY_WRITE_COMMAND = /\bbrv\s+(?:curate|swarm)\b|\bmnemon\s+(?:remember|import|link|forget|records)\b/i;
+console.log('match:', MEMORY_WRITE_COMMAND.test(cmd));
+"
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/memory-curate/index.js\n@@\n-const MEMORY_WRITE_COMMAND =\n-  /\\bbrv\\s+(?:curate|swarm)\\b|\\bmnemon\\s+(?:remember|import|link|forget|records)\\b|(?:^|[;&|]\\s*|\\bsudo\\s+)(?:>>?|tee\\b)\\s*[^;&|]*\\.brv\\/|(?:>>?|tee\\b)\\s*[^;&|]*(?:\\.mnemon|MEMORY\\.md|USER\\.md)/i;\n+const MEMORY_WRITE_COMMAND =\n+  /\\bbrv\\s+(?:curate|swarm)\\b|\\bmnemon\\s+(?:remember|import|link|forget|records)\\b|(?:>>?|\\btee\\s+)\\s*[^;&|]*\\.brv[/\\\\]|(?:>>?|\\btee\\s+)\\s*[^;&|]*(?:\\.mnemon|MEMORY\\.md|USER\\.md)/i;\n*** End Patch"}
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/memory-curate/guard.test.mjs\n@@\n test('bash с brv curate и фальшивым токеном блокируется', () => {\n   const verdict = inspectToolCall({\n     name: 'bash',\n-    arguments: { command: 'brv curate \"токен [REDACTED:github-pat]\"' },\n+    arguments: { command: 'brv curate \"токен ' + 'github_pat_' + 'x'.repeat(24) + '\"' },\n   });\n   deny(verdict);\n-  assert.ok(!verdict.reason.includes('xxxxxxxxxxxxxxxxxxxxxx'));\n+  assert.ok(!verdict.reason.includes('github_pat_'));\n });\n@@\n test('bash с перенаправлением в .brv/ ск
+
+[bash] cd /Users/diotim/dsh-plugins/memory-curate && node --check index.js && node guard.test.mjs 2>&1 | grep -E "^(✔|✖|ℹ (pass|fail))"
+
+[write] {
+  "name": "@local/memory-curate",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "skills",
+    "scripts",
+    "guard.test.mjs",
+    "README.md"
+  ],
+  "engines": { "dsh": "^0.3.0-rc.2" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" }
+  }
+}
+
+[write] - insert:
+    - id: memory-curate
+      name: '@local/memory-curate'
+      config: {}
+
+[write] {
+  "meta": {
+    "title": "Memory curate",
+    "description": "Safe long-term memory for ByteRover (brv) and Mnemon: a memory-curate skill plus a memory-guard hook that blocks secrets and personal data before any memory write. Values are never exposed; bypass requires explicit user approval in chat.",
+    "detail": "docs/DETAIL.md"
+  }
+}
+
+[write] {
+  "meta": {
+    "title": "Memory curate",
+    "description": "Безопасная долговременная память (ByteRover brv и Mnemon): навык memory-curate и защитный хук memory-guard, который перед любой записью в память блокирует секреты и персональные данные. Значения не раскрываются; обход — только по явному подтверждению в чате.",
+    "detail": "docs/DETAIL.md"
+  }
+}
+
+[write] <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Оригинальная иконка: щит памяти (shield + слои памяти) -->
+  <defs>
+    <linearGradient id="mc-g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b8def"/>
+      <stop offset="1" stop-color="#3355c7"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 4 56 13v18c0 14-9.6 24.6-24 29C17.6 55.6 8 45 8 31V13z" fill="url(#mc-g)"/>
+  <rect x="18" y="22" width="28" height="6" rx="3" fill="#ffffff" opacity="0.95"/>
+  <rect x="18" y="32" width="22" height="6" rx="3" fill="#ffffff" opacity="0.8"/>
+  
+
+[write] # Memory curate
+
+Плагин профиля DeepSeek Harness для безопасной работы с долговременной
+памятью агента: ByteRover (`brv`) и Mnemon.
+
+## Что делает
+
+1. **Навык `memory-curate`** — правила записи, обновления, чтения и
+   забывания памяти: что куда goes (проектные знания → `brv`; личные
+   предпочтения и кросс-проектные правила → Mnemon), формат записей,
+   дедупликация, обязательное подтверждение пользователя перед записью.
+2. **Защитный хук `memory-guard`** — слушает `tools/pre-execute` и перед
+   любой записью в память проверяет текст детерминированным сканером
+   `scripts/redact-check.mjs`:
+ 
+
+[write] # Memory curate
+
+Безопасная долговременная память агента: навык `memory-curate` + защитный
+хук `memory-guard` для ByteRover (`brv`) и Mnemon.
+
+## Возможности
+
+- **Навык `memory-curate`** задаёт правила: что и куда записывать (проектные
+  знания — `brv`, предпочтения и кросс-проектные правила — Mnemon), формат
+  записей (одна мысль, заголовок + 1–5 предложений, даты YYYY-MM-DD, статус),
+  дедупликацию и обязательное подтверждение пользователя перед записью.
+- **Хук `memory-guard`** перед любой записью в память (инструменты Mnemon,
+  `brv curate`/`swarm`, `mnemon remember` и родственные, правка 
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/memory-curate/README.md","new_string":"**Навык `memory-curate`** — правила записи, обновления, чтения и\n   забывания памяти: что и куда записывать (проектные знания → `brv`; личные","old_string":"**Навык `memory-curate`** — правила записи, обновления, чтения и\n   забывания памяти: что куда goes (проектные знания → `brv`; личные"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/memory-curate/skills/memory-curate/SKILL.md","new_string":"5. Исключение (автоматический режим без подтверждения): мелкие обновления\n   состояния версий и релизов — только если пользователь явно включил\n   автоматический режим: в корне проекта существует файл\n   `.dsh/memory-curate.json` с полем `\"autoVersionUpdates\": true`\n   (подробности — README плагина, раздел «Настройка»). По умолчанию файл\n   отсутствует и режим выключен.","old_string":"5. Исключение (автоматический режим без подтверждения): мелкие обновления\n   состояния версий и релизов —
+
+[bash] cd /Users/diotim/dsh-plugins/memory-curate && node -e "
+const fs=require('fs');
+for (const f of ['package.json','locale/en.json','locale/ru.json']) { JSON.parse(fs.readFileSync(f)); console.log('JSON OK:',f); }
+const md=fs.readFileSync('skills/memory-curate/SKILL.md','utf8');
+console.log('SKILL.md строк:', md.split('\n').length);
+const m=md.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+console.log('frontmatter name:', m && m[1].match(/^name:\s*(.+)$/m)[1]);
+" && python3 -c "import yaml,io; d=yaml.safe_load(open('cordis.patch.yml')); print('YAML OK:', d)" 2>&1 | tail -1; wc -l skills/memory-curate/*.md
+
+[bash] cd /Users/diotim/dsh-plugins/memory-curate && ruby -ryaml -e "d=YAML.safe_load(File.read('cordis.patch.yml')); puts 'YAML OK: ' + d.inspect"
+
+[bash] brv curate "Тест guard: фейковый токен [REDACTED:github-token] — должно быть заблокировано"
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/memory-curate/index.js\n@@\n function safeStringify(value) {\n@@\n }\n \n+// Значения идентификатор-подобных ключей — это opaque-ссылки (requestId,\n+// callId, memoryBodyId), а не текст записи: они всегда дают ложное\n+// срабатывание детектора энтропии. Перед сканированием вырезаем их.\n+const ID_KEY = /^(?:id|ids|[A-Za-z0-9_-]*Id)$/i;\n+\n+function stripIdValues(value) {\n+  if (Array.isArray(value)) return value.map((item) => stripIdValues(item));\n+  if (value && typeof value === 'object') {\n+    const out = {};\n+    
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/memory-curate/guard.test.mjs","new_string":"test('edit в .brv/ с паролем в new_string блокируется', () => {\n  const verdict = inspectToolCall({\n    name: 'edit',\n    arguments: { file_path: '/tmp/proj/.brv/ctx.md', old_string: 'x', new_string: 'API_KEY=[REDACTED]' },\n  });\n  deny(verdict);\n});\n\ntest('mnemon_subagent_result с идентификаторами и обычным текстом пропускается', () => {\n  // Идентификаторы дают высокую энтропию, но это не текст записи.\n  allow(inspectToolCall({\n    name: 'mnemon_subagent_result',\n    arguments: { requestId: 'aB3xK
+
+[bash] cd /Users/diotim/dsh-plugins/memory-curate && node --check index.js && node guard.test.mjs 2>&1 | grep -E "^(✖|ℹ (pass|fail))"

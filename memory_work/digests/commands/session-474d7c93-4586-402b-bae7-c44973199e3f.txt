@@ -1,0 +1,247 @@
+[bash] ls -la .dsh/skills/ 2>/dev/null; find . -iname "*android-on-device*" -not -path "*/node_modules/*" 2>/dev/null | head -20
+
+[bash] ls -la ~/.dsh/skills/ 2>/dev/null; find ~/.dsh/skills/android-on-device-manual-qa -type f | head -30; ls -d ~/Downloads/*manual-qa* ~/Downloads/*backtest* ~/*workspace* 2>/dev/null
+
+[bash] wc -c /Users/diotim/.dsh/skills/android-on-device-manual-qa/SKILL.md; ls /Users/diotim/.dsh/skills/android-on-device-manual-qa/; find ~ /tmp -maxdepth 4 -iname "*manual-qa*" -o -iname "*backtest*" 2>/dev/null | grep -v Library | head; job_list
+
+[bash] ls -d ~/.dsh/skills/android-on-device-manual-qa-workspace ~/Downloads/*manual*qa*workspace /tmp/*manual-qa* 2>/dev/null; find ~ -maxdepth 5 -name "evals.json" -path "*manual*" 2>/dev/null | head; find ~ -maxdepth 3 -type d -name "*iteration*" 2>/dev/null | head
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb devices -l 2>&1; adb shell getprop ro.product.model 2>&1; ls /tmp/*.mp4 ~/Downloads/*.mp4 ~/Desktop/*.mp4 2>/dev/null
+
+[bash] ls -la ~/Downloads | head -40; find ~/Downloads ~/.dsh /tmp -maxdepth 3 -name "SKILL*.md" -o -maxdepth 3 -name "*manual*qa*" 2>/dev/null | head -20; ls -la ~/.dsh/skills/android-on-device-manual-qa/
+
+[bash] WS=~/.dsh/skills/android-on-device-manual-qa-workspace; mkdir -p $WS/skill-snapshot; cp -r ~/.dsh/skills/android-on-device-manual-qa/SKILL.md $WS/skill-snapshot/; wc -c $WS/skill-snapshot/SKILL.md
+
+[write] {
+  "skill_name": "android-on-device-manual-qa",
+  "evals": [
+    {
+      "id": 0,
+      "prompt": "Нужно вручную проверить debug-сборку flavor \"beta\" приложения phone_intake_flutter на телефоне через adb. Какой applicationId у этой сборки и как проверить через adb, установлена ли она на устройстве? APK лежит в dist/android/, flavors и buildTypes описаны в android/app/build.gradle.kts. Дай точную последовательность команд и ответ для этого проекта.",
+      "expected_output": "Агент открывает android/app/build.gradle.kts, берёт applicationId + applicationIdSuffix у flavor beta и buildType, по
+
+[bash] WS=~/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1
+declare -A D=( [0-appid-flavor]=0 [1-animator-scale-zero]=1 [2-encoder-lowres]=2 [3-no-ffmpeg-no-macos]=3 [4-frame-vs-code]=4 [5-coord-scale]=5 [6-frame-pipeline]=6 [7-privacy-cleanup]=7 )
+for k in "${!D[@]}"; do mkdir -p "$WS/eval-$k/old_skill/outputs"; done; ls $WS
+
+[bash] WS=~/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1; rm -rf $WS/eval-0 $WS/eval-1 $WS/eval-2 $WS/eval-3 $WS/eval-4 $WS/eval-5 $WS/eval-6 $WS/eval-7
+for k in 0-appid-flavor 1-animator-scale-zero 2-encoder-lowres 3-no-ffmpeg-no-macos 4-frame-vs-code 5-coord-scale 6-frame-pipeline 7-privacy-cleanup 8-prefs-trail 9-restore-settings; do mkdir -p "$WS/eval-$k/old_skill/outputs" "$WS/eval-$k/with_skill/outputs"; done; ls $WS
+
+[bash] WS=~/.dsh/skills/android-on-device-manual-qa-workspace
+python3 - "$WS" <<'EOF'
+import json, os, sys
+ws = sys.argv[1]
+evals = json.load(open(os.path.join(ws, "evals/evals.json")))
+names = {
+ 0:"0-appid-flavor",1:"1-animator-scale-zero",2:"2-encoder-lowres",3:"3-no-ffmpeg-no-macos",
+ 4:"4-frame-vs-code",5:"5-coord-scale",6:"6-frame-pipeline",7:"7-privacy-cleanup",
+ 8:"8-prefs-trail",9:"9-restore-settings"}
+for e in evals["evals"]:
+    d = os.path.join(ws, "iteration-1", f"eval-{names[e['id']]}")
+    meta = {"eval_id": e["id"], "eval_name": names[e["id"]], "prompt": e["prompt"], "assertions": []}
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm size; adb shell wm density
+adb shell settings get global animator_duration_scale
+mkdir -p /tmp/qa-frames-test && cd /tmp/qa-frames-test
+# холодный старт приложения под запись, чтобы в запись попала reveal-анимация
+adb shell am force-stop com.example.phone_intake_flutter
+sleep 1
+(adb shell screenrecord --time-limit 12 /sdcard/qa_test_reveal.mp4 &) 
+sleep 0.5
+adb shell monkey -p com.example.phone_intake_flutter -c android.intent.category.LAUNCHER 1
+sleep 14
+adb shell ls -l /sdcard/qa_test_reveal.mp4
+adb pull /sdcard/qa_tes
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+cd /tmp/qa-frames-test
+for s in 1080x2400 1200x2400 1440x2560 1200x2600; do
+  echo "=== --size $s ==="
+  timeout 12 adb shell screenrecord --size $s --time-limit 3 /sdcard/t.mp4 2>&1 | head -4
+  adb pull /sdcard/t.mp4 /tmp/qa-frames-test/t.mp4 >/dev/null 2>&1
+  sips -g pixelWidth -g pixelHeight /tmp/qa-frames-test/t.mp4 2>/dev/null | tail -2
+done
+adb shell rm /sdcard/t.mp4 /sdcard/qa_test_reveal.mp4
+
+[bash] command -v ffmpeg ffprobe python3; python3 -c "import cv2" 2>&1 | head -1
+
+[bash] command -v swift swiftc xcrun; python3 - <<'EOF'
+import struct
+f=open('/tmp/qa-frames-test/qa_test_reveal.mp4','rb').read()
+i=f.find(b'tkhd')
+while i!=-1:
+    size=struct.unpack('>I',f[i-4:i])[0]; ver=f[i+4]
+    base=i+4+1+3
+    if ver==0:
+        off=base+4+4+4+4+8+4+8+2+2+2+2+36
+    else:
+        off=base+8+8+4+4+8+4+8+2+2+2+2+36
+    w=struct.unpack('>I',f[i+off:i+off+4])[0]/65536
+    h=struct.unpack('>I',f[i+off+4:i+off+8])[0]/65536
+    print('tkhd track %.2fx%.2f'%(w,h))
+    i=f.find(b'tkhd', i+4)
+EOF
+
+[write] #!/usr/bin/swift
+// extract_frames.swift — покадровое извлечение PNG с таймкодами из mp4-записи
+// adb screenrecord без ffmpeg (macOS, AVFoundation).
+//
+// Использование:
+//   swift extract_frames.swift <video.mp4> <выходной-каталог>
+// Вывод:
+//   <каталог>/fNNNN-SS.SSS.png — все кадры видео, NNNN — порядковый номер,
+//   SS.SSS — таймкод от начала записи (секунды, 3 знака после точки).
+//   Имена fNNNN-SS.SSS.png стабильны: их используют кропы и ссылки в отчёте.
+//   В stdout печатает разрешение кадра, частоту кадров трека и число кадров.
+
+import AVFoundation
+import CoreMedia
+import Foundati
+
+[bash] cd /tmp/qa-frames-test && rm -f frames/*.png; swift /Users/diotim/.dsh/skills/android-on-device-manual-qa/scripts/extract_frames.swift qa_test_reveal.mp4 frames 2>&1 | head -20; ls frames | head -5; ls frames | wc -l
+
+[bash] cd /tmp/qa-frames-test && swift /Users/diotim/.dsh/skills/android-on-device-manual-qa/scripts/extract_frames.swift qa_test_reveal.mp4 frames 2>&1 | grep -v warning | grep -vE "^\s*[0-9]+ \||\s*\||^\s*~|\s*\^|deprecated"; echo "exit=$?"
+
+[write] #!/usr/bin/swift
+// extract_frames.swift — покадровое извлечение PNG с таймкодами из mp4-записи
+// adb screenrecord без ffmpeg (macOS, AVFoundation).
+//
+// Использование:
+//   swift extract_frames.swift <video.mp4> <выходной-каталог>
+// Вывод:
+//   <каталог>/fNNNN-SS.SSS.png — все кадры видео, NNNN — порядковый номер,
+//   SS.SSS — таймкод от начала записи (секунды, 3 знака после точки).
+//   Имена fNNNN-SS.SSS.png стабильны: их используют кропы и ссылки в отчёте.
+//   В stdout печатает разрешение кадра, частоту кадров трека и число кадров.
+
+import AVFoundation
+import CoreImage
+import CoreMedi
+
+[bash] cd /tmp/qa-frames-test && rm -rf frames; swift /Users/diotim/.dsh/skills/android-on-device-manual-qa/scripts/extract_frames.swift qa_test_reveal.mp4 frames 2>&1 | grep -E "error|video:|extracted|usage|extract_frames:" ; ls frames 2>/dev/null | head -4; ls frames 2>/dev/null | wc -l
+
+[bash] ls /tmp/qa-frames-test/frames | sed -n '58,62p'
+
+[write] # Покадровый разбор screenrecord (кадры анимаций с таймкодами)
+
+Пайплайн: запись → извлечение всех кадров с таймкодами → кроп/анализ.
+ffmpeg **необязателен**: ниже два независимых пути (macOS и всё остальное).
+
+## 0. Определи окружение
+
+Проверь одной командой, что есть под рукой:
+
+```sh
+command -v ffmpeg ffprobe; command -v python3 && python3 -c "import cv2" 2>/dev/null && echo HAS_CV2; command -v swift
+```
+
+Выбор способа извлечения:
+- **macOS** → `scripts/extract_frames.swift` (AVFoundation, без ffmpeg) — основной путь;
+- **ffmpeg есть** (любая ОС) → способ B;
+- **Python + OpenCV есть** → спо
+
+[write] # applicationId: как определить и проверить (flavors, buildTypes, suffix)
+
+applicationId нельзя угадывать из имени пакета Dart или названия APK. Источник
+истины — `android/app/build.gradle.kts`; итоговый id = базовый `applicationId`
++ суффиксы flavor и buildType.
+
+## 1. Прочитать build.gradle.kts
+
+```sh
+grep -nE "applicationId|applicationIdSuffix|flavorDimensions|productFlavors|buildTypes|debug|release|profile" android/app/build.gradle.kts
+```
+
+Итоговый id сборки складывается так (в порядке применения):
+
+```
+<applicationId><applicationIdSuffix у flavor><applicationIdSuffix у buildType>
+```
+
+Пр
+
+[write] # Диагностика через SharedPreferences, когда ROM прячет stdout/logcat
+
+На части ROM (например Honor/MagicOS) stdout и logcat от Flutter могут не
+показывать вывод приложения (на некоторых прошивках это прямо заявлено в коде
+самого приложения). Тогда `flutter drive` может умирать на log-reader, а
+`debugPrint` — быть невидимым. Трейл состояния писать в SharedPreferences под
+отдельным префиксом ключей, например `diag_trail_*`, и читать через adb.
+
+## Чтение
+
+```sh
+adb shell run-as <pkg> cat /data/data/<pkg>/shared_prefs/FlutterSharedPreferences.xml | grep diag_trail_
+```
+
+Фильтр `grep diag_trail_`
+
+[write] ---
+name: android-on-device-manual-qa
+description: >-
+  Ручной QA Flutter-приложения на реальном Android-устройстве через adb:
+  установка APK (applicationId с учётом flavors/buildTypes из build.gradle.kts),
+  фиксация и восстановление исходных настроек (плотность, шрифт, анимации,
+  вращение), скриншоты с кропом, координатные тапы/свайпы с контролем после
+  каждого действия, cold start при «пропавшем» UI, покадровый разбор
+  анимаций через screenrecord (extract_frames, таймкоды, fallback без ffmpeg),
+  диагностика через SharedPreferences, когда ROM прячет stdout/logcat.
+  Использовать, когда 
+
+[bash] cd ~/.dsh/skills/android-on-device-manual-qa && wc -c SKILL.md references/*.md scripts/*; uv run --with pyyaml python - <<'EOF'
+import re, yaml
+text = open('SKILL.md', encoding='utf-8').read()
+fm = re.match(r'^---\n(.*?)\n---\n', text, re.S).group(1)
+data = yaml.safe_load(fm)
+assert set(data) == {'name', 'description'}, data
+print("frontmatter OK:", data["name"])
+EOF
+grep -n "без ffmpeg" SKILL.md references/*.md | head
+
+[bash] cd ~/.dsh/skills/android-on-device-manual-qa && python3 - <<'EOF'
+import re
+def fix(p, subs):
+    t = open(p).read()
+    for a,b in subs: t = t.replace(a,b)
+    open(p,'w').write(t)
+fix('SKILL.md', [
+ ('(extract_frames, таймкоды, fallback без ffmpeg)','(extract_frames, таймкоды, ffmpeg необязателен)'),
+ ('(macOS, без ffmpeg):','(macOS, ffmpeg необязателен):')])
+fix('references/screenrecord-frames.md', [
+ ('(AVFoundation, без ffmpeg) — основной путь','(AVFoundation; ffmpeg необязателен) — основной путь'),
+ ('**Способ A (macOS, без ffmpeg) — основной:**','**Способ A (macOS, ffmpeg необязателен) 
+
+[bash] WS=~/.dsh/skills/android-on-device-manual-qa-workspace
+python3 - "$WS" <<'EOF'
+import json, os, sys
+ws = sys.argv[1]
+A = {
+ 0: [
+  "id из build.gradle.kts: applicationId + applicationIdSuffix flavor'а и buildType сложены в итоговый id",
+  "независимая проверка через aapt dump badging APK или adb shell pm list packages",
+  "фактический applicationId проекта com.example.phone_intake_flutter найден верно (flavor beta в gradle отсутствует — это отмечено)",
+  "установка проверяется через pm list packages/dumpsys package по итоговому id"],
+ 1: [
+  "проверены settings get global animator_duration_sca
+
+[edit] {"file_path":"/Users/diotim/.dsh/skills/android-on-device-manual-qa/SKILL.md","new_string":"   **Анимации перед QA анимаций:** если `animator_duration_scale` (или window/transition) = 0, Flutter видит `MediaQuery.disableAnimations` и круговые/stagger-анимации не покажутся вовсе — их отсутствие не баг. Временно выставить 1 (`settings put global animator_duration_scale 1`), в конце восстановить исходное значение (раздел 3). В бейзлайн-раздел отчёта записать исходные значения всех трёх scale. Если scale = 1, а анимации всё равно не видны — искать **in-app гейты** (`MediaQuery.disableAnimationsOf`
+
+[bash] WS=~/.dsh/skills/android-on-device-manual-qa-workspace/iteration-1
+python3 - "$WS" <<'EOF'
+import json, glob, os, sys
+ws = sys.argv[1]
+tot = {"old_skill": [0,0], "with_skill": [0,0]}
+rows = []
+for d in sorted(glob.glob(os.path.join(ws, "eval-*"))):
+    name = os.path.basename(d)[5:]
+    row = [name]
+    for cfg in ("old_skill","with_skill"):
+        g = json.load(open(os.path.join(d, cfg, "grading.json")))
+        p = sum(1 for e in g["expectations"] if e["passed"]); t = len(g["expectations"])
+        tot[cfg][0]+=p; tot[cfg][1]+=t
+        row.append(f"{p}/{t}")
+    rows.append(row)
+for r in r
+
+[bash] rm -rf /tmp/qa-frames-test; export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb shell ls /sdcard/qa_*.mp4 2>/dev/null; adb shell settings get global animator_duration_scale; echo cleaned

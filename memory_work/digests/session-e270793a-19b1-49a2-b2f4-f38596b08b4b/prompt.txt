@@ -1,0 +1,53 @@
+Задача: исправить ошибку загрузки черновика навыка android-display-refresh-rate-debugging.
+
+Ошибка: SKILL.md would not load in DSH: invalid YAML frontmatter:
+Nested mappings are not allowed in compact mappings at line 2, column 14
+(поле description).
+
+Причина: значение description записано обычной строкой без кавычек и содержит
+«двоеточие + пробел» (например «Honor/MagicOS: замер ...»), поэтому парсер
+считает это началом вложенного словаря.
+
+Что сделать:
+1. Открой SKILL.md черновика и перепиши ТОЛЬКО frontmatter.
+   В frontmatter оставь два поля: name и description.
+   description запиши блочным скаляром `>-`, строки внутри с отступом
+   в два пробела, без двойных пустых строк:
+
+---
+name: android-display-refresh-rate-debugging
+description: >-
+  Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS.
+  Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate)
+  в покое, при скролле и на холодном старте. Проверка vote через
+  dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE,
+  FrameRateOverrides). Проверка настроек (settings list global/system/secure)
+  и термальных ограничений. Сверка git log по android/ и display-коду
+  как критерий «регресс не внесён нашей веткой». Использовать, когда
+  приложение не держит 90/120 Гц.
+---
+
+2. Тело навыка (после frontmatter) не переписывай, кроме добавления в конец
+   раздела «Протокол замеров»:
+   - минимум 3 прогона в каждом состоянии (покой, скролл, холодный старт);
+     фиксировать батарею, температуру, режим экрана, энергосбережение;
+   - контрольный замер в других приложениях на том же телефоне (браузер,
+     пустое Flutter-приложение): без него вывод «причина системная» не доказан;
+   - пустой git log по android/ — необходимое, но не достаточное условие
+     отсутствия регресса (Dart-код тоже влияет на частоту);
+   - значения вроде «normal=60, high=90» — наблюдения для конкретной
+     прошивки MagicOS, перепроверять при обновлении;
+   - шаблон отчёта: состояние | mActiveModeId | частота | vote |
+     температура | число прогонов.
+
+3. Проверь результат до сохранения:
+   - frontmatter парсится YAML-парсером (python yaml.safe_load вернул словарь
+     с ключами name и description);
+   - в frontmatter нет табов, а двоеточия с пробелом находятся только внутри
+     блока `>-`;
+   - файл загружается в DSH без ошибки.
+
+4. Сохрани как черновик. Не создавай дубликатов навыка и не меняй другие навыки
+   (android-device-check, update-channel-test, flutter-on-device-performance-testing).
+
+В ответе покажи итоговый frontmatter и результат проверки парсером.

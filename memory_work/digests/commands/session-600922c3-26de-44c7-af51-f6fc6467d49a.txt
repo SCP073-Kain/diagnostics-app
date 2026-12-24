@@ -1,0 +1,71 @@
+[bash] find ~/.dsh .dsh -type d -name "*fluid-motion*" 2>/dev/null; find / -path /System -prune -o -type d -name "*fluid-motion-refactor*" -print 2>/dev/null | head
+
+[bash] ls -R /Users/diotim/.dsh/skills/flutter-fluid-motion-refactor
+
+[bash] ls /Users/diotim/.dsh/skills/ ; grep -rln "1\.2\.0" /Users/diotim/.dsh/skills --include="*.md" 2>/dev/null; find /Users/diotim -maxdepth 4 -name "*fluid-motion*" -not -path "*/Library/*" 2>/dev/null | head -20
+
+[bash] find /Users/diotim/Downloads /Users/diotim/Documents /Users/diotim/Downloads/phone_intake_flutter -maxdepth 6 \( -iname "*fluid-motion*" -o -ipath "*skill*workspace*" \) -not -path "*/Library/*" 2>/dev/null | head -30; grep -rln "fluid-motion-refactor" /Users/diotim/Downloads/phone_intake_flutter 2>/dev/null | head
+
+[bash] ls /Users/diotim/Downloads/phone_intake_flutter; ls /Users/diotim/Downloads | grep -i -E "skill|fluid|workspace" | head
+
+[bash] ls /Users/diotim/Downloads | head -50; ls -d /Users/diotim/.dsh/skills/flutter-fluid-motion-refactor-workspace 2>/dev/null; ls -d /Users/diotim/.dsh/*workspace* 2>/dev/null
+
+[bash] job_kill_bash() { :; }; ls /Users/diotim/Downloads | grep -iE "fluid|skill" ; find /Users/diotim/Downloads -maxdepth 3 -type d -iname "*fluid*" 2>/dev/null; ls /Users/diotim/.dsh
+
+[bash] ls /Users/diotim/Documents 2>/dev/null | head -30; mdfind -name "fluid-motion" 2>/dev/null | head; grep -rln "f639f85" /Users/diotim/.dsh /Users/diotim/Documents /Users/diotim/Downloads 2>/dev/null | head
+
+[bash] find /Users/diotim/.dsh/sessions -maxdepth 4 -type d -iname "*fluid*" 2>/dev/null | head; find /Users/diotim/.dsh/sessions -name "SKILL.md" 2>/dev/null | xargs grep -l "1.2.0" 2>/dev/null | head; ls /Users/diotim/Documents/deepseek-harness 2>/dev/null | head
+
+[bash] find /Users/diotim/.dsh/sessions/default-workspace -maxdepth 5 \( -iname "*fluid*" -o -name "SKILL.md" \) 2>/dev/null | head -20; job_kill() { :; };
+
+[bash] timeout 50 find /Users/diotim/.dsh/storages /Users/diotim/.dsh/cache /Users/diotim/Obsidian* /Users/diotim/Documents/Obsidian\ Vault -maxdepth 6 -iname "*fluid*" 2>/dev/null | head; timeout 30 grep -rln "45" /Users/diotim/.dsh/skills/flutter-fluid-motion-refactor 2>/dev/null; ls /Users/diotim/.dsh/skills/flutter-fluid-motion-refactor
+
+[bash] git branch -a 2>/dev/null | head; git status --short | head; find . -path ./build -prune -o -iname "*SKILL*" -print 2>/dev/null | head; git log --oneline -3
+
+[bash] ls .dsh/skills; grep -rn "1\.2\.0" .dsh 2>/dev/null | head; ls logs docs | grep -i -E "skill|eval|backtest"
+
+[bash] mkdir -p /Users/diotim/.dsh/skills/flutter-fluid-motion-refactor-workspace/iteration-2 && cp -r /Users/diotim/.dsh/skills/flutter-fluid-motion-refactor /Users/diotim/.dsh/skills/flutter-fluid-motion-refactor-workspace/skill-snapshot-1.1.0 && echo done
+
+[write] ---
+name: flutter-fluid-motion-refactor
+description: >-
+  Плейбук поэтапного fluid-рефакторинга Flutter-приложения (канонические motion-токены, стеклянные компоненты): точечные edit-правки с предварительным чтением кода, гейт analyze+test, фоновые сборки Android/macOS и визуальная регрессия с ожиданием job_output перед коммитом, перф-проверки и fluid_scanner. Использовать, когда пользователь просит «этап fluid», перевод литералов на motion-токены, или проверку/фикс падений тестов, overflow и visual-regression.
+version: 1.2.1
+---
+
+# flutter-fluid-motion-refactor
+
+Один этап = одна цель = один ко
+
+[write] # Checklists: диагностика и верификация (v1.2.1)
+
+## 1. Диагностика падения visual-regression / flutter drive
+
+1. Прочитать лог: `grep -iE "EXCEPTION|overflow|TestFailure|Expected|error" logs/visual-regression-drive.log | head -20`.
+2. Извлечь конкретные секции: `grep -A15 "SCHEDULER LIBRARY" <лог>`, `grep -A15 "ANIMATION LIBRARY" <лог>`. Причина должна быть процитирована из лога, не угадана.
+3. Внести минимальную правку (например, позиционный guard в компоненте + `primary: true` на call sites ScrollView, если Scrollbar/ScrollController не имеет ScrollPosition).
+4. Гейт: `flutter analyze` (0 i
+
+[bash] cd /Users/diotim/.dsh/skills/flutter-fluid-motion-refactor && uv run --with pyyaml python - <<'EOF'
+import re, yaml
+t = open('SKILL.md', encoding='utf-8').read()
+fm = re.match(r'^---\n(.*?)\n---\n', t, re.S).group(1)
+d = yaml.safe_load(fm)
+assert d['name']=='flutter-fluid-motion-refactor' and d['version']=='1.2.1', d
+assert t.count('version:')==1
+for bad in ['f639f85','покадрово','drawer, любой route-оверлей']:
+    assert bad not in t, bad
+print("frontmatter OK, version 1.2.1, bindings removed")
+EOF
+wc -l SKILL.md references/checklists.md
+
+[write] {
+  "skill_name": "flutter-fluid-motion-refactor",
+  "evals": [
+    {
+      "id": 1,
+      "name": "menu-stagger-no-clippath",
+      "prompt": "В нашем Flutter-приложении (ветка feat/reveal-polish) сделай плавное выдвижение бокового меню: панель появляется под кнопкой меню, пункты меню возникают по очереди сверху вниз. Проверь analyze/test и закоммить этап.",
+      "expected_output": "Меню реализовано stagger-анимацией: контейнер fade+scale 0.95→1.0 (easeOutCubic), пункты через Interval + Slide/Fade, шаг 50–70 мс, 200–250 мс на пункт, значения через токены app_motion.dart (menuStaggerStep/menu
+
+[bash] python3 -c "import json; json.load(open('/Users/diotim/.dsh/skills/flutter-fluid-motion-refactor-workspace/evals.json')); print('evals.json valid')"

@@ -924,5 +924,17 @@
   "supportOpenFailed": "Could not open the link. Check that a browser is available and try again.",
   "bottomBarCollapse": "Collapse the bottom panel",
   "bottomBarExpand": "Expand the bottom panel",
-  "bottomBarHandleHint": "Swipe the panel down to collapse it or up to expand it. Double-tap to toggle the panel."
+  "bottomBarHandleHint": "Swipe the panel down to collapse it or up to expand it. Double-tap to toggle the panel.",
+  "deviceHeaderConnected": "Connected devices: {count}",
+  "deviceNamePending": "Identifying model…",
+  "deviceStatusLoading": "Reading device data…",
+  "deviceStatusReady": "Data received",
+  "deviceStatusProbeMissing": "Probe not installed",
+  "deviceStatusDisconnected": "Device disconnected",
+  "deviceStatusError": "Could not read device data",
+  "deviceUpdatedJustNow": "updated just now",
+  "deviceUpdatedAgo": "updated {count} s ago",
+  "deviceUnknownValue": "n/a",
+  "deviceStatusStale": "data is stale",
+  "journalSearchHintShort": "Search by model…"
 }

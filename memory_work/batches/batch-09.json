@@ -1,0 +1,41 @@
+{
+ "sessions": [
+  {
+   "session_id": "session-208d5470-3914-4912-a9d6-9c55e49bfa55",
+   "date": "2026-12-17T07:29:51.816000+00:00",
+   "title": "Задача: обновить суще",
+   "chunks": 1,
+   "chunk_bytes": 29986,
+   "prompt_bytes": 5257,
+   "events": 14
+  },
+  {
+   "session_id": "session-e270793a-19b1-49a2-b2f4-f38596b08b4b",
+   "date": "2026-12-16T21:31:03.796000+00:00",
+   "title": "Задача: исправить оши",
+   "chunks": 1,
+   "chunk_bytes": 29282,
+   "prompt_bytes": 3898,
+   "events": 49
+  },
+  {
+   "session_id": "session-a340db0d-7bfd-469c-b3b8-54fd90f5be66",
+   "date": "2026-12-18T15:30:30.315000+00:00",
+   "title": "# РОЛЬ Ты — автор",
+   "chunks": 1,
+   "chunk_bytes": 29090,
+   "prompt_bytes": 6562,
+   "events": 54
+  },
+  {
+   "session_id": "session-5cd63f84-0af5-4ca3-bcd2-3669d673feb9",
+   "date": "2026-12-15T07:28:52.387000+00:00",
+   "title": "Навык визуальной регр",
+   "chunks": 1,
+   "chunk_bytes": 28555,
+   "prompt_bytes": 398,
+   "events": 97
+  }
+ ],
+ "total_bytes": 116913
+}

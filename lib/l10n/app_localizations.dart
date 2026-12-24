@@ -3625,6 +3625,78 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Потяните панель вниз, чтобы свернуть, или вверх, чтобы развернуть. Двойное касание переключает панель.'**
   String get bottomBarHandleHint;
+
+  /// No description provided for @deviceHeaderConnected.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключено устройств: {count}'**
+  String deviceHeaderConnected(int count);
+
+  /// No description provided for @deviceNamePending.
+  ///
+  /// In ru, this message translates to:
+  /// **'Определение модели…'**
+  String get deviceNamePending;
+
+  /// No description provided for @deviceStatusLoading.
+  ///
+  /// In ru, this message translates to:
+  /// **'Получение данных…'**
+  String get deviceStatusLoading;
+
+  /// No description provided for @deviceStatusReady.
+  ///
+  /// In ru, this message translates to:
+  /// **'Данные получены'**
+  String get deviceStatusReady;
+
+  /// No description provided for @deviceStatusProbeMissing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зонд не установлен'**
+  String get deviceStatusProbeMissing;
+
+  /// No description provided for @deviceStatusDisconnected.
+  ///
+  /// In ru, this message translates to:
+  /// **'Устройство отключилось'**
+  String get deviceStatusDisconnected;
+
+  /// No description provided for @deviceStatusError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось получить данные'**
+  String get deviceStatusError;
+
+  /// No description provided for @deviceUpdatedJustNow.
+  ///
+  /// In ru, this message translates to:
+  /// **'обновлено только что'**
+  String get deviceUpdatedJustNow;
+
+  /// No description provided for @deviceUpdatedAgo.
+  ///
+  /// In ru, this message translates to:
+  /// **'обновлено {count} с назад'**
+  String deviceUpdatedAgo(int count);
+
+  /// No description provided for @deviceUnknownValue.
+  ///
+  /// In ru, this message translates to:
+  /// **'н/д'**
+  String get deviceUnknownValue;
+
+  /// No description provided for @deviceStatusStale.
+  ///
+  /// In ru, this message translates to:
+  /// **'данные устарели'**
+  String get deviceStatusStale;
+
+  /// No description provided for @journalSearchHintShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поиск по модели…'**
+  String get journalSearchHintShort;
 }
 
 class _AppLocalizationsDelegate

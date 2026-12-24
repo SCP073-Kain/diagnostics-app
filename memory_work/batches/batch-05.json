@@ -1,0 +1,41 @@
+{
+ "sessions": [
+  {
+   "session_id": "session-5ddaf647-e857-44cb-9c37-95b43cd66686",
+   "date": "2026-12-20T17:59:02.065000+00:00",
+   "title": "# РОЛЬ Ты — GLM",
+   "chunks": 1,
+   "chunk_bytes": 104492,
+   "prompt_bytes": 5894,
+   "events": 400
+  },
+  {
+   "session_id": "session-705df519-5a04-4231-bc34-2f950256b242",
+   "date": "2026-12-15T11:25:41.555000+00:00",
+   "title": "Создай плагин (bundle) дл",
+   "chunks": 1,
+   "chunk_bytes": 100517,
+   "prompt_bytes": 6939,
+   "events": 379
+  },
+  {
+   "session_id": "session-6c26c907-ba16-4352-a291-d62e3d573e44",
+   "date": "2026-12-23T10:28:27.855000+00:00",
+   "title": "Роль: ты — senior Flutter-раз",
+   "chunks": 1,
+   "chunk_bytes": 96748,
+   "prompt_bytes": 6862,
+   "events": 348
+  },
+  {
+   "session_id": "session-474d7c93-4586-402b-bae7-c44973199e3f",
+   "date": "2026-12-19T15:43:01.627000+00:00",
+   "title": "Ты — автор скилла android",
+   "chunks": 1,
+   "chunk_bytes": 83305,
+   "prompt_bytes": 4975,
+   "events": 136
+  }
+ ],
+ "total_bytes": 385062
+}

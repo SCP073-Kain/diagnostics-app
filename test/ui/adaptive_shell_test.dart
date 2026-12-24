@@ -91,9 +91,7 @@ void main() {
 
     final contentList = find.byKey(const ValueKey('intake-screen-scroll'));
     final contentScrollable = tester.state<ScrollableState>(
-      find
-          .descendant(of: contentList, matching: find.byType(Scrollable))
-          .first,
+      find.descendant(of: contentList, matching: find.byType(Scrollable)).first,
     );
     final sidebarBefore = sidebarScrollable.position.pixels;
     await tester.drag(contentList, const Offset(0, -160));
@@ -161,7 +159,14 @@ void main() {
 
       final header = find.byKey(const ValueKey('header-capsule'));
       expect(header, findsOneWidget, reason: entry.key);
-      expect(find.byKey(const ValueKey('header-menu')), findsOneWidget);
+      // The hamburger lives in the header ONLY in the bottom-bar shell
+      // (portrait < 600 dp, R2): the desktop sidebar folds by width and the
+      // landscape rail needs no menu.
+      expect(
+        find.byKey(const ValueKey('header-menu')),
+        entry.key == 'portrait' ? findsOneWidget : findsNothing,
+        reason: entry.key,
+      );
       expect(find.byType(AppBar), findsNothing);
       expect(tester.getRect(header).height, AppDimens.headerCapsuleHeight);
       expect(
@@ -173,11 +178,52 @@ void main() {
         findsOneWidget,
       );
       if (entry.key == 'desktop') {
+        // Desktop: permanent sidebar (expanded) and no bottom bar.
         expect(find.byType(GlassSidebar), findsOneWidget);
+        expect(find.byKey(const ValueKey('sidebar-expanded')), findsOneWidget);
         expect(find.byType(AppCollapsingBottomBar), findsNothing);
+      } else if (entry.key == 'landscape') {
+        // Phone landscape: compact, scrollable icon rail; no bottom bar.
+        expect(find.byType(GlassSidebar), findsOneWidget);
+        expect(find.byKey(const ValueKey('sidebar-rail')), findsOneWidget);
+        expect(find.byType(AppCollapsingBottomBar), findsNothing);
+        final destinations = tester
+            .widgetList<GlassSidebarDestination>(
+              find.byType(GlassSidebarDestination),
+            )
+            .toList();
+        expect(destinations, hasLength(5));
+        expect(destinations.every((d) => d.compact), isTrue);
       } else {
+        // Phone portrait: bottom bar with four labelled destinations; the
+        // section «Устройство» is reachable only through the drawer (R2),
+        // so it has no bar tab.
         expect(find.byType(GlassSidebar), findsNothing);
         expect(find.byType(AppCollapsingBottomBar), findsOneWidget);
+        final destinations = tester.widgetList<GlassSidebarDestination>(
+          find.byType(GlassSidebarDestination),
+        );
+        expect(destinations, isEmpty);
+        for (final label in const [
+          'Приёмка',
+          'Журнал',
+          'Статистика',
+          'О тестере',
+        ]) {
+          expect(
+            find.descendant(
+              of: find.byType(AppCollapsingBottomBar),
+              matching: find.text(label),
+            ),
+            findsOneWidget,
+            reason: 'portrait bottom bar must label «$label»',
+          );
+        }
+        expect(
+          find.byKey(const ValueKey('bottom-nav-device')),
+          findsNothing,
+          reason: '«Устройство» must not be a bar tab in portrait',
+        );
       }
       expect(tester.takeException(), isNull, reason: entry.key);
     }

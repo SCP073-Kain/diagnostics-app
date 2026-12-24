@@ -1,0 +1,841 @@
+[bash] git status && git log --oneline -15 && git branch -a && git remote -v && pwd
+
+[bash] ls -la; echo ---; ls docs scripts .github/workflows lib/services/updater lib/services/device test test/updater 2>/dev/null; echo ---; grep -n "^version:" pubspec.yaml; echo ---; ls dist 2>/dev/null | head; ls logs 2>/dev/null | head
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; cat macos/Runner/Release.entitlements; echo ---; grep -rn "AdbBinaryResolver\|BinaryLookup" lib --include=*.dart | grep -v "^lib/services/device/adb_binary.dart\|^lib/services/device/binary_lookup.dart"; echo ---; grep -rn "stats(\|\.stats\b\|DeviceStats" lib --include=*.dart | grep -v "^lib/services/device/android_provider.dart\|^lib/models/device.dart" | head -30; echo ---; ls -la dist/macos dist/release 2>/dev/null; ls -la build/device-tools 2>/dev/null; ls -la build/device-tools/*/bin 2>/dev/null
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; ls -la build/device-tools/macos; cat build/device-tools/macos/SHA256SUMS 2>/dev/null; echo "--- build output app:"; ls -la build/macos/Build/Products/Release/ 2>/dev/null; APP=$(ls -d build/macos/Build/Products/Release/*.app 2>/dev/null | head -1); echo "APP=$APP"; ls -la "$APP/Contents/Resources/bin" "$APP/Contents/Resources/licenses" 2>&1; echo "--- codesign:"; codesign -dv "$APP" 2>&1 | head -20; codesign -dv "$APP/Contents/Resources/bin/adb" 2>&1 | head -5; echo "--- file:"; file "$APP/Contents/Resources/bin/adb"; echo "--- installed:"; ls -
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; APP=build/macos/Build/Products/Release/phone_intake_flutter.app; echo "--- codesign verify:"; codesign --verify --deep --strict --verbose=2 "$APP" 2>&1 | tail -5; echo "--- log:"; grep -n -E "bundled|codesign|architectures|collect|tools" logs/build-macos.log | tail -15; echo "--- running adb server:"; pgrep -fl adb | head; echo "--- which adb:"; which adb; adb version | head -3; echo "--- bundled adb version:"; "$APP/Contents/Resources/bin/adb" version | head -3; echo "--- devices:"; adb devices -l 2>&1 | head; echo "--- otool:"; otool -L "$APP/
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; gh auth status 2>&1 | head -4; for repo in SCP073-Kain/diagnostics-app SCP073-Kain/diagnostics-app-releases; do echo "=== $repo"; for tag in v2.3.1 v2.3.0 v2.2.0-beta.1; do echo "--- $tag"; gh release view "$tag" --repo "$repo" --json isLatest,isPrerelease,publishedAt,targetCommitish,assets --jq '{isLatest,isPrerelease,publishedAt,target:.targetCommitish,assets:[.assets[]|{name,size,digest:(.digest//""),updatedAt}]}' 2>&1 | head -40; done; done
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; for repo in SCP073-Kain/diagnostics-app SCP073-Kain/diagnostics-app-releases; do echo "=== $repo"; for tag in v2.3.1 v2.3.0 v2.2.0-beta.1; do echo "--- $tag"; gh release view "$tag" --repo "$repo" --json isPrerelease,publishedAt,targetCommitish,createdAt,assets --jq '{isPrerelease,publishedAt,target:.targetCommitish,createdAt,assets:[.assets[]|{name,size,digest:(.digest//"-"),updatedAt}]}' 2>&1; done; done; echo "=== anonymous releases/latest (what the app sees)"; curl -s -H "Accept: application/vnd.github+json" -H "User-Agent: diagnostics-app-u
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && (flutter analyze > logs/lead-analyze-baseline.log 2>&1; echo "ANALYZE_EXIT=$?" >> logs/lead-analyze-baseline.log; flutter test > logs/lead-test-baseline.log 2>&1; echo "TEST_EXIT=$?" >> logs/lead-test-baseline.log)
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; ls test/device test/device/fixtures 2>/dev/null; echo "--- usage:"; grep -rn "supportsSilentInstall\|installHandedOff" lib --include=*.dart | grep -v "lib/services/updater/update_controller.dart\|desktop_update_installer.dart"; echo "--- linux dir:"; ls -la linux linux/* 2>/dev/null | head -30; echo "--- brew bins:"; ls /opt/homebrew/opt/libimobiledevice/bin /opt/homebrew/opt/libirecovery/bin 2>&1 | head -30; echo "--- usb_enumerator:"; grep -n "system_profiler\|lsusb\|Process\|run(" lib/services/device/usb_enumerator.dart | head -20; echo "--- 
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; ADB=build/macos/Build/Products/Release/phone_intake_flutter.app/Contents/Resources/bin/adb; echo "--- devices via bundled adb client:"; "$ADB" devices -l 2>&1 | head -5; echo "--- docker:"; (docker --version; docker info --format '{{.ServerVersion}}' 2>&1 | head -2) 2>&1; which colima podman limactl 2>&1 | head -3; echo "--- update_ui macos texts:"; grep -n "installHandedOff\|macos\|MacOS\|dmg\|DMG\|Программы\|restart\|перезап" lib/widgets/update_ui.dart | head -30; echo "--- l10n update keys:"; grep -n "updateInstall\|updateHanded\|updateRestar
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; echo "--- analyze:"; tail -5 logs/lead-analyze-baseline.log; echo "--- test:"; tail -4 logs/lead-test-baseline.log; grep -c "^" logs/lead-test-baseline.log; grep -n "Some tests failed\|All tests passed\|EXCEPTION" logs/lead-test-baseline.log | head -5; echo "--- l10n dmg text:"; grep -n "updatesInstallFromDmg\|updatesInstalling\"" lib/l10n/app_ru.arb; echo "--- worktrees:"; git worktree list
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && mkdir -p /tmp/diag-wt && git worktree add -b fix/device-stats-bundle-adb /tmp/diag-wt/device-stats main && git worktree add -b fix/linux-release-packages /tmp/diag-wt/linux-release main && git worktree add -b docs/macos-autoupdate-options /tmp/diag-wt/autoupdate-doc main && git worktree list && git status --short | head
+
+[write] # PROGRESS — 2026-12-20 (менеджер: lead)
+
+Ветка `main` на `d8be142`, версия `2.3.1+27`. Базовая линия: `flutter analyze` — 0 замечаний,
+`flutter test` — 368 пройдено, 1 пропущено.
+
+## Аудит — сделано и проверено
+
+### Задача 2 (чтение устройств) — причина найдена
+
+| Гипотеза | Вердикт | Доказательство |
+|---|---|---|
+| 1. adb в бандле отсутствует / не исполняемый / не подписан | Опровергнута для adb; подтверждена для idevice-инструментов | `Contents/Resources/bin/adb` есть (19.7 МБ, universal, `-rwxr-xr-x`), `codesign --verify --deep --strict` — valid; `licenses/` пуст, idevice-бинарников нет —
+
+[bash] ls -d /Applications/*.app 2>/dev/null | grep -i -E "diagn|диагн|phone_intake"; for a in /Applications/*.app; do n=$(/usr/libexec/PlistBuddy -c "Print :CFBundleName" "$a/Contents/Info.plist" 2>/dev/null); case "$n" in Диагностика|Diagnostics*|diagnostics*) echo "FOUND: $a"; /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" -c "Print :CFBundleIdentifier" "$a/Contents/Info.plist"; ls -la "$a/Contents/Resources/bin" 2>&1 | head -5; ls -la "$a/Contents/MacOS/" | head -4;; esac; done; echo "--- containers:"; ls -d ~/Library/Containers/com.example.phoneIntakeF
+
+[bash] pgrep -fl "phone_intake_flutter|Диагностика" | head -5; echo "---"; ps -axo pid,comm | grep -i -E "phone_intake|MacOS/Диаг" | head -5; echo "--- mdfind:"; mdfind "kMDItemCFBundleIdentifier == 'com.example.phoneIntakeFlutter'" 2>/dev/null | head -5; echo "--- mdls version:"; for p in $(mdfind "kMDItemCFBundleIdentifier == 'com.example.phoneIntakeFlutter'" 2>/dev/null | head -3); do echo "$p"; /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$p/Contents/Info.plist"; ls -la "$p/Contents/Resources/bin" 2>&1 | head -4; stat -f "%Sm %N" "$p"; done
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; cat l10n.yaml; echo "--- tracked l10n files:"; git ls-files lib/l10n; echo "--- arb structure (updates keys location):"; grep -n "\"updates[A-Za-z]*\"" lib/l10n/app_ru.arb | head -5; grep -n "\"updatesInstallFromDmg\"\|\"updatesVerifying\"\|\"actionClose\"\|\"@updatesInstallFromDmg\"" lib/l10n/app_ru.arb | head; wc -l lib/l10n/app_ru.arb lib/l10n/app_en.arb; echo "--- semver:"; grep -n "isNewerThan\|isPreRelease\|class AppVersion" lib/core/semver.dart | head; echo "--- update tests count:"; ls test/updater | wc -l; grep -c "test(" test/updater/*
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && mkdir -p build/mnt build/gk-test && hdiutil attach dist/macos/diagnostics-2.3.1-macos-aarch64.dmg -mountpoint "$PWD/build/mnt" -nobrowse -quiet && ls -la build/mnt && APP=$(ls -d build/mnt/*.app | head -1) && echo "APP=$APP" && rm -rf build/gk-test/*.app && ditto "$APP" build/gk-test/ && hdiutil detach "$PWD/build/mnt" -quiet && ls build/gk-test && ls -la build/gk-test/*.app/Contents/Resources/bin && echo "--- xattr of copied app:" && xattr -l build/gk-test/*.app | head -3 && codesign --verify --deep --strict build/gk-test/*.app && echo "codes
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && hdiutil info | grep -A2 "build/mnt" | head -3; rm -rf build/gk-test && mkdir -p build/gk-test && ditto build/mnt/phone_intake_flutter.app build/gk-test/phone_intake_flutter.app && hdiutil detach "$PWD/build/mnt" -quiet && ls build/gk-test && ls -la build/gk-test/phone_intake_flutter.app/Contents/Resources/bin && echo "--- xattr:" && xattr -l build/gk-test/phone_intake_flutter.app | head -3; echo "--- codesign:"; codesign --verify --deep --strict build/gk-test/phone_intake_flutter.app && echo "codesign OK"; echo "--- spctl:"; spctl --assess --t
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; P="$PWD"; rm -rf build/gk-test; mkdir -p build/gk-test build/mnt; hdiutil attach "$P/dist/macos/diagnostics-2.3.1-macos-aarch64.dmg" -mountpoint "$P/build/mnt" -nobrowse -quiet; echo "attach exit=$?"; ls "$P/build/mnt"; ditto "$P/build/mnt/phone_intake_flutter.app" "$P/build/gk-test/phone_intake_flutter.app"; echo "ditto exit=$?"; hdiutil detach "$P/build/mnt" -quiet; echo "detach exit=$?"; ls "$P/build/gk-test"; ls -la "$P/build/gk-test/phone_intake_flutter.app/Contents/Resources/bin"; echo "--- xattr:"; xattr -l "$P/build/gk-test/phone_intake_
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; P="$PWD"; xattr -d com.apple.quarantine "$P/build/gk-test/phone_intake_flutter.app" 2>/dev/null; L=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/logs/updater.log; echo "before: $(wc -l < "$L") lines"; open -g -n "$P/build/gk-test/phone_intake_flutter.app"; echo "open exit=$?"; sleep 12; echo "--- process:"; pgrep -fl "gk-test/phone_intake_flutter.app/Contents/MacOS" | head -2; echo "--- log delta:"; tail -4 "$L"; echo "--- windows of that pid:"; PID=$(pgrep -f "gk-test/phone_
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; P="$PWD"; L=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/logs/updater.log; before=$(wc -l < "$L"); open -g -n "$P/build/gk-test/phone_intake_flutter.app"; for i in $(seq 1 40); do sleep 1; n=$(wc -l < "$L"); if [ "$n" -gt "$before" ]; then echo "new log line after ${i}s"; break; fi; done; tail -3 "$L"; PID=$(pgrep -f "gk-test/phone_intake_flutter.app/Contents/MacOS" | head -1); echo "PID=$PID"; ps -o pid,stat,etime,command -p "$PID" | cut -c1-120; kill "$PID" 2>/dev/null; sl
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; pkill -f "gk-test/phone_intake_flutter.app/Contents/MacOS" 2>/dev/null; grep -n "start()\|addPostFrameCallback\|UpdateBootstrap\|windowManager\|show()" lib/main.dart | head -20; echo "--- app.dart update start:"; grep -rn "updates.start()\|\.start();" lib/app.dart lib/main.dart | head -5; echo "--- AppLogger write:"; sed -n 20,60p lib/core/app_logger.dart
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/docs/progress-2026-12-20.md","new_string":"### Задача 1 (macOS) — проверки Gatekeeper и DMG 2.3.1\n\n- DMG 2.3.1 смонтирован в `build/mnt`, `.app` скопирован в `build/gk-test/`: `Contents/Resources/bin/adb` на месте, `codesign --verify --deep --strict` — OK.\n- `spctl --assess --type execute` — **rejected** (ad-hoc, нет Developer ID/нотаризации) и с карантином, и без. Без флага карантина Gatekeeper при запуске не оценивает приложение — копия из DMG стартует (процесс жив). С карантином (скачано браузером) — блокировка; в ручном запуске 
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && (brew install libimobiledevice libirecovery > logs/lead-brew-idevice.log 2>&1; echo "BREW_EXIT=$?" >> logs/lead-brew-idevice.log)
+
+[bash] cd /tmp/diag-wt/linux-release && git status --short | head -5; git log --oneline main..HEAD; git diff --stat main..HEAD | tail -20; echo "--- yaml validity (ruby):"; ruby -ryaml -e 'd=YAML.load_file(".github/workflows/release.yml"); puts "jobs: #{d["jobs"].keys.join(", ")}"; puts "linux runs-on: #{d["jobs"]["linux"]["runs-on"]}"; puts "smoke: #{d["jobs"]["linux-smoke"]["strategy"]["matrix"]["container"].inspect} container=#{d["jobs"]["linux-smoke"]["container"].inspect}"' 2>&1; echo "--- bash -n:"; for f in scripts/*.sh; do bash -n "$f" && echo "ok $f"; done
+
+[bash] cd /tmp/diag-wt/linux-release && git diff main..HEAD -- scripts/collect-device-tools.sh scripts/generate-latest-json.sh | grep "^[+-]" | grep -v "^+++\|^---" ; echo "=== control/postinst/postrm:"; cat packaging/linux/deb/DEBIAN/control packaging/linux/deb/DEBIAN/postinst packaging/linux/deb/DEBIAN/postrm; echo "=== device-tools.sha256:"; cat device-tools.sha256; echo "=== desktop:"; cat packaging/linux/diagnostics-app.desktop
+
+[bash] cd /tmp/diag-wt/linux-release && grep -n "cp dist/" .github/workflows/release.yml; grep -n "linux\|AppImage\|deb" scripts/release-preflight.sh | head -20; ls build/tmp 2>/dev/null; cat build/tmp/linuxdeploy-x86_64.AppImage.sha256 2>/dev/null; shasum -a 256 build/tmp/linuxdeploy-x86_64.AppImage build/tmp/platform-tools-latest-linux.zip 2>/dev/null
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; tail -12 logs/lead-brew-idevice.log; ls /opt/homebrew/opt/libimobiledevice/bin /opt/homebrew/opt/libirecovery/bin 2>&1
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/linux-release/packaging/linux/deb/DEBIAN/control\n@@\n-Depends: libgtk-3-0 | libgtk-3-0t64, libusb-1.0-0 | libusb-1.0-0t64, libimobiledevice-1.0-6 | libimobiledevice-1.0-6t64, libusbmuxd-2.0-6 | libusbmuxd-2.0-6t64, libplist-2.0-4 | libplist3, libfuse2 | libfuse2t64\n+Depends: libgtk-3-0 | libgtk-3-0t64, libgl1, libegl1\n Description: Phone intake and diagnostics tool\n- Bundled device tools (adb, libimobiledevice) and a GTK frontend for\n- phone intake diagnostics. NOT VERIFIED: the exact Depends alternatives for\n- Ubuntu 22.04/24.04 a
+
+[bash] cd /tmp/diag-wt/linux-release && bash -n scripts/build-linux.sh && ruby -ryaml -e 'YAML.load_file(".github/workflows/release.yml"); puts "yaml ok"' && grep -n -A6 "^on:" .github/workflows/build.yml .github/workflows/test.yml | head -30 && git add -A && git commit -q -m "fix(linux): launcher wrappers expose bundled tool libraries; trim deb Depends" && git log --oneline -1 && git status --short | wc -l
+
+[bash] cd /tmp/diag-wt/linux-release && git push -q -u origin fix/linux-release-packages 2>&1 | tail -2; gh workflow run release.yml --repo SCP073-Kain/diagnostics-app --ref fix/linux-release-packages -f version=2.3.1 -f publish=false 2>&1 | tail -2; sleep 8; gh run list --repo SCP073-Kain/diagnostics-app --workflow=release.yml --limit 2 --json databaseId,status,headBranch,event,createdAt --jq '.[]|"\(.databaseId) \(.status) \(.headBranch) \(.event) \(.createdAt)"'
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && (gh run watch 50664730252 --repo SCP073-Kain/diagnostics-app --exit-status --interval 30 > logs/lead-ci-linux.log 2>&1; echo "CI_EXIT=$?" >> logs/lead-ci-linux.log)
+
+[bash] cd /tmp/diag-wt/autoupdate-doc && git log --oneline -1 && wc -l docs/MACOS-AUTOUPDATE-OPTIONS.md && grep -n "требует проверки" docs/MACOS-AUTOUPDATE-OPTIONS.md | wc -l && sed -n 1,60p docs/MACOS-AUTOUPDATE-OPTIONS.md
+
+[edit] {"file_path":"/tmp/diag-wt/autoupdate-doc/docs/MACOS-AUTOUPDATE-OPTIONS.md","new_string":"3. **Проверка свободного места**: уже есть (`_ensureSpace` в\n   `github_update_service.dart`, резерв 64 МБ, вид ошибки `noSpace`);\n   осталось убедиться, что эта ошибка показывается по-русски.","old_string":"3. **Проверка свободного места**: `statfs` перед скачиванием (объём известен\n   из `latest.json`, поле `size`); понятная ошибка вместо падения."}
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git worktree add -q -b fix/desktop-updater-linux-macos /tmp/diag-wt/desktop-updater main && git -C /tmp/diag-wt/autoupdate-doc commit -q -am "docs(macos): note the existing free-space check" && git -C /tmp/diag-wt/autoupdate-doc log --oneline -2 && git worktree list | grep diag-wt
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/docs/progress-2026-12-20.md","new_string":"## В работе\n\n- t2-core: резолвер bundle-first, лог adb-команд, причины по полям, кнопка «Экспорт диагностики» (согласована пользователем), тесты (ветка `fix/device-stats-bundle-adb`).\n- t3-ci: ГОТОВО к проверке в CI — 5 коммитов + fixup менеджера (`416910b`: обёртки запуска с `LD_LIBRARY_PATH`, Depends сокращён до GTK/GL). Ветка запушена, `workflow_dispatch publish=false` → run 50664730252 (linux + linux-smoke ubuntu:22.04/24.04/debian:12).\n- t3-updater: логика апдейтера Linux/macOS (ветка
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; tail -3 logs/lead-ci-linux.log; echo "--- jobs:"; gh run view 50664730252 --repo SCP073-Kain/diagnostics-app --json conclusion,jobs --jq '.conclusion, (.jobs[]|"\(.conclusion)\t\(.name)")'; echo "--- artifacts:"; gh run view 50664730252 --repo SCP073-Kain/diagnostics-app --json jobs --jq '.jobs[]|select(.name|test("Linux|Smoke"))|{name,steps:[.steps[]|select(.conclusion!="success" and .conclusion!="skipped")|{name,conclusion}]}'
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; gh run view 50664730252 --repo SCP073-Kain/diagnostics-app --log-failed 2>/dev/null | grep -v "^linux-smoke" | grep -i -E "E:|error|unable|not found|unmet|Depends|Has no|Failed|exit code" | head -20
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/linux-release/.github/workflows/release.yml\n@@\n       - uses: actions/checkout@v4\n       - run: |\n           sudo apt-get update\n           sudo apt-get install -y \\\n             clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \\\n-            libstdc++-12-dev dpkg-dev \\\n-            libimobiledevice-utils libirecovery-utils\n+            libstdc++-12-dev dpkg-dev libimobiledevice-utils\n+      # irecovery has no package on Ubuntu 22.04 / Debian 12 (libirecovery-utils\n+      # only exists in newer suites); its absen
+
+[bash] cd /tmp/diag-wt/linux-release && ruby -ryaml -e 'd=YAML.load_file(".github/workflows/release.yml"); puts "yaml ok; matrix=#{d["jobs"]["linux-smoke"]["strategy"]["matrix"]["include"].map{|m|m["label"]}.inspect}"' && git commit -q -am "ci(linux): install libirecovery-utils best-effort; artifact names without colons" && git push -q origin fix/linux-release-packages && git log --oneline -1 && gh workflow run release.yml --repo SCP073-Kain/diagnostics-app --ref fix/linux-release-packages -f version=2.3.1 -f publish=false && sleep 8 && RUN=$(gh run list --repo SCP073-Kain/diagnostics-app --workflow=
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && (gh run watch 50665502355 --repo SCP073-Kain/diagnostics-app --exit-status --interval 30 > logs/lead-ci-linux2.log 2>&1; echo "CI_EXIT=$?" >> logs/lead-ci-linux2.log)
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; tail -2 logs/lead-ci-linux2.log; gh run view 50665502355 --repo SCP073-Kain/diagnostics-app --json conclusion,jobs --jq '.conclusion, (.jobs[]|"\(.conclusion)\t\(.name)"), (.jobs[]|select(.conclusion=="failure")|.steps[]|select(.conclusion=="failure")|"FAILED STEP: \(.name)")'
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; gh run view 50665502355 --repo SCP073-Kain/diagnostics-app --log-failed 2>/dev/null > logs/lead-ci-linux2-failed.log; echo "=== macOS:"; grep "macOS DMG" logs/lead-ci-linux2-failed.log | sed 's/^macOS DMG\t[^\t]*\t[0-9TZ:.-]* //' | grep -v "^$" | tail -25; echo; echo "=== Linux:"; grep "Linux tarball" logs/lead-ci-linux2-failed.log | sed 's/^Linux tarball + AppImage + deb\t[^\t]*\t[0-9TZ:.-]* //' | grep -v "^$" | tail -30
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/linux-release/packaging/linux/diagnostics-app.desktop\n@@\n-Name=Диагностика / Diagnostics\n+Name=Diagnostics\n+Name[ru]=Диагностика\n*** Update File: /tmp/diag-wt/linux-release/scripts/build-macos.sh\n@@\n echo \"== Packaging DMG ==\"\n rm -f \"$DMG\"\n-hdiutil create -volname \"Diagnostics\" -srcfolder \"$APP\" -ov -format UDZO \"$DMG\" >/dev/null\n+# GitHub macOS runners sometimes answer \"Resource busy\" to a first\n+# hdiutil create (a lingering detach from a previous job); retry a few\n+# times before giving up.\n+DMG_OK=0\n+for at
+
+[bash] cd /tmp/diag-wt/linux-release && bash -n scripts/build-macos.sh && git commit -q -am "build: retry hdiutil create on 'Resource busy'; ASCII desktop Name for linuxdeploy" && git push -q origin fix/linux-release-packages && git log --oneline -1 && gh workflow run release.yml --repo SCP073-Kain/diagnostics-app --ref fix/linux-release-packages -f version=2.3.1 -f publish=false && sleep 8 && RUN=$(gh run list --repo SCP073-Kain/diagnostics-app --workflow=release.yml --limit 1 --json databaseId --jq '.[0].databaseId') && echo "RUN=$RUN" && cd /Users/diotim/Downloads/phone_intake_flutter && (gh run w
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && gh run watch 50666454031 --repo SCP073-Kain/diagnostics-app --exit-status --interval 30 > logs/lead-ci-linux3.log 2>&1; echo "CI_EXIT=$?" >> logs/lead-ci-linux3.log
+
+[bash] cd /tmp/diag-wt/device-stats && git log --oneline main..HEAD && git status --short | head -10 && git diff --stat main..HEAD | tail -3
+
+[bash] cd /tmp/diag-wt/device-stats && cat lib/services/device/adb_binary.dart && echo "=== android_provider stats():" && sed -n 1,80p lib/services/device/android_provider.dart
+
+[bash] cd /tmp/diag-wt/device-stats && (flutter analyze > /Users/diotim/Downloads/phone_intake_flutter/logs/lead-t2-analyze.log 2>&1; echo "ANALYZE_EXIT=$?" >> /Users/diotim/Downloads/phone_intake_flutter/logs/lead-t2-analyze.log; flutter test > /Users/diotim/Downloads/phone_intake_flutter/logs/lead-t2-test.log 2>&1; echo "TEST_EXIT=$?" >> /Users/diotim/Downloads/phone_intake_flutter/logs/lead-t2-test.log)
+
+[bash] cd /tmp/diag-wt/device-stats && git diff main..HEAD -- lib/app.dart lib/models/device.dart lib/services/device/device_detector.dart | grep "^[+-]" | grep -v "^+++\|^---" | head -150
+
+[bash] cd /tmp/diag-wt/device-stats && git diff main..HEAD -- lib/widgets/device_section.dart | grep "^[+-]" | grep -v "^+++\|^---" | head -190
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; tail -2 logs/lead-t2-analyze.log; tail -2 logs/lead-t2-test.log; grep -c "\[E\]" logs/lead-t2-test.log
+
+[edit] {"file_path":"/tmp/diag-wt/device-stats/lib/widgets/device_section.dart","new_string":"  String _notAvailable(AppLocalizations l10n, DeviceStats? stats, String source) {\n    // A provider that answered (stats != null) but left this field empty\n    // means the device itself does not report it (e.g. cycle count on most\n    // Android ROMs) — that is a reason too, not a mute marker.\n    final reason =\n        stats?.unavailable[source] ??\n        (stats == null ? null : StatsUnavailableReason.notSupported);\n    if (reason == null) return l10n.deviceUnavailable;\n    return '${l10n.deviceU
+
+[bash] cd /tmp/diag-wt/device-stats && flutter analyze 2>&1 | tail -2 && flutter test test/widgets/device_section_test.dart test/widget 2>&1 | tail -3
+
+[bash] cd /tmp/diag-wt/device-stats && flutter test test/widgets/device_section_test.dart --plain-name "device cards render for emulated devices" 2>&1 | grep -v "^$" | sed -n 1,60p
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; tail -1 logs/lead-ci-linux3.log; gh run view 50666454031 --repo SCP073-Kain/diagnostics-app --json conclusion,jobs --jq '.conclusion, (.jobs[]|"\(.conclusion)\t\(.name)"), (.jobs[]|select(.conclusion=="failure")|.steps[]|select(.conclusion=="failure")|"FAILED STEP in \(.name)")'
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; gh run view 50666454031 --repo SCP073-Kain/diagnostics-app --log-failed 2>/dev/null | grep "Linux tarball" | sed 's/^[^\t]*\t[^\t]*\t[0-9TZ:.-]* //' | grep -v "^$" | tail -22
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/device-stats/test/widgets/device_section_test.dart\n@@\n-    // Unavailable: iPhone charging/cycles/capacity/ram/storage/wifi/uptime\n-    // (7) + the Android cycle count (1) that this ROM class does not report.\n-    expect(find.text(l10n.deviceUnavailable), findsNWidgets(8));\n+    // Unavailable: iPhone charging/cycles/capacity/ram/storage/wifi/uptime\n+    // (7) + the Android cycle count (1) that this ROM class does not report.\n+    // The provider answered (stats != null) but left these empty, so each\n+    // marker now carries 
+
+[bash] cd /tmp/diag-wt/linux-release && bash -n scripts/build-linux.sh && git commit -q -am "build(linux): create DEBIAN/ before copying control files" && git push -q origin fix/linux-release-packages && git log --oneline -1 && gh workflow run release.yml --repo SCP073-Kain/diagnostics-app --ref fix/linux-release-packages -f version=2.3.1 -f publish=false && sleep 8 && RUN=$(gh run list --repo SCP073-Kain/diagnostics-app --workflow=release.yml --limit 1 --json databaseId --jq '.[0].databaseId') && echo "RUN=$RUN"
+
+[bash] cd /tmp/diag-wt/device-stats && flutter test test/widgets/device_section_test.dart 2>&1 | tail -2
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && gh run watch 50667444071 --repo SCP073-Kain/diagnostics-app --exit-status --interval 30 > logs/lead-ci-linux4.log 2>&1; echo "CI_EXIT=$?" >> logs/lead-ci-linux4.log
+
+[bash] cd /tmp/diag-wt/device-stats && git add -A && git commit -q -m "fix(device): explain fields the device does not report even when the command succeeded" && git log --oneline -1 && git push -q -u origin fix/device-stats-bundle-adb 2>&1 | tail -1; cd /tmp/diag-wt/device-stats && git worktree list | grep diag-wt
+
+[bash] cd /tmp/diag-wt/device-stats && scripts/build-macos.sh > /Users/diotim/Downloads/phone_intake_flutter/logs/lead-build-macos-t2.log 2>&1; echo "BUILD_EXIT=$?" >> /Users/diotim/Downloads/phone_intake_flutter/logs/lead-build-macos-t2.log
+
+[bash] cd /tmp/diag-wt/desktop-updater && git log --oneline main..HEAD && git status --short | head -5 && git diff --stat main..HEAD | tail -16
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && flutter test test/widgets/device_section_test.dart --plain-name "device cards render for emulated devices" 2>&1 | grep -E "Timer|pending|All tests passed|Some tests failed|\+[0-9]+ (-[0-9]+)?:" | tail -4
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; grep -E "BUILD_EXIT|bundled|codesign|architectures|CFBundle|-> " logs/lead-build-macos-t2.log | tail -8; APP=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app; ls "$APP/Contents/Resources/bin" | tr '\n' ' '; echo; ls "$APP/Contents/Resources/licenses" | head; echo "--- codesign:"; codesign --verify --deep --strict "$APP" && echo "seal OK"; codesign -dv "$APP" 2>&1 | grep -E "Identifier|flags"; echo "--- installed instance (to quit):"; pgrep -fl "Release/phone_intake_flutter.app/Contents/MacOS" | head -3
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/device-stats/scripts/build-macos.sh\n@@\n cp \"$TOOLS\"/bin/* \"$APP/Contents/Resources/bin/\"\n     [ -d \"$TOOLS/licenses\" ] && cp \"$TOOLS\"/licenses/* \"$APP/Contents/Resources/licenses/\" 2>/dev/null || true\n     echo \"   bundled: $(ls \"$APP/Contents/Resources/bin\" | tr '\\n' ' ')\"\n+    # The tools are added after Flutter signed the bundle, so the seal no\n+    # longer covers Resources/: re-sign ad hoc (nested items first) or\n+    # Gatekeeper/sandbox reject the app as damaged. Local builds stay ad hoc\n+    # — a Developer
+
+[bash] cd /tmp/diag-wt/device-stats && bash -n scripts/build-macos.sh && git commit -q -am "build(macos): re-sign the bundle after device tools are added" && git log --oneline -1 && APP=build/macos/Build/Products/Release/phone_intake_flutter.app && codesign --force --deep --sign - --timestamp=none "$APP" 2>&1 | tail -2; codesign --verify --deep --strict "$APP" && echo "seal OK after re-sign"; codesign -dv "$APP" 2>&1 | grep -E "flags|Signature"
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; L=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/logs; ls -la "$L"; BEFORE_UL=$(wc -l < "$L/updater.log"); BEFORE_DL=$( [ -f "$L/device.log" ] && wc -l < "$L/device.log" || echo 0); kill 11134 2>/dev/null; sleep 3; pgrep -fl "phone_intake_flutter.app/Contents/MacOS" || echo "old instance stopped"; APP=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app; open "$APP"; echo "launched; waiting…"; for i in $(seq 1 45); do sleep 1; [ -f "$L/device.l
+
+[bash] APP=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app; echo "--- entitlements of current build:"; codesign -d --entitlements - "$APP" 2>/dev/null | plutil -convert xml1 -o - - 2>/dev/null | grep -E "<key>|<true/>" | head -8; echo "--- non-sandbox log location:"; ls -la ~/Library/Application\ Support/com.example.phoneIntakeFlutter/logs/ 2>&1 | head -5; tail -5 ~/Library/Application\ Support/com.example.phoneIntakeFlutter/logs/device.log 2>/dev/null | cut -c1-300; echo "--- sandbox status of pid:"; ps -o pid,command -p 41947 | tail -1 | cut -c1-60; echo "--- h
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/device-stats/scripts/build-macos.sh\n@@\n-    codesign --force --deep --sign - --timestamp=none \"$APP\" >/dev/null\n+    # Outer bundle only: the frameworks are already signed by Xcode; the\n+    # entitlements must be passed explicitly or codesign drops them (and\n+    # the app silently leaves the sandbox).\n+    codesign --force --sign - --timestamp=none \\\n+      --entitlements \"$ROOT/macos/Runner/Release.entitlements\" \"$APP\" >/dev/null\n*** End Patch\n"}
+
+[bash] cd /tmp/diag-wt/device-stats && bash -n scripts/build-macos.sh && git commit -q -am "build(macos): keep the sandbox entitlements when re-signing" && git log --oneline -1; kill 41947 2>/dev/null; sleep 2; echo "--- non-sandbox log (my accidental instance):"; cat ~/Library/Application\ Support/com.example.phoneIntakeFlutter/logs/updater.log | cut -c1-200; APP=build/macos/Build/Products/Release/phone_intake_flutter.app; codesign --force --sign - --timestamp=none --entitlements macos/Runner/Release.entitlements "$APP" 2>&1 | tail -1; codesign --verify --deep --strict "$APP" && echo "seal OK"; echo
+
+[bash] cd /tmp/diag-wt/device-stats; APP=build/macos/Build/Products/Release/phone_intake_flutter.app; codesign -d --entitlements :- "$APP" 2>/dev/null | head -20; echo "--- exit: $?"; codesign -d --verbose=4 "$APP" 2>&1 | grep -i -E "entitle|flags|Sealed" | head
+
+[bash] L=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/logs; APP=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app; pgrep -f "phone_intake_flutter.app/Contents/MacOS" >/dev/null && echo "WARN: an instance is running"; open "$APP"; echo "launched"; for i in $(seq 1 60); do sleep 1; if [ -f "$L/device.log" ] && [ -s "$L/device.log" ]; then echo "device.log written after ${i}s"; break; fi; done; echo "--- processes:"; pgrep -fl "phone_intake_flutter.app/Contents/MacOS" | cut -c1-120; echo "--- devi
+
+[bash] cd /tmp/diag-wt/device-stats && grep -n "_shell\|runRecorded\|'shell'" lib/services/device/android_provider.dart | head -12; echo "--- device_log record:"; sed -n 1,90p lib/services/device/device_log.dart | grep -n "mask\|arguments\|join\|replaceAll\|-s" | head -20
+
+[bash] cd /tmp/diag-wt/device-stats && sed -n 150,175p lib/services/device/android_provider.dart; echo "--- fake runner in tests:"; grep -n "class _FakeRunner\|class FakeRunner\|runRecorded\|arguments" test/device/android_provider_test.dart | head -12
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/device-stats/lib/services/device/android_provider.dart\n@@\n   Future<_Source> _shell(String adb, String serial, String command) async {\n-    final record = await _runner.runRecorded(adb, ['-s', serial, ...command.split(' ')]);\n+    // `shell` is mandatory, and the command travels as ONE argument: adb\n+    // hands the whole string to the device shell, so pipes and quotes\n+    // (`dumpsys wifi | grep -E '…'`) survive. Splitting it on the host\n+    // turns every call into `adb <cmd>` (\"unknown command getprop\").\n+    final recor
+
+[edit] {"file_path":"/tmp/diag-wt/device-stats/test/device/android_provider_test.dart","new_string":"    final command = arguments.join(' ');\n    // The real adb needs `shell` + one unsplit command argument; a fake\n    // that only substring-matches hid exactly that bug once (the host app\n    // logged \"adb: unknown command getprop\" on a real device).\n    if (arguments.length != 4 ||\n        arguments[0] != '-s' ||\n        arguments[2] != 'shell') {\n      throw StateError(\n        'adb arguments must be [-s, serial, shell, command]: $arguments',\n      );\n    }","old_string":"    final com
+
+[bash] cd /tmp/diag-wt/device-stats && flutter analyze 2>&1 | tail -1 && flutter test 2>&1 | tail -1
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/device-stats/test/device/android_provider_test.dart\n@@\n     final command = arguments.join(' ');\n     // The real adb needs `shell` + one unsplit command argument; a fake\n     // that only substring-matches hid exactly that bug once (the host\n     // app logged \"adb: unknown command getprop\" on a real device).\n-    if (arguments.length != 4 ||\n-        arguments[0] != '-s' ||\n-        arguments[2] != 'shell' ||\n-        arguments[3].contains(' | ') == false && arguments[3].contains(' ')) {\n-      if (!(arguments.length == 4 &
+
+[bash] cd /tmp/diag-wt/device-stats && dart format test/device/android_provider_test.dart lib/services/device/android_provider.dart >/dev/null && flutter analyze 2>&1 | tail -1 && flutter test test/device 2>&1 | tail -1 && git add -A && git commit -q -m "fix(device): pass adb shell commands unsplit behind the mandatory shell argument" && git log --oneline -1
+
+[bash] cd /tmp/diag-wt/device-stats && pkill -f "diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app" 2>/dev/null; scripts/build-macos.sh > /Users/diotim/Downloads/phone_intake_flutter/logs/lead-build-macos-t2b.log 2>&1; echo "BUILD_EXIT=$?" >> /Users/diotim/Downloads/phone_intake_flutter/logs/lead-build-macos-t2b.log
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; tail -1 logs/lead-ci-linux4.log; gh run view 50667444071 --repo SCP073-Kain/diagnostics-app --json conclusion,jobs --jq '.conclusion, (.jobs[]|"\(.conclusion)\t\(.name)")'
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; gh run view 50667444071 --repo SCP073-Kain/diagnostics-app --log-failed 2>/dev/null > logs/lead-ci-linux4-failed.log; grep "Linux tarball" logs/lead-ci-linux4-failed.log | sed 's/^[^\t]*\t[^\t]*\t[0-9TZ:.-]* //' | tail -8; echo "=== smoke ubuntu-22.04:"; grep "ubuntu-22.04" logs/lead-ci-linux4-failed.log | sed 's/^[^\t]*\t[^\t]*\t[0-9TZ:.-]* //' | grep -v "^$" | tail -25
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/linux-release/packaging/linux/deb/DEBIAN/control\n@@\n Description: Phone intake and diagnostics tool\n- Bundled device tools (adb, libimobiledevice) and a GTK frontend for phone\n- intake diagnostics. The bundled tools ship with their own libraries under\n- /opt/diagnostics-app/bin; the /usr/bin/diagnostics-app wrapper puts that\n- directory on LD_LIBRARY_PATH, so the package does not depend on distro\n- libimobiledevice packages (their names differ between Ubuntu 22.04,\n- 24.04 and Debian 12).\n+ Bundled device tools (adb, libimobiled
+
+[bash] cd /tmp/diag-wt/linux-release && git commit -q -am "build(linux): indent the Description continuation lines in control" && git push -q origin fix/linux-release-packages && gh workflow run release.yml --repo SCP073-Kain/diagnostics-app --ref fix/linux-release-packages -f version=2.3.1 -f publish=false && sleep 8 && RUN=$(gh run list --repo SCP073-Kain/diagnostics-app --workflow=release.yml --limit 1 --json databaseId --jq '.[0].databaseId') && echo "RUN=$RUN"
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && gh run watch 50668932640 --repo SCP073-Kain/diagnostics-app --exit-status --interval 30 > logs/lead-ci-linux5.log 2>&1; echo "CI_EXIT=$?" >> logs/lead-ci-linux5.log
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; grep -E "BUILD_EXIT|re-signed|-> " logs/lead-build-macos-t2b.log | tail -3; APP=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app; codesign --verify --deep --strict "$APP" && echo "seal OK"; codesign -d --entitlements :- "$APP" 2>/dev/null | grep -o "app-sandbox" | head -1; L=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/logs; : > "$L/device.log"; pgrep -f "phone_intake_flutter.app/Contents/MacOS" >/dev/null && echo "WARN instance running";
+
+[bash] echo "--- adb processes:"; pgrep -fl "adb" | grep -v "pgrep\|grep" | cut -c1-150; echo "--- port 5037:"; lsof -nP -iTCP:5037 -sTCP:LISTEN 2>/dev/null | head -5; echo "--- server log in container:"; tail -25 ~/Library/Containers/com.example.phoneIntakeFlutter/Data/tmp/adb.501.log 2>/dev/null | cut -c1-200
+
+[bash] ADB=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app/Contents/Resources/bin/adb; echo "--- unsandboxed:"; "$ADB" devices | head -3; echo "--- sandbox-exec (deny network-server, allow client):"; sandbox-exec -p '(version 1)(allow default)(deny network-server)(deny network-inbound)' "$ADB" devices 2>&1 | head -5; echo "--- sandbox-exec (app-sandbox-like: deny mach-lookup, sysctl, file outside tmp):"; sandbox-exec -p '(version 1)(allow default)(deny network-server)(deny mach-lookup)(deny sysctl-read)(deny file-read*)(allow file-read* (subpath "/private/tmp/dia
+
+[bash] log show --last 4m --predicate 'eventMessage CONTAINS "Sandbox" AND (eventMessage CONTAINS "adb" OR process == "adb" OR eventMessage CONTAINS "phone_intake")' --style compact 2>/dev/null | grep -i "deny" | sed 's/^.*Sandbox: //' | sort | uniq -c | sort -rn | head -15
+
+[bash] ADB=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app/Contents/Resources/bin/adb; T() { echo "--- $1"; sandbox-exec -p "$2" "$ADB" devices 2>&1 | head -4; }; T "deny network-bind only" '(version 1)(allow default)(deny network-bind)'; T "deny network-bind + mach-lookup" '(version 1)(allow default)(deny network-bind)(deny mach-lookup)'; T "deny network-bind + mach-lookup + sysctl-read" '(version 1)(allow default)(deny network-bind)(deny mach-lookup)(deny sysctl-read)'; T "deny network-bind + mach-lookup + sysctl-read + ipc + file-read outside tmp" '(version 1)
+
+[bash] ADB=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app/Contents/Resources/bin/adb; ADB_TRACE=adb,sockets,transport sandbox-exec -p '(version 1)(allow default)(deny network-bind)' "$ADB" devices 2>&1 | grep -v "^$" | head -40 | cut -c1-220; echo "=== sandbox denials (last 1m, adb):"; log show --last 1m --predicate 'process == "adb" AND eventMessage CONTAINS "deny"' --style compact 2>/dev/null | sed 's/^.*Sandbox: //' | sort | uniq -c | head
+
+[bash] mkdir -p /tmp/diag-wt/scratch && cat > /tmp/diag-wt/scratch/connect.dart <<'EOF'
+import 'dart:io';
+Future<void> main() async {
+  for (final host in ['127.0.0.1', '::1', 'localhost']) {
+    try {
+      final s = await Socket.connect(host, 5037, timeout: const Duration(seconds: 3));
+      s.write('000chost:version');
+      final r = await s.first.timeout(const Duration(seconds: 3));
+      print('$host: OK ${String.fromCharCodes(r).replaceAll('\n', ' ')}');
+      await s.close();
+    } catch (e) {
+      print('$host: FAIL $e');
+    }
+  }
+}
+EOF
+cd /tmp/diag-wt/scratch && echo "--- unsandboxed dart
+
+[bash] ADB=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app/Contents/Resources/bin/adb; ADB_TRACE=all sandbox-exec -p '(version 1)(allow default)(deny network-bind)' "$ADB" devices 2>&1 | grep -i -E "connect|errno|failed|refused|bind|address|lookup|resolve|host:" | grep -v "smartsocket\|transport_local\|local_connect" | head -25 | cut -c1-240
+
+[bash] ADB=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app/Contents/Resources/bin/adb; echo "--- nc under same profile:"; (printf '000chost:version'; sleep 1) | sandbox-exec -p '(version 1)(allow default)(deny network-bind)' nc -w 2 127.0.0.1 5037 | xxd | head -2; echo "--- run adb client and capture its denials:"; ADB_TRACE=adb sandbox-exec -p '(version 1)(allow default)(deny network-bind)' "$ADB" devices >/dev/null 2>&1 & sleep 1.5; log show --last 20s --predicate 'eventMessage CONTAINS "deny"' --style compact 2>/dev/null | grep -i "adb" | sed 's/^.*Sandbox: //
+
+[bash] cat > /tmp/diag-wt/scratch/connect2.dart <<'EOF'
+import 'dart:io';
+Future<void> main() async {
+  for (final host in ['0.0.0.0']) {
+    for (final port in [5037]) {
+      try {
+        final s = await Socket.connect(host, port, timeout: const Duration(seconds: 3));
+        s.write('000chost:version');
+        final r = await s.first.timeout(const Duration(seconds: 3));
+        print('$host:$port OK ${String.fromCharCodes(r)}');
+        await s.close();
+      } catch (e) { print('$host:$port FAIL $e'); }
+    }
+  }
+}
+EOF
+cd /tmp/diag-wt/scratch && echo "--- unsandboxed:" && dart connect2.dart && 
+
+[bash] ADB=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app/Contents/Resources/bin/adb; P='(version 1)(allow default)(deny network-bind)'; for spec in tcp:127.0.0.1:5037 tcp:localhost:5037 tcp:5037; do echo "--- ADB_SERVER_SOCKET=$spec"; ADB_SERVER_SOCKET=$spec sandbox-exec -p "$P" "$ADB" devices 2>&1 | head -2; done; echo "--- which getaddrinfo path: dtruss unavailable; try lsof of client? skip"
+
+[bash] cd /tmp/diag-wt/device-stats && sed -n 1,20p lib/services/device/process_runner.dart && grep -n "Process.run(" lib/services/device/process_runner.dart && grep -n "class .*implements ProcessRunner" -r test | cut -d: -f1 | sort -u && grep -n "get timeout\|get observer" -r test | head -5 && grep -n "const ProcessRunner()" lib/services/device/*.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/device-stats/lib/services/device/process_runner.dart\n@@\n   const ProcessRunner({\n     this.timeout = const Duration(seconds: 5),\n     this.observer,\n+    this.environment = const {},\n   });\n@@\n   final void Function(ProcessRunRecord record)? observer;\n+\n+  /// Extra environment variables merged over the parent environment for\n+  /// every spawned process. The adb client needs\n+  /// `ADB_SERVER_SOCKET=tcp:127.0.0.1:5037` under the macOS sandbox: the\n+  /// default `tcp:5037` resolves through `localhost`, which the sandbox\n+
+
+[bash] cd /tmp/diag-wt/device-stats && for f in test/device/adb_binary_test.dart test/device/android_provider_test.dart test/device/ios_provider_test.dart; do perl -0pi -e 's/(  void Function\(ProcessRunRecord record\)\? get observer => null;\n)/$1  Map<String, String> get environment => const {};\n/g' "$f"; done; grep -c "get environment" test/device/adb_binary_test.dart test/device/android_provider_test.dart test/device/ios_provider_test.dart; cat >> test/device/process_runner_test.dart <<'EOF'
+
+void main() {
+  // (the file already declares main; this block is guarded below)
+}
+EOF
+grep -n "^void ma
+
+[bash] cd /tmp/diag-wt/device-stats && python3 - <<'EOF'
+p='test/device/process_runner_test.dart'
+s=open(p).read()
+s=s.replace("\nvoid main() {\n  // (the file already declares main; this block is guarded below)\n}\n","")
+# insert a new test before the final closing brace of main
+idx=s.rstrip().rfind('}')
+new='''
+  test('extra environment reaches the spawned process', () async {
+    const runner = ProcessRunner(environment: {'DIAG_TEST_ENV': 'yes-42'});
+    final record = await runner.runRecorded('/usr/bin/env', []);
+    expect(record.outcome, ProcessOutcome.ok);
+    expect(record.stdout, contains('D
+
+[bash] cd /tmp/diag-wt/device-stats && flutter analyze 2>&1 | grep -E "info|warning|error" | head -8; echo "=== CI run 5:"; cd /Users/diotim/Downloads/phone_intake_flutter; tail -1 logs/lead-ci-linux5.log; gh run view 50668932640 --repo SCP073-Kain/diagnostics-app --json conclusion,jobs --jq '.conclusion, (.jobs[]|"\(.conclusion)\t\(.name)"), (.jobs[]|select(.conclusion=="failure")|.steps[]|select(.conclusion=="failure")|"FAILED STEP in \(.name)")'
+
+[bash] cd /tmp/diag-wt/device-stats && perl -pi -e 's/^(  )(Map<String, String> get environment => const \{\};)/$1\@override\n$1$2/' test/device/adb_binary_test.dart test/device/android_provider_test.dart test/device/ios_provider_test.dart && flutter analyze 2>&1 | tail -1 && flutter test test/device 2>&1 | tail -1 && git add -A && git commit -q -m "fix(device): pin the adb server socket to 127.0.0.1 for the macOS sandbox" && git log --oneline -1; echo "=== smoke log (ubuntu-22.04):"; cd /Users/diotim/Downloads/phone_intake_flutter; gh run view 50668932640 --repo SCP073-Kain/diagnostics-app --log-fai
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/linux-release/packaging/linux/deb/DEBIAN/control\n@@\n-Depends: libgtk-3-0 | libgtk-3-0t64, libgl1, libegl1\n+Depends: libgtk-3-0 | libgtk-3-0t64, libgl1, libegl1, libgles2\n*** Update File: /tmp/diag-wt/linux-release/.github/workflows/release.yml\n@@\n     container: ${{ matrix.container }}\n+    defaults:\n+      run:\n+        # PIPESTATUS and pipefail are bash; the container default is dash.\n+        shell: bash\n     steps:\n*** End Patch\n"}
+
+[bash] cd /tmp/diag-wt/linux-release && ruby -ryaml -e 'YAML.load_file(".github/workflows/release.yml"); puts "yaml ok"' && git commit -q -am "build(linux): depend on libgles2 for the Flutter engine; bash for the smoke steps" && git push -q origin fix/linux-release-packages && gh workflow run release.yml --repo SCP073-Kain/diagnostics-app --ref fix/linux-release-packages -f version=2.3.1 -f publish=false && sleep 8 && RUN=$(gh run list --repo SCP073-Kain/diagnostics-app --workflow=release.yml --limit 1 --json databaseId --jq '.[0].databaseId') && echo "RUN=$RUN" && cd /Users/diotim/Downloads/phone_in
+
+[bash] cd /tmp/diag-wt/device-stats && pkill -f "diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app" 2>/dev/null; scripts/build-macos.sh > /Users/diotim/Downloads/phone_intake_flutter/logs/lead-build-macos-t2c.log 2>&1; echo "BUILD_EXIT=$?" >> /Users/diotim/Downloads/phone_intake_flutter/logs/lead-build-macos-t2c.log
+
+[bash] cd /tmp/diag-wt/desktop-updater && grep -n "installHandedOff" lib/widgets/update_ui.dart lib/services/updater/update_controller.dart && grep -n "updatesInstallFromDmg\|updatesOpenApplications\|updatesInstalling\"" lib/l10n/app_ru.arb lib/l10n/app_en.arb && sed -n 355,385p lib/services/updater/update_controller.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; grep -E "BUILD_EXIT|re-signed" logs/lead-build-macos-t2c.log | tail -2; APP=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app; codesign --verify --deep --strict "$APP" && echo "seal OK"; L=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/logs; : > "$L/device.log"; open "$APP"; for i in $(seq 1 60); do sleep 1; [ -s "$L/device.log" ] && { echo "device.log after ${i}s"; break; }; done; sleep 5; echo "--- device.log (6 commands expected):"; sed '
+
+[bash] APP=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app; codesign --verify --deep --strict --verbose=2 "$APP" 2>&1 | grep -v "^--validated" | head -6; echo "--- per-tool verify:"; for f in "$APP"/Contents/Resources/bin/*; do codesign --verify --strict "$f" >/dev/null 2>&1 || echo "INVALID: $(basename "$f"): $(codesign --verify --strict "$f" 2>&1 | head -1 | cut -c1-120)"; done; echo "--- unsigned?"; for f in "$APP"/Contents/Resources/bin/*; do codesign -dv "$f" 2>&1 | grep -q "Signature" || echo "UNSIGNED: $(basename "$f")"; done
+
+[bash] APP=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app; pkill -f "diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app"; sleep 1; echo "--- App.framework before:"; codesign --verify --strict "$APP/Contents/Frameworks/App.framework" 2>&1 | head -2; echo "--- re-sign deep with entitlements:"; codesign --force --deep --sign - --timestamp=none --entitlements /tmp/diag-wt/device-stats/macos/Runner/Release.entitlements "$APP" 2>&1 | tail -1; codesign --verify --deep --strict "$APP" && echo "seal OK (deep)"; echo "--- main executable enti
+
+[edit] {"file_path":"/tmp/diag-wt/device-stats/scripts/build-macos.sh","new_string":"    # Re-sign after the tools are added (Flutter signed before them):\n    # --deep also refreshes the nested frameworks — after an incremental\n    # build App.framework's own signature no longer matches its contents\n    # and `codesign --verify --deep --strict` rejects the bundle. The\n    # entitlements apply to the main executable only (verified: the\n    # frameworks carry none afterwards). Local builds stay ad hoc — a\n    # Developer ID signature is applied by the release pipeline.\n    codesign --force --dee
+
+[bash] cd /tmp/diag-wt/device-stats && bash -n scripts/build-macos.sh && git commit -q -am "build(macos): re-sign nested frameworks too and fail on an invalid seal" && git push -q origin fix/device-stats-bundle-adb && git log --oneline -1; L=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/logs; : > "$L/device.log"; open build/macos/Build/Products/Release/phone_intake_flutter.app; sleep 8; echo "--- process:"; pgrep -fl "diag-wt/device-stats.*MacOS" | cut -c1-80; echo "--- adb commands this launch:"; grep -c " -> exit 0" "$L/device.l
+
+[bash] cp "/Users/diotim/.dsh/attachments/v1/objects/a5/a5b3df68647e094c489e40ebd60101e001caee82080fd5d0664a7d3cce8957a7" /Users/diotim/Downloads/phone_intake_flutter/docs/device-stats-fixed-2026-12-20.webp && ls -la /Users/diotim/Downloads/phone_intake_flutter/docs/device-stats-fixed-2026-12-20.webp; L=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/logs; grep -c " -> exit 0" "$L/device.log"; grep -c " -> exit [1-9]\|timeout\|start failed" "$L/device.log" || true
+
+[bash] cd /tmp/diag-wt/desktop-updater && sed -n 84,92p lib/widgets/update_ui.dart && echo ... && sed -n 148,160p lib/widgets/update_ui.dart && echo "=== controller install():" && sed -n 383,405p lib/services/updater/update_controller.dart && grep -n "^import" lib/services/updater/update_controller.dart
+
+[bash] cd /tmp/diag-wt/desktop-updater && sed -n 1,60p test/update_error_dialog_test.dart && grep -n "UpdateController(\|class _FakeInstaller\|install(" test/updater/handed_off_test.dart | head -10 && sed -n 1,45p test/updater/handed_off_test.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/desktop-updater/lib/services/updater/update_controller.dart\n@@\n   /// True once the platform installer took over (the macOS DMG is mounted).\n   bool installHandedOff = false;\n \n+  /// True when the handed-off install replaced the AppImage in place: the\n+  /// new build was started detached and this instance has to exit.\n+  bool installHandedOffAppImage = false;\n+\n+  /// Host flags and exit hook for the Linux in-place restart; injectable so\n+  /// tests can drive the Linux path anywhere.\n+  bool isLinuxHost = Platform.isLinux;\
+
+[bash] cd /tmp/diag-wt/desktop-updater && grep -n "_handOffShown\|_handOffText\|class _.*State\|bool get \|defaultTargetPlatform" lib/widgets/update_ui.dart | head -12
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/desktop-updater/lib/services/updater/update_controller.dart\n@@\n   /// True once the platform installer took over (the macOS DMG is mounted).\n   bool installHandedOff = false;\n \n+  /// True when the handed-off install replaced the AppImage in place: the\n+  /// new build was started detached and this instance has to exit.\n+  bool installHandedOffAppImage = false;\n+\n+  /// Host flag and exit hook for the Linux in-place restart; injectable so\n+  /// tests can drive the Linux path anywhere.\n+  bool isLinuxHost = Platform.isLinux;\n
+
+[bash] cd /tmp/diag-wt/desktop-updater && grep -n "^class \|^  Widget build(BuildContext context) {" lib/widgets/update_ui.dart | sed -n 1,12p
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/desktop-updater/lib/widgets/update_ui.dart\n@@\n-  List<Widget> _actions(BuildContext context, UpdatePhase phase) {\n+  /// What the dialog explains once the platform installer took over.\n+  String _handOffText(AppLocalizations l10n) {\n+    if (defaultTargetPlatform != TargetPlatform.linux) {\n+      return l10n.updatesInstallFromDmg;\n+    }\n+    return controller.installHandedOffAppImage\n+        ? l10n.updatesRestartAfterUpdate\n+        : l10n.updatesDebHandedOff;\n+  }\n+\n+  List<Widget> _actions(BuildContext context, UpdatePha
+
+[bash] cd /tmp/diag-wt/desktop-updater && python3 - <<'EOF'
+p='lib/widgets/update_ui.dart'
+s=open(p).read()
+marker="class UpdateDialog extends StatelessWidget {"
+helper='''/// Desktop platforms whose installer hands the update to the user or to a
+/// new process: the dialog then shows a closing explanation instead of the
+/// «installing» phase.
+bool get _handOffShown =>
+    defaultTargetPlatform == TargetPlatform.macOS ||
+    defaultTargetPlatform == TargetPlatform.linux;
+
+'''
+assert marker in s
+s=s.replace(marker, helper+marker,1)
+open(p,'w').write(s)
+for p,ru,en in [
+ ('lib/l10n/app_ru.arb',
+  '  "
+
+[bash] cd /tmp/diag-wt/desktop-updater && sed -n 45,92p test/updater/handed_off_test.dart && sed -n 60,108p test/update_error_dialog_test.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/desktop-updater/test/updater/handed_off_test.dart\n@@\n   test('install records the offered version in the cache', () async {\n     controller.info = info(AppVersion.parse('2.4.0'));\n     controller.phase = UpdatePhase.readyToInstall;\n     await controller.install();\n     expect(controller.installHandedOff, isTrue);\n     expect(await cache.read('updater.handedoff'), '2.4.0');\n   });\n+\n+  test('an AppImage install on Linux exits the old instance', () async {\n+    var exitedWith = -1;\n+    controller\n+      ..isLinuxHost = true\n
+
+[bash] cd /tmp/diag-wt/desktop-updater && perl -pi -e 's/^import .dart:io.;\n/import "dart:io";\n/' test/update_error_dialog_test.dart && grep -q "package:flutter\/foundation.dart" test/update_error_dialog_test.dart || perl -0pi -e 's/import .package:flutter_test\/flutter_test.dart.;\n/import '"'"'package:flutter/foundation.dart'"'"';\nimport '"'"'package:flutter_test/flutter_test.dart'"'"';\n/' test/update_error_dialog_test.dart; dart format lib test >/dev/null; flutter analyze 2>&1 | tail -3; flutter test test/update_error_dialog_test.dart test/updater 2>&1 | tail -2
+
+[bash] cd /tmp/diag-wt/desktop-updater && python3 - <<'EOF'
+p='test/updater/handed_off_test.dart'
+s=open(p).read()
+s=s.replace("      ..onExit = (code) => exitedWith = code\n","      ..onExit = ((code) {\n        exitedWith = code;\n      })\n")
+open(p,'w').write(s)
+p='test/update_error_dialog_test.dart'
+s=open(p).read()
+if "package:flutter/foundation.dart" not in s:
+    s=s.replace("import 'package:flutter_test/flutter_test.dart';","import 'package:flutter/foundation.dart';\nimport 'package:flutter_test/flutter_test.dart';",1)
+open(p,'w').write(s)
+EOF
+dart format test/updater/handed_off_test.dart te
+
+[bash] cd /tmp/diag-wt/desktop-updater && flutter analyze 2>&1 | grep -E "info|warning|error" | head -3
+
+[bash] cd /tmp/diag-wt/desktop-updater && sed -n 82,88p test/updater/github_update_service_test.dart
+
+[bash] cd /tmp/diag-wt/desktop-updater && python3 - <<'EOF'
+p='test/updater/github_update_service_test.dart'
+s=open(p).read()
+old="""        if (etag != null)
+          request.response.headers.set(HttpHeaders.etagHeader, etag);
+"""
+new="""        if (etag != null) {
+          request.response.headers.set(HttpHeaders.etagHeader, etag);
+        }
+"""
+assert old in s
+s=s.replace(old,new,1)
+open(p,'w').write(s)
+EOF
+flutter analyze 2>&1 | tail -1 && flutter test 2>&1 | tail -2
+
+[bash] cd /tmp/diag-wt/desktop-updater && git add -A && git commit -q -m "fix(updater): close the hand-off dialog on every desktop and exit after an AppImage replacement" && git push -q -u origin fix/desktop-updater-linux-macos 2>&1 | tail -1; git log --oneline main..HEAD | head -8; echo "=== CI run 6:"; cd /Users/diotim/Downloads/phone_intake_flutter; gh run view 50670001919 --repo SCP073-Kain/diagnostics-app --json conclusion,status,jobs --jq '.status, .conclusion, (.jobs[]|"\(.conclusion)\t\(.name)")'
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; gh run view 50670001919 --repo SCP073-Kain/diagnostics-app --log-failed 2>/dev/null > logs/lead-ci-linux6-failed.log; grep "ubuntu:22.04" logs/lead-ci-linux6-failed.log | sed 's/^[^\t]*\t[^\t]*\t[0-9TZ:.-]* //' | grep -v "^$\|##\[group\]\|##\[endgroup\]\|^[^ ]*:" | tail -14 | cut -c1-220
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; grep "ubuntu:22.04" logs/lead-ci-linux6-failed.log | grep "AppRun" | sed 's/^.*Z //' | cut -c1-400; echo "--- which steps failed:"; grep "ubuntu:22.04" logs/lead-ci-linux6-failed.log | cut -f2 | sort -u
+
+[apply_patch] {"input":"*** Begin Patch\n*** Add File: /tmp/diag-wt/linux-release/packaging/linux/AppRun\n+#!/bin/sh\n+# AppImage entry point (linuxdeploy keeps a provided AppRun). The Flutter\n+# bundle lives under usr/bin together with its lib/, data/ and bin/ (device\n+# tools): the app resolves <exe dir>/bin/<tool>, so the relative layout must\n+# stay intact. APPIMAGE/APPDIR are exported by the AppImage runtime; the\n+# updater reads APPIMAGE to replace the image in place.\n+HERE=\"$(dirname \"$(readlink -f \"$0\")\")\"\n+export LD_LIBRARY_PATH=\"$HERE/usr/bin/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\"
+
+[bash] cd /tmp/diag-wt/linux-release && bash -n scripts/build-linux.sh packaging/linux/AppRun && git add -A && git commit -q -m "build(linux): ship a custom AppRun so the AppImage starts the Flutter binary in usr/bin" && git push -q origin fix/linux-release-packages && gh workflow run release.yml --repo SCP073-Kain/diagnostics-app --ref fix/linux-release-packages -f version=2.3.1 -f publish=false && sleep 8 && RUN=$(gh run list --repo SCP073-Kain/diagnostics-app --workflow=release.yml --limit 1 --json databaseId --jq '.[0].databaseId') && echo "RUN=$RUN" && echo "$RUN" > /Users/diotim/Downloads/phone
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git worktree add -q -b fix/integration-check /tmp/diag-wt/integration fix/device-stats-bundle-adb && cd /tmp/diag-wt/integration && git merge --no-edit fix/linux-release-packages 2>&1 | tail -2 && git merge --no-edit fix/desktop-updater-linux-macos 2>&1 | tail -4; git status --short | head
+
+[bash] cd /tmp/diag-wt/integration && git merge --no-edit docs/macos-autoupdate-options 2>&1 | tail -1 && flutter pub get >/dev/null 2>&1 && flutter gen-l10n 2>&1 | tail -1; git status --short | head -5; flutter analyze 2>&1 | tail -1; flutter test 2>&1 | tail -1
+
+[bash] ls -la /var/run/usbmuxd 2>&1 | head -2; cat > /tmp/diag-wt/scratch/usbmuxd.dart <<'EOF'
+import 'dart:io';
+Future<void> main() async {
+  try {
+    final s = await Socket.connect(InternetAddress('/var/run/usbmuxd', type: InternetAddressType.unix), 0, timeout: const Duration(seconds: 2));
+    print('usbmuxd unix socket: CONNECTED');
+    await s.close();
+  } catch (e) { print('usbmuxd unix socket: FAIL $e'); }
+}
+EOF
+cd /tmp/diag-wt/scratch && echo "--- unsandboxed:" && dart usbmuxd.dart && echo "--- sandbox-like (deny file-write outside tmp):" && sandbox-exec -p '(version 1)(allow default)(deny fi
+
+[bash] echo "--- nc -U usbmuxd unsandboxed:"; (printf '0000000c00000001100000000bplistserv'; sleep 1) | nc -U /var/run/usbmuxd 2>&1 | xxd | head -2; echo "exit=${PIPESTATUS[1]}"; echo "--- nc -U usbmuxd under sandbox (deny file-write outside /dev/null):"; (printf '0000000c00000001100000000bplistserv'; sleep 1) | sandbox-exec -p '(version 1)(allow default)(deny file-write*)(allow file-write* (literal "/dev/null") (literal "/dev/tty") (subpath "/private/tmp/diag-wt/scratch"))' nc -U /var/run/usbmuxd 2>&1 | xxd | head -2; echo "exit=${PIPESTATUS[1]}"; echo "--- log denials:"; log show --last 30s --predi
+
+[bash] log show --last 30m --predicate 'eventMessage CONTAINS "deny" AND (eventMessage CONTAINS "phone_intake_flutter(" OR eventMessage CONTAINS "ideviceinfo(" OR eventMessage CONTAINS "irecovery(" OR eventMessage CONTAINS "system_profiler(")' --style compact 2>/dev/null | sed 's/^.*Sandbox: //' | sed -E 's/\([0-9]+\) /(pid) /' | sort | uniq -c | sort -rn | head -20
+
+[bash] ADB=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app/Contents/Resources/bin; otool -l "$ADB/irecovery" | grep -A2 LC_RPATH | grep path; otool -L "$ADB/ideviceinfo" | grep -v "/usr/lib\|/System" | head -6
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/device-stats/scripts/collect-device-tools.sh\n@@\n-    if [[ -f \"$dep\" && ! -f \"$BIN_DIR/$(basename \"$dep\")\" ]]; then\n-      cp \"$dep\" \"$BIN_DIR/\"\n-      ( cd \"$BIN_DIR\" && shasum -a 256 \"$(basename \"$dep\")\" >> \"$SUMS\" )\n-    fi\n+    if [[ -f \"$dep\" && ! -f \"$BIN_DIR/$(basename \"$dep\")\" ]]; then\n+      cp \"$dep\" \"$BIN_DIR/\"\n+      ( cd \"$BIN_DIR\" && shasum -a 256 \"$(basename \"$dep\")\" >> \"$SUMS\" )\n+      # Homebrew libraries identify themselves by an absolute Cellar path;\n+      # inside the app
+
+[bash] cd /tmp/diag-wt/device-stats && bash -n scripts/collect-device-tools.sh && scripts/collect-device-tools.sh 2>&1 | tail -3 && BIN=build/device-tools/macos/bin && otool -L "$BIN/ideviceinfo" | grep -v "/usr/lib\|/System" | head -5 && otool -D "$BIN/libimobiledevice-1.0.6.dylib" | tail -1
+
+[bash] cd /tmp/diag-wt/device-stats && ls -lO build/device-tools/macos/bin | head -6; ls -ldO build/device-tools/macos/bin
+
+[bash] cd /tmp/diag-wt/device-stats && python3 - <<'EOF'
+p='scripts/collect-device-tools.sh'
+s=open(p).read()
+# dependency lines only: skip the per-architecture headers of fat binaries
+s=s.replace("""otool -L "$src" 2>/dev/null | awk '{print $1}' | tail -n +2)""",
+            """otool -L "$src" 2>/dev/null | awk '$2 ~ /^\\(compatibility/ {print $1}')""")
+s=s.replace("""  cp "$src" "$BIN_DIR/$name"
+""","""  # Homebrew ships tools mode 0555: drop the previous copy first.
+  rm -f "$BIN_DIR/$name"
+  cp "$src" "$BIN_DIR/$name"
+""")
+open(p,'w').write(s)
+EOF
+grep -n "awk '\$2\|rm -f \"\$BIN_DIR" scripts/col
+
+[bash] cd /tmp/diag-wt/device-stats && python3 - <<'EOF'
+p='scripts/collect-device-tools.sh'
+s=open(p).read()
+# remove the -id tweak and the per-binary -change loop; replaced by one pass below
+s=s.replace("""      # Homebrew libraries identify themselves by an absolute Cellar path;
+      # inside the app sandbox that path is unreadable, so the copy is
+      # renamed to a sibling reference.
+      install_name_tool -id "@executable_path/$(basename "$dep")" \\
+        "$BIN_DIR/$(basename "$dep")"
+""","")
+start=s.index("  # Likewise the tools themselves link their dependencies by absolute")
+end=s.index
+
+[bash] cd /tmp/diag-wt/device-stats && python3 - <<'EOF'
+p='scripts/collect-device-tools.sh'
+s=open(p).read()
+old="""  relink_cellar_paths
+"""
+new="""  relink_cellar_paths
+  # install_name_tool invalidates the Homebrew signatures of the tools it
+  # touched; Apple Silicon refuses to exec unsigned code, so every bundled
+  # Mach-O is re-signed ad hoc (the app bundle re-sign covers the seal).
+  for file in "$BIN_DIR"/*; do
+    file "$(readlink -f "$file")" | grep -q Mach-O || continue
+    codesign --force --sign - --timestamp=none "$file" 2>/dev/null || true
+  done
+  # The hashes must describe the file
+
+[bash] cd /tmp/diag-wt/device-stats && grep -n 'shasum -a 256 -c' scripts/collect-device-tools.sh && perl -pi -e 's/shasum -a 256 -c SHA256SUMS/shasum -a 256 -c "\$SUMS"/' scripts/collect-device-tools.sh && bash -n scripts/collect-device-tools.sh && scripts/collect-device-tools.sh --check 2>&1 | tail -2 && git add -A && git commit -q -m "build(device-tools): repoint Homebrew Cellar paths at the bundled copies, re-sign and rehash" && git push -q origin fix/device-stats-bundle-adb && git log --oneline -1
+
+[bash] cd /tmp/diag-wt/device-stats && pkill -f "diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app" 2>/dev/null; scripts/build-macos.sh > /Users/diotim/Downloads/phone_intake_flutter/logs/lead-build-macos-t2d.log 2>&1; echo "BUILD_EXIT=$?" >> /Users/diotim/Downloads/phone_intake_flutter/logs/lead-build-macos-t2d.log
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; gh run view 50672524152 --repo SCP073-Kain/diagnostics-app --json status,conclusion,jobs --jq '.status, .conclusion, (.jobs[]|"\(.conclusion)\t\(.name)")'
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && gh run view 50672524152 --repo SCP073-Kain/diagnostics-app --json jobs --jq '.jobs[]|select(.name=="Linux tarball + AppImage + deb" or .name=="macOS DMG")|{name,artifact_url}' 2>/dev/null | head -5; gh api repos/SCP073-Kain/diagnostics-app/actions/runs/50672524152/artifacts --jq '.artifacts[]|"\(.name)\t\(.size_in_bytes)"'; rm -rf logs/ci-run7 && mkdir -p logs/ci-run7/linux logs/ci-run7/smoke && gh run download 50672524152 --repo SCP073-Kain/diagnostics-app -n linux -D logs/ci-run7/linux && gh run download 50672524152 --repo SCP073-Kain/diagno
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; grep -E "BUILD_EXIT|re-signed|ERROR" logs/lead-build-macos-t2d.log | tail -2; APP=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app; codesign --verify --deep --strict "$APP" && echo "seal OK"; codesign -d --entitlements :- "$APP" 2>/dev/null | grep -o "app-sandbox" | head -1; otool -L "$APP/Contents/Resources/bin/irecovery" | grep -c "/opt/homebrew"; L=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/logs; : > "$L/device.log"; T0=$(date "+%Y-%
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; grep -n -B3 -A3 "ERROR\|error:\|invalid\|failed" logs/lead-build-macos-t2d.log | head -30; echo "--- tail:"; tail -12 logs/lead-build-macos-t2d.log | cut -c1-200
+
+[bash] cd /tmp/diag-wt/device-stats && grep -n 'cp "\$TOOLS"/bin/\*' scripts/build-macos.sh && python3 - <<'EOF'
+p='scripts/build-macos.sh'
+s=open(p).read()
+old='''    cp "$TOOLS"/bin/* "$APP/Contents/Resources/bin/"
+'''
+new='''    # Homebrew tools are mode 0555: a plain cp cannot overwrite the previous
+    # build's copies, so the directory starts empty.
+    rm -f "$APP/Contents/Resources/bin"/*
+    cp "$TOOLS"/bin/* "$APP/Contents/Resources/bin/"
+'''
+assert old in s
+s=s.replace(old,new,1)
+open(p,'w').write(s)
+EOF
+bash -n scripts/build-macos.sh && git commit -q -am "build(macos): clear the bundled t
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/device-stats/scripts/build-macos.sh\n@@\n     mkdir -p \"$APP/Contents/Resources/bin\" \"$APP/Contents/Resources/licenses\"\n-    cp \"$TOOLS\"/bin/* \"$APP/Contents/Resources/bin/\"\n+    # Homebrew tools are mode 0555: a plain cp cannot overwrite the previous\n+    # build's copies, so the directory starts empty.\n+    rm -f \"$APP/Contents/Resources/bin\"/*\n+    cp \"$TOOLS\"/bin/* \"$APP/Contents/Resources/bin/\"\n     [ -d \"$TOOLS/licenses\" ] && cp \"$TOOLS\"/licenses/* \"$APP/Contents/Resources/licenses/\" 2>/dev/null || true\n 
+
+[bash] cd /tmp/diag-wt/device-stats && bash -n scripts/build-macos.sh && git commit -q -am "build(macos): clear the bundled tools directory before copying read-only tools" && git push -q origin fix/device-stats-bundle-adb && git log --oneline -1 && pkill -f "diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app"; scripts/build-macos.sh > /Users/diotim/Downloads/phone_intake_flutter/logs/lead-build-macos-t2e.log 2>&1; echo "BUILD_EXIT=$?" | tee -a /Users/diotim/Downloads/phone_intake_flutter/logs/lead-build-macos-t2e.log
+
+[bash] APP=/tmp/diag-wt/device-stats/build/macos/Build/Products/Release/phone_intake_flutter.app; codesign --verify --deep --strict "$APP" && echo "seal OK"; codesign -d --entitlements :- "$APP" 2>/dev/null | grep -o "app-sandbox" | head -1; echo "Cellar refs in bundled irecovery: $(otool -L "$APP/Contents/Resources/bin/irecovery" | grep -c /opt/homebrew)"; ls "$APP/Contents/Resources/licenses" | head -3; L=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/logs; : > "$L/device.log"; T0=$(date "+%Y-%m-%d %H:%M:%S"); open "$APP"; sleep 
+
+[bash] cd /tmp/diag-wt/device-stats && mkdir -p packaging/licenses && curl -fsSL -o packaging/licenses/LGPL-2.1.txt https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt && curl -fsSL -o packaging/licenses/Apache-2.0.txt https://www.apache.org/licenses/LICENSE-2.0.txt && wc -l packaging/licenses/*.txt && head -3 packaging/licenses/LGPL-2.1.txt | cut -c1-80 && grep -n "License" /opt/homebrew/opt/libimobiledevice/README* 2>/dev/null | head -2; ls /opt/homebrew/Cellar/libimobiledevice/1.4.0_3/ | head; grep -n "collect_idevice()" -A18 scripts/collect-device-tools.sh | grep -n "LICENSE\|LIC_DIR"
+
+[bash] cd /tmp/diag-wt/device-stats && perl -pi -e 's/find "\$prefix" -maxdepth 3 -iname "LICENSE\*" -o -iname "COPYING\*" 2>\/dev\/null \|/find -L "\$prefix" -maxdepth 3 \\( -iname "LICENSE*" -o -iname "COPYING*" \\) 2>\/dev\/null |/' scripts/collect-device-tools.sh && grep -n 'find -L "\$prefix"' scripts/collect-device-tools.sh && bash -n scripts/collect-device-tools.sh && rm -rf build/device-tools/macos/licenses && scripts/collect-device-tools.sh >/dev/null 2>&1; echo "exit=$?"; ls -la build/device-tools/macos/licenses; echo "--- bundled license source check (LGPL text present):"; grep -c "LESSER 
+
+[bash] cd /tmp/diag-wt/device-stats && rm packaging/licenses/LGPL-2.1.txt && grep -n "copy_binary \"\$adb\"" scripts/collect-device-tools.sh && python3 - <<'EOF'
+p='scripts/collect-device-tools.sh'
+s=open(p).read()
+old='''  copy_binary "$adb"
+}
+'''
+new='''  copy_binary "$adb"
+  # The SDK ships no license text for platform-tools: the canonical
+  # Apache-2.0 text is kept in the repository for the bundle.
+  cp "$ROOT/packaging/licenses/Apache-2.0.txt" "$LIC_DIR/adb-LICENSE-Apache-2.0.txt"
+}
+'''
+assert old in s
+s=s.replace(old,new,1)
+open(p,'w').write(s)
+EOF
+bash -n scripts/collect-device-tools.sh && sc
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /tmp/diag-wt/autoupdate-doc/docs/MACOS-AUTOUPDATE-OPTIONS.md\n@@\n - Доступ к adb/USB: снятие песочницы **упрощает** прямой доступ к устройствам;\n   аудит прав перед снятием — **требует проверки**.\n+\n+### Что песочница блокирует для устройств (подтверждено системным журналом\n+сборки от 2026-12-20)\n+\n+- **usbmuxd**: `deny(1) network-outbound /private/var/run/usbmuxd` —\n+  приложение не может подключиться к сокету демона usbmuxd, через который\n+  работают и собственный канал `UsbmuxdSource`, и все `idevice*`-инструменты.\n+  Обнаружение iPhone 
+
+[bash] cd /tmp/diag-wt/autoupdate-doc && git commit -q -am "docs(macos): sandbox limits for usbmuxd and the adb server, observed in the field" && git push -q -u origin docs/macos-autoupdate-options 2>&1 | tail -1; git log --oneline -1
+
+[bash] cd /tmp/diag-wt/integration && git merge -q --no-edit fix/device-stats-bundle-adb && git merge -q --no-edit fix/linux-release-packages && git merge -q --no-edit fix/desktop-updater-linux-macos && git merge -q --no-edit docs/macos-autoupdate-options && git status --short | head -3; git log --oneline main..HEAD | wc -l; flutter analyze 2>&1 | tail -1; flutter test 2>&1 | tail -1
+
+[bash] cd /tmp/diag-wt/integration && grep -n "<<<<<<<\|=======\|>>>>>>>" scripts/collect-device-tools.sh && sed -n '/<<<<<<</,/>>>>>>>/p' scripts/collect-device-tools.sh
+
+[bash] cd /tmp/diag-wt/integration && python3 - <<'EOF'
+p='scripts/collect-device-tools.sh'
+s=open(p).read()
+a=s.index('<<<<<<< HEAD\n'); b=s.index('=======\n',a); c=s.index('>>>>>>> fix/device-stats-bundle-adb\n',b)
+linux=s[a+len('<<<<<<< HEAD\n'):b]
+mac=s[b+len('=======\n'):c]
+s=s[:a]+linux+'\n'+mac+s[c+len('>>>>>>> fix/device-stats-bundle-adb\n'):]
+open(p,'w').write(s)
+EOF
+grep -c "<<<<<<<\|>>>>>>>" scripts/collect-device-tools.sh; bash -n scripts/collect-device-tools.sh && echo "syntax ok"; sed -n '/^if \[\[ \$CHECK_ONLY -eq 0 \]\]/,/^fi/p' scripts/collect-device-tools.sh | head -40
+
+[bash] cd /tmp/diag-wt/integration && sed -n 160,176p scripts/collect-device-tools.sh && grep -n "^}" scripts/collect-device-tools.sh | tail -4 && grep -n "^relink_cellar_paths\|^collect_idevice_linux\|^copy_binary_linux" scripts/collect-device-tools.sh
+
+[bash] cd /tmp/diag-wt/integration && python3 - <<'EOF'
+p='scripts/collect-device-tools.sh'
+s=open(p).read()
+old='''      cp "/usr/share/doc/$pkg/copyright" "$LIC_DIR/$pkg-copyright"
+    fi
+  done
+
+# Homebrew links every tool'''
+new='''      cp "/usr/share/doc/$pkg/copyright" "$LIC_DIR/$pkg-copyright"
+    fi
+  done
+}
+
+# Homebrew links every tool'''
+assert old in s
+s=s.replace(old,new,1)
+old2='''  collect_idevice
+  relink_cellar_paths
+  # install_name_tool invalidates'''
+new2='''  collect_idevice
+if [ "$OS_NAME" = "macos" ]; then
+  relink_cellar_paths
+  # install_name_tool invalidates'''
+assert old2 i
+
+[bash] cd /tmp/diag-wt/linux-release && git merge --no-edit fix/device-stats-bundle-adb 2>&1 | tail -1; cp /tmp/diag-wt/integration/scripts/collect-device-tools.sh scripts/collect-device-tools.sh && bash -n scripts/collect-device-tools.sh && git add -A && git commit -q -m "merge: device tool bundling fixes into the Linux packaging branch" && git push -q origin fix/linux-release-packages && git log --oneline -1 && gh workflow run release.yml --repo SCP073-Kain/diagnostics-app --ref fix/linux-release-packages -f version=2.3.1 -f publish=false && sleep 8 && RUN=$(gh run list --repo SCP073-Kain/diagnosti
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && gh run watch 50675783553 --repo SCP073-Kain/diagnostics-app --exit-status --interval 30 > logs/lead-ci-linux8.log 2>&1; echo "CI_EXIT=$?" >> logs/lead-ci-linux8.log
+
+[bash] cd /tmp/diag-wt/device-stats && gh pr create --repo SCP073-Kain/diagnostics-app --base main --head fix/device-stats-bundle-adb --title "fix(device): читать статистику Android через adb из бандла, журнал команд и причины «недоступно»" --body "$(cat <<'EOF'
+## Задача 2 — обнаружение и чтение устройств (macOS)
+
+### Причина (доказано)
+`AdbBinaryResolver` искал adb только в `ANDROID_HOME`, `~/Library/Android/sdk/platform-tools` и PATH — в App Sandbox все три недоступны, `AndroidDeviceProvider.stats()` возвращал null, все поля «недоступно». Устройство было видно, потому что `AdbTrackDevicesClient` х
+
+[bash] cd /tmp/diag-wt/linux-release && gh pr create --repo SCP073-Kain/diagnostics-app --base main --head fix/linux-release-packages --title "build(linux): пакеты AppImage и .deb со встроенными инструментами, ключи latest.json, smoke в контейнерах" --body "$(cat <<'EOF'
+## Задача 3 — Linux: сборки и пакеты (CI)
+
+Содержит также слияние ветки #16 (`fix/device-stats-bundle-adb`) — сливать после неё.
+
+### Что сделано
+- `release.yml`: job `linux` на `ubuntu-22.04` собирает `diagnostics-<v>-linux-x86_64.tar.gz`, `.AppImage` (linuxdeploy 1-alpha-20251107-1, SHA-256 зафиксирован, собственный `AppRun`) и `.d
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/docs/progress-2026-12-20.md","new_string":"## Итог (23:30)\n\n### PR (сливать по порядку, только после подтверждения пользователя)\n1. #16 `fix/device-stats-bundle-adb` — Задача 2.\n2. #17 `fix/linux-release-packages` — Задача 3, CI/пакеты (содержит слияние #16).\n3. #18 `fix/desktop-updater-linux-macos` — Задачи 3 (апдейтер) и 1.\n4. #19 `docs/macos-autoupdate-options` — Задача 1, документ.\n\nИнтеграция всех четырёх: `flutter analyze` — 0, `flutter test` — 424 пройдено, 1 пропущено (единственный конфликт — `scripts/collect-device-too
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; tail -1 logs/lead-ci-linux8.log; gh run view 50675783553 --repo SCP073-Kain/diagnostics-app --json conclusion,jobs --jq '.conclusion, (.jobs[]|"\(.conclusion)\t\(.name)")'
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git worktree remove --force /tmp/diag-wt/integration && git branch -D fix/integration-check -q && rm -rf /tmp/diag-wt/scratch && git worktree list | grep diag-wt && git status --short | head -5 && ls docs/progress-2026-12-20.md docs/device-stats-fixed-2026-12-20.webp
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; for n in 16 17 18 19; do echo "=== PR #$n"; gh pr view $n --repo SCP073-Kain/diagnostics-app --json state,mergeable,mergeStateStatus,headRefName --jq '"\(.state) mergeable=\(.mergeable) \(.mergeStateStatus) \(.headRefName)"'; gh pr checks $n --repo SCP073-Kain/diagnostics-app 2>&1 | tail -3; done
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; gh run view 50675857249 --repo SCP073-Kain/diagnostics-app --log-failed 2>/dev/null | grep -v "^$" | tail -25 | cut -c1-220
+
+[bash] cd /tmp/diag-wt/device-stats && grep -n -B4 -A28 "stdoutHead is truncated" test/device/process_runner_test.dart | head -50
+
+[edit] {"file_path":"/tmp/diag-wt/device-stats/test/device/process_runner_test.dart","new_string":"  test(\n    'stdoutHead is truncated to 400 characters, full stdout preserved',\n    () async {\n      const runner = ProcessRunner();\n      // awk, not /bin/sh brace expansion: {1..1000} is bash-only and CI's\n      // /bin/sh is dash, which would print the literal word.\n      final record = await runner.runRecorded('/bin/sh', [\n        '-c',\n        \"\"\"awk 'BEGIN { for (i = 0; i < 1000; i++) printf \"y\" }'\"\"\",\n      ]);\n      expect(record.stdoutHead.length, 400);\n      expect(record.st
+
+[bash] cd /tmp/diag-wt/device-stats && flutter test test/device/process_runner_test.dart 2>&1 | tail -1 && git add -A && git commit -q -m "test(device): do not rely on bash brace expansion in the stdoutHead test" && git push -q origin fix/device-stats-bundle-adb && git log --oneline -1
+
+[bash] cd /tmp/diag-wt/linux-release && git merge --no-edit fix/device-stats-bundle-adb 2>&1 | tail -1 && git push -q origin fix/linux-release-packages && git log --oneline -1
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && gh pr checks 16 --repo SCP073-Kain/diagnostics-app --watch --interval 20 > logs/lead-pr16-checks.log 2>&1; echo "PR16_CHECKS_EXIT=$?" >> logs/lead-pr16-checks.log
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; tail -1 logs/lead-pr16-checks.log; gh pr checks 16 --repo SCP073-Kain/diagnostics-app 2>&1 | awk '{print $1, $2}' | head -8
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; gh pr merge 16 --repo SCP073-Kain/diagnostics-app --merge 2>&1 | tail -1; gh pr merge 17 --repo SCP073-Kain/diagnostics-app --merge 2>&1 | tail -1; gh pr merge 18 --repo SCP073-Kain/diagnostics-app --merge 2>&1 | tail -1; gh pr merge 19 --repo SCP073-Kain/diagnostics-app --merge 2>&1 | tail -1; git fetch -q origin main && git log --oneline origin/main -6
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git switch -c release/v2.4.0 origin/main && git status --short | head -4 && grep -n "^version:" pubspec.yaml
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/pubspec.yaml","new_string":"version: 2.4.0+28","old_string":"version: 2.3.1+27"}
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/CHANGELOG.md","new_string":"## [Unreleased]\n\n## [2.4.0] — 2026-12-20\n\nЧтение статистики Android-устройств починено на macOS, статистика и журнал\nкоманд доступны из приложения; первые релизы для Linux (AppImage и .deb).\n\n### Added\n\n- Раздел «Устройство»: журнал каждой adb-команды (файл `device.log` рядом с\n  журналом обновлений: команда, код возврата, длительность, начало вывода;\n  серийники маскируются) и кнопка «Экспорт диагностики» — текстовый отчёт\n  с замаскированными идентификаторами, причинами и журналом.\n- Вместо не
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && flutter pub get >/dev/null 2>&1; flutter analyze 2>&1 | tail -1 && flutter test 2>&1 | tail -1
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git add pubspec.yaml CHANGELOG.md && git commit -q -m "chore(release): 2.4.0" && git push -q -u origin release/v2.4.0 && gh pr create --repo SCP073-Kain/diagnostics-app --base main --head release/v2.4.0 --title "chore(release): 2.4.0" --body "Поднятие версии до 2.4.0+28 (versionCode 28 > 27) и раздел CHANGELOG для релиза после слияния #16–#19. Тег — после слияния и подтверждения прогона." 2>&1 | tail -1 && gh pr checks release/v2.4.0 --repo SCP073-Kain/diagnostics-app --watch --interval 20 > logs/lead-rel-checks.log 2>&1 & echo "PR created, ch
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; for i in $(seq 1 40); do sleep 20; ST=$(gh pr view 20 --repo SCP073-Kain/diagnostics-app --json mergeStateStatus --jq .mergeStateStatus 2>/dev/null); FAILS=$(gh pr checks 20 --repo SCP073-Kain/diagnostics-app 2>/dev/null | grep -c "fail"); if [ "$FAILS" = "0" ] && [ "$(gh pr checks 20 --repo SCP073-Kain/diagnostics-app 2>/dev/null | grep -c "pass")" -ge 5 ]; then echo "checks green ($i ticks)"; break; fi; done; gh pr checks 20 --repo SCP073-Kain/diagnostics-app | awk '{print $1, $2}'
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && gh pr merge 20 --repo SCP073-Kain/diagnostics-app --merge 2>&1 | tail -1; git fetch -q origin main && MERGE=$(git rev-parse origin/main) && echo "merge=$MERGE" && git log --oneline origin/main -2 && git tag -a v2.4.0 -m "Diagnostics 2.4.0 (build 28): fixed Android stats on macOS, device command log and export, Linux AppImage/deb packages" "$MERGE" && git push -q origin v2.4.0 && sleep 12 && RUN=$(gh run list --repo SCP073-Kain/diagnostics-app --workflow=release.yml --limit 1 --json databaseId,headBranch --jq '.[0]|"\(.databaseId) \(.headBranch
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && gh run watch 50679814472 --repo SCP073-Kain/diagnostics-app --exit-status --interval 30 > logs/lead-release-run.log 2>&1; echo "RELEASE_EXIT=$?" >> logs/lead-release-run.log
+
+[bash] ls -la ~/Library/Application\ Support/com.example.phoneIntakeFlutter/ 2>/dev/null && du -sh ~/Library/Application\ Support/com.example.phoneIntakeFlutter 2>/dev/null; find ~/Library/Application\ Support/com.example.phoneIntakeFlutter -type f | head -5
+
+[bash] rm -rf ~/Library/Application\ Support/com.example.phoneIntakeFlutter && ls ~/Library/Application\ Support/com.example.phoneIntakeFlutter 2>&1; ls -d ~/Library/Containers/com.example.phoneIntakeFlutter && echo "container (рабочий) не тронут"; cd /Users/diotim/Downloads/phone_intake_flutter && git switch main && git fetch -q && git merge --ff-only -q origin/main 2>/dev/null; git log --oneline -1; git status --short | head -4
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; tail -1 logs/lead-release-run.log; gh run view 50679814472 --repo SCP073-Kain/diagnostics-app --json conclusion,jobs --jq '.conclusion, (.jobs[]|"\(.conclusion)\t\(.name)")'
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; echo "=== main repo:"; gh release view v2.4.0 --repo SCP073-Kain/diagnostics-app --json isPrerelease,assets --jq '.isPrerelease, (.assets[]|"\(.name)\t\(.size)")'; echo "=== releases/latest:"; curl -s https://api.github.com/repos/SCP073-Kain/diagnostics-app/releases/latest | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('tag_name'), d.get('prerelease'))"; echo "=== mirror:"; gh release view v2.4.0 --repo SCP073-Kain/diagnostics-app-releases --json assets --jq '.assets[]|"\(.name)\t\(.size)"'; echo "=== SHA256SUMS vs actual dig
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git switch -c fix/release-clean-assets origin/main && python3 - <<'EOF'
+p='.github/workflows/release.yml'
+s=open(p).read()
+old='''      - name: Flatten artifacts
+        run: |
+          mkdir -p dist
+          find artifacts -type f -exec cp {} dist/ \\;
+          ls -la dist
+'''
+new='''      - name: Flatten artifacts
+        run: |
+          mkdir -p dist
+          find artifacts -type f -exec cp {} dist/ \\;
+          # The smoke job ships its diagnostics as artifacts; they must not
+          # leak into the published release.
+          rm 
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; cd /tmp && rm -rf rel-assets && mkdir rel-assets && cd rel-assets && for a in SHA256SUMS apt-install-deb.log apt-install.log apt-update.log ldd.log run-appimage.log run-deb.log; do gh release delete-asset v2.4.0 "$a" --repo SCP073-Kain/diagnostics-app --yes 2>&1 | tail -1; done; echo "=== оставшиеся ассеты:"; gh release view v2.4.0 --repo SCP073-Kain/diagnostics-app --json assets --jq '.assets[].name'
+
+[bash] cd /tmp/rel-assets && gh release download v2.4.0 --repo SCP073-Kain/diagnostics-app -p "diagnostics-2.4.0-macos-aarch64.dmg" -p "diagnostics-2.4.0-android-arm64.apk" --clobber && shasum -a 256 diagnostics-2.4.0-*.dmg diagnostics-2.4.0-*.apk && echo "=== DMG bundle check:" && rm -rf mnt && hdiutil attach "$PWD/diagnostics-2.4.0-macos-aarch64.dmg" -mountpoint "$PWD/mnt" -nobrowse -quiet && ls mnt/*.app/Contents/Resources/bin | tr '\n' ' ' | cut -c1-200; echo; ls mnt/*.app/Contents/Resources/licenses; codesign --verify --deep --strict mnt/*.app && echo "seal OK"; codesign -d --entitlements :- mnt
+
+[bash] cd /tmp/rel-assets; AAPT2=$(ls ~/Library/Android/sdk/build-tools/*/aapt2 | tail -1); "$AAPT2" dump badging diagnostics-2.4.0-android-arm64.apk 2>/dev/null | grep -m1 "^package"; echo "=== rebuild SHA256SUMS from GitHub digests:"; gh release view v2.4.0 --repo SCP073-Kain/diagnostics-app --json assets --jq -r '.assets[] | "\(.digest)  \(.name)"' | sed 's/sha256://' | sort -k2 > SHA256SUMS.new && cat SHA256SUMS.new && gh release upload v2.4.0 SHA256SUMS.new --repo SCP073-Kain/diagnostics-app --clobber && gh release upload v2.4.0 SHA256SUMS.new --repo SCP073-Kain/diagnostics-app --clobber --filen
+
+[bash] cd /tmp/rel-assets && gh release view v2.4.0 --repo SCP073-Kain/diagnostics-app --json assets --jq '.assets[] | "\(.digest)  \(.name)"' | sed 's/sha256://' | awk '{h=$1; $1=""; sub(/^ /,""); print h "  " $0}' | sort -k2 > SHA256SUMS && cat SHA256SUMS && wc -l SHA256SUMS && gh release upload v2.4.0 SHA256SUMS --repo SCP073-Kain/diagnostics-app --clobber && gh release view v2.4.0 --repo SCP073-Kain/diagnostics-app --json assets --jq '.assets[] | "\(.name)\t\(.size)"'
+
+[bash] cd /tmp/rel-assets && echo "=== mirror SHA256SUMS:"; gh release view v2.4.0 --repo SCP073-Kain/diagnostics-app-releases --json assets --jq '.assets[] | "\(.digest)  \(.name)"' | sed 's/sha256://' | awk '{h=$1; $1=""; sub(/^ /,""); print h "  " $0}' | sort -k2; echo "=== mirror latest.json URLs:"; gh release download v2.4.0 --repo SCP073-Kain/diagnostics-app-releases -p latest.json -O - --clobber 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['version'], d.get('version_code')); [print(' ', k, v['url'].split('/')[3]) for k,v in d['platforms'].items()]"; cd /Users/diot
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; gh pr view 21 --repo SCP073-Kain/diagnostics-app --json state,mergedAt --jq '"\(.state) \(.mergedAt)"'; gh release download v2.4.0 --repo SCP073-Kain/diagnostics-app-releases -p latest.json -O - --clobber 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['platforms']['macos-aarch64']['url'])"; git fetch -q && git switch main -q 2>/dev/null; git merge --ff-only -q origin/main 2>/dev/null; git log --oneline -1; git status --short | head -4
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/docs/progress-2026-12-20.md","new_string":"## Релиз v2.4.0 (00:00–00:25, 2026-12-21)\n\n- Слиты PR #16, #17, #18, #19, затем #20 (`chore(release): 2.4.0`, версия `2.4.0+28`), затем #21 (не публиковать smoke-логи как ассеты).\n- Тег `v2.4.0` на merge-коммите `65df2d5`; прогон [50679814472](https://github.com/SCP073-Kain/diagnostics-app/actions/runs/50679814472) — все job success, публикация в оба репозитория.\n- Проверено на опубликованных артефактах: `releases/latest` = v2.4.0; APK `versionCode=28 versionName=2.4.0` (aapt2); DMG: инстр
+
+[bash] rm -rf /tmp/rel-assets /tmp/rel-check; cd /Users/diotim/Downloads/phone_intake_flutter; for w in device-stats linux-release desktop-updater autoupdate-doc; do git worktree remove --force "/tmp/diag-wt/$w" 2>&1 | tail -1; done; git worktree list; git branch --list | head -12; gh release view v2.4.0 --repo SCP073-Kain/diagnostics-app --json tagName,publishedAt --jq '"\(.tagName) published \(.publishedAt)"'
+
+[bash] echo "=== запущенные экземпляры:"; pgrep -fl "phone_intake_flutter.app/Contents/MacOS" | cut -c1-140; echo "=== /Applications:"; for a in /Applications/*.app; do n=$(/usr/libexec/PlistBuddy -c "Print :CFBundleName" "$a/Contents/Info.plist" 2>/dev/null); case "$n" in Диагностика|Diagnostics*) echo "FOUND: $a"; /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" "$a/Contents/Info.plist"; xattr "$a" 2>/dev/null | sed 's/^/  xattr: /'; codesign --verify --deep --strict "$a" >/dev/null 2>&1 && echo "  seal OK" || echo "  SEAL BAD";; esac; done; L=~/Library/Con
+
+[bash] U=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/updates; ls -la "$U" | head; for f in "$U"/*.dmg; do echo "--- $f"; xattr -l "$f" 2>/dev/null | sed 's/^/  /'; done; echo "=== quarantine на установленном приложении:"; xattr -l /Applications/phone_intake_flutter.app | head -3; echo "=== syspolicyd/Gatekeeper отказы (последние 40 мин):"; log show --last 40m --predicate '(process == "syspolicyd" AND eventMessage CONTAINS "_denied") OR eventMessage CONTAINS "XprotectBehavior" OR (process == "Gatekeeper" AND eventMessage CONTAINS
+
+[bash] U=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/updates; echo "=== xattr -d из обычного shell (вне песочницы):"; xattr -d com.apple.quarantine "$U/diagnostics-2.4.0-macos-aarch64.dmg" && echo "removed, exit=$?"; xattr -l "$U/diagnostics-2.4.0-macos-aarch64.dmg" | grep -c quarantine; echo "=== отказы песочницы для xattr/open от приложения (последние 2 ч):"; log show --last 2h --predicate 'eventMessage CONTAINS "deny" AND (eventMessage CONTAINS "xattr(" OR eventMessage CONTAINS "phone_intake_flutter(")' --style compact 2>/dev
+
+[bash] xattr -dr com.apple.quarantine /Applications/phone_intake_flutter.app && echo "quarantine removed"; xattr /Applications/phone_intake_flutter.app 2>/dev/null | sed 's/^/  осталось: /'; codesign --verify --deep --strict /Applications/phone_intake_flutter.app && echo "seal OK"; open /Applications/phone_intake_flutter.app && echo "launch command sent"; sleep 8; pgrep -fl "phone_intake_flutter.app/Contents/MacOS" | cut -c1-120; L=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/logs; tail -2 "$L/updater.log" | cut -c1-180
+
+[bash] A=/Applications/phone_intake_flutter.app; echo "=== файлы с карантином до чистки:"; find "$A" -xattr com.apple.quarantine 2>/dev/null | wc -l; find "$A/Contents/Resources/bin" -exec chmod u+w {} + 2>/dev/null; xattr -dr com.apple.quarantine "$A" 2>&1 | head -2; echo "=== файлы с карантином после:"; find "$A" -xattr com.apple.quarantine 2>/dev/null | wc -l; echo "=== вернуть режимы инструментов:"; find "$A/Contents/Resources/bin" -type f ! -name adb -exec chmod 555 {} +; chmod 755 "$A/Contents/Resources/bin/adb"; ls -la "$A/Contents/Resources/bin" | sed -n 3,6p; echo "=== тест запуска инструмен
+
+[bash] sleep 12; L=~/Library/Containers/com.example.phoneIntakeFlutter/Data/Library/Application\ Support/com.example.phoneIntakeFlutter/logs; echo "=== updater.log после запуска 2.4.0:"; tail -4 "$L/updater.log" | cut -c1-190; echo "=== device.log (записи от установленного экземпляра):"; tail -3 "$L/device.log" | cut -c1-150; grep -c " -> exit 0" "$L/device.log"; echo "=== процесс жив:"; pgrep -fl "/Applications/phone_intake_flutter.app/Contents/MacOS" | cut -c1-80
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git switch -c fix/updater-quarantine-handling origin/main && grep -n "_installMacOs" -A 40 lib/services/updater/desktop_update_installer.dart | sed -n 1,50p && grep -n "onLog\|runCommand" lib/services/updater/update_bootstrap.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && sed -n 1,75p lib/services/updater/desktop_update_installer.dart && grep -n "class DesktopUpdateInstaller" -A 25 lib/services/updater/desktop_update_installer.dart | sed -n 1,30p
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && python3 - <<'PYEOF'
+p='lib/services/updater/desktop_update_installer.dart'
+s=open(p).read()
+
+old_ctor='''    this.runCommand,
+    this.onLog,
+    this.xdgOpenPath = '/usr/bin/xdg-open','''
+new_ctor='''    this.runCommand,
+    this.onLog,
+    this.macOsVolumeName = 'Diagnostics',
+    this.volumePresent,
+    this.xdgOpenPath = '/usr/bin/xdg-open','''
+assert old_ctor in s
+s=s.replace(old_ctor,new_ctor,1)
+
+old_fields='''  /// Diagnostic sink (a nonzero `xattr` exit code is logged, not fatal).
+  final void Function(String message)? onLog;
+'''
+new_f
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && python3 - <<'PYEOF'
+p='lib/services/updater/update_bootstrap.dart'
+s=open(p).read()
+s=s.replace("import 'dart:io';","import 'dart:async';\nimport 'dart:io';",1)
+old='''    final UpdateInstaller installer =
+        androidInstaller ??
+        DesktopUpdateInstaller(
+          currentExecutablePath: Platform.resolvedExecutable,
+        );'''
+new='''    final UpdateInstaller installer = androidInstaller ??
+        DesktopUpdateInstaller(
+          currentExecutablePath: Platform.resolvedExecutable,
+          // The install steps are best effort (
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && grep -n -B3 -A12 "DesktopUpdateInstaller(" lib/services/updater/update_bootstrap.dart | head -22 && grep -n "^import" lib/services/updater/update_bootstrap.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && python3 - <<'PYEOF'
+p='lib/services/updater/update_bootstrap.dart'
+s=open(p).read()
+s=s.replace("import 'dart:ffi' show Abi;\nimport 'dart:io';","import 'dart:async';\nimport 'dart:ffi' show Abi;\nimport 'dart:io';",1)
+old='''    final UpdateInstaller installer =
+        androidInstaller ??
+        DesktopUpdateInstaller(
+          currentExecutablePath: Platform.resolvedExecutable,
+          appImagePath: _appImagePath(),
+          isDebInstall: Platform.resolvedExecutable.startsWith(
+            '/opt/diagnostics-app/',
+          ),
+        
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && grep -n -m1 -B6 -A24 "test('macOS refuses an archive" test/updater/desktop_update_installer_test.dart && grep -n "class .*Fake\|List<String> _commands\|_Log\|logs" test/updater/desktop_update_installer_test.dart | head -12
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && cat >> test/updater/desktop_update_installer_test.dart.tmp <<'EOF'
+EOF
+rm test/updater/desktop_update_installer_test.dart.tmp; python3 - <<'PYEOF'
+p='test/updater/desktop_update_installer_test.dart'
+s=open(p).read()
+anchor='''  test('reports an unknown AppImage path instead of touching files', () async {'''
+tests='''  test('macOS strips quarantine, verifies it and strips the volume', () async {
+    final commands = <String>[];
+    final logs = <String>[];
+    ProcessResult ok(String exe, List<String> args) =>
+        ProcessResult(0, 0, '', ''
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && python3 - <<'PYEOF'
+p='test/updater/desktop_update_installer_test.dart'
+s=open(p).read()
+start=s.index("  test('macOS strips quarantine, verifies it and strips the volume'")
+end=s.index("  test('reports an unknown AppImage path instead of touching files'")
+clean='''  test('macOS strips quarantine, verifies it and strips the volume', () async {
+    final commands = <String>[];
+    final logs = <String>[];
+    var probes = 0;
+    final installer = DesktopUpdateInstaller(
+      currentExecutablePath: '/Applications/Intake.app/Contents/MacOS/Intak
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && flutter test test/updater/desktop_update_installer_test.dart --plain-name "macOS strips quarantine, verifies it and strips the volume" 2>&1 | grep -v "^$" | sed -n 3,25p | cut -c1-200
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/services/updater/desktop_update_installer.dart","new_string":"    // Awaited: the strip must land before the user drags the app; the poll\n    // is bounded (~10 s) and every step is logged.\n    await _stripQuarantineFromVolume();","old_string":"    unawaited(_stripQuarantineFromVolume());"}
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && flutter analyze 2>&1 | tail -1 && flutter test 2>&1 | tail -1
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && flutter test test/updater/desktop_update_installer_test.dart --plain-name "macOS strips quarantine" 2>&1 | grep -B2 -A8 "Expected\|Actual" | head -20 | cut -c1-200
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/updater/desktop_update_installer_test.dart","new_string":"    expect(\n      commands.where((c) => c.contains('xattr -d ')),\n      hasLength(2),\n    );","old_string":"    expect(commands.where((c) => c.contains('xattr -d')), hasLength(2));"}
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && flutter analyze 2>&1 | tail -1 && flutter test 2>&1 | tail -1
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git add -A && git status --short | grep -v "^??" && git commit -q -m "fix(updater): verify quarantine stripping, clear the mounted volume and guide through Open Anyway" && git push -q -u origin fix/updater-quarantine-handling && gh pr create --repo SCP073-Kain/diagnostics-app --base main --head fix/updater-quarantine-handling --title "fix(updater): карантин DMG переживает снятие изнутри песочницы — проверять, чистить том и объяснять «Открыть в любом случае»" --body "$(cat <<'EOF'
+## Инцидент v2.4.0 (2026-12-21)
+
+Пользователь провёл OTA до 2.4.
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git rm -q --cached docs/progress-2026-12-20.md && grep -q "progress-" .gitignore || printf '\n# Manager progress notes stay out of the repository\n docs/progress-*.md\n' >> .gitignore; sed -i '' 's/^ docs\/progress-\*\.md$/docs\/progress-*.md/' .gitignore; tail -3 .gitignore && git add .gitignore && git commit -q -m "chore: keep manager progress notes out of the repository" && git push -q && gh pr checks 22 --repo SCP073-Kain/diagnostics-app --watch --interval 20 > logs/lead-pr22.log 2>&1; echo "exit=$?"; gh pr checks 22 --repo SCP073-Kain/dia
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; sleep 30; gh pr checks 22 --repo SCP073-Kain/diagnostics-app --watch --interval 20 > logs/lead-pr22.log 2>&1; echo "exit=$?"; gh pr checks 22 --repo SCP073-Kain/diagnostics-app | awk '{print $1, $2}' | head -8; gh pr merge 22 --repo SCP073-Kain/diagnostics-app --merge 2>&1 | tail -1; git fetch -q && git switch main -q 2>/dev/null; git merge --ff-only -q origin/main; git log --oneline -2
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; gh pr checks 22 --repo SCP073-Kain/diagnostics-app 2>/dev/null | grep fail; RUN=$(gh run list --repo SCP073-Kain/diagnostics-app --workflow=test.yml --limit 5 --json databaseId,headBranch,conclusion --jq '.[]|select(.headBranch=="fix/updater-quarantine-handling")|.databaseId' | head -1); echo "RUN=$RUN"; gh run view "$RUN" --repo SCP073-Kain/diagnostics-app --log-failed 2>/dev/null | grep -E "Failing tests|\[E\]|Expected|Actual|Some tests failed" | head -12 | cut -c1-220
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; gh run view 50683940025 --repo SCP073-Kain/diagnostics-app --log-failed 2>/dev/null | grep -A12 "strips quarantine, verifies it" | grep -v "^test.*0[0-9]:" | head -30 | cut -c1-230; echo ===; gh run view 50683940025 --repo SCP073-Kain/diagnostics-app --log-failed 2>/dev/null | grep -B2 -A10 "Expected:" | head -40 | cut -c1-230
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git switch -c fix/updater-quarantine-tests origin/main -q && python3 - <<'PYEOF'
+p='test/updater/desktop_update_installer_test.dart'
+s=open(p).read()
+old='''      currentExecutablePath: '/Applications/Intake.app/Contents/MacOS/Intake',
+      macOsHost: true,
+      macOsVolumeName: 'Diagnostics','''
+new='''      currentExecutablePath: '/Applications/Intake.app/Contents/MacOS/Intake',
+      linuxHost: false,
+      macOsHost: true,
+      windowsHost: false,
+      macOsVolumeName: 'Diagnostics','''
+assert old in s
+s=s.replace(old,new,1)
+old2='''  
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; gh pr checks 23 --repo SCP073-Kain/diagnostics-app --watch --interval 20 > logs/lead-pr23.log 2>&1; echo "exit=$?"; gh pr checks 23 --repo SCP073-Kain/diagnostics-app | awk '{print $1, $2}' | head -8
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && gh pr merge 23 --repo SCP073-Kain/diagnostics-app --merge 2>&1 | tail -1; git fetch -q; git switch main -q 2>/dev/null; git merge --ff-only -q origin/main; git log --oneline -2; python3 - <<'PYEOF'
+p='docs/progress-2026-12-20.md'
+s=open(p).read()
+s=s.replace('## Итог (23:30)','''## Инцидент «не удалось открыть программу» (00:30–01:00, 2026-12-21)
+
+- Пользователь провёл OTA до 2.4.0 (скачивание/SHA-256/DMG — всё по журналу), перенёс приложение в /Applications — запуск заблокирован. Причина: DMG из контейнера нёс карантин — снятие `xattr -d` изн
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; ls docs/device-stats-fixed-2026-12-20.webp 2>&1; cat > docs/progress-2026-12-20.md <<'EOF'
+# PROGRESS — 2026-12-20/21 (менеджер: lead) — ИТОГ ЦИКЛА
+
+Итоговый журнал цикла «устройства и обновления» (полные доказательства — в
+описаниях PR #16–#23 и в сообщениях отчётов; файл намеренно вне git).
+
+## Слито в main (в порядке слияния)
+- #16 fix/device-stats-bundle-adb — Задача 2: adb bundle-first, журнал adb
+  (device.log), причины «недоступно», экспорт диагностики, ADB_SERVER_SOCKET,
+  Cellar→@executable_path, переподпись бандла с entitlements, лицен
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git switch main -q && git merge --ff-only -q origin/main; grep -E '^version:' pubspec.yaml && gh release list --repo SCP073-Kain/diagnostics-app --limit 3 | head -3 && git switch -c release/v2.4.1 -q && python3 - <<'PYEOF'
+p='pubspec.yaml'
+s=open(p).read()
+s=s.replace('version: 2.4.0+28','version: 2.4.1+29',1)
+open(p,'w').write(s)
+p='CHANGELOG.md'
+s=open(p).read()
+old='''## [Unreleased]
+
+## [2.4.0] — 2026-12-20'''
+new='''## [Unreleased]
+
+## [2.4.1] — 2026-12-21
+
+Патч обновления на macOS: первый запуск после установки через DMG больше
+не должен
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git add pubspec.yaml CHANGELOG.md && git commit -q -m "chore(release): 2.4.1" && git push -q -u origin release/v2.4.1 && gh pr create --repo SCP073-Kain/diagnostics-app --base main --head release/v2.4.1 --title "chore(release): 2.4.1" --body "Патч 2.4.1+29 (versionCode 29 > 28): фикс карантинной обработки DMG-обновления (#22) и тестов (#23). Тег — после слияния." 2>&1 | tail -1 && gh pr checks release/v2.4.1 --repo SCP073-Kain/diagnostics-app --watch --interval 20 > logs/lead-rel241-checks.log 2>&1; echo "exit=$?"; gh pr checks release/v2.4.1 
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; sleep 30; gh pr checks 24 --repo SCP073-Kain/diagnostics-app --watch --interval 20 > logs/lead-pr24.log 2>&1; echo "exit=$?"; gh pr checks 24 --repo SCP073-Kain/diagnostics-app | awk '{print $1, $2}' | head -8
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && gh pr merge 24 --repo SCP073-Kain/diagnostics-app --merge 2>&1 | tail -1; git fetch -q && MERGE=$(git rev-parse origin/main) && git tag -a v2.4.1 -m "Diagnostics 2.4.1 (build 29): DMG quarantine handling for the macOS updater" "$MERGE" && git push -q origin v2.4.1 && sleep 12 && RUN=$(gh run list --repo SCP073-Kain/diagnostics-app --workflow=release.yml --limit 1 --json databaseId --jq '.[0].databaseId') && echo "RUN=$RUN" && git switch main -q && git merge --ff-only -q origin/main && git log --oneline -1
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && gh run watch 50686794263 --repo SCP073-Kain/diagnostics-app --exit-status --interval 30 > logs/lead-rel241-run.log 2>&1; echo "RELEASE_EXIT=$?" >> logs/lead-rel241-run.log
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter; tail -1 logs/lead-rel241-run.log; gh run view 50686794263 --repo SCP073-Kain/diagnostics-app --json conclusion,jobs --jq '.conclusion, (.jobs[]|"\(.conclusion)\t\(.name)")'; echo "=== assets:"; gh release view v2.4.1 --repo SCP073-Kain/diagnostics-app --json isPrerelease,assets --jq '.isPrerelease, (.assets[]|"\(.name)\t\(.size)")'
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && rm -rf /tmp/rel241 && mkdir /tmp/rel241 && cd /tmp/rel241 && echo "=== releases/latest:"; curl -s https://api.github.com/repos/SCP073-Kain/diagnostics-app/releases/latest | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['tag_name'], d['prerelease'])"; gh release download v2.4.1 --repo SCP073-Kain/diagnostics-app -p "*.dmg" -p "*.apk" -p "SHA256SUMS" -p "latest.json" --clobber; shasum -a 256 diagnostics-2.4.1-*.dmg diagnostics-2.4.1-*.apk; echo "=== SHA256SUMS (релиз):"; cat SHA256SUMS; echo "=== latest.json:"; python3 -c "import 
+
+[bash] echo "=== mirror assets:"; gh release view v2.4.1 --repo SCP073-Kain/diagnostics-app-releases --json assets --jq '.assets[]|"\(.name)\t\(.size)"'; echo "=== mirror latest.json URLs:"; gh release download v2.4.1 --repo SCP073-Kain/diagnostics-app-releases -p latest.json -O - --clobber 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['version'], d['version_code']); [print(' ', k, v['url'].split('/')[3]+'/'+v['url'].split('/')[4]) for k,v in d['platforms'].items()]"; echo "=== дайджесты совпадают с основным (APK):"; gh release view v2.4.1 --repo SCP073-Kain/diagnostics-a
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/docs/progress-2026-12-20.md","new_string":"# PROGRESS — 2026-12-20/21 (менеджер: lead) — ИТОГ ЦИКЛА\n\n## Релиз v2.4.1 (01:00–01:20, 2026-12-21)\n\n- #24 chore(release): 2.4.1 → тег v2.4.1, прогон 50686794263 — все job success,\n  публикация в оба репозитория; ассеты чистые (без smoke-логов — работает #21).\n- Проверено на опубликованных артефактах: releases/latest = v2.4.1; APK\n  2.4.1(29); DMG: 31 инструмент (adb 0755 — фикс #22 присутствует), 7 лицензий,\n  seal OK, песочница; локальные хеши = SHA256SUMS; latest.json — 5 ключей,\n 
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && head -5 docs/progress-2026-12-20.md && python3 - <<'PYEOF'
+p='docs/progress-2026-12-20.md'
+s=open(p).read()
+block='''
+## Релиз v2.4.1 (01:00–01:20, 2026-12-21)
+
+- #24 chore(release): 2.4.1 → тег v2.4.1, прогон 50686794263 — все job success,
+  публикация в оба репозитория; ассеты чистые (без smoke-логов — работает #21).
+- Проверено на опубликованных артефактах: releases/latest = v2.4.1; APK
+  2.4.1(29); DMG: 31 инструмент (adb 0755 — фикс #22 присутствует), 7 лицензий,
+  seal OK, песочница; локальные хеши = SHA256SUMS; latest.json — 5 ключей,
+ 
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/docs/progress-2026-12-20.md","new_string":"# PROGRESS — 2026-12-20/21 (менеджер: lead) — ИТОГ ЦИКЛА\n\n## Релиз v2.4.1 (01:00–01:20, 2026-12-21)\n\n- #24 chore(release): 2.4.1 → тег v2.4.1, прогон 50686794263 — все job success,\n  публикация в оба репозитория; ассеты чистые (без smoke-логов — работает #21).\n- Проверено на опубликованных артефактах: releases/latest = v2.4.1; APK\n  2.4.1(29); DMG: 31 инструмент (adb 0755 — фикс #22 присутствует), 7 лицензий,\n  seal OK, песочница; локальные хеши = SHA256SUMS; latest.json — 5 ключей,\n 

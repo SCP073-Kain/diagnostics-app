@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_accessibility.dart';
 import '../theme/app_dimens.dart';
+import '../theme/app_theme_colors.dart';
 import '../theme/design_tokens.dart';
 import '../ui/motion/motion.dart';
 
@@ -715,9 +716,20 @@ class _AppExpandablePanelState extends State<AppExpandablePanel> {
 
   @override
   Widget build(BuildContext context) {
-    final bodySmall =
-        Theme.of(context).textTheme.bodySmall ?? const TextStyle();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final tokens = AppThemeColors.of(context);
+    final bodySmall = theme.textTheme.bodySmall ?? const TextStyle();
+    // Panel chrome follows the theme tokens: opaque container fill, hairline
+    // border and secondary text from [AppThemeColors] (never a translucent
+    // surface that lets the page read through).
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+      side: BorderSide(color: tokens.cardBorder),
+    );
     return Card(
+      color: scheme.surfaceContainerLow,
+      shape: shape,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -748,14 +760,18 @@ class _AppExpandablePanelState extends State<AppExpandablePanel> {
                               if (widget.subtitle != null) ...[
                                 const SizedBox(height: 4),
                                 DefaultTextStyle(
-                                  style: bodySmall,
+                                  style: bodySmall.copyWith(
+                                    color: tokens.secondaryText,
+                                  ),
                                   child: widget.subtitle!,
                                 ),
                               ],
                               if (widget.summary != null) ...[
                                 const SizedBox(height: 4),
                                 DefaultTextStyle(
-                                  style: bodySmall,
+                                  style: bodySmall.copyWith(
+                                    color: tokens.secondaryText,
+                                  ),
                                   child: widget.summary!,
                                 ),
                               ],
@@ -773,7 +789,10 @@ class _AppExpandablePanelState extends State<AppExpandablePanel> {
                             context,
                             AppDimens.rotationDuration,
                           ),
-                          child: const Icon(Icons.expand_more),
+                          child: Icon(
+                            Icons.expand_more,
+                            color: tokens.secondaryText,
+                          ),
                         ),
                       ],
                     ),

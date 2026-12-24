@@ -1,0 +1,106 @@
+[bash] ls -a "$PWD"; ls -a ~/.claude/skills 2>/dev/null; find ~ -maxdepth 6 -name "android-display-refresh-rate-debugging" -not -path "*/Library/*" 2>/dev/null
+
+[bash] ls -a .dsh; find .dsh -iname "*refresh*" 2>/dev/null; find ~/.dsh ~/Library -maxdepth 6 -iname "*display-refresh*" 2>/dev/null | head
+
+[bash] ls .dsh/skills; find .dsh/skills -name "SKILL.md" | head -20
+
+[bash] grep -rl "android-display-refresh-rate-debugging" . --exclude-dir=build --exclude-dir=.git 2>/dev/null | head; mdfind -name "android-display-refresh-rate-debugging" 2>/dev/null | head; find "$HOME/Library/Application Support" -maxdepth 6 -iname "*display-refresh*" 2>/dev/null | head
+
+[bash] ls ~/.dsh/skills/ 2>/dev/null; ls ~/.dsh 2>/dev/null; ls ~/.claude/skills 2>/dev/null
+
+[bash] ls ~/.dsh/skills; find ~/.dsh -maxdepth 4 -iname "*refresh*" -o -maxdepth 4 -iname "*draft*" 2>/dev/null | head
+
+[bash] grep -rl "android-display-refresh-rate-debugging" ~/.dsh 2>/dev/null | head; echo ---; find ~/Downloads ~/Documents -maxdepth 3 -iname "*display-refresh*" 2>/dev/null | head
+
+[bash] python3 -c "
+import json
+d=json.load(open('/Users/diotim/.dsh/storages/session_projcache/sessions/session-e270793a-19b1-49a2-b2f4-f38596b08b4b.json'))
+def walk(o,p=''):
+    if isinstance(o,dict):
+        for k,v in o.items(): walk(v,p+'/'+str(k))
+    elif isinstance(o,list):
+        for i,v in enumerate(o): walk(v,p+f'[{i}]')
+    elif isinstance(o,str) and 'refresh-rate' in o:
+        print(p, '->', o[:300])
+walk(d)" 2>&1 | head -30
+
+[bash] mdfind "kMDItemFSName == 'SKILL.md'" 2>/dev/null | head -40; echo ===; find ~ -maxdepth 8 -type d -name "android-display-refresh-rate-debugging" 2>/dev/null | grep -v Library | head
+
+[bash] ls -R ~/.dsh/profiles 2>/dev/null | head -50; echo ===; find ~/.dsh/profiles ~/.dsh/cache -iname "*refresh*" 2>/dev/null | head
+
+[bash] find "$HOME/Downloads" "$HOME/Documents" "$HOME/Projects" "$HOME/dev" "$HOME/work" -maxdepth 5 -type d \( -name "android-display-refresh-rate-debugging" -o -name "display-refresh*" \) 2>/dev/null | head; echo ===; grep -rl "display-refresh-rate-debugging" "$HOME/Downloads" "$HOME/Documents" 2>/dev/null | head
+
+[bash] mdfind -onlyin ~ "android-display-refresh-rate-debugging" 2>/dev/null | head; echo ===; ls -lt ~/Downloads | head -30
+
+[bash] grep -rl "display-refresh-rate-debugging" ~/.dsh/sessions ~/dsh-plugins "$HOME/Library/Application Support/DeepSeek Harness" 2>/dev/null | head; echo ===; ls ~/dsh-plugins 2>/dev/null; ls "$HOME/Library/Application Support" | grep -i -E "deepseek|dsh"
+
+[bash] ls "$HOME/Library/Application Support/DeepSeek Harness"; grep -rl "display-refresh-rate-debugging" "$HOME/Library/Application Support/DeepSeek Harness" 2>/dev/null | head -5
+
+[bash] grep -rl "display-refresh-rate-debugging" "$HOME/Downloads/dsh-session-session-7ef013fe-4424-48bd-90a7-e3a1e508efb6 2" "$HOME/Downloads/dsh-session-session-7ef013fe-4424-48bd-90a7-e3a1e508efb6" 2>/dev/null | head; echo done
+
+[bash] ls ~/.dsh/sessions | head -30; find ~/.dsh/sessions -maxdepth 2 -name "*skill*" 2>/dev/null | head
+
+[bash] ls -R ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- | head -60
+
+[bash] grep -rl "display-refresh-rate-debugging" ~/.dsh/sessions 2>/dev/null | head; echo done
+
+[bash] ls ~/Documents/deepseek-harness-default-workspace 2>/dev/null; grep -rl "display-refresh-rate-debugging" ~/Documents/deepseek-harness-default-workspace 2>/dev/null | head; echo done
+
+[bash] kill %1 2>/dev/null; git -C "$PWD" log --oneline -5 -- .dsh/skills 2>/dev/null; git -C "$PWD" status --short .dsh 2>/dev/null; ls -la .dsh/skills/*/ | head -40; find . -maxdepth 4 -name "*refresh*" 2>/dev/null | grep -v build | head
+
+[bash] git worktree list; git branch -a | head
+
+[bash] find /private/tmp/bisect-796 /private/tmp/polish2-base -maxdepth 4 -iname "*refresh*" 2>/dev/null | head; ls /private/tmp/bisect-796/.dsh/skills /private/tmp/polish2-base/.dsh/skills 2>/dev/null
+
+[bash] unzip -l "$HOME/Downloads/dsh-session-session-7ef013fe-4424-48bd-90a7-e3a1e508efb6.zip" 2>/dev/null | grep -i "refresh" | head; echo ---; grep -r "display-refresh-rate-debugging" "$HOME/.dsh/storages" -l 2>/dev/null | head
+
+[bash] find /tmp /private/tmp /var/folders -maxdepth 6 -type d -name "android-display-refresh-rate-debugging" 2>/dev/null | head; grep -rl "display-refresh-rate-debugging" /private/tmp --include="SKILL.md" 2>/dev/null | head; echo done
+
+[bash] ls ~/.Trash 2>/dev/null | grep -i -E "refresh|skill" | head; mdfind -onlyin ~ "kMDItemFSName == 'android-display-refresh-rate-debugging*'" | head; echo done
+
+[write] ---
+name: android-display-refresh-rate-debugging
+description: >-
+  Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS.
+  Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate)
+  в покое, при скролле и на холодном старте. Проверка vote через
+  dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE,
+  FrameRateOverrides). Проверка настроек (settings list global/system/secure)
+  и термальных ограничений. Сверка git log по android/ и display-коду
+  как критерий «регресс не внесён нашей веткой». Использовать, когда
+  приложение не де
+
+[bash] python3 - <<'EOF'
+import re, sys
+try:
+    import yaml
+except ImportError:
+    sys.exit("pyyaml недоступен")
+text = open('.dsh/skills/android-display-refresh-rate-debugging/SKILL.md', encoding='utf-8').read()
+m = re.match(r'^---\n(.*?)\n---\n', text, re.S)
+fm = m.group(1)
+data = yaml.safe_load(fm)
+assert set(data) == {'name', 'description'}, data.keys()
+assert '\t' not in fm, "табы в frontmatter"
+# двоеточие+пробел вне блока >- :
+lines = fm.split('\n')
+outside = [l for l in lines if ': ' in l and not l.startswith('  ') and not l.startswith('description')]
+print("YAML OK, keys:", sorted(data))
+p
+
+[bash] for py in python3.12 python3.11 /usr/bin/python3; do command -v $py >/dev/null && $py -c "import yaml" 2>/dev/null && echo "HAS_YAML: $py"; done; ls /opt/homebrew/bin/python* 2>/dev/null; command -v uv
+
+[bash] uv run --with pyyaml python - <<'EOF'
+import re
+text = open('.dsh/skills/android-display-refresh-rate-debugging/SKILL.md', encoding='utf-8').read()
+fm = re.match(r'^---\n(.*?)\n---\n', text, re.S).group(1)
+import yaml
+data = yaml.safe_load(fm)
+assert set(data) == {'name', 'description'}, data.keys()
+lines = fm.split('\n')
+outside = [l for l in lines if ': ' in l and not l.startswith('  ') and not l.startswith('description')]
+print("yaml.safe_load OK")
+print("keys:", sorted(data))
+print("name:", data['name'])
+print("colon+space вне блока >-:", outside or "нет")
+print("табы:", "нет" if '\t' not 

@@ -1,0 +1,1341 @@
+[bash] pwd; git status --short --branch; git log --oneline -15; ls -la | head -50; wc -c lib/app.dart 2>/dev/null
+
+[bash] sed -n '1,60p' pubspec.yaml; echo '--- CHANGELOG head'; sed -n '1,80p' CHANGELOG.md; echo '--- branches'; git branch -a -vv; echo '--- tags'; git tag --sort=-creatordate | head -20; echo '--- adb'; (command -v adb && adb devices -l) 2>&1 | head; echo '--- flutter'; flutter --version 2>&1 | head -5; echo '--- status'; git status --short
+
+[bash] ls lib/widgets lib/ui lib/ui/motion lib/services lib/core test | head -150
+
+[bash] grep -n -E "bottomNavigationBar|NavigationBar|BottomSheet|DraggableScrollableSheet|GestureDetector|onHorizontalDrag|onVerticalDrag|PageView|Dismissible|Draggable|ScrollAffordance|scroll_affordance|Mobile|mobile|isWide|breakpoint|Breakpoint" lib/app.dart | head -200
+
+[bash] ls -la lib/widgets/overlays; echo ---; grep -rn -E "bottomNavigationBar|BottomSheet|DraggableScrollableSheet|onHorizontalDrag|onVerticalDrag|PageView|Dismissible|NavigationBar|scroll_affordance|ScrollAffordance" lib --include='*.dart' | grep -v 'app.dart' | head -120
+
+[bash] sed -n '1,220p' README.md
+
+[bash] git log --oneline -25 -- lib/widgets/app_controls.dart; echo '--- blame 1090-1145'; git blame -L 1090,1145 --date=short lib/widgets/app_controls.dart | head -80; echo '--- bar tokens'; grep -n -E "barHeight|barRadius|barIndicatorInset|barHorizontalPadding|barVerticalPadding|barLabelFontSize|barIconSize|radiusCapsule" lib/theme/glass_tokens.dart lib/theme/app_tokens.dart lib/theme/app_dimens.dart 2>/dev/null | head -80
+
+[bash] grep -rn -E "onHorizontalDrag|onVerticalDrag|PageView|Listener\(|RawGestureDetector|AbsorbPointer|IgnorePointer|HitTestBehavior" lib/app.dart lib/widgets/app_drawer.dart lib/widgets/glass_sidebar.dart lib/widgets/app_motion.dart lib/ui/scroll_affordance.dart | head -120
+
+[bash] grep -rn -E "AppCollapsingBottomBar|AppBottomNavigationBar|mobile-bottom-bar|bottom-bar|bottom-nav" test integration_test --include='*.dart' | head -120
+
+[bash] git show --stat 6bd9f59; echo '--- app.dart diff around nav'; git show 6bd9f59 -- lib/app.dart | grep -n -E "^[-+].*(BottomNavigation|Collapsing|bottomNavigationBar|Swipe|PageView|Gesture|Drag)" | head -80; echo '--- app_controls diff summary'; git show 6bd9f59 -- lib/widgets/app_controls.dart | grep -n -E "^[-+].*(GestureDetector|onHorizontalDrag|onVerticalDrag|AppCollapsingBottomBar|onPan|Listener)" | head -80
+
+[bash] sed -n '1,220p' lib/widgets/app_motion.dart
+
+[bash] grep -n -E "class GlassSurface|GestureDetector|Listener\(|RawGestureDetector|AbsorbPointer|IgnorePointer|LiquidStretch|onTap|onPan|onHorizontal|onVertical|stretch" lib/widgets/glass_surface.dart | head -120
+
+[bash] sed -n '1,260p' test/widgets/collapsing_bar_test.dart
+
+[bash] grep -n "liquid_glass_widgets" pubspec.lock | head; PKG=$(find "$HOME/.pub-cache/hosted" -maxdepth 2 -type d -name 'liquid_glass_widgets-*' | sort | tail -1); echo "$PKG"; ls "$PKG/lib"; grep -rn -E "class GlassContainer|LiquidStretch|GestureDetector|Listener\(|onPan|onHorizontal|onVertical" "$PKG/lib" | head -120
+
+[bash] git log --oneline --all -- lib/ui/scroll_affordance.dart | head -20; echo '--- scroll affordance build'; sed -n '300,430p' lib/ui/scroll_affordance.dart
+
+[bash] ls "$HOME/Library/Android/sdk/platform-tools/adb" 2>/dev/null; "$HOME/Library/Android/sdk/platform-tools/adb" devices -l 2>&1 | head; echo '--- releases'; (gh release list --repo SCP073-Kain/diagnostics-app --limit 10 2>&1 | head -15)
+
+[bash] PKG="$HOME/.pub-cache/hosted/pub.dev/liquid_glass_widgets-1.27.0"; grep -rn "class GlassContainer" "$PKG/lib" | head; F=$(grep -rln "class GlassContainer" "$PKG/lib" | head -1); echo "FILE=$F"; grep -n -E "GestureDetector|Listener\(|RawGestureDetector|LiquidStretch|onPan|onHorizontal|onVertical|onTap|IgnorePointer|AbsorbPointer|HitTestBehavior" "$F" | head -80
+
+[bash] PKG="$HOME/.pub-cache/hosted/pub.dev/liquid_glass_widgets-1.27.0"; F=$(grep -rln "class LiquidStretch" "$PKG/lib" | head -1); echo "FILE=$F"; grep -n -E "GestureDetector|Listener\(|RawGestureDetector|onPan|onHorizontal|onVertical|HitTestBehavior|behavior|drag" "$F" | head -100
+
+[bash] PKG="$HOME/.pub-cache/hosted/pub.dev/liquid_glass_widgets-1.27.0"; sed -n '128,330p' "$PKG/lib/widgets/containers/glass_container.dart"
+
+[bash] PKG="$HOME/.pub-cache/hosted/pub.dev/liquid_glass_widgets-1.27.0"; sed -n '90,290p' "$PKG/lib/src/engine/stretch.dart"
+
+[bash] sed -n '1,140p' test/widget_test.dart; echo '--- around 330-470'; sed -n '330,470p' test/widget_test.dart
+
+[bash] grep -rn -E "drag|fling|gesture" test/widgets/app_drawer_test.dart test/widget_test.dart test/ui/*.dart | head -80
+
+[bash] sed -n '990,1085p' test/widget_test.dart; echo '--- 700-760'; sed -n '700,760p' test/widget_test.dart
+
+[bash] cat > test/widgets/_scratch_bar_test.dart <<'EOF'
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
+import 'package:phone_intake_flutter/theme/glass_tokens.dart';
+import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
+import 'package:phone_intake_flutter/widgets/app_controls.dart';
+
+void main() {
+  for (final mode in [LiquidGlassMode.off, LiquidGlassMode.full, LiquidGlassMode.simplified, LiquidGlassMode.f
+
+[bash] cat > test/widgets/_scratch_bar_test.dart <<'EOF'
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/app.dart';
+import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/widgets/app_controls.dart';
+import 'package:phone_intake_flutter/widgets/launch_intro.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.en
+
+[bash] ps aux | grep -E "flutter_tester|flutter_tools" | grep -v grep | head -10
+
+[bash] kill 30102 2>/dev/null || true; sleep 1; cat > test/widgets/_scratch_bar_test.dart <<'EOF'
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/app.dart';
+import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/widgets/app_controls.dart';
+import 'package:phone_intake_flutter/widgets/launch_intro.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+voi
+
+[bash] ls -la dist dist/android dist/release-* 2>/dev/null | head -80; echo '--- installed'; "$HOME/Library/Android/sdk/platform-tools/adb" shell dumpsys package com.example.phone_intake_flutter | grep -E "versionName|versionCode|firstInstallTime|lastUpdateTime" | head
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+mkdir -p logs/qa
+{
+echo "model=$(adb shell getprop ro.product.model)"
+echo "android=$(adb shell getprop ro.build.version.release)"
+echo "wm_size:"; adb shell wm size
+echo "wm_density:"; adb shell wm density
+echo "font_scale=$(adb shell settings get system font_scale)"
+echo "animator=$(adb shell settings get global animator_duration_scale)"
+echo "transition=$(adb shell settings get global transition_animation_scale)"
+echo "window=$(adb shell settings get global window_animation_scale)"
+echo "accel_rot=$(adb shell settings get system a
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb exec-out screencap -p > logs/qa/current.png
+sips -g pixelWidth -g pixelHeight logs/qa/current.png | tail -2
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell monkey -p com.example.phone_intake_flutter -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 5
+adb exec-out screencap -p > logs/qa/app-home.png
+sips -g pixelWidth -g pixelHeight logs/qa/app-home.png | tail -2
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell input swipe 900 2400 500 2400 300
+sleep 2
+adb exec-out screencap -p > logs/qa/after-swipe-left.png
+sips -g pixelWidth -g pixelHeight logs/qa/after-swipe-left.png | tail -2
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell input tap 190 2400
+sleep 1.5
+adb exec-out screencap -p > logs/qa/tab-intake.png
+adb shell input swipe 900 2400 450 2400 250
+sleep 1.5
+adb exec-out screencap -p > logs/qa/intake-swipe-left.png
+echo done
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell pidof com.example.phone_intake_flutter || echo "app not running"
+adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -3
+adb logcat -d -t 300 2>/dev/null | grep -i -E "phone_intake|flutter|FATAL EXCEPTION|AndroidRuntime" | tail -30
+
+[bash] sed -n '1,260p' lib/ui/motion/motion.dart; echo '--- accessibility'; sed -n '1,240p' lib/theme/app_accessibility.dart
+
+[bash] grep -n -E "radiusCapsule|class AppTokens|springIndicator|springStandard|Motion\.standard|class Motion|static const" lib/theme/app_tokens.dart lib/theme/design_tokens.dart lib/theme/glass_tokens.dart | head -120; echo '--- l10n files'; ls lib/l10n | head; echo '--- arb tail'; tail -60 lib/l10n/app_ru.arb; echo '--- en tail'; tail -40 lib/l10n/app_en.arb
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell am force-stop com.example.phone_intake_flutter
+adb shell monkey -p com.example.phone_intake_flutter -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 6
+adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -1
+adb exec-out screencap -p > logs/qa/relaunch.png
+sips -g pixelWidth -g pixelHeight logs/qa/relaunch.png | tail -2
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb devices -l; sleep 3; adb devices -l
+
+[bash] sed -n '1,80p' lib/widgets/app_controls.dart; echo '--- l10n.yaml'; cat l10n.yaml; echo '--- arb keys count'; grep -c '^  "' lib/l10n/app_ru.arb lib/l10n/app_en.arb; echo '--- bottomBar keys existing'; grep -n -i -E "bottom|swipe|collapse|expand|handle|panel" lib/l10n/app_ru.arb | head -40
+
+[bash] grep -rn -E "reduceMotionOf|disableAnimationsOf" lib/widgets/app_controls.dart lib/widgets/app_drawer.dart | head -40; echo '--- AppAccessibility usage in app'; grep -n "AppAccessibility" lib/app.dart | head -20
+
+[bash] grep -rn "LogicalKeyboardKey\|CallbackShortcuts\|SingleActivator" lib test | head -30
+
+[bash] grep -n -E "semantics|Semantics" test/widgets/*.dart test/ui/*.dart | head -40; echo '--- semantics helpers'; grep -rn "ensureSemantics\|getSemantics" test | head -20
+
+[bash] sed -n '1,30p' lib/widgets/app_drawer.dart; sed -n '130,175p' lib/widgets/app_drawer.dart
+
+[bash] sed -n '1,260p' lib/core/semver.dart; echo '--- version usages'; grep -rn -E "2\.4\.3|2\.4\.2|appVersion|AppVersion|packageVersion|versionName|kAppVersion|currentVersion" lib test android macos ios windows linux docs README.md scripts .github 2>/dev/null | grep -v "docs/regression" | grep -v "\.lock" | head -120
+
+[bash] ls lib/services/updater; grep -rn -E "beta|prerelease|stable|channel|Version|version" lib/services/updater lib/widgets/update_ui.dart | head -160
+
+[bash] sed -n '1,240p' lib/services/updater/update_bootstrap.dart; echo '--- github_update_service 130-370'; sed -n '130,370p' lib/services/updater/github_update_service.dart
+
+[bash] grep -n -E "versionString|APP_VERSION|UPDATE_CHANNEL|UPDATE_RELEASES|versionOverride|currentVersion" lib/services/updater/update_bootstrap.dart lib/app.dart lib/widgets/update_ui.dart scripts/*.sh .github/workflows/*.yml 2>/dev/null | head -100; echo '--- about screen version'; grep -n -E "Версия приложения|appVersion|versionString|Версия" lib/app.dart lib/widgets/update_ui.dart lib/l10n/app_ru.arb | head -40
+
+[bash] grep -rn -E "2\.4\.[0-9]|aboutVersion|APP_VERSION|versionString|Version" test --include='*.dart' | grep -v -E "AppVersion\.|currentVersion:|version:|versionName|versionCode" | head -80; echo '--- pubspec/lock version refs in docs'; grep -rn -E "2\.4\.3" docs README.md CHANGELOG.md scripts .github 2>/dev/null | grep -v regression | head -60
+
+[bash] sed -n '1,120p' scripts/build-android.sh; echo '--- build-macos'; sed -n '1,90p' scripts/build-macos.sh; echo '--- release yml 1-130'; sed -n '1,130p' .github/workflows/release.yml
+
+[bash] ls -la dist/release-2.4.3-beta.2; echo '--- README'; sed -n '1,200p' dist/release-2.4.3-beta.2/README.md; echo '--- release 2.4.3 latest.json'; cat dist/release-2.4.3/latest.json | head -80; echo '--- docs/RELEASING'; sed -n '1,260p' docs/RELEASING.md
+
+[bash] git show --stat e2aba7e; git show e2aba7e -- pubspec.yaml CHANGELOG.md | head -120; echo '--- beta.1?'; git log --all --oneline --decorate | grep -i beta | head -20; echo '--- 2.2.0-beta.1 commit'; git show --stat 3415aab | head -40
+
+[bash] grep -rn -E "Версия приложения|appVersion|aboutVersion|2\.4\.3|2\.4\.2" test integration_test --include='*.dart' | head -60; echo '--- feature flags'; sed -n '1,160p' lib/core/feature_flags.dart
+
+[bash] sed -n '350,390p' test/ui/header_capsule_test.dart; echo '--- semver tests'; sed -n '1,90p' test/updater/semver_and_manifest_test.dart; echo '--- downgrade tests'; sed -n '1,120p' test/updater/downgrade_test.dart
+
+[bash] grep -n "final bool? expanded\|this.expanded" /Users/diotim/flutter/packages/flutter/lib/src/widgets/basic.dart | head; grep -n "expanded" /Users/diotim/flutter/packages/flutter/lib/src/semantics/semantics.dart | head -20
+
+[bash] sed -n '1855,1875p' /Users/diotim/flutter/packages/flutter/lib/src/widgets/basic.dart; sed -n '2660,2690p' /Users/diotim/flutter/packages/flutter/lib/src/semantics/semantics.dart
+
+[bash] sed -n '40,180p' test/localized_layout_test.dart; echo '--- app_drawer_test 100-160'; sed -n '100,160p' test/widgets/app_drawer_test.dart
+
+[bash] sed -n '96,145p' lib/theme/glass_tokens.dart
+
+[bash] git log --all -S "onVerticalDrag" --oneline -- lib/widgets/app_controls.dart lib/app.dart | head -20; echo '--- handle history'; git log --all -S "barHandle" --oneline -- lib | head; echo '--- app_controls diff 6bd9f59 around old bar removal'; git show 6bd9f59^:lib/widgets/app_controls.dart | grep -n -E "class AppBottomNavigationBar|onHorizontalDrag|onVerticalDrag|handle" | head -30
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/theme/glass_tokens.dart\n@@\n   /// Active indicator inset inside the bar.\n   static const double barIndicatorInset = 6;\n \n+  /// Bottom-bar drag handle: a capsule that tells the panel can be pulled\n+  /// down into a compact pill or pulled back up. The hit area is taller than\n+  /// the visible capsule so it stays easy to grab without enlarging the bar.\n+  static const double barHandleWidth = 36;\n+  static const double barHandleHeight = 4;\n+  static const double barHandleHitHeight = 24;\n+  st
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_controls.dart\n@@\n import 'dart:math' as math;\n \n import 'package:flutter/physics.dart';\n+import 'package:flutter/services.dart';\n import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' hide GlassStyle;\n import 'package:material_ui/material_ui.dart';\n@@\n   late final AnimationController _collapse = AnimationController(\n     vsync: this,\n     duration: MotionDurations.bottomBarCollapseDuration,\n     value: widget.collapsed ? 1 : 0,\n   );\n \n+  /// User-driven fold: 0 — 
+
+[bash] grep -n "Widget build(BuildContext context)" lib/widgets/app_controls.dart | head -20; sed -n '1040,1200p' lib/widgets/app_controls.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_controls.dart\n@@\n         child: SizedBox(\n           height: GlassTokens.barHeight,\n           child: LayoutBuilder(\n             builder: (context, constraints) {\n               final fullWidth = constraints.maxWidth;\n-              return Align(\n-                alignment: Alignment.bottomRight,\n-                child: RepaintBoundary(\n-                  // AnimatedBuilder rebuilds only the panel, never the\n-                  // screens behind it.\n-                  child: An
+
+[bash] sed -n '1230,1435p' lib/widgets/app_controls.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_controls.dart\n@@\n         child: GestureDetector(\n           behavior: HitTestBehavior.opaque,\n           onHorizontalDragStart: (_) {\n-            // Collapsed or mid-flight the drawer's barrier consumes every\n-            // touch; the strip only drags from the resting, expanded state.\n-            if (_collapse.value > 0) return;\n+            // The drawer owns the surface while open or closing; a folded\n+            // pill is a handle, not a tab strip.\n+            if (_drawe
+
+[bash] sed -n '120,250p' test/glass_structure_test.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_controls.dart\n@@\n-                if (selected != null)\n+                if (selected != null && fold < 1)\n                   Positioned(\n                     right:\n                         inset +\n@@\n                     height: diameter - inset * 2,\n                     child: IgnorePointer(\n-                      child: GlassSurface(\n-                        mode: widget.mode,\n-                        quality: widget.quality,\n-                        borderRadius: (diameter
+
+[bash] flutter gen-l10n 2>&1 | tail -20; dart format lib/widgets/app_controls.dart lib/theme/glass_tokens.dart 2>&1 | tail -10; grep -n "bottomBar" lib/l10n/app_localizations.dart lib/l10n/app_localizations_ru.dart lib/l10n/app_localizations_en.dart | head -20
+
+[bash] flutter analyze 2>&1 | tail -30
+
+[bash] flutter test test/widgets/collapsing_bar_test.dart test/localized_layout_test.dart 2>&1 | tail -40
+
+[bash] cat > test/widgets/_scratch_bar_test.dart <<'EOF'
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
+import 'package:phone_intake_flutter/theme/glass_tokens.dart';
+import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
+import 'package:phone_intake_flutter/widgets/app_controls.dart';
+
+void main() {
+  testWidgets('scratch vertical drag and tap', (tester) async {
+    await tester.binding.setSurfaceSize(const 
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('lib/widgets/app_controls.dart')
+s=p.read_text()
+s=s.replace("  void _toggleFold() {\n    if (_drawerMorph) return;", "  void _toggleFold() {\n    debugPrint('DBG toggleFold drawerMorph=$_drawerMorph fold=${_fold.value}');\n    if (_drawerMorph) return;")
+s=s.replace("          onVerticalDragStart: (_) {\n            if (_drawerMorph) return;", "          onVerticalDragStart: (_) {\n            debugPrint('DBG verticalDragStart drawerMorph=$_drawerMorph');\n            if (_drawerMorph) return;")
+s=s.replace("          onVerticalDragUpdate: (de
+
+[bash] grep -n "DBG\|onVerticalDrag" lib/widgets/app_controls.dart | head -20; sed -n '1290,1345p' lib/widgets/app_controls.dart
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('lib/widgets/app_controls.dart')
+s=p.read_text()
+s=s.replace("  void _settleFold(double target, {required double velocity}) {\n    final clamped = target.clamp(0.0, 1.0);", "  void _settleFold(double target, {required double velocity}) {\n    final clamped = target.clamp(0.0, 1.0);\n    debugPrint('DBG settleFold target=$target clamped=$clamped reduce=$_reduceMotion value=${_fold.value}');")
+s=s.replace("    final tabsOpacity = (1 - fold).clamp(0.0, 1.0);", "    debugPrint('DBG panel drawerMorph=$drawerMorph fold=$fold width=$width height=$heig
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('lib/widgets/app_controls.dart')
+s=p.read_text()
+s=s.replace("    debugPrint('DBG settleFold target=$target clamped=$clamped reduce=$_reduceMotion value=${_fold.value}');\n", "")
+s=s.replace("    debugPrint('DBG panel drawerMorph=$drawerMorph fold=$fold width=$width height=$height');\n", "")
+s=s.replace("    debugPrint('DBG toggleFold drawerMorph=$_drawerMorph fold=${_fold.value}');\n", "")
+s=s.replace("            debugPrint('DBG verticalDragStart drawerMorph=$_drawerMorph');\n", "")
+s=s.replace("            debugPrint('DBG verticalDragUpdate 
+
+[bash] cat > test/widgets/mobile_bottom_panel_test.dart <<'EOF'
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/app.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
+import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/theme/app_accessibility.dart';
+import 'package:phone_intake_flutter/theme/design_tokens.dart';
+import 'package:phone_intake_flu
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/widgets/mobile_bottom_panel_test.dart\n@@\n-    for (var step = 0; step < 3; step++) {\n+    // The first ~18 px are the gesture slop: the drag starts, then the panel\n+    // begins to follow the finger.\n+    for (var step = 0; step < 5; step++) {\n       await gesture.moveBy(const Offset(0, 8));\n       await tester.pump(const Duration(milliseconds: 16));\n     }\n@@\n-    for (var step = 0; step < 4; step++) {\n+    for (var step = 0; step < 4; step++) {\n       await gesture.moveBy(const Offset(0
+
+[bash] flutter test test/widgets/mobile_bottom_panel_test.dart 2>&1 | tail -80
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('test/widgets/mobile_bottom_panel_test.dart')
+s=p.read_text()
+s=s.replace("    await tester.sendKeyEvent(LogicalKeyboardKey.tab);\n    await tester.pump();\n    await tester.sendKeyEvent(LogicalKeyboardKey.enter);", "    await tester.sendKeyEvent(LogicalKeyboardKey.tab);\n    await tester.pump();\n    debugPrint('DBG focus=${FocusManager.instance.primaryFocus} ctx=${FocusManager.instance.primaryFocus?.context?.widget}');\n    await tester.sendKeyEvent(LogicalKeyboardKey.enter);")
+p.write_text(s)
+EOF
+flutter test test/widgets/mobile_bottom_panel
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('test/widgets/mobile_bottom_panel_test.dart')
+s=p.read_text()
+s=s.replace("debugPrint('DBG focus=${FocusManager.instance.primaryFocus} ctx=${FocusManager.instance.primaryFocus?.context?.widget}');", "final pf = FocusManager.instance.primaryFocus;\n    debugPrint('DBG focus=$pf label=${pf?.debugLabel} ink=${pf?.context?.findAncestorWidgetOfExactType<InkWell>()}');")
+p.write_text(s)
+EOF
+flutter test test/widgets/mobile_bottom_panel_test.dart --plain-name 'the handle is a semantic button' 2>&1 | grep -E "DBG|Actual|Expected" | head -10
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_controls.dart\n@@\n                           child: ExcludeSemantics(\n                             child: InkWell(\n+                              key: const ValueKey(\n+                                'bottom-bar-handle-button',\n+                              ),\n                               borderRadius: BorderRadius.circular(\n                                 AppTokens.radiusCapsule,\n                               ),\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/te
+
+[bash] dart format lib/widgets/app_controls.dart test/widgets/mobile_bottom_panel_test.dart >/dev/null; flutter test test/widgets/mobile_bottom_panel_test.dart 2>&1 | tail -50
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_controls.dart\n@@\n                 if (!drawerMorph)\n                   Positioned(\n+                    key: const ValueKey('bottom-bar-handle-slot'),\n                     top: handleHitTop,\n                     left: 0,\n                     right: 0,\n*** End Patch\n"}
+
+[bash] dart format lib/widgets/app_controls.dart >/dev/null; flutter test test/widgets/mobile_bottom_panel_test.dart --plain-name 'the handle is a semantic button' 2>&1 | tail -30
+
+[bash] flutter test test/widgets/mobile_bottom_panel_test.dart 2>&1 | tail -20
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb devices -l
+
+[bash] flutter analyze 2>&1 | tail -20
+
+[apply_patch] {"input":"*** Begin Patch\n*** Delete File: /Users/diotim/Downloads/phone_intake_flutter/test/widgets/_scratch_bar_test.dart\n*** End Patch\n"}
+
+[bash] grep -rn -E "pubspec\.yaml|versionName|2\.4\.3" test --include='*.dart' | head -30; echo '--- tracked local props?'; git ls-files | grep -E "local.properties|ephemeral|dist/" | head; echo '--- git status'; git status --short
+
+[bash] sed -n '1,240p' scripts/generate-latest-json.sh; echo '--- release-preflight beta handling'; grep -n -E "beta|prerelease|version_code|latest.json" scripts/release-preflight.sh | head -40
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/pubspec.yaml\n@@\n-version: 2.4.3-beta.2+32\n+version: 2.4.3-beta.3+33\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/CHANGELOG.md\n@@\n ## [Unreleased]\n \n+## [2.4.3-beta.3] — 2026-12-23\n+\n+Свайпы и drag-handle нижней панели на мобильных устройствах.\n+\n+### Fixed\n+\n+- Нижняя панель на Android-смартфоне снова переключает вкладки свайпом:\n+  влево — следующая вкладка, вправо — предыдущая; вкладки следуют за\n+  пальцем, а после отпускания пружина доводит выбор с учётом скорости.\n+  
+
+[bash] dart format test/updater/downgrade_test.dart >/dev/null; flutter test test/updater/downgrade_test.dart test/widgets/mobile_bottom_panel_test.dart test/widgets/collapsing_bar_test.dart 2>&1 | tail -40
+
+[bash] flutter analyze 2>&1 | tail -20
+
+[bash] flutter test 2>&1 | tee logs/qa/full-test.log | tail -30
+
+[bash] git diff --stat; git diff -- lib/widgets/app_controls.dart | sed -n '1,260p'
+
+[bash] git diff -- lib/widgets/app_controls.dart | sed -n '260,620p'
+
+[bash] cat .gitignore; echo '--- current beta release.json'; ls dist/release-2.4.3-beta.2; find dist -maxdepth 2 -name '*beta*json' -o -name 'release.json' | head
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb devices -l; date -u +%Y-%m-%dT%H:%M:%SZ
+
+[bash] python3 - <<'EOF'
+import json, re, pathlib, datetime
+root = pathlib.Path('.')
+version = '2.4.3-beta.3'
+code = 33
+changelog = (root/'CHANGELOG.md').read_text(encoding='utf-8')
+m = re.search(r'^## \[2\.4\.3-beta\.3\] — 2026-12-23\n(.*?)(?=^## \[)', changelog, re.S|re.M)
+notes = m.group(1).strip() if m else ''
+out = root/'dist'/'release-2.4.3-beta.3-draft'
+out.mkdir(parents=True, exist_ok=True)
+platforms = {
+    'android-arm64': 'diagnostics-2.4.3-beta.3-android-arm64.apk',
+    'linux-x86_64-appimage': 'diagnostics-2.4.3-beta.3-linux-x86_64.AppImage',
+    'linux-x86_64-deb': 'diagnostics-2.4.3-be
+
+[bash] git grep -n -E "2\.4\.3|2\.4\.2|version: " -- ':!docs/boosty' ':!CHANGELOG.md' | head -60
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_controls.dart\n@@\n     final selection = widget.selectedIndex;\n     if (selection != null &&\n         oldWidget.selectedIndex != selection &&\n-        _position.value.round() != selection) {\n+        _position.value.round() != selection &&\n+        // A selection this widget just committed itself already has a spring\n+        // in flight with the finger's release velocity; re-settling here\n+        // would drop that velocity.\n+        _lastNotified != selection) {\n       _settle
+
+[bash] grep -n -B6 -A8 "_lastNotified != selection" lib/widgets/app_controls.dart
+
+[bash] sed -n '945,985p' lib/widgets/app_controls.dart; echo '--- job output';
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_controls.dart\n@@\n   void didUpdateWidget(AppBottomNavigationBar oldWidget) {\n     super.didUpdateWidget(oldWidget);\n     final selection = widget.selectedIndex;\n     if (selection != null &&\n         oldWidget.selectedIndex != selection &&\n-        _position.value.round() != selection &&\n-        // A selection this widget just committed itself already has a spring\n-        // in flight with the finger's release velocity; re-settling here\n-        // would drop that velocity.\n-  
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/widgets/mobile_bottom_panel_test.dart\n@@\n   testWidgets('horizontal swipe left from the first tab switches to the next '\n       'tab in every glass mode', (tester) async {\n@@\n     }\n   });\n \n+  testWidgets('release velocity decides the tab and fold targets', (\n+    tester,\n+  ) async {\n+    await tester.binding.setSurfaceSize(const Size(360, 800));\n+    addTearDown(() => tester.binding.setSurfaceSize(null));\n+\n+    // A short fast flick (well under half a slot) still moves to the next\n+
+
+[bash] dart format lib/widgets/app_controls.dart test/widgets/mobile_bottom_panel_test.dart >/dev/null; flutter test test/widgets/mobile_bottom_panel_test.dart --plain-name 'release velocity decides' 2>&1 | tail -40
+
+[bash] grep -n -A30 "Future<void> flingFrom" /Users/diotim/flutter/packages/flutter_test/lib/src/controller.dart | head -60
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('lib/widgets/app_controls.dart')
+s=p.read_text()
+s=s.replace("            final draggedSlots = -_tabDrag.value / slotWidth;\n            final flingSlotsPerSecond =\n                -details.velocity.pixelsPerSecond.dx / slotWidth;", "            final draggedSlots = -_tabDrag.value / slotWidth;\n            final flingSlotsPerSecond =\n                -details.velocity.pixelsPerSecond.dx / slotWidth;\n            debugPrint('DBG hEnd tabDrag=${_tabDrag.value} v=${details.velocity.pixelsPerSecond.dx} slots=$flingSlotsPerSecond dragged=$draggedS
+
+[bash] sed -n '1350,1395p' /Users/diotim/flutter/packages/flutter_test/lib/src/controller.dart
+
+[bash] grep -n -A25 "Future<void> moveBy" /Users/diotim/flutter/packages/flutter_test/lib/src/test_pointer.dart | head -40; grep -n "Future<void> moveBy" /Users/diotim/flutter/packages/flutter_test/lib/src/widget_tester.dart | head
+
+[bash] grep -n -A12 "Future<void> up" /Users/diotim/flutter/packages/flutter_test/lib/src/test_pointer.dart | head -30; grep -n "Future<TestGesture> startGesture" -A15 /Users/diotim/flutter/packages/flutter_test/lib/src/controller.dart | head -30
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('lib/widgets/app_controls.dart')
+s=p.read_text()
+s=s.replace("            debugPrint('DBG hEnd tabDrag=${_tabDrag.value} v=${details.velocity.pixelsPerSecond.dx} slots=$flingSlotsPerSecond dragged=$draggedSlots');\n", "")
+p.write_text(s)
+
+p=Path('test/widgets/mobile_bottom_panel_test.dart')
+s=p.read_text()
+old = """    final rect = tester.getRect(bar());
+    await tester.flingFrom(
+      Offset(rect.center.dx, rect.bottom - 12),
+      const Offset(-30, 0),
+      1200,
+    );
+    await settleSpring(tester);
+    expect(selected.value, 1);
+
+    //
+
+[bash] sed -n '280,325p' test/widgets/mobile_bottom_panel_test.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/widgets/mobile_bottom_panel_test.dart\n@@\n     final selected = ValueNotifier<int>(0);\n     await tester.pumpWidget(mobileHarness(selected: selected));\n     await tester.pump(const Duration(milliseconds: 400));\n     final rect = tester.getRect(bar());\n-    await tester.flingFrom(\n-      Offset(rect.center.dx, rect.bottom - 12),\n-      const Offset(-30, 0),\n-      1200,\n+    final swipe = await tester.startGesture(\n+      Offset(rect.center.dx, rect.bottom - 12),\n     );\n+    await swipe.mo
+
+[bash] dart format test/widgets/mobile_bottom_panel_test.dart >/dev/null; flutter test test/widgets/mobile_bottom_panel_test.dart --plain-name 'release velocity decides' 2>&1 | tail -30
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('lib/widgets/app_controls.dart')
+s=p.read_text()
+s=s.replace("            final velocityPx = details.velocity.pixelsPerSecond.dy;\n            // Project the release inertia", "            final velocityPx = details.velocity.pixelsPerSecond.dy;\n            debugPrint('DBG vEnd fold=${_fold.value} v=$velocityPx');\n            // Project the release inertia")
+p.write_text(s)
+EOF
+flutter test test/widgets/mobile_bottom_panel_test.dart --plain-name 'release velocity decides' 2>&1 | grep -E "DBG|Actual|Expected" | head -10
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('lib/widgets/app_controls.dart')
+s=p.read_text()
+s=s.replace("            debugPrint('DBG vEnd fold=${_fold.value} v=$velocityPx');\n", "")
+p.write_text(s)
+p=Path('test/widgets/mobile_bottom_panel_test.dart')
+s=p.read_text()
+old = """    await pull.moveBy(
+      const Offset(0, 4),
+      timeStamp: const Duration(milliseconds: 120),
+    );
+    await pull.up(timeStamp: const Duration(milliseconds: 130));"""
+new = """    await pull.moveBy(
+      const Offset(0, 4),
+      timeStamp: const Duration(milliseconds: 120),
+    );
+    await pull.moveBy(
+
+
+[bash] flutter test test/widgets/mobile_bottom_panel_test.dart 2>&1 | tail -20; flutter analyze 2>&1 | tail -10
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb devices -l
+
+[bash] git status --short; echo '--- diff stat'; git diff --stat -- . ':!docs/boosty'
+
+[bash] flutter test 2>&1 | tee logs/qa/full-test-final.log | tail -20
+
+[bash] git diff -- lib/l10n/app_localizations.dart | head -80; echo '--- pubspec diff'; git diff -- pubspec.yaml CHANGELOG.md | head -80
+
+[bash] sed -n '1,380p' test/widgets/mobile_bottom_panel_test.dart
+
+[bash] flutter analyze 2>&1 | tail -10
+
+[bash] flutter build apk --debug --dart-define=APP_VERSION=2.4.3-beta.3 2>&1 | tee logs/qa/build-debug.log | tail -15
+
+[bash] tail -20 logs/qa/build-debug.log 2>/dev/null; echo '--- adb'; export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb devices -l
+
+[bash] git diff --check -- . ':!docs/boosty'; echo '--- untracked'; git status --short --untracked-files=all | grep -v '^ M docs/boosty' | head -30
+
+[bash] AAPT2="$HOME/Library/Android/sdk/build-tools/36.0.0/aapt2"; if [ ! -x "$AAPT2" ]; then AAPT2=$(find "$HOME/Library/Android/sdk/build-tools" -name aapt2 | sort | tail -1); fi; "$AAPT2" dump badging build/app/outputs/flutter-apk/app-debug.apk 2>/dev/null | grep -E "^package:" | head -1; export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb devices -l
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb kill-server; sleep 1; adb start-server; sleep 3; adb devices -l
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell dumpsys package com.example.phone_intake_flutter | grep -E "versionName|versionCode|pkgFlags|flags=|debuggable|lastUpdateTime" | head -10
+adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -2
+adb exec-out screencap -p > logs/qa/device-back.png
+sips -g pixelWidth -g pixelHeight logs/qa/device-back.png | tail -2
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+echo "accel=$(adb shell settings get system accelerometer_rotation) user_rot=$(adb shell settings get system user_rotation)"
+adb shell wm user-rotation 2>&1 | head -5
+adb shell dumpsys window displays | grep -E "mCurrentRotation|mRotation|cur=|appWidth|appHeight" | head -10
+adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -2
+
+[bash] ls -la android/keystore.properties 2>/dev/null || echo "no android/keystore.properties"; ls -la ~/.android-keys 2>/dev/null | head; echo '--- signature of installed'; export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb shell dumpsys package com.example.phone_intake_flutter | grep -A3 -E "signatures|Signing" | head -20
+
+[bash] UPDATE_CHANNEL=beta scripts/build-android.sh release 2>&1 | tee logs/qa/build-release.log | tail -25
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+{
+echo "model=$(adb shell getprop ro.product.model)"
+echo "android=$(adb shell getprop ro.build.version.release)"
+echo "wm_size:"; adb shell wm size
+echo "wm_density:"; adb shell wm density
+echo "font_scale=$(adb shell settings get system font_scale)"
+echo "animator=$(adb shell settings get global animator_duration_scale)"
+echo "transition=$(adb shell settings get global transition_animation_scale)"
+echo "window=$(adb shell settings get global window_animation_scale)"
+echo "accel_rot=$(adb shell settings get system accelerometer_rota
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb install -r dist/android/diagnostics-2.4.3-beta.3-android-arm64.apk 2>&1 | tail -5
+adb shell dumpsys package com.example.phone_intake_flutter | grep -E "versionName|versionCode|lastUpdateTime" | head -4
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 0
+sleep 1
+adb shell am force-stop com.example.phone_intake_flutter
+adb shell monkey -p com.example.phone_intake_flutter -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 6
+adb exec-out screencap -p > logs/qa/beta3-home.png
+sips -g pixelWidth -g pixelHeight logs/qa/beta3-home.png | tail -2
+adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -1
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell input swipe 900 2410 500 2410 300
+sleep 2
+adb exec-out screencap -p > logs/qa/beta3-swipe-left-intake.png
+echo done
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell input swipe 600 2345 600 2445 400
+sleep 2
+adb exec-out screencap -p > logs/qa/beta3-folded.png
+echo done
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell input tap 600 2440
+sleep 2
+adb exec-out screencap -p > logs/qa/beta3-tap-expand.png
+echo done
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell input tap 600 2340
+sleep 2
+adb exec-out screencap -p > logs/qa/beta3-tap-fold.png
+adb shell input swipe 600 2440 600 2320 350
+sleep 2
+adb exec-out screencap -p > logs/qa/beta3-swipe-up-expand.png
+echo done
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell input swipe 500 2410 900 2410 300
+sleep 2
+adb exec-out screencap -p > logs/qa/beta3-swipe-right-journal.png
+adb shell input swipe 900 2410 400 2410 300
+sleep 1
+adb shell input swipe 900 2410 400 2410 300
+sleep 2
+adb exec-out screencap -p > logs/qa/beta3-swipe-left-to-about.png
+echo done
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell settings put global animator_duration_scale 0
+sleep 1
+adb shell am force-stop com.example.phone_intake_flutter
+adb shell monkey -p com.example.phone_intake_flutter -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 6
+adb exec-out screencap -p > logs/qa/beta3-reduce-home.png
+adb shell input tap 600 2340
+sleep 0.4
+adb exec-out screencap -p > logs/qa/beta3-reduce-folded-0.4s.png
+adb shell input tap 600 2440
+sleep 0.4
+adb exec-out screencap -p > logs/qa/beta3-reduce-expanded-0.4s.png
+echo done
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell settings put global animator_duration_scale 1.0
+sleep 1
+adb shell input tap 600 2340
+sleep 2
+adb shell input tap 120 230
+sleep 2
+adb exec-out screencap -p > logs/qa/beta3-drawer-from-folded.png
+adb shell input tap 1120 1500
+sleep 2
+adb exec-out screencap -p > logs/qa/beta3-after-drawer.png
+echo done
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell input tap 990 2400
+sleep 2
+adb exec-out screencap -p > logs/qa/beta3-about.png
+echo done
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell input tap 1080 230
+sleep 2
+adb exec-out screencap -p > logs/qa/beta3-dark.png
+adb shell input tap 1080 230
+sleep 2
+echo done
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+# Leave the app on the tab the user had open before QA.
+adb shell input tap 190 2400
+sleep 1
+adb shell am force-stop com.example.phone_intake_flutter
+adb shell input keyevent KEYCODE_HOME
+sleep 1
+adb shell settings put system accelerometer_rotation 1
+adb shell settings put system user_rotation 0
+sleep 1
+{
+echo "wm_size:"; adb shell wm size
+echo "wm_density:"; adb shell wm density
+echo "font_scale=$(adb shell settings get system font_scale)"
+echo "animator=$(adb shell settings get global animator_duration_scale)"
+echo "transition=$(ad
+
+[bash] git diff --check -- . ':!docs/boosty'; grep -n "DBG" lib/widgets/app_controls.dart || true; flutter analyze 2>&1 | tail -5; flutter test test/widgets/mobile_bottom_panel_test.dart test/updater/downgrade_test.dart test/widgets/collapsing_bar_test.dart test/localized_layout_test.dart 2>&1 | tail -8
+
+[bash] git add lib/widgets/app_controls.dart lib/theme/glass_tokens.dart lib/l10n/app_ru.arb lib/l10n/app_en.arb lib/l10n/app_localizations.dart lib/l10n/app_localizations_en.dart lib/l10n/app_localizations_ru.dart test/widgets/mobile_bottom_panel_test.dart
+git status --short
+git commit -m "fix(mobile): свайпы и drag-handle нижней панели" 2>&1 | tail -8
+
+[bash] git add pubspec.yaml CHANGELOG.md test/updater/downgrade_test.dart
+git commit -m "chore(release): 2.4.3 beta 3" 2>&1 | tail -8
+echo '--- status'; git status --short
+echo '--- log'; git log --oneline -4
+
+[bash] echo '--- pre-fix line'; git show 8e16571:lib/widgets/app_controls.dart | sed -n '1105,1140p' | nl -ba -v1105 | sed -n '1,36p'; echo '--- current key lines'; grep -n -E "class AppCollapsingBottomBar|onHorizontalDragUpdate|onVerticalDragStart|onVerticalDragUpdate|onVerticalDragEnd|bottom-bar-handle|_settleFold|_settleTabDrag|barFoldedHeight|bottomBarCollapse" lib/widgets/app_controls.dart lib/theme/glass_tokens.dart lib/l10n/app_ru.arb | head -40; echo '--- commit stats'; git show --stat --oneline da7189d | head -20; git show --stat --oneline 46ec138 | head -20; echo '--- tags check'; git tag -
+
+[bash] ps aux | grep -E "flutter_tools|GradleDaemon|gradle.*daemon|flutter_tester" | grep -v grep | awk '{print $2, $11, $12, $13}' | head -10; echo '--- git status'; git status --short; echo '--- version'; grep -n '^version:' pubspec.yaml; echo '--- tags'; git tag --list 'v2.4.3-beta.3' | wc -l
+
+[bash] export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; export ANDROID_HOME="$HOME/Library/Android/sdk"; (cd android && ./gradlew --stop 2>&1 | tail -5); sleep 1; ps aux | grep -E "GradleDaemon|gradle.*daemon" | grep -v grep | wc -l
+
+[bash] sleep 2; ps aux | grep -E "GradleDaemon|gradle.*daemon|Android Studio.*jbr" | grep -v grep | awk '{print $2, $11, $12, $13, $14}' | head -10
+
+[bash] grep -n "2.4.3-beta.3" CHANGELOG.md | head -3; grep -n "bottomBar" lib/l10n/app_en.arb | head -5; git show --format='%h %s' --no-patch da7189d 46ec138
+
+[bash] git status --short --branch; git log --oneline -5; grep -n '^version:' pubspec.yaml; grep -n -E "Widget _appBar|_headerCapsule|_wideNavigationBody|_narrowBody|GlassSidebar|sidebarWidth|sidebarInset|_headerVisible|_headerTabIcon|_destinations|LayoutBuilder|constraints.maxWidth" lib/app.dart | head -120
+
+[bash] sed -n '1,260p' lib/widgets/glass_sidebar.dart
+
+[bash] grep -n -E "class AppHeader|Header|headerCapsule|_appBar|GlassSidebar|sidebar" lib/widgets/app_controls.dart lib/widgets/app_drawer.dart lib/widgets/glass_sidebar.dart | head -100
+
+[bash] grep -n -E "sidebarWidth|sidebarInset|sidebarRadius|headerCapsule|drawerWidth|sidebarItem" lib/theme/*.dart | head -80; echo '--- app_dimens'; sed -n '1,150p' lib/theme/app_dimens.dart
+
+[bash] sed -n '1,260p' test/ui/header_capsule_test.dart; echo '--- width matrix'; sed -n '1,180p' test/ui/width_matrix_test.dart
+
+[bash] sed -n '110,170p' lib/app.dart; sed -n '1,130p' lib/widgets/app_drawer.dart
+
+[bash] grep -n "class _HeaderReveal" -A140 lib/app.dart | head -180
+
+[bash] sed -n '2040,2140p' lib/app.dart; sed -n '2240,2300p' lib/app.dart
+
+[bash] grep -n "_screenScrollPadding\|_screenTopPadding\|MediaQuery.*padding\|paddingOf\|viewPaddingOf\|systemGestureInsets" lib/app.dart | head -80; sed -n '2440,2495p' lib/app.dart
+
+[bash] grep -rn -E "header-capsule|header-menu|GlassSidebar|navigation-" test --include='*.dart' | cut -d: -f1 | sort | uniq -c | sort -rn | head -30
+
+[bash] grep -rn -E "screenScrollPadding|padding\?\.resolve|headerCapsuleHeight|sidebarWidth|sidebarInset|sidebarContentGap|getRect\(.*header|headerKey|header-capsule|GlassSidebarDestination|navigation-" test --include='*.dart' | head -120
+
+[bash] sed -n '220,470p' test/ui/header_capsule_test.dart
+
+[bash] grep -rn -E "onHorizontalDrag|onPan|Slider\(|PageView|TabBarView|Dismissible|InteractiveViewer" lib --include='*.dart' | head -80
+
+[bash] sed -n '1,180p' lib/widgets/app_motion.dart; sed -n '180,420p' lib/widgets/app_motion.dart
+
+[bash] grep -rn "AppMotionSwitcher" lib test --include='*.dart'
+
+[bash] grep -n -E '"(menuLabel|tabIntake|tabJournal|tabStatistics|tabDevice|tabAbout|appTitle)"' lib/l10n/app_ru.arb lib/l10n/app_en.arb
+
+[bash] grep -n "_onHeaderScrollNotification\|_headerVisible\|_headerDeltaAccum\|_headerShownTab\|_appBar\|_HeaderReveal" lib/app.dart
+
+[bash] sed -n '175,210p' lib/app.dart; sed -n '375,405p' lib/app.dart; sed -n '5320,5380p' lib/app.dart
+
+[bash] tail -120 lib/app.dart | head -20; wc -l lib/app.dart; sed -n '5530,5580p' lib/app.dart
+
+[bash] grep -rn "AppMotionSwitcher\|_progress.value\|screenTransition" test lib/widgets/app_motion.dart | head -40; git log -p -S "AppMotionSwitcher" -- lib/widgets/app_motion.dart | grep -n -E "^\+.*_progress|^\+.*value:" | head -30
+
+[bash] grep -n "keyboardOpen" lib/app.dart
+
+[bash] grep -n "sidebarContentGap" lib/theme/liquid_glass_theme.dart; sed -n '20,40p' lib/theme/liquid_glass_theme.dart
+
+[bash] grep -rn -E "AppBar|GlassAppBar|header-capsule|sidebarContentGap|sidebarWidth|sidebarInset" test --include='*.dart' | head -100
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_motion.dart\n@@\n-/// Tab/screen switcher that interrupts cleanly (canon rule 3): a new\n-/// switch starts from the current opacity and velocity-free spring state,\n-/// never discarding the visible page, and the slide direction follows the\n-/// tab order (canon rule 7).\n+/// Tab/screen switcher with an interactive horizontal page swipe.\n+///\n+/// A tap on a tab/sidebar row still switches programmatically (the new page\n+/// enters from the side of the destination and the old one leave
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_motion.dart\n@@\n   Widget? _outgoing;\n   Widget? _neighborPage;\n   int? _neighborIndex;\n-  int? _pendingNeighbor;\n   int? _committedIndex;\n@@\n         _neighborPage = null;\n         _neighborIndex = null;\n-        _pendingNeighbor = null;\n         _committedIndex = null;\n@@\n     _neighborPage = null;\n     _neighborIndex = null;\n-    _pendingNeighbor = null;\n     _direction = (widget.index - oldWidget.index).sign.toDouble();\n@@\n     _neighborPage = null;\n     _neighborIndex
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('lib/widgets/app_motion.dart')
+s=p.read_text()
+s=s.replace("  SpringSimulation? _progressSim;\n  SpringSimulation? _dragSim;\n", "")
+start=s.find("  double _currentProgressVelocity() {")
+end=s.find("  @override\n  void didUpdateWidget", start)
+if start!=-1 and end!=-1:
+    s=s[:start]+s[end:]
+s=s.replace("        _dragSim = null;\n", "")
+s=s.replace("        _progressSim = null;\n", "")
+s=s.replace("    _dragSim = null;\n", "")
+s=s.replace("    _progressSim = null;\n", "")
+s=s.replace("      _progressSim = null;\n", "")
+s=s.replace("      _drag
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_controls.dart\n@@\n-  /// Horizontal scrub offset of the tab strip, in logical pixels: the tabs\n-  /// follow the finger and spring back when the swipe settles.\n-  late final AnimationController _tabDrag = AnimationController.unbounded(\n-    vsync: this,\n-    value: 0,\n-  );\n   bool _horizontalDragging = false;\n+  double _horizontalStartPosition = 0;\n+  double _horizontalDragPx = 0;\n@@\n     _collapse.dispose();\n     _fold.dispose();\n-    _tabDrag.dispose();\n     _position.dispo
+
+[bash] grep -n "_tabDrag\|_horizontalDragging\|_settleTabDrag\|Listenable.merge\|tabDrag\|onHorizontalDragStart" lib/widgets/app_controls.dart | sed -n '1,80p'; sed -n '895,930p' lib/widgets/app_controls.dart; sed -n '1235,1300p' lib/widgets/app_controls.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_controls.dart\n@@\n-  /// Horizontal scrub offset of the tab strip, in logical pixels: the tabs\n-  /// follow the finger and spring back when the swipe settles.\n-  late final AnimationController _tabDrag = AnimationController.unbounded(\n-    vsync: this,\n-    value: 0,\n-  );\n   bool _horizontalDragging = false;\n+  double _horizontalStartPosition = 0;\n+  double _horizontalDragPx = 0;\n@@\n     _collapse.dispose();\n     _fold.dispose();\n-    _tabDrag.dispose();\n     _position.dispo
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_controls.dart\n@@\n             if (_drawerMorph || _fold.value > 0.05) return;\n             _dragging = true;\n             _horizontalDragging = true;\n-            _tabDrag.stop();\n-            _tabDrag.value = 0;\n+            _position.stop();\n+            _horizontalDragPx = 0;\n+            _horizontalStartPosition = _position.value.clamp(\n+              0.0,\n+              (_tabCount - 1).toDouble(),\n+            );\n           },\n           onHorizontalDragUpdate: (details) 
+
+[bash] grep -n "rubberBand\|_tabDrag\|_settleTabDrag" lib/widgets/app_controls.dart | head -20
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/theme/liquid_glass_theme.dart\n@@\n   static const double sidebarRadius = 26;\n   static const double sidebarWidth = 104;\n+  static const double sidebarRailWidth = 68;\n   static const double sidebarInset = 12;\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/theme/app_dimens.dart\n@@\n   static const double sidebarItemWidth = 92;\n   static const double sidebarItemHeight = 68;\n+  static const double sidebarRailItemWidth = 56;\n+  static const double sidebarRailItemHeight = 56;\n   
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/app.dart\n@@\n-  /// Whether the user scroll wants the floating header capsule hidden\n-  /// (narrow layout). The always-visible states — list edges, overscroll,\n-  /// open keyboard, TalkBack (`accessibleNavigation`), reduce motion and a\n-  /// tab switch — resolve on top of this flag inside the header widget, so\n-  /// this notifier only carries the raw gesture intent and never triggers a\n-  /// `setState` per frame.\n-  final ValueNotifier<bool> _headerVisible = ValueNotifier<bool>(true);\n-\n-
+
+[bash] grep -n "void _selectSection" -A14 lib/app.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/app.dart\n@@\n   void _selectSection(int index) {\n     if (index == _tab) return;\n     setState(() => _tab = index);\n+    WidgetsBinding.instance.addPostFrameCallback((_) {\n+      _ensureSidebarSelectionVisible();\n+    });\n     final preferences = _preferences;\n     if (preferences == null) return;\n     unawaited(_saveQueue.then((_) => preferences.setInt(_sectionKey, index)));\n   }\n \n+  /// Keeps the selected destination visible inside the independently\n+  /// scrolling sidebar, including a
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('lib/app.dart')
+s=p.read_text()
+start=s.index("  PreferredSizeWidget _appBar({required bool wide}) {")
+end=s.index("  /// Icon of the current tab, mirroring the bottom bar's selected icons.")
+s=s[:start]+s[end:]
+p.write_text(s)
+print('removed', end-start, 'chars')
+EOF
+grep -n "_appBar\|_onHeaderScrollNotification\|_headerVisible\|_headerDeltaAccum\|_headerShownTab" lib/app.dart | head -20
+
+[bash] grep -n "Widget _headerCapsule" -A170 lib/app.dart | head -185
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('lib/app.dart')
+s=p.read_text()
+start=s.index("  Widget _headerCapsule(BuildContext context, {required bool keyboardOpen}) {")
+end=s.index("  /// Narrow-layout body:")
+new = '''  Widget _headerCapsule(BuildContext context, {required bool wide}) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final quality = LiquidGlassTheme.maxQuality(
+      _glassMode,
+      defaultTargetPlatform,
+    );
+    final media = MediaQuery.of(context);
+    final safe = media.padding;
+    
+
+[bash] grep -n "Widget _narrowBody\|Widget _wideNavigationBody\|Widget _ambientBackground" lib/app.dart; sed -n '1810,1905p' lib/app.dart; sed -n '1985,2075p' lib/app.dart
+
+[bash] sed -n '1788,1825p' lib/app.dart; echo '--- wide'; sed -n '1950,2008p' lib/app.dart
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('lib/app.dart')
+s=p.read_text()
+start=s.index("  /// Narrow-layout body:")
+end=s.index("  /// Switches the active section")
+new = '''  /// Narrow-layout body: the scrolling content fills the body (its top
+  /// padding clears the pinned header capsule, see [_screenScrollPadding])
+  /// and the capsule floats above it without ever scrolling away.
+  Widget _narrowBody(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _currentScreen(context, wide: false),
+        Positioned(
+          top: 0,
+         
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('lib/app.dart')
+s=p.read_text()
+start=s.index("  Widget _wideNavigationBody(BuildContext context) {")
+end=s.index("  Widget _ambientBackground(Widget? child) {")
+new = '''  Widget _wideNavigationBody(BuildContext context) {
+    final quality = LiquidGlassTheme.maxQuality(
+      _glassMode,
+      defaultTargetPlatform,
+    );
+    const destinations = _destinations;
+    final l10n = AppLocalizations.of(context);
+    final media = MediaQuery.of(context);
+    final safe = media.padding;
+    final reduceMotion =
+        AppAccessibility.reduceMotion
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/app.dart\n@@\n   EdgeInsets _screenScrollPadding(BuildContext context, {required bool wide}) {\n-    // Narrow: the content clears the floating header capsule once (system\n-    // top inset + gap + capsule height + page padding). The inset is\n-    // constant while scrolling — the capsule slides out behind it without\n-    // the layout jumping. The system top inset used to be consumed by the\n-    // removed AppBar.\n-    final topInset =\n-        MediaQuery.paddingOf(context).top +\n-        AppDi
+
+[bash] grep -n "LayoutBuilder(" -A55 lib/app.dart | grep -n -A45 "final wide = constraints.maxWidth" | head -60
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/app.dart\n@@\n                 builder: (context, constraints) {\n                   final wide = constraints.maxWidth >= 820;\n-                  // The keyboard state is read above the Scaffold: the body's\n-                  // MediaQuery has the bottom view insets stripped.\n-                  final keyboardOpen =\n-                      MediaQuery.viewInsetsOf(context).bottom > 0;\n-                  if (_headerShownTab != _tab) {\n-                    // A tab switch resets the hide gesture and b
+
+[bash] python3 - <<'EOF'
+from pathlib import Path
+p=Path('lib/app.dart')
+s=p.read_text()
+marker="/// The sliding reveal wrapper of the floating header capsule."
+i=s.find(marker)
+if i!=-1:
+    s=s[:i].rstrip()+"\n"
+    p.write_text(s)
+    print('removed HeaderReveal at', i)
+else:
+    print('marker not found')
+EOF
+grep -n "_HeaderReveal\|_headerVisible\|_onHeaderScrollNotification\|_appBar\|keyboardOpen" lib/app.dart | head -20; wc -l lib/app.dart
+
+[bash] sed -n '1630,1660p' lib/app.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/app.dart\n@@\n-  /// The floating «Диагностика» header capsule (narrow layout only): the\n-  /// tab icon, the title with the tab context subtitle and the two header\n-  /// actions, drawn as one floating glass pill with the same rim, fill and\n-  /// shadow as the bottom bar ([GlassSurface] resolves the mode, `off`\n-  /// included, so the geometry is identical in all four modes).\n-  ///\n-  /// [keyboardOpen] comes from the root context: the Scaffold strips the\n-  /// bottom view insets from the bo
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/l10n/app_ru.arb\n@@\n   \"menuLabel\": \"Меню\",\n+  \"menuCollapse\": \"Свернуть меню\",\n+  \"menuExpand\": \"Развернуть меню\",\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/l10n/app_en.arb\n@@\n   \"menuLabel\": \"Menu\",\n+  \"menuCollapse\": \"Collapse menu\",\n+  \"menuExpand\": \"Expand menu\",\n*** End Patch\n"}
+
+[bash] flutter gen-l10n >/dev/null 2>&1; dart format lib/app.dart lib/widgets/app_motion.dart lib/widgets/app_controls.dart lib/widgets/glass_sidebar.dart lib/theme/liquid_glass_theme.dart lib/theme/app_dimens.dart >/dev/null; flutter analyze 2>&1 | tail -30
+
+[bash] sed -n '1,30p' lib/app.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/app.dart\n@@\n import 'package:file_picker/file_picker.dart';\n-import 'package:cupertino_ui/cupertino_ui.dart';\n import 'package:flutter/foundation.dart';\n-import 'package:flutter/physics.dart';\n-import 'package:flutter/rendering.dart' show ScrollDirection;\n import 'package:flutter/semantics.dart';\n*** End Patch\n"}
+
+[bash] flutter analyze 2>&1 | tail -20
+
+[bash] flutter test test/ui/header_capsule_test.dart test/widget_test.dart test/ui/width_matrix_test.dart test/widgets/app_drawer_test.dart test/widgets/mobile_bottom_panel_test.dart test/localized_layout_test.dart 2>&1 | tail -80
+
+[bash] flutter test test/ui/header_capsule_test.dart test/widget_test.dart test/ui/width_matrix_test.dart test/widgets/app_drawer_test.dart test/widgets/mobile_bottom_panel_test.dart test/localized_layout_test.dart > logs/qa/beta4-test1.log 2>&1; grep -n -E "^Failing tests:|^  /Users/|RenderFlex overflowed|Expected:|Actual:|The test description was:" logs/qa/beta4-test1.log | tail -80
+
+[bash] sed -n '1,50p' logs/qa/beta4-test1.log; echo '--- 220-260'; sed -n '220,265p' logs/qa/beta4-test1.log; echo '--- 330-390'; sed -n '330,395p' logs/qa/beta4-test1.log
+
+[bash] sed -n '830,940p' test/widget_test.dart; sed -n '400,440p' test/widget_test.dart; sed -n '410,550p' logs/qa/beta4-test1.log | head -150
+
+[bash] sed -n '120,150p' lib/widgets/app_controls.dart
+
+[bash] sed -n '395,425p' logs/qa/beta4-test1.log; echo '---'; grep -n "landscape-360 @ 1.3x\|English fits\|glass choices" logs/qa/beta4-test1.log | head -20
+
+[bash] sed -n '560,590p' logs/qa/beta4-test1.log
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/app.dart\n@@\n                                 Text(\n                                   l10n.appTitle,\n                                   maxLines: 1,\n                                   overflow: TextOverflow.ellipsis,\n-                                  style: theme.textTheme.titleMedium,\n+                                  style: theme.textTheme.titleMedium?.copyWith(\n+                                    color: LiquidGlassTheme.foreground(\n+                                      _dark\n+         
+
+[bash] sed -n '330,365p' test/widget_test.dart
+
+[bash] sed -n '250,330p' test/widget_test.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/widget_test.dart\n@@\n         expect(\n           intakeScroll.padding?.resolve(TextDirection.ltr).left,\n-          LiquidGlassTheme.sidebarInset +\n-              LiquidGlassTheme.sidebarWidth +\n-              LiquidGlassTheme.sidebarContentGap,\n+          AppTokens.space4,\n         );\n-        expect(scrollRect.left, lessThan(sidebarRect.right));\n+        expect(scrollRect.left, greaterThan(sidebarRect.right));\n         expect(contentRect.left, greaterThan(sidebarRect.right));\n*** End Patch
+
+[bash] dart format lib/app.dart test/widget_test.dart >/dev/null; flutter test test/widget_test.dart 2>&1 | tail -60
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/widget_test.dart\n@@\n import 'package:phone_intake_flutter/theme/app_dimens.dart';\n+import 'package:phone_intake_flutter/theme/design_tokens.dart';\n import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';\n*** End Patch\n"}
+
+[bash] flutter test test/widget_test.dart 2>&1 | tail -70
+
+[bash] flutter test test/widget_test.dart --plain-name 'intake and navigation render the app screens' 2>&1 | tail -60
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/app.dart\n@@\n-  /// Narrow-layout body: the scrolling content fills the body (its top\n-  /// padding clears the pinned header capsule, see [_screenScrollPadding])\n-  /// and the capsule floats above it without ever scrolling away.\n+  /// Narrow-layout body: the pinned header sits above the content, which\n+  /// scrolls independently in the remaining space.\n   Widget _narrowBody(BuildContext context) {\n-    return Stack(\n-      fit: StackFit.expand,\n+    return Column(\n       children: [\n-   
+
+[bash] dart format lib/app.dart >/dev/null; flutter test test/widget_test.dart 2>&1 | tail -40
+
+[bash] sed -n '100,155p' test/widget_test.dart; echo '--- dark 900-935'; sed -n '895,935p' test/widget_test.dart
+
+[bash] flutter test test/widget_test.dart --plain-name 'intake and navigation render the app screens' 2>&1 | grep -E "Warning: A call to tap|derived an Offset|Expected:|Actual:|The test description|line [0-9]+" | head -30
+
+[bash] sed -n '170,235p' test/widget_test.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_motion.dart\n@@\n       _outgoing = previous;\n       // Start the new page off-screen/transparent and let the spring carry\n       // it in. (Starting from the already-settled value 1 made the old\n       // programmatic switch a no-op.)\n       _progress.value = 0;\n-      final sim = SpringSimulation(Motion.standard, 0, 1, 0);\n-      _progress.animateWith(sim).whenComplete(() {\n+      _progress\n+          .animateTo(\n+            1,\n+            duration: MotionDurations.normal,\n+ 
+
+[bash] dart format lib/widgets/app_motion.dart >/dev/null; flutter test test/widget_test.dart 2>&1 | tail -30
+
+[bash] flutter test test/widget_test.dart --plain-name 'intake and navigation render the app screens' 2>&1 | grep -E "Warning: A call to tap|derived an Offset|Expected:|Actual:|line [0-9]+|Found [0-9]+ widget" | head -20; echo '--- dark'; flutter test test/widget_test.dart --plain-name 'dark summary and result cards' 2>&1 | grep -E "Warning: A call to tap|derived an Offset|Expected:|Actual:|line [0-9]+|Found [0-9]+ widget" | head -20
+
+[bash] grep -rn "find.byType(Scrollable)" test --include='*.dart' | head -30
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/app.dart\n@@\n-    final navigationList = ListView(\n+    final navigationList = SingleChildScrollView(\n       key: const ValueKey('sidebar-list'),\n       controller: _sidebarScroll,\n       padding: const EdgeInsets.symmetric(vertical: 4),\n-      children: [\n-        for (var index = 0; index < destinations.length; index++)\n-          KeyedSubtree(\n-            key: _sidebarItemKeys[index],\n-            child: GlassSidebarDestination(\n-              key: ValueKey('navigation-${destinations[ind
+
+[bash] dart format lib/app.dart >/dev/null; flutter test test/widget_test.dart 2>&1 | tail -35
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/widget_test.dart\n@@\n     final complaintChip = find.text('Не заряжается').first;\n     await tester.ensureVisible(complaintChip);\n+    await tester.pump();\n     await tester.tap(complaintChip);\n*** End Patch\n"}
+
+[bash] grep -n -A4 "final complaintChip = find.text('Не заряжается').first;" test/widget_test.dart
+
+[bash] flutter test test/widget_test.dart --plain-name 'dark summary and result cards' 2>&1 | tail -25
+
+[bash] flutter test test/widget_test.dart --plain-name 'dark summary and result cards' 2>&1 | grep -E "Warning: A call to tap|derived an Offset|Expected:|Actual:" | head -10
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/widget_test.dart\n@@\n     await tester.tap(find.byKey(const ValueKey('navigation-intake')));\n-    await tester.pump(const Duration(milliseconds: 300));\n+    await tester.pumpAndSettle();\n     final complaintChip = find.text('Не заряжается').first;\n*** End Patch\n"}
+
+[bash] flutter test test/widget_test.dart --plain-name 'dark summary and result cards' 2>&1 | tail -20
+
+[bash] cat > test/ui/header_capsule_test.dart <<'EOF'
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/app.dart';
+import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/theme/app_dimens.dart';
+import 'package:phone_intake_flutter/theme/design_tokens.dart';
+import 'package:phone_intake_flutter/widgets/app_section.dart';
+import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
+im
+
+[bash] cat > test/widgets/app_motion_switcher_test.dart <<'EOF'
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/theme/app_accessibility.dart';
+import 'package:phone_intake_flutter/widgets/app_motion.dart';
+
+Widget harness(
+  ValueNotifier<int> index, {
+  List<int> order = const [0, 1, 2, 4],
+  bool reduceMotion = false,
+  bool disableAnimations = false,
+}) {
+  return AppAccessibility(
+    reduceMotion: reduceMotion,
+    reduceTransparency: false,
+    child: MaterialApp(
+      home: MediaQuery(
+        data: MediaQuer
+
+[bash] grep -rn "FakeViewPadding\|view.padding\|viewPadding" test --include='*.dart' | head -30
+
+[bash] grep -n "set padding\|FakeViewPadding" /Users/diotim/flutter/packages/flutter_test/lib/src/window.dart | head -20
+
+[bash] grep -n "void resetPadding\|resetViewPadding\|resetDevicePixelRatio" /Users/diotim/flutter/packages/flutter_test/lib/src/window.dart | head -10
+
+[bash] cat > test/ui/adaptive_shell_test.dart <<'EOF'
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/app.dart';
+import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/theme/app_dimens.dart';
+import 'package:phone_intake_flutter/widgets/app_controls.dart';
+import 'package:phone_intake_flutter/widgets/glass_sidebar.dart';
+import 'package:phone_intake_flutter/widgets/launch_intro.dart';
+import 'package:shared_p
+
+[bash] nl -ba test/ui/adaptive_shell_test.dart | sed -n '84,105p'
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/ui/adaptive_shell_test.dart\n@@\n     final contentScrollable = tester.state<ScrollableState>(\n-      find.descendant(of: contentList, matching: find.byType(Scrollable)),\n+      find\n+          .descendant(of: contentList, matching: find.byType(Scrollable))\n+          .first,\n     );\n*** End Patch\n"}
+
+[bash] flutter test test/ui/adaptive_shell_test.dart 2>&1 | tail -50
+
+[bash] flutter test test/ui/header_capsule_test.dart test/widget_test.dart test/ui/width_matrix_test.dart test/widgets/app_drawer_test.dart test/widgets/mobile_bottom_panel_test.dart test/localized_layout_test.dart test/widgets/app_motion_switcher_test.dart test/ui/adaptive_shell_test.dart > logs/qa/beta4-test2.log 2>&1; tail -25 logs/qa/beta4-test2.log; grep -n -A12 "^Failing tests:" logs/qa/beta4-test2.log | head -30
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/widgets/mobile_bottom_panel_test.dart\n@@\n   testWidgets('release velocity decides the tab and fold targets', (\n     tester,\n   ) async {\n@@\n     );\n   });\n \n+  testWidgets('horizontal swipe switches items without scrolling the menu', (\n+    tester,\n+  ) async {\n+    await tester.binding.setSurfaceSize(const Size(360, 800));\n+    addTearDown(() => tester.binding.setSurfaceSize(null));\n+    final selected = ValueNotifier<int>(0);\n+    await tester.pumpWidget(mobileHarness(selected: select
+
+[bash] dart format test/widgets/mobile_bottom_panel_test.dart >/dev/null; flutter test test/widgets/mobile_bottom_panel_test.dart 2>&1 | tail -25
+
+[bash] flutter test test/widgets/mobile_bottom_panel_test.dart --plain-name 'horizontal swipe switches items without scrolling the menu' 2>&1 | grep -E "Expected:|Actual:|line [0-9]+" | head -10
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/widgets/mobile_bottom_panel_test.dart\n@@\n     await gesture.moveBy(const Offset(-24, 0));\n     await tester.pump(const Duration(milliseconds: 16));\n+    await gesture.moveBy(const Offset(-24, 0));\n+    await tester.pump(const Duration(milliseconds: 16));\n     // The menu itself stays pinned: only the selection pill previews the\n*** End Patch\n"}
+
+[bash] flutter test test/widgets/mobile_bottom_panel_test.dart 2>&1 | tail -20
+
+[bash] flutter test 2>&1 | tee logs/qa/beta4-full-test1.log | tail -30
+
+[bash] grep -n "MotionDurations\|MotionCurves" lib/app.dart | head -20
+
+[bash] grep -n "ui/motion" lib/app.dart; grep -n "Motion\." lib/app.dart | head
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/app.dart\n@@\n     final l10n = AppLocalizations.of(context);\n     final media = MediaQuery.of(context);\n     final safe = media.padding;\n-    final reduceMotion =\n-        AppAccessibility.reduceMotionOf(context) ||\n-        MediaQuery.disableAnimationsOf(context);\n     final extent = _sidebarCollapsed\n         ? LiquidGlassTheme.sidebarRailWidth\n         : LiquidGlassTheme.sidebarWidth;\n@@\n         crossAxisAlignment: CrossAxisAlignment.stretch,\n         children: [\n-          AnimatedCon
+
+[bash] dart format lib/app.dart >/dev/null; flutter analyze 2>&1 | tail -15
+
+[bash] sed -n '1,180p' test/updater/downgrade_test.dart
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/pubspec.yaml\n@@\n-version: 2.4.3-beta.3+33\n+version: 2.4.3-beta.4+34\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/CHANGELOG.md\n@@\n ## [Unreleased]\n \n+## [2.4.3-beta.4] — 2026-12-23\n+\n+Горизонтальные переходы между разделами и единая адаптивная оболочка.\n+\n+### Added\n+\n+- Горизонтальный свайп по контенту переключает разделы как страницы:\n+  соседняя страница едет за пальцем, отпускание доводит выбор пружиной\n+  `Motion.standard` с учётом скорости. Программное переключение по 
+
+[bash] dart format test/updater/downgrade_test.dart >/dev/null; flutter analyze 2>&1 | tail -10; flutter test 2>&1 | tee logs/qa/beta4-full-test2.log | tail -15
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb devices -l; echo '--- mac app'; ls -d /Applications/*.app 2>/dev/null | grep -i -E "диагност|diagnostics|phone_intake" || true; defaults read "/Applications/Диагностика.app/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null || true; ls -la dist/macos 2>/dev/null | tail -5
+
+[bash] python3 - <<'EOF'
+import json, re, pathlib
+root=pathlib.Path('.')
+version='2.4.3-beta.4'; code=34
+changelog=(root/'CHANGELOG.md').read_text(encoding='utf-8')
+m=re.search(r'^## \[2\.4\.3-beta\.4\] — 2026-12-23\n(.*?)(?=^## \[)', changelog, re.S|re.M)
+notes=m.group(1).strip() if m else ''
+out=root/'dist'/'release-2.4.3-beta.4-draft'; out.mkdir(parents=True, exist_ok=True)
+platforms={
+ 'android-arm64':'diagnostics-2.4.3-beta.4-android-arm64.apk',
+ 'linux-x86_64-appimage':'diagnostics-2.4.3-beta.4-linux-x86_64.AppImage',
+ 'linux-x86_64-deb':'diagnostics-2.4.3-beta.4-linux-x86_64.deb',
+ 'linux-x86_
+
+[bash] defaults read /Applications/phone_intake_flutter.app/Contents/Info.plist CFBundleShortVersionString 2>/dev/null; defaults read /Applications/phone_intake_flutter.app/Contents/Info.plist CFBundleVersion 2>/dev/null; ls -la /Applications/phone_intake_flutter.app | head; pgrep -fl "phone_intake_flutter" | head
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_motion.dart\n@@\n       _outgoing = previous;\n-      // Start the new page off-screen/transparent and let the spring carry\n-      // it in. (Starting from the already-settled value 1 made the old\n-      // programmatic switch a no-op.)\n+      // Start the new page off-screen/transparent and let the transition\n+      // carry it in. (Starting from the already-settled value 1 made the old\n+      // programmatic switch a no-op.)\n*** End Patch\n"}
+
+[bash] UPDATE_CHANNEL=beta scripts/build-android.sh release 2>&1 | tee logs/qa/beta4-build-android.log | tail -25
+
+[bash] git status --short; echo '--- diff stat'; git diff --stat -- . ':!docs/boosty'; echo '--- untracked'; git status --short --untracked-files=all | grep '^??'
+
+[bash] scripts/build-macos.sh 2>&1 | tee logs/qa/beta4-build-macos.log | tail -30
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb install -r dist/android/diagnostics-2.4.3-beta.4-android-arm64.apk 2>&1 | tail -3
+adb shell dumpsys package com.example.phone_intake_flutter | grep -E "versionName|versionCode|lastUpdateTime" | head -4
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+{
+echo "wm_size:"; adb shell wm size
+echo "wm_density:"; adb shell wm density
+echo "font_scale=$(adb shell settings get system font_scale)"
+echo "animator=$(adb shell settings get global animator_duration_scale)"
+echo "accel_rot=$(adb shell settings get system accelerometer_rotation)"
+echo "user_rot=$(adb shell settings get system user_rotation)"
+} | tee logs/qa/beta4-device-baseline.txt
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 0
+sleep 1
+adb shell am force-stop com.example.pho
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell input swipe 350 1200 850 1200 350
+sleep 2
+adb exec-out screencap -p > logs/qa/beta4-portrait-swipe-content.png
+echo done
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; echo "accel=$(adb shell settings get system accelerometer_rotation) user=$(adb shell settings get system user_rotation)"; adb shell wm size; adb shell dumpsys window displays | grep -E "cur=" | head -1
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb shell wm user-rotation 2>&1 | head -10
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm user-rotation lock 0
+sleep 1
+adb shell wm user-rotation
+adb exec-out screencap -p > logs/qa/beta4-portrait2.png
+sips -g pixelWidth -g pixelHeight logs/qa/beta4-portrait2.png | tail -2
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell input swipe 350 1200 850 1200 350
+sleep 2
+adb exec-out screencap -p > logs/qa/beta4-portrait-swipe-content2.png
+echo done
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; echo "accel=$(adb shell settings get system accelerometer_rotation) user=$(adb shell settings get system user_rotation)"; adb shell wm user-rotation; adb shell dumpsys window displays | grep -E "cur=" | head -1
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm user-rotation lock 0
+sleep 0.7
+adb exec-out screencap -p > logs/qa/tmp-portrait.png
+sips -g pixelWidth -g pixelHeight logs/qa/tmp-portrait.png | tail -2
+adb shell input swipe 350 1200 850 1200 350
+sleep 2
+adb exec-out screencap -p > logs/qa/beta4-portrait-swipe-content3.png
+sips -g pixelWidth -g pixelHeight logs/qa/beta4-portrait-swipe-content3.png | tail -2
+adb shell wm user-rotation
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm user-rotation lock 1
+sleep 1.5
+adb exec-out screencap -p > logs/qa/beta4-landscape.png
+sips -g pixelWidth -g pixelHeight logs/qa/beta4-landscape.png | tail -2
+adb shell wm user-rotation
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell input tap 565 230
+sleep 2
+adb exec-out screencap -p > logs/qa/beta4-landscape-rail.png
+echo done
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+echo "=== git ==="; git status --short; git log --oneline -3; echo "=== adb ==="; adb devices -l; adb shell getprop ro.product.model; adb shell wm size; adb shell wm density; adb shell settings get system accelerometer_rotation; adb shell settings get system user_rotation; adb shell wm user-rotation; echo "=== pid ==="; adb shell pidof com.example.phone_intake_flutter; echo "=== dist ==="; ls -la dist/android dist/macos dist/release-2.4.3-beta.4-draft 2>/dev/null; echo "=== mounts ==="; ls /Volumes; echo "=== mac ==="; ls -d /Applica
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm user-rotation lock 1
+adb exec-out screencap -p > logs/qa/beta4-landscape-rail-check.png
+adb shell input tap 565 230
+sleep 1.2
+adb exec-out screencap -p > logs/qa/beta4-landscape-expanded.png
+sips -g pixelWidth -g pixelHeight logs/qa/beta4-landscape-expanded.png | tail -2
+adb shell wm user-rotation
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm user-rotation lock 1
+adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -3
+adb exec-out screencap -p > logs/qa/beta4-landscape-now.png
+shasum -a 256 logs/qa/beta4-landscape-now.png logs/qa/beta4-landscape-expanded.png logs/qa/beta4-landscape-rail.png
+adb shell input tap 565 230
+sleep 0.25
+adb exec-out screencap -p > logs/qa/beta4-landscape-toggle-025.png
+sleep 1.2
+adb exec-out screencap -p > logs/qa/beta4-landscape-toggle-125.png
+shasum -a 256 logs/qa/beta4-landscape-toggle-025.png logs/qa/beta4-landsc
+
+[bash] grep -n "_toggleSidebar\|_sidebarCollapsed\|header-menu" lib/app.dart | head -40
+
+[bash] sed -n 1640,1690p lib/app.dart; sed -n 1820,1850p lib/app.dart; sed -n 1925,2010p lib/app.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+python3 - <<'EOF'
+from PIL import Image
+im = Image.open('logs/qa/beta4-landscape-rail.png')
+print(im.size)
+# find dark pixel clusters in top region x<1200,y<420
+px=im.convert('RGB')
+import numpy as np
+a=np.array(px)
+mask=(a[:420,:1200].sum(axis=2)<260)
+ys,xs=np.nonzero(mask)
+print('dark bbox', xs.min(), ys.min(), xs.max(), ys.max())
+# column histogram of dark pixels for y 150..330
+sub=mask[140:340,:]
+cols=np.where(sub.sum(axis=0)>0)[0]
+# group runs
+runs=[]; start=prev=cols[0]
+for c in cols[1:]:
+    if c-prev>3:
+        runs.append((start,prev)); 
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+PY=/Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3
+$PY - <<'EOF'
+from PIL import Image
+import numpy as np
+for name in ['beta4-landscape-rail.png','beta4-landscape-expanded.png']:
+    im = Image.open('logs/qa/'+name).convert('RGB')
+    a=np.array(im)
+    print(name, im.size)
+    mask=(a[:420,:1300].astype(int).sum(axis=2)<260)
+    ys,xs=np.nonzero(mask)
+    print(' dark bbox', xs.min(), ys.min(), xs.max(), ys.max())
+    # find dark connected column runs in header band y 140..340
+    sub=mask[140:340,:]
+    cols=
+
+[bash] grep -n "headerHamburgerSize\|headerHamburgerGap\|headerCapsule" lib/theme/app_dimens.dart | head; grep -n "class GlassSurfaceButton" -A 80 lib/widgets/glass_surface.dart | head -120
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm user-rotation lock 1
+adb shell input tap 474 230
+sleep 1.0
+adb exec-out screencap -p > logs/qa/beta4-landscape-expanded2.png
+shasum -a 256 logs/qa/beta4-landscape-expanded2.png logs/qa/beta4-landscape-rail.png
+PY=/Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3
+$PY - <<'EOF'
+from PIL import Image
+im=Image.open('logs/qa/beta4-landscape-expanded2.png'); im.crop((0,0,1400,420)).save('logs/qa/crop-beta4-landscape-expanded2.png')
+EOF
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm user-rotation lock 1
+adb shell input swipe 2100 800 800 800 350
+sleep 1.2
+adb exec-out screencap -p > logs/qa/beta4-landscape-swipe-next.png
+sips -g pixelWidth -g pixelHeight logs/qa/beta4-landscape-swipe-next.png | tail -2
+adb shell wm user-rotation
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm user-rotation lock 1
+adb shell input swipe 2100 800 800 800 350
+sleep 1.2
+adb exec-out screencap -p > logs/qa/beta4-landscape-swipe-about.png
+adb shell wm user-rotation
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm user-rotation lock 0
+sleep 1.0
+adb exec-out screencap -p > logs/qa/beta4-portrait-about.png
+sips -g pixelWidth -g pixelHeight logs/qa/beta4-portrait-about.png | tail -2
+adb shell wm user-rotation
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm user-rotation lock 0
+adb shell input tap 120 235
+sleep 1.3
+adb exec-out screencap -p > logs/qa/beta4-portrait-drawer.png
+adb shell wm user-rotation
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm user-rotation lock 0
+adb shell input tap 1100 1500
+sleep 1.0
+adb exec-out screencap -p > logs/qa/beta4-portrait-after-drawer.png
+adb shell input swipe 250 1300 950 1300 350
+sleep 1.2
+adb exec-out screencap -p > logs/qa/beta4-portrait-swipe-back.png
+adb shell wm user-rotation
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm user-rotation lock 0
+adb shell input swipe 800 2400 300 2400 300
+sleep 1.2
+adb exec-out screencap -p > logs/qa/beta4-portrait-bottombar-swipe.png
+adb shell wm user-rotation
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+adb shell wm user-rotation free
+adb shell settings put system accelerometer_rotation 1
+adb shell settings put system user_rotation 0
+sleep 0.5
+echo "=== restored ==="
+adb shell wm user-rotation
+adb shell settings get system accelerometer_rotation
+adb shell settings get system user_rotation
+adb shell wm size; adb shell wm density
+adb shell settings get system font_scale
+adb shell settings get global animator_duration_scale; adb shell settings get global transition_animation_scale; adb shell settings get global window_animation_scale
+e
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+hdiutil info -plist 2>/dev/null | plutil -convert json -o - - | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+for img in d.get('images',[]):
+    p=img.get('image-path','')
+    for e in img.get('system-entities',[]):
+        mp=e.get('mount-point')
+        if mp: print(p,'->',mp)
+"
+echo "=== /Volumes ==="; ls -la /Volumes
+echo "=== beta4 dmg ==="; ls -la dist/macos/diagnostics-2.4.3-beta.4-macos-aarch64.dmg; shasum -a 256 dist/macos/diagnostics-2.4.3-beta.4-macos-aarch64.dmg
+echo "=== built app ==="; ls -d build/macos/Build/Products/Release/
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+echo "=== build product ==="; ls -la build/macos/Build/Products/Release/phone_intake_flutter.app/Contents | head -20; ls -la build/macos/Build/Products/Release/phone_intake_flutter.app/Contents/Info.plist 2>/dev/null; plutil -p build/macos/Build/Products/Release/phone_intake_flutter.app/Contents/Info.plist 2>/dev/null | grep -E "CFBundleShortVersionString|CFBundleVersion|CFBundleName|CFBundleIdentifier" | head
+echo "=== attach ==="
+hdiutil attach "$PWD/dist/macos/diagnostics-2.4.3-beta.4-macos-aarch64.dmg" -nobrowse -readonly
+echo "=== identify =
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+VOL="/Volumes/Diagnostics 3"
+ls -la "$VOL"
+APP="$VOL/phone_intake_flutter.app"
+echo "=== volume app ==="; ls -d "$VOL"/*.app; plutil -p "$APP/Contents/Info.plist" | grep -E "CFBundleShortVersionString|CFBundleVersion|CFBundleName|CFBundleIdentifier"
+echo "=== payload hashes (volume vs built vs installed) ==="
+shasum -a 256 "$APP/Contents/MacOS/phone_intake_flutter" "build/macos/Build/Products/Release/phone_intake_flutter.app/Contents/MacOS/phone_intake_flutter" "/Applications/phone_intake_flutter.app/Contents/MacOS/phone_intake_flutter"
+echo "===
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+VOL="/Volumes/Diagnostics 3"
+SRC="$VOL/phone_intake_flutter.app"
+DST="/Applications/phone_intake_flutter.app"
+echo "=== before ==="; defaults read "$DST/Contents/Info" CFBundleShortVersionString; defaults read "$DST/Contents/Info" CFBundleVersion
+ditto "$SRC" "$DST"; echo "ditto exit=$?"
+xattr -dr com.apple.quarantine "$DST" 2>/dev/null || true
+echo "=== after ==="
+shasum -a 256 "$SRC/Contents/MacOS/phone_intake_flutter" "$DST/Contents/MacOS/phone_intake_flutter"
+defaults read "$DST/Contents/Info" CFBundleShortVersionString
+defaults read "$DST/Co
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+screencapture -x logs/qa/beta4-macos.png; echo "capture exit=$?"
+sips -g pixelWidth -g pixelHeight logs/qa/beta4-macos.png | tail -2
+python3 - <<'EOF'
+import subprocess, json
+# list on-screen windows via Quartz using system python if pyobjc unavailable, skip
+EOF
+pgrep -fl "/Applications/phone_intake_flutter.app/Contents/MacOS/phone_intake_flutter" | head -3
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+echo "=== latest.json draft ==="; cat dist/release-2.4.3-beta.4-draft/latest.json
+echo; echo "=== README draft ==="; cat dist/release-2.4.3-beta.4-draft/README.md
+echo; echo "=== generate-latest-json.sh ==="; sed -n 1,200p scripts/generate-latest-json.sh
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+echo "=== CHANGELOG head ==="; sed -n 1,70p CHANGELOG.md
+echo "=== release workflow triggers/assets ==="; grep -nE "on:|push:|tags:|linux|latest.json|prerelease|draft|generate-latest" .github/workflows/release.yml | head -60
+echo "=== docs beta mentions ==="; grep -nEi "бет|beta|prerelease|latest=false|приватн" docs/RELEASING.md | head -30
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+sed -n 60,95p docs/RELEASING.md; echo ---; sed -n 148,180p docs/RELEASING.md; echo "=== workflow guard ==="; sed -n 1,30p .github/workflows/release.yml; grep -n "private\|Beta/pre-release" .github/workflows/release.yml | head -20
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+grep -rnEi "private.*repo|beta.*repo|приватн(ый|ого|ом) (репозитор|репо)|diagnostics-app-beta|releases-private|private.*beta" docs README.md scripts .github 2>/dev/null | grep -v "docs/boosty" | head -40
+echo "=== gitignore dist ==="; grep -n "dist\|logs" .gitignore | head
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+sed -n 1,180p scripts/release-preflight.sh
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+gh auth status 2>&1 | head -5
+gh repo list SCP073-Kain --limit 50 --json name,isPrivate 2>&1 | head -20
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+V=2.4.3-beta.4
+STAGE="dist/release-$V"
+mkdir -p "$STAGE"
+cp "dist/android/diagnostics-$V-android-arm64.apk" "dist/macos/diagnostics-$V-macos-aarch64.dmg" "$STAGE/"
+# extract CHANGELOG section for this version into notes.md
+python3 - "$V" "$STAGE/notes.md" <<'EOF'
+import sys,re
+v,out=sys.argv[1:3]
+text=open('CHANGELOG.md',encoding='utf-8').read()
+m=re.search(r'^## \[%s\][^\n]*\n(.*?)(?=^## \[)'%re.escape(v), text, re.M|re.S)
+if not m: raise SystemExit('section not found')
+open(out,'w',encoding='utf-8').write(m.group(1).strip()+'\n')
+print('notes b
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+scripts/release-preflight.sh dist/release-2.4.3-beta.4 > logs/qa/beta4-preflight.log 2>&1; rc=$?; echo "preflight exit=$rc"; cat logs/qa/beta4-preflight.log
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+V=2.4.3-beta.4
+STAGE="dist/release-$V"
+RELEASE_REPO="OWNER/private-beta-repo" scripts/generate-latest-json.sh "$STAGE" "$V" "$STAGE/latest.json" "$STAGE/notes.md" 34 2>/dev/null
+python3 - "$STAGE/latest.json" "$STAGE" <<'EOF'
+import hashlib,json,os,sys
+m=json.load(open(sys.argv[1],encoding='utf-8')); d=sys.argv[2]
+assert m['version']=='2.4.3-beta.4' and m['version_code']==34
+for key,e in m['platforms'].items():
+    name=os.path.basename(e['url']); p=os.path.join(d,name)
+    assert os.path.isfile(p), name
+    h=hashlib.sha256(open(p,'rb').read()).
+
+[write] # Черновик 2.4.3-beta.4 — НЕ ПУБЛИКОВАТЬ без подтверждения
+
+- versionName: `2.4.3-beta.4`, versionCode: `34` (канал сборки: `UPDATE_CHANNEL=beta`)
+- git-тег (только после ручной проверки и отдельного подтверждения): `v2.4.3-beta.4`
+- публикация и тег **не выполнялись**; ветка `feat/device-layout-wide` не запушена.
+
+## Собранные артефакты (локально)
+
+| Платформа | Файл | Размер, байт | SHA-256 |
+|---|---|---:|---|
+| Android arm64 | `diagnostics-2.4.3-beta.4-android-arm64.apk` | 65 159 195 | `9a31bf0ab6e9e0c5067f37755285827740e482678bee0952bb55d0b6e450f679` |
+| macOS aarch64 (universal) | `diagn
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+STAGE="dist/release-2.4.3-beta.4"; DRAFT="dist/release-2.4.3-beta.4-draft"
+cp "$STAGE/README.md" "$DRAFT/README.md"
+cp "$STAGE/latest.json" "$DRAFT/latest.json"
+cp "$STAGE/notes.md" "$DRAFT/notes.md"
+cp "$STAGE/SHA256SUMS" "$DRAFT/SHA256SUMS"
+ls -la "$DRAFT" "$STAGE"
+echo "=== git status (our files vs boosty) ==="; git status --short
+echo "=== diff stat excluding user docs ==="; git diff --stat -- . ':!docs/boosty' | tail -25
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+flutter analyze > logs/qa/beta4-final-check.log 2>&1; a=$?
+flutter test >> logs/qa/beta4-final-check.log 2>&1; t=$?
+echo "ANALYZE_EXIT=$a TEST_EXIT=$t" | tee -a logs/qa/beta4-final-check.log
+tail -5 logs/qa/beta4-final-check.log
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+git diff --check -- . ':!docs/boosty'; echo "diff-check exit=$?"
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; export ANDROID_HOME="$HOME/Library/Android/sdk"
+(cd android && ./gradlew --stop) 2>&1 | tail -5
+sleep 1
+ps aux | grep -E "GradleDaemon|gradle.*daemon|KotlinCompileDaemon" | grep -v grep | awk '{print $2, $11, $12}' | head -10 || true
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+echo "=== analyze result ==="; grep -E "No issues found|issues? found|Analyzing" logs/qa/beta4-final-check.log | head -5
+echo "=== tests tail ==="; grep -E "All tests passed|Some tests failed" logs/qa/beta4-final-check.log | tail -2
+git add lib/app.dart lib/l10n/app_en.arb lib/l10n/app_ru.arb lib/l10n/app_localizations.dart lib/l10n/app_localizations_en.dart lib/l10n/app_localizations_ru.dart lib/theme/app_dimens.dart lib/theme/liquid_glass_theme.dart lib/widgets/app_controls.dart lib/widgets/app_motion.dart lib/widgets/glass_sidebar.dart test/ui
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+git add pubspec.yaml CHANGELOG.md test/updater/downgrade_test.dart
+git diff --cached --stat
+git commit -m "chore(release): 2.4.3 beta 4" > /tmp/beta4-commit2.log 2>&1; rc=$?; echo "commit2 exit=$rc"; tail -4 /tmp/beta4-commit2.log
+echo "=== log ==="; git log --oneline -4
+echo "=== status ==="; git status --short
+echo "=== tags with beta.4 ==="; git tag --list 'v2.4.3-beta.4*' | wc -l
+echo "=== show stat ==="; git show --stat --oneline --format="%h %s" HEAD~1 | tail -20; echo; git show --stat --oneline --format="%h %s" HEAD | tail -8
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter
+export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+echo "=== git ==="; git status --short; git branch --show-current; git log --oneline -2
+echo "=== version ==="; grep -E '^version:' pubspec.yaml; grep -n "2.4.3-beta.4" CHANGELOG.md | head -2
+echo "=== adb ==="; adb devices | tail -n +2; adb shell dumpsys package com.example.phone_intake_flutter | grep -E "versionName|versionCode|lastUpdateTime" | head -3
+echo "rotation: wm=$(adb shell wm user-rotation) accel=$(adb shell settings get system accelerometer_rotation) user=$(adb shell setti
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter/logs/qa
+shasum -a 256 beta4-landscape-rail.png beta4-landscape-rail-check.png beta4-landscape-expanded.png beta4-landscape-now.png beta4-landscape-toggle-025.png beta4-landscape-toggle-125.png beta4-landscape-expanded2.png beta4-landscape-swipe-next.png beta4-landscape-swipe-about.png beta4-portrait-about.png beta4-portrait-drawer.png beta4-portrait-swipe-back.png beta4-portrait-bottombar-swipe.png beta4-macos.png | awk '{print substr($1,1,12), $2}'
+# remove only exact duplicates of the rail frame that were intermediate captures
+for f in beta4-la

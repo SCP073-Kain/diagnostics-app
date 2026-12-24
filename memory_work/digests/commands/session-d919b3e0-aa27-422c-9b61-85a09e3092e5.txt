@@ -1,0 +1,149 @@
+[bash] pwd && git status --short --branch | head -20 && git remote -v
+
+[bash] gh release list --repo SCP073-Kain/diagnostics-app --limit 30; echo '--- mirror ---'; gh release list --repo SCP073-Kain/diagnostics-app-releases --limit 30
+
+[bash] grep -E '^version:' pubspec.yaml; git log --oneline -5; ls dist 2>/dev/null | head -30
+
+[bash] ls lib/services/updater/ && grep -rn "prerelease\|preRelease\|pre_release" lib/services/updater/ | head -40
+
+[bash] gh release view v2.4.3 --repo SCP073-Kain/diagnostics-app --json tagName,name,isPrerelease,isDraft,publishedAt,assets,body --jq '{tagName,name,isPrerelease,isDraft,publishedAt,assets:[.assets[].name],body:(.body|.[0:300])}'; echo '--- mirror ---'; gh release view v2.4.3 --repo SCP073-Kain/diagnostics-app-releases --json tagName,name,isPrerelease,isDraft,publishedAt,assets --jq '{tagName,name,isPrerelease,isDraft,publishedAt,assets:[.assets[].name]}'
+
+[bash] sed -n 1,200p lib/services/updater/github_releases_client.dart
+
+[bash] grep -rn "prerelease\|isPrerelease\|beta\|channel" lib/services/updater/github_update_service.dart lib/services/updater/update_controller.dart lib/services/updater/update_manifest.dart | head -60
+
+[bash] gh api repos/SCP073-Kain/diagnostics-app/releases --paginate --jq '.[] | select(.prerelease or .draft) | {tag:.tag_name, prerelease, draft, published:.published_at, assets:[.assets[].name]}'; echo '--- mirror ---'; gh api repos/SCP073-Kain/diagnostics-app-releases/releases --paginate --jq '.[] | select(.prerelease or .draft) | {tag:.tag_name, prerelease, draft, published:.published_at, assets:[.assets[].name]}'; echo '--- tags ---'; git ls-remote --tags origin 'v2.4.3*'
+
+[bash] git log --oneline --all --grep='2.4.3' | head -20; echo ---; git tag -l 'v2.4.3*'
+
+[bash] git log --oneline --decorate -15 d7fb9c5; echo ---; git show d7fb9c5:pubspec.yaml | grep -E '^version:'; echo ---; git branch -a --contains d7fb9c5 | head -20; echo ---; git log --oneline main..HEAD | head -20
+
+[bash] grep -rn "beta" lib/services/updater/update_controller.dart | sed -n 1,60p; echo ---; grep -rn "ALLOW_BETA\|betaChannel\|enableBeta\|showBeta\|kBeta\|UpdateChannel.beta" lib --include=*.dart | grep -v updater/ | head -40
+
+[bash] ls .github/workflows/; sed -n 1,120p .github/workflows/release.yml
+
+[bash] grep -rn "releases/latest\|releases?per_page\|/releases\|latest.json" lib/services/updater/*.dart | head -40
+
+[bash] for r in diagnostics-app diagnostics-app-releases; do echo "== $r"; gh api repos/SCP073-Kain/$r/releases/latest --jq '{tag:.tag_name,prerelease:.prerelease,published:.published_at}' 2>&1 | head -3; done; echo; sed -n 120,400p .github/workflows/release.yml | grep -n "gh release\|prerelease\|latest\|tag" | head -40
+
+[bash] grep -rn "2\.4\.3" --include='*.md' --include='*.json' --include='*.yaml' --include='*.yml' --include='*.dart' --include='*.html' . 2>/dev/null | grep -v '^./dist/' | grep -v '^./build/' | head -30
+
+[bash] grep -rn "UPDATE_CHANNEL\|updateChannel\|allowBeta\|kBeta" lib --include=*.dart | head -40
+
+[bash] sed -n 300,400p lib/widgets/update_ui.dart
+
+[bash] sed -n 195,300p lib/services/updater/github_update_service.dart
+
+[bash] ls -la dist/ | sed -n 1,40p; echo ---; ls dist/release-2.4.3 2>/dev/null; echo ---; git ls-remote --tags https://github.com/SCP073-Kain/diagnostics-app-releases.git 'v2.4.3*'
+
+[bash] sed -n 1,80p docs/boosty/backups.md
+
+[bash] ls -la dist/release-2.4.3-beta.2 | head -20; echo ---; ls -la ~/Library/CloudStorage 2>/dev/null | head; echo ---; find . -maxdepth 3 -iname '*2.4.3*' -not -path './.git/*' | head -20
+
+[bash] sed -n 300,420p lib/services/updater/github_update_service.dart
+
+[bash] grep -rn "classifyCandidate" -A40 lib/services/updater/*.dart | head -80
+
+[bash] sed -n 215,360p lib/services/updater/github_releases_client.dart
+
+[bash] grep -rn "2\.4\.3\b" site docs site* 2>/dev/null | grep -v boosty | head -20; echo ---; ls; echo ---; gh api repos/SCP073-Kain/diagnostics-app/releases/tags/v2.4.3 --jq '{created:.created_at, published:.published_at, target:.target_commitish, author:.author.login, name}'
+
+[bash] sed -n 120,300p .github/workflows/release.yml
+
+[bash] gh run list --repo SCP073-Kain/diagnostics-app --limit 15 --json databaseId,displayTitle,event,headBranch,status,conclusion,createdAt --jq '.[] | "\(.createdAt) \(.event) \(.displayTitle) \(.status) \(.conclusion) \(.headBranch)"'
+
+[bash] ls ~/Library/CloudStorage/[REDACTED:email]/ 2>/dev/null | head -20; find ~/Library/CloudStorage/[REDACTED:email] -maxdepth 4 -type d -name '*2.4.3*' 2>/dev/null | head
+
+[bash] gh release view v2.4.3 --repo SCP073-Kain/diagnostics-app --json assets --jq '.assets[] | "\(.name) \(.size) \(.digest)"'
+
+[bash] ls ~/Library/CloudStorage/[REDACTED:email]/'Мой диск'/ 2>/dev/null | head -30; echo ---; ls ~/Library/CloudStorage/[REDACTED:email]/'Мой диск'/*Бэкап* 2>/dev/null | head
+
+[bash] find ~/Library/CloudStorage/[REDACTED:email] -maxdepth 5 -iname '*иагностик*' 2>/dev/null | head; echo ---; ls ~/Library/CloudStorage/[REDACTED:email]/'Мой диск' | grep -i 'диаг\|backup\|бэкап' | head
+
+[bash] ls ~/Downloads | grep -i '2\.4\.3\|диагност' | head -20; ls ~/Documents 2>/dev/null | grep -i 'диагност\|2\.4\.3' | head -20; ls ~/Desktop 2>/dev/null | grep -i 'диагност\|2\.4\.3' | head -20
+
+[bash] grep -n '^dist\|^/dist' .gitignore; git status --short | head
+
+[bash] mkdir -p dist/release-2.4.3 && gh release download v2.4.3 --repo SCP073-Kain/diagnostics-app --dir dist/release-2.4.3 && gh release view v2.4.3 --repo SCP073-Kain/diagnostics-app --json tagName,name,isPrerelease,isDraft,publishedAt,assets,body > dist/release-2.4.3/release.json && ls -la dist/release-2.4.3
+
+[bash] cd dist/release-2.4.3 && shasum -a 256 -c SHA256SUMS && python3 -c "import json;d=json.load(open('latest.json'));print('latest.json version:',d.get('version'),'version_code:',d.get('version_code'))"
+
+[bash] gh release delete v2.4.3 --repo SCP073-Kain/diagnostics-app --yes --cleanup-tag && echo "deleted main repo release+tag"
+
+[bash] gh release delete v2.4.3 --repo SCP073-Kain/diagnostics-app-releases --yes --cleanup-tag && echo "deleted mirror repo release+tag"
+
+[bash] echo '== releases =='; gh release list --repo SCP073-Kain/diagnostics-app --limit 5; echo '== mirror =='; gh release list --repo SCP073-Kain/diagnostics-app-releases --limit 5; echo '== v2.4.3 lookup =='; gh api repos/SCP073-Kain/diagnostics-app/releases/tags/v2.4.3 2>&1 | head -3; echo '== tags =='; git ls-remote --tags origin 'v2.4.3*'; git ls-remote --tags https://github.com/SCP073-Kain/diagnostics-app-releases.git 'v2.4.3*'; echo '== latest =='; gh api repos/SCP073-Kain/diagnostics-app/releases/latest --jq '{tag:.tag_name,prerelease:.prerelease}'; gh api repos/SCP073-Kain/diagnostics-app-r
+
+[bash] gh api 'repos/SCP073-Kain/diagnostics-app/releases?per_page=30' --jq '[.[] | select(.prerelease or .draft)] | length'; gh api 'repos/SCP073-Kain/diagnostics-app-releases/releases?per_page=30' --jq '[.[] | select(.prerelease or .draft)] | length'; echo '--- latest.json v2.4.2 ---'; curl -sL https://github.com/SCP073-Kain/diagnostics-app-releases/releases/latest/download/latest.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('version'), d.get('version_code'))"
+
+[bash] grep -rn "v2\.4\.3\|2\.4\.3" docs/boosty/tiers.md docs/boosty/checklist.md docs/boosty/backups.md | head -30; echo '---'; grep -rn "2\.4\.3" site | head -10
+
+[bash] git cat-file -t v2.4.3; git tag -l 'v2.4.3*'; git tag -d v2.4.3; git tag -l 'v2.4.3*'; echo '---'; git status --short --branch | head -5
+
+[bash] sed -n 14,26p docs/boosty/backups.md; echo ---; sed -n 36,42p docs/boosty/backups.md; echo ---; sed -n 64,72p docs/boosty/tiers.md; echo ---; sed -n 14,24p docs/boosty/checklist.md
+
+[bash] sed -n 1,120p lib/services/updater/update_bootstrap.dart; echo ---; grep -n "manifestUrl\|UPDATE_MANIFEST_URL\|privateBetaChannel\|channel =" lib/services/updater/update_bootstrap.dart | head -40
+
+[bash] sed -n 200,260p lib/services/updater/update_bootstrap.dart; echo ---; sed -n 195,270p lib/services/updater/update_controller.dart
+
+[bash] gh repo list SCP073-Kain --limit 100 --json name,isPrivate,description --jq '.[] | select(.name|test("diagnostic|phone|intake";"i")) | "\(.name) private=\(.isPrivate)"' 2>&1 | head -20
+
+[bash] grep -rn "prerelease\|pre-release\|Pre-release" docs README.md CHANGELOG.md | grep -v regression | head -40
+
+[bash] git status --short --branch | head; git log --oneline -3
+
+[bash] sed -n 1,50p docs/boosty/backups.md
+
+[bash] sed -n 55,80p docs/boosty/tiers.md; echo '===='; sed -n 1,30p docs/boosty/checklist.md; echo '===='; sed -n 70,110p docs/RELEASING.md
+
+[bash] grep -rln "2\.4\.3" docs | while read f; do if grep -q "GitHub\|github\|Releases\|релиз" "$f"; then echo "== $f"; grep -n "2\.4\.3" "$f" | head -8; fi; done
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: docs/boosty/backups.md\n@@\n-- **Бета (закрыто)** — v2.4.3: помечен `prerelease` в GitHub (stable-клиенты\n-  его не видят) и опубликован закрытым постом Boosty для «База»+:\n-  <https://boosty.to/scp073kain/posts/0d776c6f-6807-4427-b6e7-fb613dd64d0a>\n+- **Бета (закрыто)** — v2.4.3: публиковалась закрытым постом Boosty для\n+  «База»+:\n+  <https://boosty.to/scp073kain/posts/0d776c6f-6807-4427-b6e7-fb613dd64d0a>.\n+  Релиз `v2.4.3` (prerelease) и тег **удалены из GitHub 2026-12-23** в обоих\n+  репозиториях: бета не должна быть доступна из приложени
+
+[bash] git diff --stat && git diff
+
+[bash] sed -n 155,205p docs/RELEASING.md
+
+[bash] echo '== tags =='; gh api repos/SCP073-Kain/diagnostics-app/tags --paginate --jq '.[].name' | sort -V | tail -20; echo '== branches =='; gh api repos/SCP073-Kain/diagnostics-app/branches --paginate --jq '.[].name' | sort; echo '== default branch =='; gh api repos/SCP073-Kain/diagnostics-app --jq '{default_branch, pushed_at, updated_at}'
+
+[bash] echo '== releases =='; gh api repos/SCP073-Kain/diagnostics-app/releases --paginate --jq '.[] | "\(.tag_name)\t\(.prerelease)\t\(.published_at)"' | head -20; echo '== main head =='; gh api repos/SCP073-Kain/diagnostics-app/commits/main --jq '{sha:.sha[0:7], msg:.commit.message}' | head -5
+
+[bash] git log --oneline v2.4.2..main | cat; echo '== files changed =='; git diff --stat v2.4.2 main | tail -5; echo '== v2.4.2 pubspec =='; git show v2.4.2:pubspec.yaml | grep -E '^version:'; echo '== feat branch vs main =='; git log --oneline main..feat/device-layout-wide | cat
+
+[bash] gh api repos/SCP073-Kain/diagnostics-app --jq '{description, homepage, has_pages}'; echo '== gh-pages =='; gh api repos/SCP073-Kain/diagnostics-app/branches/gh-pages --jq '.commit.sha' 2>/dev/null; echo '== search 2.4.3 in gh-pages tree =='; gh api 'repos/SCP073-Kain/diagnostics-app/git/trees/gh-pages?recursive=1' --jq '.tree[] | select(.type=="blob") | .path' 2>/dev/null | head -20
+
+[bash] for f in index.html data.js; do echo "== $f"; gh api repos/SCP073-Kain/diagnostics-app/contents/$f?ref=gh-pages --jq '.content' | base64 -d | grep -n "2\.4\.[0-9]" | head -10; done
+
+[bash] git show main:pubspec.yaml | grep -E '^version:'; git show main:CHANGELOG.md | sed -n 1,45p
+
+[bash] git grep -n "2\.4\.3" main -- ':!*.lock' | head -40; echo '== count =='; git grep -l "2\.4\.3" main | wc -l
+
+[bash] gh api repos/SCP073-Kain/diagnostics-app/branches/main/protection 2>&1 | head -5; echo '== workflows on main =='; ls .github/workflows; grep -n "branches\|on:" .github/workflows/test.yml .github/workflows/build.yml | head -20
+
+[bash] git show --stat --oneline d33ab01 | head -20; git show d33ab01 -- | head -40; echo '== dates =='; git log --format='%h %ci %d %s' -1 v2.4.2; git log --format='%h %ci %d %s' -1 d33ab01; git log --format='%h %ci %d %s' -1 main
+
+[bash] git ls-remote origin | grep -E '2\.4\.3|d7fb9c5|8e16571' | head; echo '== ancestor check =='; git merge-base --is-ancestor main HEAD && echo 'feat branch contains main'; echo '== local tags =='; git tag -l 'v2.4.2'; git rev-parse v2.4.2^{commit}; git rev-parse d33ab01; git rev-parse main
+
+[bash] git fetch origin --prune 2>&1 | tail -3; echo '== refs =='; git rev-parse origin/main; git rev-parse main; git rev-parse d33ab01; git rev-parse origin/feat/device-layout-wide; git status --short --branch | head -8
+
+[bash] git push --force-with-lease=main:d7fb9c5bbd4cd6fa68f5cb2145a1aa9e25bffc91 origin d33ab018448855ee33d3926b59749a6d167f090e:refs/heads/main 2>&1 | tail -10
+
+[bash] git fetch origin --prune 2>&1 | tail -2; git branch -f main origin/main; echo '== local/remote main =='; git rev-parse main origin/main; git log --oneline -3 origin/main; echo '== pubspec on origin/main =='; git show origin/main:pubspec.yaml | grep -E '^version:'; echo '== 2.4.3 refs in main tree =='; git grep -n "2\.4\.3" origin/main -- ':!*.lock' | grep -v THIRD_PARTY || echo none; echo '== feat branch intact =='; git rev-parse origin/feat/device-layout-wide; git show origin/feat/device-layout-wide:pubspec.yaml | grep -E '^version:'
+
+[bash] echo '== GitHub main =='; gh api repos/SCP073-Kain/diagnostics-app/commits/main --jq '{sha:.sha[0:7], msg:.commit.message}'; echo '== pubspec via API =='; gh api repos/SCP073-Kain/diagnostics-app/contents/pubspec.yaml --jq '.content' | base64 -d | grep -E '^version:'; echo '== release/tag =='; gh api repos/SCP073-Kain/diagnostics-app/releases/latest --jq '{tag:.tag_name,prerelease:.prerelease}'; gh release view v2.4.3 --repo SCP073-Kain/diagnostics-app 2>&1 | head -1; gh api repos/SCP073-Kain/diagnostics-app/tags --paginate --jq '.[].name' | sort -V | tail -3; echo '== no 2.4.3 refs? =='; gh a
+
+[bash] echo '== changelog top on main =='; git show origin/main:CHANGELOG.md | sed -n 1,12p; echo '== branches containing 2.4.3 release commit =='; git branch -r --contains d7fb9c5; echo '== recent runs after push =='; gh run list --repo SCP073-Kain/diagnostics-app --limit 6 --json displayTitle,event,headBranch,status,conclusion,createdAt --jq '.[] | "\(.createdAt) \(.event) \(.headBranch) \(.displayTitle) \(.status) \(.conclusion)"'
+
+[bash] echo '== mirror branches =='; gh api repos/SCP073-Kain/diagnostics-app-releases/branches --paginate --jq '.[].name'; echo '== mirror latest =='; gh api repos/SCP073-Kain/diagnostics-app-releases/releases/latest --jq '{tag:.tag_name,prerelease:.prerelease}'; echo '== mirror tags tail =='; gh api repos/SCP073-Kain/diagnostics-app-releases/tags --paginate --jq '.[].name' | sort -V | tail -3; echo '== mirror 2.4.3 release =='; gh release view v2.4.3 --repo SCP073-Kain/diagnostics-app-releases 2>&1 | head -1
+
+[bash] gh api repos/SCP073-Kain/diagnostics-app-releases/contents?ref=main --jq '.[].name' 2>/dev/null | head; echo '---'; gh api repos/SCP073-Kain/diagnostics-app-releases/commits/main --jq '{sha:.sha[0:7],msg:.commit.message}'
+
+[bash] gh api repos/SCP073-Kain/diagnostics-app-releases/contents/README.md --jq '.content' | base64 -d | grep -n "2\.4\.3" | head -3; echo '== runs =='; gh run list --repo SCP073-Kain/diagnostics-app --limit 4 --json displayTitle,status,conclusion,createdAt,workflowName --jq '.[] | "\(.workflowName) \(.createdAt) \(.status) \(.conclusion)"'; echo '== status =='; git status --short --branch | head -6
+
+[bash] ls -la test/widgets/_scratch_bar_test.dart; head -20 test/widgets/_scratch_bar_test.dart
+
+[bash] gh run list --repo SCP073-Kain/diagnostics-app --limit 3 --json databaseId,workflowName,status,conclusion --jq '.[] | "\(.databaseId) \(.workflowName) \(.status) \(.conclusion)"'
+
+[bash] gh run watch 51278387287 --repo SCP073-Kain/diagnostics-app --exit-status --interval 15 2>&1 | tail -6
+
+[bash] gh run view 51278387287 --repo SCP073-Kain/diagnostics-app --json status,conclusion,workflowName --jq '"\(.workflowName) \(.status) \(.conclusion)"'

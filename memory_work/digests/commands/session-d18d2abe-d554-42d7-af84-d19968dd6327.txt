@@ -1,0 +1,32 @@
+[bash] sw_vers; echo ---; uname -m; echo ---; node --version 2>&1; npm --version 2>&1; pnpm --version 2>&1; echo ---; dsh --version 2>&1
+
+[bash] ls -la ~/.dsh/profiles 2>&1; echo ---; ls ~/.dsh/profiles/desktop 2>&1
+
+[bash] cat ~/.dsh/profiles/desktop/package.json; echo ---; cat ~/.dsh/profiles/desktop/cordis.yml 2>/dev/null
+
+[bash] npm view eac-plugin-suite-assets version 2>&1
+
+[bash] ls ~/.dsh/profiles/desktop/.plugin-manager/logs 2>&1; echo ---; grep -ri "dsh-plugin-suite" ~/.dsh/profiles/desktop/package.json ~/.dsh/profiles/desktop/cordis.patch.yml 2>/dev/null; echo done
+
+[bash] npm view eac-plugin-suite version dist-tags repository.url 2>&1; echo ---; npm view eac-plugin-suite@latest dependencies 2>&1
+
+[bash] cp -R ~/.dsh/profiles/desktop ~/.dsh/profiles/desktop.backup-2026-12-15 && du -sh ~/.dsh/profiles/desktop.backup-2026-12-15 && ls ~/.dsh/profiles/
+
+[bash] dsh plugin --help 2>&1 | head -50
+
+[bash] dsh plugin --profile desktop add "github:Ebony-Vinyl/EAC-Pack" 2>&1; echo "EXIT=$?"
+
+[bash] grep -n "eac-plugin-suite" ~/.dsh/profiles/desktop/package.json; echo ---; ls ~/.dsh/profiles/desktop/node_modules/eac-plugin-suite/ 2>&1; echo ---; node -e "const p=require('/Users/diotim/.dsh/profiles/desktop/node_modules/eac-plugin-suite-assets/package.json'); console.log('assets version:', p.version)" 2>&1
+
+[bash] cd ~/.dsh/profiles/desktop/node_modules/eac-plugin-suite && ls suite/assets/ suite/scripts/ suite/catalog/ 2>&1; echo ---; ls ~/.dsh/profiles/desktop/node_modules/eac-plugin-suite-assets/package/ 2>/dev/null || ls ~/.dsh/profiles/desktop/node_modules/eac-plugin-suite-assets/
+
+[bash] cd ~/.dsh/profiles/desktop/node_modules/eac-plugin-suite && node suite/scripts/verify-package.mjs 2>&1; echo "EXIT=$?"
+
+[bash] node -e "
+const c=require(process.env.HOME+'/.dsh/profiles/desktop/node_modules/eac-plugin-suite/suite/catalog/eac.json');
+const items=Array.isArray(c)?c:(c.items||c.plugins||c.entries||Object.values(c));
+console.log('count:', items.length);
+for(const it of items) console.log([it.id,it.name||it.pkg||it.package,it.tier,(it.disabled?'off':'on')].join(' | '));
+" 2>&1 | head -60
+
+[bash] ls -t ~/.dsh/profiles/desktop/.plugin-manager/logs/ | head -3; grep -riE "error|fail" ~/.dsh/profiles/desktop/.plugin-manager/logs/operation-ZGY6wv/ 2>/dev/null | grep -viE "exitCode.?: ?0|EXIT=0" | head -10; echo LOGCHECK-DONE

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../theme/app_theme_colors.dart';
 import '../../theme/design_tokens.dart';
 import '../../theme/liquid_glass_theme.dart';
 import '../../ui/motion/motion.dart';
@@ -55,6 +56,10 @@ class OverlaySurface extends StatelessWidget {
         borderRadius: borderRadius,
         shadow: true,
         panel: true,
+        // Dark panels that carry text (`off`, `frosted`, `full`): the glass
+        // fill is dense (blur + ≥ 0.92 fill), and in `off` mode the surface
+        // is the fully opaque theme surface — a dialog never shows the page
+        // content behind it.
         child: Material(
           type: MaterialType.transparency,
           child: Padding(padding: padding, child: child),
@@ -1041,8 +1046,11 @@ class _CalendarState extends State<_Calendar> {
               child: Text(
                 '$day',
                 style: theme.textTheme.bodyMedium?.copyWith(
+                  // A day outside the allowed range is disabled, not hidden:
+                  // the label keeps readable contrast instead of the old
+                  // 40 % alpha that dropped it to ~2.3:1.
                   color: !enabled
-                      ? scheme.onSurfaceVariant.withValues(alpha: 0.4)
+                      ? AppThemeColors.of(context).unavailableValue
                       : isSelected
                       ? scheme.onPrimary
                       : scheme.onSurface,

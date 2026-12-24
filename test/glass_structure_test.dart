@@ -164,7 +164,7 @@ void main() {
               )
               .evaluate()
               .length;
-          expect(tabCount, 4);
+          expect(tabCount, 4, reason: 'R2: the bar carries four sections');
           final slotWidth = innerWidth / tabCount;
 
           // The indicator is the only glass surface whose child is the empty

@@ -67,14 +67,26 @@ class AppDimens {
   /// pane); below it the summary is a compact strip above the cards.
   static const double deviceSummaryBreakpoint = 900;
 
-  /// ≥: the whole «Информация» pane takes the full screen width and the
-  /// summary plus «Прошивка» move into a right-hand rail
-  /// ([deviceRailWidth]) instead of the 50/50 two-pane split.
-  static const double deviceRailBreakpoint = 1400;
+  /// ≥: the «Информация» pane and a fixed right rail (summary + «Прошивка»)
+  /// share the width; below it the screen is one column:
+  /// summary → details → firmware.
+  static const double deviceRailBreakpoint = 900;
+
+  /// ≥: the right rail takes its wide width ([deviceRailWidth]); between
+  /// [deviceRailBreakpoint] and this value it uses [deviceRailNarrowWidth].
+  static const double deviceWideRailBreakpoint = 1280;
+
+  /// Right rail width on medium windows (900–1280).
+  static const double deviceRailNarrowWidth = 320;
 
   /// ≥: a device card lays its groups («Общее / Батарея / Память и сеть»)
   /// in one row instead of stacking them vertically.
   static const double deviceGroupsRowBreakpoint = 1500;
+
+  /// Minimum main-column width for the three groups of a card to share one
+  /// row (three readable ~232 dp columns). Used by [DeviceInfoCards] with
+  /// the fixed right rail already subtracted.
+  static const double deviceGroupsRowMinWidth = 940;
 
   /// Width of the summary panel column riding right of the cards.
   static const double deviceSummaryPanelWidth = 320;
@@ -86,6 +98,18 @@ class AppDimens {
   /// strip uses [deviceBatteryRingCompactSize].
   static const double deviceBatteryRingSize = 96;
   static const double deviceBatteryRingCompactSize = 64;
+
+  // ── App shell navigation ────────────────────────────────────────────────
+  /// Below this width the phone portrait shell shows the bottom navigation
+  /// bar (five labelled destinations).
+  static const double shellPhoneBreakpoint = 600;
+
+  /// At/above this width the desktop shell shows the permanent sidebar
+  /// (expanded, or collapsed to the icon rail by the hamburger). Between
+  /// [shellPhoneBreakpoint] and this value the shell shows the compact,
+  /// scrollable icon rail with tooltips (phone landscape, narrow desktop).
+  /// 1000 keeps the widest phones (≈960 dp in landscape) on the rail.
+  static const double shellDesktopBreakpoint = 1000;
 
   // ── Floating header capsule (narrow layout) ──────────────────────────────
   /// Height of the floating «Диагностика» header capsule. The wide sidebar

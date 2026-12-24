@@ -1,0 +1,280 @@
+[bash] find /Users/diotim/Downloads/phone_intake_flutter -path '*flutter-ui-feature-implementation*' -name 'SKILL.md' 2>/dev/null
+
+[bash] ls /Users/diotim/Downloads/phone_intake_flutter; find /Users/diotim/Downloads/phone_intake_flutter/.dsh -maxdepth 3 -type d 2>/dev/null | head -20
+
+[bash] find ~/.dsh ~/Library/Application\ Support -maxdepth 6 -type d -name 'flutter-ui-feature-implementation' 2>/dev/null; find ~ -maxdepth 5 -type d -name 'flutter-ui-feature-implementation' 2>/dev/null | head
+
+[bash] grep -rn "plain-name" ~/.pub-cache/hosted/pub.dev 2>/dev/null | head -3; flutter --version 2>/dev/null; ls /Users/diotim/Downloads/phone_intake_flutter/docs 2>/dev/null | head -30
+
+[bash] grep -rln "бэктест\|backtest\|3/6\|3 из 6" ~/.dsh ~/Downloads/phone_intake_flutter/docs ~/Downloads/phone_intake_flutter/logs 2>/dev/null | grep -v node_modules | head -10
+
+[bash] flutter test --help 2>/dev/null | grep -A2 "plain-name\|--name"
+
+[bash] python3 -c "
+import json
+d=json.load(open('/Users/diotim/.dsh/storages/session_projcache/sessions/session-a340db0d-7bfd-469c-b3b8-54fd90f5be66.json'))
+print(type(d)); 
+import re
+s=json.dumps(d, ensure_ascii=False)
+idx=s.find('бэктест')
+print(len(s))
+" 2>&1 | head -5
+
+[bash] python3 -c "
+import json
+d=json.load(open('/Users/diotim/.dsh/storages/session_projcache/sessions/session-a340db0d-7bfd-469c-b3b8-54fd90f5be66.json'))
+s=json.dumps(d, ensure_ascii=False, indent=1)
+print(s[:6000])
+"
+
+[bash] ls ~/.dsh/skills/ 2>/dev/null; find ~/.dsh/skills -maxdepth 2 -name '*eval*' -o -maxdepth 2 -name '*backtest*' -o -maxdepth 2 -name '*trajectory*' 2>/dev/null | head; ls ~/.skill-creator 2>/dev/null
+
+[bash] python3 -c "
+import json
+d=json.load(open('/Users/diotim/.dsh/storages/session_projcache/sessions/session-a340db0d-7bfd-469c-b3b8-54fd90f5be66.json'))
+s=json.dumps(d, ensure_ascii=False)
+for m in ['бэктест','3/6','3 из 6','72%']:
+    i=s.find(m)
+    if i>=0: print('---',m,'---'); print(s[max(0,i-800):i+1500])
+"; ls ~/.dsh/skills/skill-creator/
+
+[bash] ls -lat ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter--/ 2>/dev/null | head; find ~/.dsh/storages -name '*skill*' -newer /Users/diotim/.dsh/skills/flutter-ui-feature-implementation/SKILL.md 2>/dev/null | head; find ~/.dsh/storages/session_projcache -maxdepth 2 -type d 2>/dev/null | head -20; stat -f '%Sm %N' /Users/diotim/.dsh/skills/flutter-ui-feature-implementation/SKILL.md
+
+[bash] ls ~/.dsh/skills/ | grep -i -E 'workspace|flutter-ui'; ls ~/.dsh/skills/flutter-ui-feature-implementation/ 2>/dev/null; ls -d ~/Downloads/*skill* ~/Downloads/*workspace* 2>/dev/null | head
+
+[bash] grep -rln "flutter-ui-feature-implementation" ~/Downloads ~/Documents ~/.dsh/storages ~/.dsh/attachments 2>/dev/null | grep -v -E '\.dylib|node_modules|\.zstd' | head -20
+
+[bash] find ~/Downloads ~/Documents -maxdepth 3 \( -name '*eval*' -o -name '*backtest*' -o -name '*flutter-ui*' \) 2>/dev/null | head; grep -l "flutter-ui-feature-implementation" ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter--/session-a340db0d*/session.v4.jsonl.zstd 2>/dev/null; ls ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter--/session-a340db0d-7bfd-469c-b3b8-54fd90f5be66/ 2>/dev/null
+
+[bash] f=~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter--/session-a340db0d-7bfd-469c-b3b8-54fd90f5be66/session.v4.jsonl.zstd; command -v zstd && zstd -dc "$f" 2>/dev/null | grep -c "flutter-ui-feature-implementation" || echo "no zstd tool"
+
+[bash] f=~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter--/session-a340db0d-7bfd-469c-b3b8-54fd90f5be66/session.v4.jsonl.zstd; zstd -dc "$f" > /tmp/traj-session.jsonl; wc -c /tmp/traj-session.jsonl; python3 - <<'EOF'
+import json
+lines = open('/tmp/traj-session.jsonl', encoding='utf-8').read().splitlines()
+print("lines:", len(lines))
+# find user/assistant messages mentioning backtest results or eval passes
+for i, ln in enumerate(lines):
+    if 'бэктест' in ln or 'backtest' in ln or '3 из 6' in ln or 'непройден' in ln or 'незачёт' in ln:
+        try:
+            d = json.loads(ln)
+       
+
+[bash] ls ~/.dsh/sessions/ | head -20; ls ~/.dsh/sessions/*/ -d 2>/dev/null | head -20
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter--/; for d in */; do f="$d/session.v4.jsonl.zstd"; [ -f "$f" ] || f=$(ls "$d" | grep -E 'session.*jsonl.zst' | head -1); [ -n "$f" ] && zstd -dc "$d/$f" 2>/dev/null | head -c 4000 | python3 -c "
+import sys,json
+for ln in sys.stdin:
+    try: d=json.loads(ln)
+    except: continue
+    if d.get('type')=='user/message':
+        t=d['data'].get('text','')[:120].replace('\n',' ')
+        print('$d', t)
+        break
+"; done 2>/dev/null | head -40
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter--/ && for d in */; do zstd -dc "${d}session.v4.jsonl.zstd" 2>/dev/null | python3 -c "
+import sys, json
+first=None; n=0
+for ln in sys.stdin:
+    try: d=json.loads(ln)
+    except: continue
+    n+=1
+    if d.get('type')=='user/message' and first is None:
+        first=(d['data'].get('text') or d['data'].get('content',''))[:90].replace(chr(10),' ')
+print('${d}', 'steps=', n, '|', first)
+"; done | sort -t= -k2 -rn | head -30
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter--/ && for d in session-*/; do n=$(zstd -dc "${d}session.v4.jsonl.zstd" 2>/dev/null | wc -l); echo "$n ${d}"; done | sort -rn | head -12
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter--/ && for d in session-*/; do c=$(zstd -dc "${d}session.v4.jsonl.zstd" 2>/dev/null | grep -c "бэктест\|незачёт\|3 из 6\|backtest"); [ "$c" -gt 0 ] && echo "$c $d"; done; echo ---; cd ~/.dsh/sessions/--Users-diotim-Documents-deepseek-harness-default-workspace--/session-1f6a9122-50c3-4521-9989-06f38b006a74 2>/dev/null && zstd -dc session.v4.jsonl.zstd 2>/dev/null | grep -c "бэктест\|незачёт\|3 из 6"
+
+[bash] d=~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter--/session-8a16ac77-e1f9-4fa2-8ed2-cd5d32170a73; zstd -dc "$d/session.v4.jsonl.zstd" > /tmp/impl-session.jsonl; wc -l /tmp/impl-session.jsonl; grep -o "flutter --version[^\"]*" /tmp/impl-session.jsonl | head -3; grep -o "plain-name[a-z]*" /tmp/impl-session.jsonl | sort | uniq -c
+
+[bash] python3 - <<'EOF'
+import json
+msgs=[]
+for ln in open('/tmp/impl-session.jsonl', encoding='utf-8'):
+    try: d=json.loads(ln)
+    except: continue
+    t=d.get('type')
+    if t in ('user/message','assistant/message'):
+        data=d.get('data',{})
+        txt=data.get('text') if isinstance(data.get('text'),str) else ''
+        if txt: msgs.append((t,txt))
+print("count",len(msgs))
+for t,x in msgs[:6]:
+    print('====',t,'====')
+    print(x[:600].replace('\n',' | '))
+EOF
+
+[bash] python3 - <<'EOF'
+import json, collections
+types=collections.Counter()
+sample={}
+for ln in open('/tmp/impl-session.jsonl', encoding='utf-8'):
+    try: d=json.loads(ln)
+    except: continue
+    t=d.get('type'); types[t]+=1
+    if t not in sample: sample[t]=d
+print(dict(types))
+for t,d in sample.items():
+    print('----',t, str(d)[:300])
+EOF
+
+[bash] python3 - <<'EOF'
+import json,re
+events=[]
+for ln in open('/tmp/impl-session.jsonl', encoding='utf-8'):
+    try: d=json.loads(ln)
+    except: continue
+    events.append(d)
+
+# flutter --version output
+for d in events:
+    s=json.dumps(d, ensure_ascii=False)
+    if 'Flutter 3.' in s and 'channel stable' in s:
+        m=re.search(r'Flutter 3\.\d+\.\d+[^"\\]*', s)
+        if m: print('VERSION:', m.group(0)[:150]); break
+
+# plain-names occurrences with context
+for d in events:
+    s=json.dumps(d, ensure_ascii=False)
+    if 'plain-names' in s:
+        t=d['type']
+        idx=s.find('plain-names')
+  
+
+[bash] python3 - <<'EOF'
+import json, collections
+maxstep=collections.Counter()
+for ln in open('/tmp/impl-session.jsonl', encoding='utf-8'):
+    try: d=json.loads(ln)
+    except: continue
+    if d['type'] in ('step/start','step/end'):
+        maxstep[d['data']['turn']]=max(maxstep[d['data']['turn']], d['data']['step'])
+for t in sorted(maxstep): print('turn',t,'maxstep',maxstep[t])
+EOF
+
+[bash] python3 - <<'EOF'
+import json
+for ln in open('/tmp/impl-session.jsonl', encoding='utf-8'):
+    try: d=json.loads(ln)
+    except: continue
+    if d['type']=='tool/result':
+        s=json.dumps(d.get('data',{}), ensure_ascii=False)
+        if 'does not match' in s or 'old_string' in s.lower() or 'hunk' in s.lower():
+            turn=d['data'].get('turn') if isinstance(d.get('data'),dict) else None
+            st=d['data'].get('step') if isinstance(d.get('data'),dict) else None
+            print('turn',turn,'step',st, s[:200].replace('\\n',' '))
+EOF
+
+[bash] python3 - <<'EOF'
+import json
+want={19,21,23,25,29,68,69,71,106,119,121,146,147,148,149,150,151,152,153,159}
+for ln in open('/tmp/impl-session.jsonl', encoding='utf-8'):
+    try: d=json.loads(ln)
+    except: continue
+    dd=d.get('data',{})
+    if not isinstance(dd,dict): continue
+    t=d['type']
+    if t=='tool/call' and dd.get('turn')==23 and dd.get('step') in want:
+        args=json.loads(dd.get('arguments','{}'))
+        print(dd['step'], t, dd['name'], str(args.get('command') or args.get('file_path') or args)[:160])
+    elif t=='tool/result' and dd.get('turn')==23 and dd.get('step') in wa
+
+[bash] python3 - <<'EOF'
+import json
+want={19,21,25,68,69,119,23,29,71,121,106,146,150,153,159}
+byturn={12:True,15:True,17:True}
+for ln in open('/tmp/impl-session.jsonl', encoding='utf-8'):
+    try: d=json.loads(ln)
+    except: continue
+    dd=d.get('data',{})
+    if not isinstance(dd,dict): continue
+    t=d['type']
+    if t=='tool/call' and dd.get('turn') in byturn and dd.get('step') in want:
+        args=json.loads(dd.get('arguments','{}'))
+        print(dd['turn'], dd['step'], dd['name'], str(args.get('command') or args.get('file_path') or '')[:120])
+EOF
+
+[bash] python3 - <<'EOF'
+import json
+want={23,29,38,45,106,119,146,147,148,149,150,151,152,153}
+for ln in open('/tmp/impl-session.jsonl', encoding='utf-8'):
+    try: d=json.loads(ln)
+    except: continue
+    dd=d.get('data',{})
+    if not isinstance(dd,dict): continue
+    t=d['type']
+    if dd.get('turn')==15 and dd.get('step') in want and t in ('tool/call','tool/result'):
+        if t=='tool/call':
+            args=json.loads(dd.get('arguments','{}'))
+            print(dd['step'],'CALL',dd['name'],str(args.get('command') or args.get('file_path') or '')[:110])
+        else:
+            msg=dd.get('me
+
+[bash] python3 - <<'EOF'
+import json
+fails=[]
+for ln in open('/tmp/impl-session.jsonl', encoding='utf-8'):
+    try: d=json.loads(ln)
+    except: continue
+    dd=d.get('data',{})
+    if not isinstance(dd,dict) or d['type']!='tool/result': continue
+    msg=dd.get('message',{}); content=msg.get('content',[])
+    txt=' '.join(c.get('text','') for c in content if isinstance(c,dict))
+    if 'does not match' in txt or 'old_string not found' in txt or 'not found in' in txt:
+        fails.append((dd.get('turn'),dd.get('step'),txt[:120].replace('\n',' ')))
+from collections import Counter
+print(Counter(t for t,
+
+[bash] cd /tmp && mkdir -p fmtest && printf 'void f() {\n  print(1);\n' > fmtest/broken.dart && dart format fmtest/broken.dart; echo "exit=$?"; printf 'void f() {\n  print(1);\n}\n' > fmtest/ok.dart && dart format fmtest/ok.dart; echo "exit=$?"; rm -rf fmtest
+
+[write] ---
+name: flutter-ui-feature-implementation
+description: >-
+  Реализация UI-фичи во Flutter-приложении по уже утверждённому плану: точные
+  правки кода, обновление затронутых тестов и goldens, проверки и коммит этапа.
+  Включать, когда план или спека согласованы и нужно внести и проверить
+  изменения кода (drawer, шапка, новые секции, вкладки); не включать при
+  разведке, планировании и обсуждении архитектуры.
+---
+
+# Реализация UI-фичи во Flutter по утверждённому плану
+
+## Назначение и когда применять
+
+- Скилл покрывает только этап реализации UI по готовому плану: план утверждён,
+  целевые фай
+
+[bash] python3 - <<'EOF'
+import re, yaml
+text = open('/Users/diotim/.dsh/skills/flutter-ui-feature-implementation/SKILL.md', encoding='utf-8').read()
+fm = re.match(r'^---\n(.*?)\n---\n', text, re.S).group(1)
+data = yaml.safe_load(fm)
+assert set(data) == {'name', 'description'}, data
+print("frontmatter OK:", data["name"])
+print("description sentences:", data["description"].count('. '))
+print("size bytes:", len(text.encode('utf-8')))
+EOF
+
+[bash] PY=/Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3; $PY - <<'EOF'
+import re, yaml
+text = open('/Users/diotim/.dsh/skills/flutter-ui-feature-implementation/SKILL.md', encoding='utf-8').read()
+fm = re.match(r'^---\n(.*?)\n---\n', text, re.S).group(1)
+data = yaml.safe_load(fm)
+assert set(data) == {'name', 'description'}, data
+print("frontmatter OK:", data["name"])
+print("description:", data["description"][:120], "...")
+print("size bytes:", len(text.encode('utf-8')))
+EOF
+
+[bash] command -v uv >/dev/null && uv run --with pyyaml python - <<'EOF'
+import re, yaml
+text = open('/Users/diotim/.dsh/skills/flutter-ui-feature-implementation/SKILL.md', encoding='utf-8').read()
+fm = re.match(r'^---\n(.*?)\n---\n', text, re.S).group(1)
+data = yaml.safe_load(fm)
+assert set(data) == {'name', 'description'}, data
+print("frontmatter OK:", data["name"])
+print("size bytes:", len(text.encode('utf-8')))
+EOF

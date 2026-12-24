@@ -1,0 +1,365 @@
+SESSION session-b311d1f7-c6df-4958-99b3-fd551973dd9f chunk 1/1
+
+[USER] Создай навык DeepSeek Harness `dsh-sync`, который синхронизирует мою среду DSH между Mac и Windows через приватный GitHub-репозиторий. Затем сам опубликуй его на GitHub.
+
+## Цель
+Одна команда на любой машине: `dsh-sync push` (выгрузить) и `dsh-sync pull` (загрузить). На Windows она должна запускаться из PowerShell и cmd без ручной возни.
+
+## Что синхронизировать (DSH_HOME, по умолчанию ~/.dsh или %USERPROFILE%\.dsh)
+1. skills/ целиком.
+2. Профили и патчи (cordis.patch и конфиги профилей), без секретов.
+3. Манифест плагинов plugins.lock.json: имя, версия, профиль, enabled. Сами бинарники и node_modules НЕ копировать. На pull плагины ставятся заново командой `dsh plugin --profile <профиль> add <имя>`.
+4. sessions/ (история чатов) только с флагом `--with-sessions`:
+   - перед копированием проверить, что процесс dsh не запущен, иначе прервать с понятной ошибкой;
+   - структура <root>/--<normalized cwd>--/<id>/ сохраняется;
+   - при pull сверять SESSION_FORMAT_VERSION. Если версия dsh на целевой машине ниже версии источника, остановиться и предупредить;
+   - перед перезаписью локальных сессий делать бэкап `cp -a` в DSH_HOME.backup-<timestamp>;
+   - если у сессии отличается cwd, предложить маппинг путей (например /Users/me/proj -> C:\Users\me\proj) через файл path-map.json.
+
+## Что НИКОГДА не синхронизировать
+Credentials, API-ключи, токены, .env, auth-файлы, базы MCP-памяти, node_modules, кэши, логи, установочные артефакты и манифесты зависимостей. Сделай .gitignore и allowlist (копировать только перечисленное). Перед каждым push прогонять поиск секретов (регэкспы по sk-, ghp_, Bearer, api_key) и прерывать при находке.
+
+## Реализация
+- Один кроссплатформенный Node.js-скрипт (без внешних зависимостей, только git через child_process) в `scripts/dsh-sync.mjs`.
+- Обёртки: `bin/dsh-sync.cmd` и `bin/dsh-sync.ps1` для Windows, `bin/dsh-sync` для Mac и Linux. Команда `dsh-sync` должна работать после добавления bin/ в PATH. Добавь скрипт `install` с этим шагом: для Windows через `setx`, для Mac через строку в ~/.zshrc.
+- Локальный клон репозитория лежит в ~/.dsh-sync-repo. Push: собрать allowlist-файлы в клон, commit с именем машины и датой, `git pull --rebase`, `git push`. Pull: `git pull`, раскатать файлы в DSH_HOME с бэкапом, переустановить плагины по plugins.lock.json.
+- Флаги: `--dry-run` (показать диффы без изменений), `--with-sessions`, `--only skills|plugins|profiles`, `--yes`.
+- Конфликты: если на обеих машинах изменён один и тот же файл, не перезаписывать молча. Показать дифф и спросить, какую версию оставить.
+- Учитывай разницу ОС: пути (path.join), CRLF/LF (`.gitattributes` с `* text=auto eol=lf`), симлинки на Windows не использовать (копировать файлы).
+- Сделай SKILL.md с описанием, когда агент должен использовать навык, и README.md с установкой на Windows и Mac в 3-4 шага.
+
+## Публикация на GitHub
+1. Проверь `gh auth status`. Если не залогинен, остановись и скажи мне выполнить `gh auth login`.
+2. Создай ПРИВАТНЫЙ репозиторий `dsh-sync-data` и закоммить в него навык и скрипты. Репозиторий должен быть private: в нём моя история и конфиги.
+3. Сделай первый `dsh-sync push --dry-run`, покажи, какие файлы уйдут, и дождись моего подтверждения. Только потом делай реальный push.
+4. Положи навык также в ~/.dsh/skills/dsh-sync.
+5. В конце выведи точные команды для Windows:
+   - установить Git, Node.js и GitHub CLI (`winget install Git.Git OpenJS.NodeJS GitHub.cli`);
+   - `gh auth login`;
+   - `gh repo clone <user>/dsh-sync-data %USERPROFILE%\.dsh-sync-repo`;
+   - `%USERPROFILE%\.dsh-sync-repo\bin\install.cmd`;
+   - `dsh-sync pull --with-sessions`.
+
+## Правила работы
+- Любое удаление, перезапись и push показывай заранее и жди подтверждения (кроме режима `--yes`).
+- После создания проверь навык: запусти `--dry-run` и покажи вывод. Если что-то упало, исправь и повтори.
+- Отчитайся списком созданных файлов и ссылкой на репозиторий.
+[USER] <system-reminder>
+The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.
+
+Instructions from: AGENTS.md
+
+# Правила для агентов
+
+## Эталон внешнего вида
+
+Эталон дизайна — **релиз 2.3.0** (коммит **`b991550`** на `main`,
+merge `feat/reveal-polish`: круговые раскрытия, поэтапное меню,
+сворачивающийся в круг бабл нижней панели). Назначен эталоном
+пользователем 2026-12-20; доступен через worktree:
+
+```sh
+git worktree add /tmp/ref-2.3.0 b991550
+```
+
+Скриншоты эталона и текущего состояния — в `docs/regression/`:
+
+* `docs/regression/ref-*.png` — эталон 2.3.0 (b991550);
+* `docs/regression/current/` — текущее состояние (включая все четыре режима
+  стекла).
+
+**Перед любым изменением файлов, отвечающих за внешний вид** (`lib/app.dart`,
+`lib/widgets/*`, `lib/theme/*`, `lib/act/*` в части текста), сравнивайте
+результат со скриншотами в `docs/regression/`. Расхождение с эталоном
+допустимо только осознанное и согласованное с пользователем.
+
+## Оптимизация не меняет интерфейс
+
+Производительность нельзя улучшать за счёт внешнего вида и поведения:
+
+* нельзя убирать стекло, размытие, блики, кромку, тени или анимации «ради
+  скорости» без явного согласия;
+* нельзя подменять стеклянные компоненты пакета (`GlassButton`,
+  `GlassContainer`, `GlassSegmentedControl`, `GlassTabBar`, `GlassToggle`,
+  `GlassIconButton`) на `Card`/`Material`/`RoundedRectangleBorder`;
+* нельзя отключать интерактивность: `stretch: 0` полностью выключает
+  `LiquidStretch` (перетаскивание и растяжение), поэтому его значение менять
+  только осознанно;
+* безопасные приёмы: `RepaintBoundary` вокруг независимых слоёв, уменьшение
+  области размытия (а не отключение), ленивые списки, кэш вычислений,
+  `const`, `ValueListenableBuilder`.
+
+Перед оптимизацией и после неё снимайте замеры в `profile` и сравнивайте кадры
+(см. `README.md`, раздел «Производительность»).
+
+## Стеклянные компоненты
+
+Все стеклянные поверхности создаются через общий интерфейс режимов:
+
+* `GlassSurface` / `GlassSurfaceButton` / `GlassSurfaceCard` в
+  `lib/widgets/glass_surface.dart` — единая точка выбора реализации;
+* геометрия (радиусы, высоты, отступы) — только из
+  `lib/theme/glass_tokens.dart` и `lib/theme/app_dimens.dart`;
+* в экранах **не должно быть** `if (mode == LiquidGlassMode...)` вразнобой:
+  режим разрешается внутри общего интерфейса.
+
+Новый стеклянный компонент обязан работать во всех четырёх режимах
+(`full`, `simplified`, `frosted`, `off`) с одинаковой геометрией.
+
+## Проверки перед коммитом
+
+```sh
+flutter analyze
+flutter test
+```
+
+Скриншоты для сравнения:
+
+```sh
+flutter drive -d macos --driver=test_driver/perf_driver.dart \
+  --target=integration_test/screenshots_test.dart
+```
+
+Одной командой — скриншоты по режимам, таблица контраста и сводный отчёт:
+
+```sh
+scripts/visual-regression.sh            # скриншоты + контраст + REPORT.md
+scripts/visual-regression.sh --contrast # только контраст и отчёт
+```
+
+Пошаговая процедура — навык `glass-visual-regression` (`.dsh/skills/`),
+артефакты регрессии — `docs/regression/` и `docs/regression/current/REPORT.md`.
+
+## Чего не делать
+
+* `git reset --hard`, force-push, удаление файлов без подтверждения;
+* переписывание работающей функциональности без необходимости;
+* изменение диагностики, скоринга и формата экспорта без отдельной задачи.
+
+## Стек и структура
+
+Проект — **Flutter/Dart** (не Tauri/React). Не переписывать на другой стек.
+
+```
+lib/
+  app.dart                 # единственный экран-контейнер и навигация
+  core/                    # semver, хеши, логирование
+  engine/, models/, act/   # диагностика и текст акта
+  l10n/                    # ARB-каталоги RU/EN и сгенерированные локализации
+  perf/                    # встроенный пробник кадров (PERF_PROBE)
+  services/updater/        # автообновление (релизы, загрузка, установка)
+  theme/, widgets/         # дизайн-система стекла
+as
+[USER] <system-reminder>
+The following information describes your current session:
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:49543".
+</system-reminder>
+[USER] <system-reminder>
+A skill is a reusable set of task-specific instructions. The following skills are available in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `android-device-stats-provider`: Сборка провайдера статистики Android-устройства для десктоп-приложения: снятие реальных adb-выводов в фикстуры (getprop, dumpsys battery/wifi, /proc/meminfo, df -h, /proc/uptime) с маскировкой серийников, толерантные парсеры с тестами на захваченных фикстурах и мусорном вводе, инъекция провайдера в widget-тесты без adb, гейты и живая визуальная регрессия. Использовать, когда нужно добавить или обновить сбор статистики устройства, написать парсер adb-команды по фикстуре или отвязать widget-тес...
+- `android-display-refresh-rate-debugging`: Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS. Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate) в покое, при скролле и на холодном старте. Проверка vote через dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE, FrameRateOverrides). Проверка настроек (settings list global/system/secure) и термальных ограничений. Сверка git log по android/ и display-коду как критерий «регресс не внесён нашей веткой». Использовать, ...
+- `android-on-device-manual-qa`: Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK (applicationId с учётом flavors/buildTypes из build.gradle.kts), фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом, координатные тапы/свайпы с контролем после каждого действия, cold start при «пропавшем» UI, покадровый разбор анимаций через screenrecord без установки новых пакетов (extract_frames, таймкоды, ffmpeg необязателен), пиксельные замеры по кадрам ...
+- `changelog-generator`: Automatically creates user-facing changelogs from git commits by analyzing commit history, categorizing changes, and transforming technical commits into clear, customer-friendly release notes. Turns hours of manual changelog writing into minutes of automated generation.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-feature-intake-planning`: Приёмка новой фичи в существующем Flutter-приложении: разведка репозитория только чтением (стек, навигация, ближайший аналог раздела, платформенные ограничения, дизайн/motion-токены), структурированные вопросы пользователю с рекомендованными вариантами, фиксация плана в документе проекта и дереве задач, отчёт с нумерованными решениями. Использовать, когда просят добавить новый раздел/фичу в существующее Flutter-приложение, «провести разведку» или «составить план» до реализации.
+- `flutter-fluid-design`: Каноны плавных интерфейсов Apple для Flutter. Использовать при созд
+[USER] <system-reminder>
+Time sampled while preparing turn 1, step 1: 2026-12-21T23:20:10+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding model-visible message: unavailable.
+</system-reminder>
+[USER] [MNEMON] Search Mnemon Documents for substantial project records. Call mnemon_recall for missing history. Skip mnemon_runtime_memory unless the Runtime capture filter selects the entry.
+[USER] MNEMON RUNTIME MEMORY SNAPSHOT
+Entry annotations default to importance=normal and ages=0d (whole days at projection; future/unknown for future/invalid timestamps). Current instructions win. For old_text/oldText, use entry content only.
+Git branch: main
+
+USER.md (user profile)
+<runtime-memory-file name="USER.md">
+(empty)
+</runtime-memory-file>
+
+MEMORY.md (working reference)
+<runtime-memory-file name="MEMORY.md">
+[created=6d]
+Беты diagnostics-app собираются локально и публикуются только приватно (Boosty/TG); публичные Releases — только stable.
+§
+[created=5d; updated=5d]
+Замер FPS Flutter-приложения на Honor (Mali/Impeller): dumpsys gfxinfo всегда даёт 0 кадров — использовать flutter drive --profile с integration_test/performance_test.dart (--dart-define=GLASS_MODE=режим); параллельный adb logcat ломает log-reader у drive.
+§
+[created=4d; updated=4d]
+SKILL.md frontmatter: description писать блочным скаляром >- (не одной строкой), иначе DSH отклоняет YAML ("Nested mappings in compact mappings"); проверять через yaml.safe_load.
+§
+[created=4d; updated=4d]
+Widget-тесты Flutter: Scrollable.ensureVisible с duration дедлокится без прокачанных кадров — использовать jump (без duration) + pumpAndSettle; при драге UserScrollNotification.direction сообщает направление пальца (палец вверх = reverse), дельты надёжнее направления.
+§
+[importance=critical; created=2d]
+Релизы diagnostics-app: с v2.4.0 (2026-12-20) release.yml на пуш тега собирает артефакты СО встроенными device-инструментами (проверено на опубликованном DMG) и публикует в оба репозитория сам; smoke-логи исключены из ассетов (PR #21). После ручных правок ассетов — SHA256SUMS из digest GitHub через gh release upload --clobber.
+§
+[created=1d; updated=1d]
+QA на Honor AE3UVB6311002931 (1200×2600, density override 442 → 2.7625 px/dp): тапы — гамбургер (117,232), кнопка темы (1072,232), бабл панели (1048,2385); screenrecord только --size 720x1280 с --time-limit, adb pull записи — строго после истечения time-limit, иначе mp4 обрывается и AVAsset читает 0 кадров.
+§
+[importance=critical; created=1d; updated=1d]
+Эталон внешнего вида diagnostics-app — релиз 2.3.0, коммит b991550 на main (merge feat/reveal-polish, 2026-12-20, назначил пользователь); сравнение вида — с worktree b991550 и docs/regression, старый эталон 796dbaf заменён.
+§
+[created=1d; updated=1d]
+macOS-сборка diagnostics-app подписана adhoc: DMG, скачанный браузером, Gatekeeper блокирует как «повреждённое»; лечится `xattr -dr com.apple.quarantine` на установленном .app; автообновлятор уже снимает карантин сам (desktop_update_installer.dart), полноценное решение — Developer ID + нотаризация.
+§
+[created=1d; updated=1d]
+macOS-диагностика diagnostics-app: CGWindowList показывает окна приложения под именем CFBundleName («Диагностика»), а не по имени бандла phone_intake_flutter — фильтрация по имени бандла даёт ложное «окон нет».
+§
+diagnostics-app в песочнице macOS: adb запускать с ADB_SERVER_SOCKET=tcp:127.0.0.1:5037 (иначе «daemon not running» — localhost не разрешается, свой сервер не может слушать порт); после добавления инструментов в бандл переподписывать codesign --deep с --entitlements; доступ к usbmuxd в песочнице заблокирован.
+§
+[importance=critical]
+diagnostics-app, macOS-обновление: DMG, записанный песочницей, всегда получает карантин, а xattr -d изнутри песочницы молча не срабатывает — после ручной установки Gatekeeper блокирует запуск ad-hoc-бандла; лечит xattr -dr на .app (инструменты теперь 0755), в апдейтере добавлены проверка/логи и подсказка «Открыть в любом случае» (v2.4.1+).
+§
+Сайт в phone_intake_flutter/site — лендинг самого приложения, не отражение GitHub: использовать реальные данные движка и максимизиро…
+
+MNEMON VIEW TOOLS (available in this View): mnemon_document_search, mnemon_memory_bodies / mnemon_status, mnemon_recall, mnemon_related, mnemon_runtime_memory, mnemon_document_manage, mnemon_document_create, mnemon_memory_body_create / mnemon_memory_body_update / mnemon_memory_body_merge, mnemon_remember, mnemo
+[TOOL] skill({"name":"skill-creator"})
+[TOOL] bash({"command":"gh auth status 2>&1; echo \"---exit:$?\"","description":"Проверить авторизацию GitHub CL)
+[TOOL] bash({"command":"ls -la ~/.dsh/ 2>&1; echo \"---\"; ls ~/.dsh/skills 2>&1 | head -30; echo \"---\"; ls ~/)
+[TOOL] bash({"command":"ls -la ~/.dsh/profiles/ 2>&1; echo \"===\"; find ~/.dsh/profiles -maxdepth 3 -type f | h)
+[TOOL] bash({"command":"SESS=~/.dsh/sessions; ls -la $SESS; echo \"===\"; for d in \"$SESS\"/*/; do echo \"DIR: )
+[TOOL] bash({"command":"S=~/.dsh/sessions/--Users-diotim-Documents-deepseek-harness-default-workspace--/session-)
+[TOOL] bash({"command":"grep -rn \"plugins.lock\" ~/.dsh/profiles/desktop/package.json 2>/dev/null; echo \"===\")
+[TOOL] bash({"command":"DSH=\"/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/\"; grep -rl \")
+[TOOL] bash({"command":"DSH=\"/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/\"; grep -rl \")
+[TOOL] bash({"command":"dsh --version 2>&1; echo \"===\"; ASAR=\"/Applications/DeepSeek Harness.app/Contents/Res)
+[TOOL] bash({"command":"ASAR=\"/Applications/DeepSeek Harness.app/Contents/Resources/app.asar\"; strings \"$ASAR)
+[TOOL] bash({"command":"head -c 2000 ~/.dsh/profiles/desktop/cordis.yml; echo; echo \"===PATCH===\"; head -c 150)
+[TOOL] create_goal({"objective":"Создать кроссплатформенный навык DSH dsh-sync (push/pull окружения ~/.dsh через приват)
+[TOOL] bash({"command":"node --version; git config --global user.name; git config --global user.email; echo \"==)
+[TOOL] timeline_tree({"action":"start","description":"Навык dsh-sync: скрипт, обёртки, документация, приватный репозитори)
+[TOOL] timeline_tasks({"tasks":[{"id":"repo","title":"Создать приватный репозиторий dsh-sync-data и клонировать в ~/.dsh-s)
+[TOOL] bash({"command":"gh repo view SCP073-Kain/dsh-sync-data 2>&1 | head -5; echo \"---\"; gh repo create SCP0)
+[TOOL] bash({"command":"gh repo clone SCP073-Kain/dsh-sync-data ~/.dsh-sync-repo 2>&1 && ls -la ~/.dsh-sync-repo)
+[TOOL] write({"content":"#!/usr/bin/env node\n// dsh-sync — синхронизация окружения DeepSeek Harness (~/.dsh) меж)
+[TOOL] write({"content":"#!/usr/bin/env node\n// Добавляет ~/.dsh-sync-repo/bin в PATH:\n//   Windows — через пер)
+[TOOL] write({"content":"@echo off\nrem dsh-sync: запуск синхронизации DSH из cmd / Проводника / Task Scheduler\n)
+[TOOL] write({"content":"# dsh-sync: запуск синхронизации DSH из PowerShell\n# Использование: dsh-sync push --dry)
+[TOOL] write({"content":"#!/usr/bin/env bash\n# dsh-sync: запуск синхронизации DSH на macOS/Linux.\n# Работает по)
+[TOOL] write({"content":"@echo off\nrem Установка dsh-sync на Windows: добавляет %USERPROFILE%\\.dsh-sync-repo\\b)
+[TOOL] write({"content":"#!/usr/bin/env bash\n# Установка dsh-sync на macOS/Linux: добавляет ~/.dsh-sync-repo/bin)
+[TOOL] write({"content":"{\n  \"name\": \"dsh-sync-data\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"de)
+[TOOL] write({"content":"# Нормализация переводов строк: репозиторий используется и на Windows, и на Mac,\n# поэт)
+[TOOL] write({"content":"# Никогда не коммитим даже случайно:\nnode_modules/\n.dsh-sync-state.local.json\n.DS_Sto)
+[TOOL] write({"content":"---\nname: dsh-sync\ndescription: >-\n  Синхронизация окружения DeepSeek Harness (~/.dsh)
+[TOOL] write({"content":"# dsh-sync\n\nСинхронизация окружения **DeepSeek Harness** (`~/.dsh`) между Mac и Window)
+[TOOL] bash({"command":"chmod +x ~/.dsh-sync-repo/bin/dsh-sync ~/.dsh-sync-repo/bin/install.sh && ls -la ~/.dsh-)
+[TOOL] bash({"command":"~/.dsh-sync-repo/bin/dsh-sync push --dry-run 2>&1 | head -80; echo \"---exit:${PIPESTATU)
+[TOOL] bash({"command":"uv run --with pyyaml python - <<'EOF'\nimport re, yaml\ntext = open('/Users/diotim/.dsh-)
+[TOOL] edit({"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"  // Проверяем только)
+[TOOL] bash({"command":"~/.dsh-sync-repo/bin/dsh-sync push --dry-run 2>&1 | head -100; echo \"---exit:${PIPESTAT)
+[TOOL] bash({"command":"mkdir -p ~/.dsh/skills/dsh-sync && cp ~/.dsh-sync-repo/skills/dsh-sync/SKILL.md ~/.dsh/s)
+[USER] <system-reminder>
+The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `android-device-stats-provider`: Сборка провайдера статистики Android-устройства для десктоп-приложения: снятие реальных adb-выводов в фикстуры (getprop, dumpsys battery/wifi, /proc/meminfo, df -h, /proc/uptime) с маскировкой серийников, толерантные парсеры с тестами на захваченных фикстурах и мусорном вводе, инъекция провайдера в widget-тесты без adb, гейты и живая визуальная регрессия. Использовать, когда нужно добавить или обновить сбор статистики устройства, написать парсер adb-команды по фикстуре или отвязать widget-тес...
+- `android-display-refresh-rate-debugging`: Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS. Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate) в покое, при скролле и на холодном старте. Проверка vote через dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE, FrameRateOverrides). Проверка настроек (settings list global/system/secure) и термальных ограничений. Сверка git log по android/ и display-коду как критерий «регресс не внесён нашей веткой». Использовать, ...
+- `android-on-device-manual-qa`: Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK (applicationId с учётом flavors/buildTypes из build.gradle.kts), фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом, координатные тапы/свайпы с контролем после каждого действия, cold start при «пропавшем» UI, покадровый разбор анимаций через screenrecord без установки новых пакетов (extract_frames, таймкоды, ffmpeg необязателен), пиксельные замеры по кадрам ...
+- `changelog-generator`: Automatically creates user-facing changelogs from git commits by analyzing commit history, categorizing changes, and transforming technical commits into clear, customer-friendly release notes. Turns hours of manual changelog writing into minutes of automated generation.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-sync`: Синхронизация окружения DeepSeek Harness (~/.dsh) между Mac и Windows через приватный GitHub-репозиторий: команды dsh-sync push/pull, allowlist (skills, профили, plugins.lock.json), опциональная выгрузка сессий с проверкой версии формата и бэкапом. Использовать, когда пользователь просит перенести навыки, профили или плагины DSH на другую машину, настроить dsh-sync, выгрузить/загрузить окружение (push/pull), разрешить конфликты синхронизации или подготовить новый компьютер к работе с DSH.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-feature-intake-planning`: Приёмка новой фичи в существующем Flutter-приложении: ра
+[TOOL] bash({"command":"~/.dsh-sync-repo/bin/dsh-sync push --dry-run 2>&1 | head -120; echo \"---exit:${PIPESTAT)
+[TOOL] bash({"command":"~/.dsh-sync-repo/bin/dsh-sync push --dry-run >/dev/null 2>&1; ls /tmp/dsh-sync-gen-* 2>/)
+[TOOL] bash({"command":"~/.dsh-sync-repo/bin/dsh-sync push --dry-run --only profiles 2>&1; echo \"---exit:$?\"",)
+[TOOL] apply_patch({"input":"*** Begin Patch\n*** Update File: /Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs\n@@\n )
+[USER] <system-reminder>
+Time sampled while preparing turn 1, step 22: 2026-12-21T23:30:17+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding step context: 10m 7s.
+</system-reminder>
+[TOOL] bash({"command":"~/.dsh-sync-repo/bin/dsh-sync push --dry-run --only profiles 2>&1 | grep -E \"Уйдут|удал)
+[TOOL] bash({"command":"mkdir -p /tmp/fake-dsh/skills/leak && printf -- '---\\nname: leak\\ndescription: test\\n)
+[TOOL] apply_patch({"input":"*** Begin Patch\n*** Update File: /Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs\n@@\n )
+[TOOL] grep({"path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","pattern":"dryRun\\)|rmSync|DRY-RUN заве)
+[TOOL] read({"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","limit":10,"offset":427})
+[TOOL] apply_patch({"input":"*** Begin Patch\n*** Update File: /Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs\n@@\n-)
+[TOOL] edit({"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"function stagePlan(pl)
+[TOOL] edit({"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"function cleanupTmp(i)
+[TOOL] bash({"command":"node --check ~/.dsh-sync-repo/scripts/dsh-sync.mjs && DSH_SYNC_DEBUG=1 TMPDIR=/tmp ~/.ds)
+[TOOL] read({"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","limit":40,"offset":736})
+[TOOL] edit({"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"      // Переустанавл)
+[TOOL] edit({"file_path":"/Users/diotim/.dsh-sync-repo/skills/dsh-sync/SKILL.md","new_string":"5. **Плагины.** Б)
+[TOOL] bash({"command":"node --check ~/.dsh-sync-repo/scripts/dsh-sync.mjs && ~/.dsh-sync-repo/bin/dsh-sync pull)
+[TOOL] edit({"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"  if (gitTry(REPO_DIR)
+[TOOL] bash({"command":"cd ~/.dsh-sync-repo && git add -A && git -c user.name=\"SCP073-Kain\" -c user.email=\"SC)
+[USER] <system-reminder>
+The following information describes your current session. It replaces earlier versions of this context, including any retained in conversation summaries.
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Task progress checkpoint: Save changes to the current goal’s tree, or start one if this multi-step goal has none. Use timeline_pull when choosing the next task.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:49543".
+</system-reminder>
+[TOOL] bash({"command":"cd ~/.dsh-sync-repo && git status --porcelain; git log --oneline -1; echo \"===\"; ~/.ds)
+[TOOL] bash({"command":"cp ~/.dsh-sync-repo/skills/dsh-sync/SKILL.md ~/.dsh/skills/dsh-sync/SKILL.md && ~/.dsh-s)
+[TOOL] timeline_tasks({"tasks":[{"done":[1,1],"id":"repo","note":"https://github.com/SCP073-Kain/dsh-sync-data (private), )
+[TOOL] mnemon_runtime_memory({"action":"add","content":"Окружение DSH синхронизируется между Mac и Windows навыком dsh-sync: прив)
+[USER] <system-reminder>
+The following information describes your current session. It replaces earlier versions of this context, including any retained in conversation summaries.
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:49543".
+</system-reminder>
+[TOOL] ask_user_question({"questions":[{"header":"Push","id":"real-push","options":[{"description":"71 файл (навыки + профили)
+[TOOL] bash({"command":"~/.dsh-sync-repo/bin/dsh-sync push --yes 2>&1 | tail -15; echo \"---exit:${PIPESTATUS[0])
+[TOOL] read({"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","limit":22,"offset":444})
+[TOOL] edit({"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"  const stamp = new D)
+[TOOL] bash({"command":"cd ~/.dsh-sync-repo && git status --porcelain | head -5; echo \"===\"; git clean -fdq sk)
+[TOOL] bash({"command":"~/.dsh-sync-repo/bin/dsh-sync push --yes 2>&1 | tail -8; echo \"---exit:${PIPESTATUS[0]})
+[TOOL] edit({"file_path":"/Users/diotim/.dsh-sync-repo/scripts/dsh-sync.mjs","new_string":"  const dirtyAny = (g)
+[TOOL] bash({"command":"cd ~/.dsh-sync-repo && git add scripts/dsh-sync.mjs && git -c user.name=\"SCP073-Kain\" )
+[TOOL] bash({"command":"cd ~/.dsh-sync-repo && git add scripts/dsh-sync.mjs && git -c user.name=\"SCP073-Kain\" )
+[TOOL] bash({"command":"~/.dsh-sync-repo/bin/dsh-sync push --yes 2>&1 | tail -6; echo \"---exit:${PIPESTATUS[0]})
+[TOOL] bash({"command":"cd ~/.dsh-sync-repo && git fetch --quiet && git log --oneline origin/main | head -6 && e)
+[TOOL] timeline_tasks({"tasks":[{"done":[1,1],"id":"dryrun","note":"Реальный push выполнен после подтверждения (6d78c7a в )
+[TOOL] update_goal({"action":"complete","goal_id":"goal-983caf44-7717-427a-a9e5-874108b70f73","revision":1})

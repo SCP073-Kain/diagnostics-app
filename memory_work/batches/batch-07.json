@@ -1,0 +1,41 @@
+{
+ "sessions": [
+  {
+   "session_id": "session-d919b3e0-aa27-422c-9b61-85a09e3092e5",
+   "date": "2026-12-23T07:23:52.755000+00:00",
+   "title": "Pre release 2.4.3 нужно убрат",
+   "chunks": 1,
+   "chunk_bytes": 40206,
+   "prompt_bytes": 159,
+   "events": 99
+  },
+  {
+   "session_id": "session-c648fd42-0d8d-4370-8eae-9133435f9784",
+   "date": "2026-12-23T13:45:32.290000+00:00",
+   "title": "Роль: ты — senior Flutter-раз",
+   "chunks": 1,
+   "chunk_bytes": 40111,
+   "prompt_bytes": 6862,
+   "events": 66
+  },
+  {
+   "session_id": "session-09e7747c-c7f6-413b-a63b-d4e93ce9a5f7",
+   "date": "2026-12-15T10:14:26.057000+00:00",
+   "title": "Создай плагин (bundle) дл",
+   "chunks": 1,
+   "chunk_bytes": 34554,
+   "prompt_bytes": 6610,
+   "events": 107
+  },
+  {
+   "session_id": "session-98f4ee1c-05ba-413c-bf2d-1381d7c418d6",
+   "date": "2026-12-21T08:54:49.062000+00:00",
+   "title": "проведи анализ моего",
+   "chunks": 1,
+   "chunk_bytes": 33641,
+   "prompt_bytes": 350,
+   "events": 122
+  }
+ ],
+ "total_bytes": 148512
+}

@@ -1,0 +1,316 @@
+SESSION session-e270793a-19b1-49a2-b2f4-f38596b08b4b chunk 1/1
+
+[USER] Задача: исправить ошибку загрузки черновика навыка android-display-refresh-rate-debugging.
+
+Ошибка: SKILL.md would not load in DSH: invalid YAML frontmatter:
+Nested mappings are not allowed in compact mappings at line 2, column 14
+(поле description).
+
+Причина: значение description записано обычной строкой без кавычек и содержит
+«двоеточие + пробел» (например «Honor/MagicOS: замер ...»), поэтому парсер
+считает это началом вложенного словаря.
+
+Что сделать:
+1. Открой SKILL.md черновика и перепиши ТОЛЬКО frontmatter.
+   В frontmatter оставь два поля: name и description.
+   description запиши блочным скаляром `>-`, строки внутри с отступом
+   в два пробела, без двойных пустых строк:
+
+---
+name: android-display-refresh-rate-debugging
+description: >-
+  Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS.
+  Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate)
+  в покое, при скролле и на холодном старте. Проверка vote через
+  dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE,
+  FrameRateOverrides). Проверка настроек (settings list global/system/secure)
+  и термальных ограничений. Сверка git log по android/ и display-коду
+  как критерий «регресс не внесён нашей веткой». Использовать, когда
+  приложение не держит 90/120 Гц.
+---
+
+2. Тело навыка (после frontmatter) не переписывай, кроме добавления в конец
+   раздела «Протокол замеров»:
+   - минимум 3 прогона в каждом состоянии (покой, скролл, холодный старт);
+     фиксировать батарею, температуру, режим экрана, энергосбережение;
+   - контрольный замер в других приложениях на том же телефоне (браузер,
+     пустое Flutter-приложение): без него вывод «причина системная» не доказан;
+   - пустой git log по android/ — необходимое, но не достаточное условие
+     отсутствия регресса (Dart-код тоже влияет на частоту);
+   - значения вроде «normal=60, high=90» — наблюдения для конкретной
+     прошивки MagicOS, перепроверять при обновлении;
+   - шаблон отчёта: состояние | mActiveModeId | частота | vote |
+     температура | число прогонов.
+
+3. Проверь результат до сохранения:
+   - frontmatter парсится YAML-парсером (python yaml.safe_load вернул словарь
+     с ключами name и description);
+   - в frontmatter нет табов, а двоеточия с пробелом находятся только внутри
+     блока `>-`;
+   - файл загружается в DSH без ошибки.
+
+4. Сохрани как черновик. Не создавай дубликатов навыка и не меняй другие навыки
+   (android-device-check, update-channel-test, flutter-on-device-performance-testing).
+
+В ответе покажи итоговый frontmatter и результат проверки парсером.
+[USER] <system-reminder>
+The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.
+
+Instructions from: AGENTS.md
+
+# Правила для агентов
+
+## Эталон внешнего вида
+
+Эталон дизайна — коммит **`796dbaf`** («Add Liquid Glass styling and controls»).
+Он лежит в истории и доступен через worktree:
+
+```sh
+git worktree add /tmp/ref-796dbaf 796dbaf
+```
+
+Скриншоты эталона и текущего состояния — в `docs/regression/`:
+
+* `docs/regression/ref-*.png` — эталон 796dbaf;
+* `docs/regression/current/` — текущее состояние (включая все четыре режима
+  стекла).
+
+**Перед любым изменением файлов, отвечающих за внешний вид** (`lib/app.dart`,
+`lib/widgets/*`, `lib/theme/*`, `lib/act/*` в части текста), сравнивайте
+результат со скриншотами в `docs/regression/`. Расхождение с эталоном
+допустимо только осознанное и согласованное с пользователем.
+
+## Оптимизация не меняет интерфейс
+
+Производительность нельзя улучшать за счёт внешнего вида и поведения:
+
+* нельзя убирать стекло, размытие, блики, кромку, тени или анимации «ради
+  скорости» без явного согласия;
+* нельзя подменять стеклянные компоненты пакета (`GlassButton`,
+  `GlassContainer`, `GlassSegmentedControl`, `GlassTabBar`, `GlassToggle`,
+  `GlassIconButton`) на `Card`/`Material`/`RoundedRectangleBorder`;
+* нельзя отключать интерактивность: `stretch: 0` полностью выключает
+  `LiquidStretch` (перетаскивание и растяжение), поэтому его значение менять
+  только осознанно;
+* безопасные приёмы: `RepaintBoundary` вокруг независимых слоёв, уменьшение
+  области размытия (а не отключение), ленивые списки, кэш вычислений,
+  `const`, `ValueListenableBuilder`.
+
+Перед оптимизацией и после неё снимайте замеры в `profile` и сравнивайте кадры
+(см. `README.md`, раздел «Производительность»).
+
+## Стеклянные компоненты
+
+Все стеклянные поверхности создаются через общий интерфейс режимов:
+
+* `GlassSurface` / `GlassSurfaceButton` / `GlassSurfaceCard` в
+  `lib/widgets/glass_surface.dart` — единая точка выбора реализации;
+* геометрия (радиусы, высоты, отступы) — только из
+  `lib/theme/glass_tokens.dart` и `lib/theme/app_dimens.dart`;
+* в экранах **не должно быть** `if (mode == LiquidGlassMode...)` вразнобой:
+  режим разрешается внутри общего интерфейса.
+
+Новый стеклянный компонент обязан работать во всех четырёх режимах
+(`full`, `simplified`, `frosted`, `off`) с одинаковой геометрией.
+
+## Проверки перед коммитом
+
+```sh
+flutter analyze
+flutter test
+```
+
+Скриншоты для сравнения:
+
+```sh
+flutter drive -d macos --driver=test_driver/perf_driver.dart \
+  --target=integration_test/screenshots_test.dart
+```
+
+Одной командой — скриншоты по режимам, таблица контраста и сводный отчёт:
+
+```sh
+scripts/visual-regression.sh            # скриншоты + контраст + REPORT.md
+scripts/visual-regression.sh --contrast # только контраст и отчёт
+```
+
+Пошаговая процедура — навык `glass-visual-regression` (`.dsh/skills/`),
+артефакты регрессии — `docs/regression/` и `docs/regression/current/REPORT.md`.
+
+## Чего не делать
+
+* `git reset --hard`, force-push, удаление файлов без подтверждения;
+* переписывание работающей функциональности без необходимости;
+* изменение диагностики, скоринга и формата экспорта без отдельной задачи.
+
+## Стек и структура
+
+Проект — **Flutter/Dart** (не Tauri/React). Не переписывать на другой стек.
+
+```
+lib/
+  app.dart                 # единственный экран-контейнер и навигация
+  core/                    # semver, хеши, логирование
+  engine/, models/, act/   # диагностика и текст акта
+  l10n/                    # ARB-каталоги RU/EN и сгенерированные локализации
+  perf/                    # встроенный пробник кадров (PERF_PROBE)
+  services/updater/        # автообновление (релизы, загрузка, установка)
+  theme/, widgets/         # дизайн-система стекла
+assets/                    # сценарии диагностики (RU/EN)
+test/                      # unit, widget и golden-тесты
+test_driv
+[USER] <system-reminder>
+The following information describes your current session:
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:56959".
+</system-reminder>
+[USER] <system-reminder>
+A skill is a reusable set of task-specific instructions. The following skills are available in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-fluid-design`: Каноны плавных интерфейсов Apple для Flutter. Использовать при создании или правке жестов, анимаций, шторок, диалогов, свайпов, перетаскивания, переходов, стекла/blur, тактильного отклика, типографики и режима уменьшенного движения.
+- `flutter-on-device-performance-testing`: Runs on-device Flutter performance benchmarks (integration_test/performance_test.dart in profile mode via flutter drive per GLASS_MODE) on a connected Android device and writes a per-run log plus a summary report. Use when asked to measure frame performance or FPS of a Flutter app on a device.
+- `frontend-design`: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
+- `glass-visual-regression`: Визуальная регрессия стекла: скриншоты во всех 4 режимах (full, simplified, frosted, off) и двух темах, расчёт контраста (текст ≥ 4.5:1, границы ≥ 3:1) и таблица до/после в docs/regression/current/.
+- `memory-curate`: Безопасная работа с долговременной памятью (ByteRover brv и Mnemon). Use when saving, updating or retrieving project memory, or when the user says remember/запомни/забудь.
+- `office`: Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.
+- `powercontext-install-setup`: Установка и настройка PowerContext на macOS (uv tool install из git, неинтерактивный config init, service install) — когда пользователь просит установить, настроить или обновить PowerContext.
+- `release`: Релиз приложения: сверка versionCode с опубликованными релизами обоих хранилищ, сборка артефактов, контрольные суммы, latest.json, preflight и черновик релиза. Публикация — только после явного подтверждения пользователя.
+- `skill-creator`: Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an existing skill, run evals to test a skill, benchmark skill performance with variance analysis, or optimize a skill's description for better triggering accuracy.
+- `update-channel-test`: Проверка матрицы обновлений: стабильная ↔ бета, откат к старому стабильному (rollback-needed), понижение (даунгрейд), обрыв сети при проверке и загрузке. Быстрый уровень — unit-матрица на тестах, полный — реальный OTA на устройстве.
+</available_ski
+[USER] <system-reminder>
+Time sampled while preparing turn 1, step 1: 2026-12-17T00:31:13+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding model-visible message: unavailable.
+</system-reminder>
+[USER] [MNEMON] Search Mnemon Documents for substantial project records. Call mnemon_recall for missing history. Skip mnemon_runtime_memory unless the Runtime capture filter selects the entry.
+[USER] MNEMON RUNTIME MEMORY SNAPSHOT
+Entry annotations default to importance=normal and ages=0d (whole days at projection; future/unknown for future/invalid timestamps). Current instructions win. For old_text/oldText, use entry content only.
+Git branch: feat/ui-polish-2
+
+USER.md (user profile)
+<runtime-memory-file name="USER.md">
+(empty)
+</runtime-memory-file>
+
+MEMORY.md (working reference)
+<runtime-memory-file name="MEMORY.md">
+[created=1d; updated=1d]
+Публикация релизов diagnostics-app: загружать сразу в стабильный канал, а не в бета-канал (указал пользователь 2026-12-15 после проверки сборки на телефоне; бета — только по отдельному запросу).
+§
+Замер FPS Flutter-приложения на Honor (Mali/Impeller): dumpsys gfxinfo всегда даёт 0 кадров — использовать flutter drive --profile с integration_test/performance_test.dart (--dart-define=GLASS_MODE=режим); параллельный adb logcat ломает log-reader у drive.
+</runtime-memory-file>
+
+MNEMON VIEW TOOLS (available in this View): mnemon_document_search, mnemon_memory_bodies / mnemon_status, mnemon_recall, mnemon_related, mnemon_runtime_memory, mnemon_document_manage, mnemon_document_create, mnemon_memory_body_create / mnemon_memory_body_update / mnemon_memory_body_merge, mnemon_remember, mnemon_link, mnemon_forget
+[TOOL] glob({"pattern":"**/android-display-refresh-rate-debugging/**"})
+[TOOL] glob({"pattern":".dsh/skills/*"})
+[TOOL] bash({"command":"ls -a \"$PWD\"; ls -a ~/.claude/skills 2>/dev/null; find ~ -maxdepth 6 -name \"android-d)
+[TOOL] bash({"command":"ls -a .dsh; find .dsh -iname \"*refresh*\" 2>/dev/null; find ~/.dsh ~/Library -maxdepth )
+[TOOL] bash({"command":"ls .dsh/skills; find .dsh/skills -name \"SKILL.md\" | head -20","description":"List skil)
+[TOOL] bash({"command":"grep -rl \"android-display-refresh-rate-debugging\" . --exclude-dir=build --exclude-dir=)
+[TOOL] job_output({"job_id":"bash-59a479e6ad20465d","wait":true})
+[USER] <system-reminder>
+The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `android-on-device-manual-qa`: Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK, фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом через sips, координатные тапы/свайпы с контролем после каждого действия. Использовать, когда пользователь просит провести ручную проверку/QA приложения на телефоне.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-fluid-design`: Каноны плавных интерфейсов Apple для Flutter. Использовать при создании или правке жестов, анимаций, шторок, диалогов, свайпов, перетаскивания, переходов, стекла/blur, тактильного отклика, типографики и режима уменьшенного движения.
+- `flutter-on-device-performance-testing`: Runs on-device Flutter performance benchmarks (integration_test/performance_test.dart in profile mode via flutter drive per GLASS_MODE) on a connected Android device and writes a per-run log plus a summary report. Use when asked to measure frame performance or FPS of a Flutter app on a device.
+- `frontend-design`: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
+- `glass-visual-regression`: Визуальная регрессия стекла: скриншоты во всех 4 режимах (full, simplified, frosted, off) и двух темах, расчёт контраста (текст ≥ 4.5:1, границы ≥ 3:1) и таблица до/после в docs/regression/current/.
+- `memory-curate`: Безопасная работа с долговременной памятью (ByteRover brv и Mnemon). Use when saving, updating or retrieving project memory, or when the user says remember/запомни/забудь.
+- `office`: Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.
+- `powercontext-install-setup`: Установка и настройка PowerContext на macOS (uv tool install из git, неинтерактивный config init, service install) — когда пользователь просит установить, настроить или обновить PowerContext.
+- `release`: Релиз приложения: сверка versionCode с опубликованными релизами обоих хранилищ, сборка артефактов, контрольные суммы, latest.json, preflight и черновик релиза. Публикация — только после явного подтверждения пользователя.
+- `skill-creator`: Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an existing skill, run evals to test a
+[TOOL] job_output({"job_id":"bash-59a479e6ad20465d"})
+[TOOL] skill({"name":"skill-creator"})
+[TOOL] bash({"command":"ls ~/.dsh/skills/ 2>/dev/null; ls ~/.dsh 2>/dev/null; ls ~/.claude/skills 2>/dev/null",")
+[TOOL] bash({"command":"ls ~/.dsh/skills; find ~/.dsh -maxdepth 4 -iname \"*refresh*\" -o -maxdepth 4 -iname \"*)
+[TOOL] bash({"command":"grep -rl \"android-display-refresh-rate-debugging\" ~/.dsh 2>/dev/null | head; echo ---;)
+[TOOL] bash({"command":"python3 -c \"\nimport json\nd=json.load(open('/Users/diotim/.dsh/storages/session_projca)
+[TOOL] bash({"command":"mdfind \"kMDItemFSName == 'SKILL.md'\" 2>/dev/null | head -40; echo ===; find ~ -maxdept)
+[TOOL] bash({"command":"ls -R ~/.dsh/profiles 2>/dev/null | head -50; echo ===; find ~/.dsh/profiles ~/.dsh/cach)
+[TOOL] job_output({"job_id":"bash-59a479e6ad20465d"})
+[TOOL] bash({"command":"find \"$HOME/Downloads\" \"$HOME/Documents\" \"$HOME/Projects\" \"$HOME/dev\" \"$HOME/wo)
+[TOOL] bash({"command":"mdfind -onlyin ~ \"android-display-refresh-rate-debugging\" 2>/dev/null | head; echo ===)
+[TOOL] bash({"command":"grep -rl \"display-refresh-rate-debugging\" ~/.dsh/sessions ~/dsh-plugins \"$HOME/Librar)
+[TOOL] bash({"command":"ls \"$HOME/Library/Application Support/DeepSeek Harness\"; grep -rl \"display-refresh-ra)
+[TOOL] bash({"command":"grep -rl \"display-refresh-rate-debugging\" \"$HOME/Downloads/dsh-session-session-7ef013)
+[TOOL] bash({"command":"ls ~/.dsh/sessions | head -30; find ~/.dsh/sessions -maxdepth 2 -name \"*skill*\" 2>/dev)
+[TOOL] bash({"command":"ls -R ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- | head -60","descr)
+[TOOL] bash({"command":"grep -rl \"display-refresh-rate-debugging\" ~/.dsh/sessions 2>/dev/null | head; echo don)
+[USER] <system-reminder>
+The following information describes your current session. It replaces earlier versions of this context, including any retained in conversation summaries.
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Task progress checkpoint: Save changes to the current goal’s tree, or start one if this multi-step goal has none. Use timeline_pull when choosing the next task.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:56959".
+</system-reminder>
+[TOOL] bash({"command":"ls ~/Documents/deepseek-harness-default-workspace 2>/dev/null; grep -rl \"display-refres)
+[TOOL] bash({"command":"kill %1 2>/dev/null; git -C \"$PWD\" log --oneline -5 -- .dsh/skills 2>/dev/null; git -C)
+[TOOL] job_kill({"job_id":"bash-59a479e6ad20465d"})
+[TOOL] job_kill({"job_id":"bash-d12330f11eda4fbf"})
+[TOOL] mnemon_recall({"limit":6,"query":"черновик навыка android-display-refresh-rate-debugging SKILL.md где сохранён"})
+[TOOL] bash({"command":"git worktree list; git branch -a | head","description":"List git worktrees and branches")
+[TOOL] bash({"command":"find /private/tmp/bisect-796 /private/tmp/polish2-base -maxdepth 4 -iname \"*refresh*\" )
+[TOOL] bash({"command":"unzip -l \"$HOME/Downloads/dsh-session-session-7ef013fe-4424-48bd-90a7-e3a1e508efb6.zip\)
+[TOOL] bash({"command":"find /tmp /private/tmp /var/folders -maxdepth 6 -type d -name \"android-display-refresh-)
+[TOOL] bash({"command":"ls ~/.Trash 2>/dev/null | grep -i -E \"refresh|skill\" | head; mdfind -onlyin ~ \"kMDIte)
+[TOOL] ask_user_question({"questions":[{"id":"draft_location","options":[{"description":"Создам SKILL.md с исправленным front)
+[TOOL] write({"content":"---\nname: android-display-refresh-rate-debugging\ndescription: >-\n  Плейбук диагностик)
+[USER] <system-reminder>
+The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `android-display-refresh-rate-debugging`: Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS. Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate) в покое, при скролле и на холодном старте. Проверка vote через dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE, FrameRateOverrides). Проверка настроек (settings list global/system/secure) и термальных ограничений. Сверка git log по android/ и display-коду как критерий «регресс не внесён нашей веткой». Использовать, ...
+- `android-on-device-manual-qa`: Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK, фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом через sips, координатные тапы/свайпы с контролем после каждого действия. Использовать, когда пользователь просит провести ручную проверку/QA приложения на телефоне.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-fluid-design`: Каноны плавных интерфейсов Apple для Flutter. Использовать при создании или правке жестов, анимаций, шторок, диалогов, свайпов, перетаскивания, переходов, стекла/blur, тактильного отклика, типографики и режима уменьшенного движения.
+- `flutter-on-device-performance-testing`: Runs on-device Flutter performance benchmarks (integration_test/performance_test.dart in profile mode via flutter drive per GLASS_MODE) on a connected Android device and writes a per-run log plus a summary report. Use when asked to measure frame performance or FPS of a Flutter app on a device.
+- `frontend-design`: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
+- `glass-visual-regression`: Визуальная регрессия стекла: скриншоты во всех 4 режимах (full, simplified, frosted, off) и двух темах, расчёт контраста (текст ≥ 4.5:1, границы ≥ 3:1) и таблица до/после в docs/regression/current/.
+- `memory-curate`: Безопасная работа с долговременной памятью (ByteRover brv и Mnemon). Use when saving, updating or retrieving project memory, or when the user says remember/запомни/забудь.
+- `office`: Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.
+- `powercontext-install-setup`: Установка и настройка PowerContext на macOS (uv tool install из git, неинтерактивный config in
+[TOOL] bash({"command":"python3 - <<'EOF'\nimport re, sys\ntry:\n    import yaml\nexcept ImportError:\n    sys.e)
+[TOOL] bash({"command":"for py in python3.12 python3.11 /usr/bin/python3; do command -v $py >/dev/null && $py -c)
+[TOOL] bash({"command":"uv run --with pyyaml python - <<'EOF'\nimport re\ntext = open('.dsh/skills/android-displ)

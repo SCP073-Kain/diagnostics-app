@@ -40,6 +40,7 @@ import 'services/display_mode_controller.dart';
 import 'services/updater/update_bootstrap.dart';
 import 'services/updater/update_controller.dart';
 import 'theme/design_tokens.dart';
+import 'theme/app_theme_colors.dart';
 import 'theme/app_accessibility.dart';
 import 'theme/liquid_glass_theme.dart';
 import 'widgets/app_controls.dart';
@@ -47,6 +48,9 @@ import 'widgets/app_drawer.dart';
 import 'widgets/app_motion.dart';
 import 'widgets/app_notice.dart';
 import 'widgets/device_section.dart';
+import 'widgets/journal/journal_empty_state.dart';
+import 'widgets/journal/journal_metric_card.dart';
+import 'widgets/journal/journal_toolbar.dart';
 import 'widgets/theme_reveal.dart';
 import 'widgets/app_section.dart';
 import 'widgets/app_accent_picker.dart';
@@ -57,6 +61,7 @@ import 'widgets/launch_intro.dart';
 import 'widgets/overlays/overlay_library.dart';
 import 'widgets/update_ui.dart';
 import 'ui/scroll_affordance.dart';
+import 'navigation/nav_resolver.dart';
 import 'widgets/glass_sidebar.dart';
 
 double? _parseFiniteNumber(String value) {
@@ -138,9 +143,6 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         _ => l10n.tabAbout,
       };
 
-  /// Selected pane of the «Устройство» section on narrow windows
-  /// (0 — информация, 1 — прошивка).
-  int _devicePane = 0;
   int _formRevision = 0;
   int _questionFilter = 0;
   String _journalSearch = '';
@@ -174,13 +176,17 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// while the section is visible ([DeviceSectionScope] starts/stops it).
   final DeviceDetector _deviceDetector = DeviceDetector();
 
+  /// One probe lifecycle owner for the whole app session. It used to be
+  /// recreated in `build`, which reset the per-serial session cache on every
+  /// parent rebuild (theme toggle, header count) and made the screen re-run
+  /// the probe and flash «Получение данных…» each time.
+  late final BatteryProbeService _deviceProbe =
+      BatteryProbeService.production();
+
   /// App-owned firmware controllers keyed by device identity: switching
   /// tabs or unloading «Устройство» never kills a restore in flight.
   final Map<String, RestoreController> _restoreControllers = {};
 
-  /// Sidebar state on wide layouts: the menu stays visible and the header
-  /// hamburger folds it into the compact icon rail.
-  bool _sidebarCollapsed = false;
   final ScrollController _sidebarScroll = ScrollController();
   final List<GlobalKey> _sidebarItemKeys = List.generate(
     _destinations.length,
@@ -280,6 +286,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // The header subtitle («Подключено устройств: N») follows the detector;
+    // only a change in the connected count triggers a shell rebuild.
+    _deviceDetector.addListener(_onDeviceDetectorChanged);
     // iOS reports power-save changes while the app is running; Android covers
     // it on resume, so this is a no-op there.
     DisplayModeController.observePowerStateChanges(
@@ -294,6 +303,17 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
     unawaited(_restore());
     unawaited(_loadDatasetTranslations());
+  }
+
+  /// Connected-device count mirrored for the header subtitle. The detector
+  /// notifies on every scan; rebuilding the shell only when the count
+  /// changes keeps polling from repainting the whole app.
+  int _lastDeviceCount = 0;
+
+  void _onDeviceDetectorChanged() {
+    final count = _deviceDetector.devices.length;
+    if (count == _lastDeviceCount || !mounted) return;
+    setState(() => _lastDeviceCount = count);
   }
 
   /// The close-request dialog shown by [WindowCloseGuard]; no quit path —
@@ -382,6 +402,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     _aboutScroll.dispose();
     _sidebarScroll.dispose();
     _drawerOpen.dispose();
+    _deviceDetector.removeListener(_onDeviceDetectorChanged);
     _deviceDetector.dispose();
     for (final controller in _restoreControllers.values) {
       controller.dispose();
@@ -1491,6 +1512,11 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
     return ThemeData(
       colorScheme: scheme,
+      extensions: <ThemeExtension<dynamic>>[AppThemeColors.fromScheme(scheme)],
+      // Opaque page surface in both themes: the ambient gradient is painted
+      // behind it by the shell, so no translucent window backdrop can bleed
+      // through the diagnostics content in dark mode.
+      scaffoldBackgroundColor: scheme.surface,
       textTheme: AppTokens.textTheme(scheme),
       fontFamily: LiquidGlassTheme.fontFamily,
       useMaterial3: true,
@@ -1613,9 +1639,18 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     0 => _intakeHeaderSubtitle(),
     1 => '${l10n.statsTotalCases}: ${_cases.length}',
     2 => '${l10n.statsScenarios}: ${widget.dataset.scenarios.length}',
-    3 => l10n.deviceHeaderSubtitle,
+    3 => _deviceHeaderSubtitle(l10n),
     _ => l10n.aboutVersion(UpdateBootstrap.versionString),
   };
+
+  /// Header context of the «Устройство» section: the connected count while
+  /// at least one device is attached, the connect prompt otherwise.
+  String _deviceHeaderSubtitle(AppLocalizations l10n) {
+    final count = _deviceDetector.devices.length;
+    return count == 0
+        ? l10n.deviceHeaderSubtitle
+        : l10n.deviceHeaderConnected(count);
+  }
 
   /// Known answers across the current scenario's questions, or across the
   /// always-present observation questions before a complaint is picked —
@@ -1640,7 +1675,12 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// counter and the round theme button. On narrow layouts it floats above
   /// the content; on wide layouts it sits at the top of the content column
   /// to the right of the sidebar. It never hides on scroll.
-  Widget _headerCapsule(BuildContext context, {required bool wide}) {
+  Widget _headerCapsule(
+    BuildContext context, {
+    required bool wide,
+    bool rail = false,
+    bool showMenu = false,
+  }) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -1650,42 +1690,49 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
     final media = MediaQuery.of(context);
     final safe = media.padding;
-    final topInset = wide ? 0.0 : safe.top + AppDimens.headerCapsuleTopGap;
-    final leftInset = wide
+    // Desktop and the landscape rail live inside an already safe-area-padded
+    // row; only the phone-portrait body draws the header edge-to-edge.
+    final insetHeader = wide || rail;
+    final topInset = insetHeader
+        ? 0.0
+        : safe.top + AppDimens.headerCapsuleTopGap;
+    final leftInset = insetHeader
         ? 0.0
         : safe.left + AppDimens.headerCapsuleHorizontalInset;
-    final rightInset = wide
+    final rightInset = insetHeader
         ? 0.0
         : safe.right + AppDimens.headerCapsuleHorizontalInset;
-    final menuLabel = !wide
-        ? l10n.menuLabel
-        : _sidebarCollapsed
-        ? l10n.menuExpand
-        : l10n.menuCollapse;
+    // The hamburger is part of the header only in the bottom-bar shell
+    // (portrait < 600 dp): there it opens the drawer — the only path to
+    // «Устройство». Desktop sidebar folds by width automatically, and the
+    // landscape rail needs no menu.
+    final menuLabel = l10n.menuLabel;
     return Padding(
       padding: EdgeInsets.fromLTRB(leftInset, topInset, rightInset, 0),
       child: Semantics(
         header: true,
         child: Row(
           children: [
-            GlassSurfaceButton(
-              key: const ValueKey('header-menu'),
-              mode: GlassModeScope.of(context),
-              quality: quality,
-              onPressed: wide ? _toggleSidebar : _openDrawer,
-              height: AppDimens.headerHamburgerSize,
-              width: AppDimens.headerHamburgerSize,
-              borderRadius: AppDimens.headerHamburgerSize / 2,
-              semanticLabel: menuLabel,
-              child: Center(
-                child: Icon(
-                  Icons.menu,
-                  size: AppTokens.iconLg,
-                  color: scheme.onSurface,
+            if (showMenu) ...[
+              GlassSurfaceButton(
+                key: const ValueKey('header-menu'),
+                mode: GlassModeScope.of(context),
+                quality: quality,
+                onPressed: _openDrawer,
+                height: AppDimens.headerHamburgerSize,
+                width: AppDimens.headerHamburgerSize,
+                borderRadius: AppDimens.headerHamburgerSize / 2,
+                semanticLabel: menuLabel,
+                child: Center(
+                  child: Icon(
+                    Icons.menu,
+                    size: AppTokens.iconLg,
+                    color: scheme.onSurface,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: AppDimens.headerHamburgerGap),
+              const SizedBox(width: AppDimens.headerHamburgerGap),
+            ],
             Expanded(
               child: GlassSurface(
                 key: const ValueKey('header-capsule'),
@@ -1791,7 +1838,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   Widget _narrowBody(BuildContext context) {
     return Column(
       children: [
-        RepaintBoundary(child: _headerCapsule(context, wide: false)),
+        RepaintBoundary(
+          child: _headerCapsule(context, wide: false, showMenu: true),
+        ),
         Expanded(child: _currentScreen(context, wide: false)),
       ],
     );
@@ -1823,16 +1872,6 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       alignment: 0.5,
       duration: Duration.zero,
     );
-  }
-
-  /// Wide layout: fold the visible sidebar into the compact icon rail and
-  /// back, keeping the selected destination in view.
-  void _toggleSidebar() {
-    setState(() => _sidebarCollapsed = !_sidebarCollapsed);
-    hapticSelectionClick();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _ensureSidebarSelectionVisible();
-    });
   }
 
   /// Opens the navigation drawer (narrow layout). While the route is open
@@ -1887,18 +1926,13 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     }
   }
 
-  /// The bottom bar keeps its four original tabs; bar-local index → section.
-  /// «Устройство» (3) has no bottom-bar tab: it is reached through the
-  /// drawer, and the bar then highlights nothing.
-  static const _bottomBarSections = [0, 1, 2, 4];
+  /// The phone-portrait bottom bar carries four sections, one tab each
+  /// (bar-local index == entry in [NavResolver.bottomBarSections]).
+  /// «Устройство» is reachable ONLY through the drawer (decision R2): it
+  /// has no bar tab, so while it is active no tab is highlighted.
+  static const _bottomBarSections = NavResolver.bottomBarSections;
 
-  int? get _bottomBarSelection => switch (_tab) {
-    0 => 0,
-    1 => 1,
-    2 => 2,
-    4 => 3,
-    _ => null,
-  };
+  int? get _bottomBarSelection => NavResolver.bottomBarIndexOf(_tab);
 
   Widget _mobileNavigationBar() {
     final quality = LiquidGlassTheme.maxQuality(
@@ -1922,24 +1956,17 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
   }
 
-  Widget _wideNavigationBody(BuildContext context) {
-    final quality = LiquidGlassTheme.maxQuality(
-      _glassMode,
-      defaultTargetPlatform,
-    );
+  /// Destinations shared by the desktop sidebar, the landscape rail and the
+  /// drawer. In compact mode every item gets a Tooltip, so an icon-only rail
+  /// still explains itself.
+  Widget _sidebarDestinations(
+    BuildContext context, {
+    required AppLocalizations l10n,
+    required bool compact,
+    required GlassQuality quality,
+  }) {
     const destinations = _destinations;
-    final l10n = AppLocalizations.of(context);
-    final media = MediaQuery.of(context);
-    final safe = media.padding;
-    final extent = _sidebarCollapsed
-        ? LiquidGlassTheme.sidebarRailWidth
-        : LiquidGlassTheme.sidebarWidth;
-
-    // The menu is a fixed-width column with its own vertical scroll: on a
-    // phone in landscape (360–400 dp tall) the five destinations do not fit
-    // and the lower ones must stay reachable. The main content scrolls
-    // independently to the right.
-    final navigationList = SingleChildScrollView(
+    return SingleChildScrollView(
       key: const ValueKey('sidebar-list'),
       controller: _sidebarScroll,
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1949,30 +1976,63 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           for (var index = 0; index < destinations.length; index++)
             KeyedSubtree(
               key: _sidebarItemKeys[index],
-              child: GlassSidebarDestination(
-                key: ValueKey('navigation-${destinations[index].$3}'),
-                icon: destinations[index].$1,
-                selectedIcon: destinations[index].$2,
-                label: _sectionLabel(l10n, index),
-                selected: index == _tab,
-                compact: _sidebarCollapsed,
-                mode: _glassMode,
-                quality: quality,
-                onPressed: () => _selectSection(index),
-              ),
+              child: compact
+                  ? Tooltip(
+                      message: _sectionLabel(l10n, index),
+                      waitDuration: const Duration(milliseconds: 400),
+                      child: GlassSidebarDestination(
+                        key: ValueKey('navigation-${destinations[index].$3}'),
+                        icon: destinations[index].$1,
+                        selectedIcon: destinations[index].$2,
+                        label: _sectionLabel(l10n, index),
+                        selected: index == _tab,
+                        compact: true,
+                        mode: _glassMode,
+                        quality: quality,
+                        onPressed: () => _selectSection(index),
+                      ),
+                    )
+                  : GlassSidebarDestination(
+                      key: ValueKey('navigation-${destinations[index].$3}'),
+                      icon: destinations[index].$1,
+                      selectedIcon: destinations[index].$2,
+                      label: _sectionLabel(l10n, index),
+                      selected: index == _tab,
+                      compact: false,
+                      mode: _glassMode,
+                      quality: quality,
+                      onPressed: () => _selectSection(index),
+                    ),
             ),
         ],
       ),
     );
+  }
 
-    if (!_sidebarRevealScheduled) {
-      _sidebarRevealScheduled = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _sidebarRevealScheduled = false;
-        _ensureSidebarSelectionVisible();
-      });
-    }
+  void _scheduleSidebarReveal() {
+    if (_sidebarRevealScheduled) return;
+    _sidebarRevealScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _sidebarRevealScheduled = false;
+      _ensureSidebarSelectionVisible();
+    });
+  }
 
+  /// Desktop shell: the permanent expanded sidebar on the left (folded by
+  /// width automatically, not by a hamburger) and the header + current
+  /// screen on the right. Labels are shown only once the width is wide
+  /// enough to hold them — no transient overflow.
+  Widget _wideNavigationBody(BuildContext context) {
+    final quality = LiquidGlassTheme.maxQuality(
+      _glassMode,
+      defaultTargetPlatform,
+    );
+    final l10n = AppLocalizations.of(context);
+    final media = MediaQuery.of(context);
+    final safe = media.padding;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    const targetExtent = LiquidGlassTheme.sidebarWidth;
+    _scheduleSidebarReveal();
     return Padding(
       padding: EdgeInsets.fromLTRB(
         safe.left + LiquidGlassTheme.sidebarInset,
@@ -1983,27 +2043,114 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Fixed width: the menu never shrinks with the available space;
-          // the rail is the same fixed column in its compact form.
-          SizedBox(
-            key: const ValueKey('sidebar-shell'),
-            width: extent,
-            child: GlassSidebar(
-              key: ValueKey(
-                _sidebarCollapsed ? 'sidebar-rail' : 'sidebar-expanded',
-              ),
-              vertical: true,
-              width: extent,
-              mode: _glassMode,
-              quality: quality,
-              child: navigationList,
-            ),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: targetExtent, end: targetExtent),
+            duration: reduceMotion
+                ? MotionDurations.reduced
+                : MotionDurations.fast,
+            curve: MotionCurves.move,
+            builder: (context, extent, _) {
+              final compact = extent < LiquidGlassTheme.sidebarWidth - 0.5;
+              return SizedBox(
+                key: const ValueKey('sidebar-shell'),
+                width: extent,
+                child: GlassSidebar(
+                  key: ValueKey(compact ? 'sidebar-rail' : 'sidebar-expanded'),
+                  vertical: true,
+                  width: extent,
+                  mode: _glassMode,
+                  quality: quality,
+                  child: _sidebarDestinations(
+                    context,
+                    l10n: l10n,
+                    compact: compact,
+                    quality: quality,
+                  ),
+                ),
+              );
+            },
           ),
           const SizedBox(width: LiquidGlassTheme.sidebarContentGap),
           Expanded(
             child: Column(
               children: [
                 RepaintBoundary(child: _headerCapsule(context, wide: true)),
+                Expanded(child: _currentScreen(context, wide: true)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Phone landscape / narrow-window shell: a compact, scrollable icon rail
+  /// (tooltips carry the labels) with the header and content to its right.
+  /// The rail fills the available height — no empty tail under the last
+  /// destination — and scrolls when five items do not fit (360 dp tall
+  /// landscape). Safe-area insets (status bar, cutout, gesture bar) pad the
+  /// whole shell, so nothing hides under system UI.
+  Widget _railNavigationBody(BuildContext context) {
+    final quality = LiquidGlassTheme.maxQuality(
+      _glassMode,
+      defaultTargetPlatform,
+    );
+    final l10n = AppLocalizations.of(context);
+    final media = MediaQuery.of(context);
+    final safe = media.padding;
+    const railWidth = LiquidGlassTheme.sidebarRailWidth;
+    _scheduleSidebarReveal();
+    // The rail's icon-only look is decided by measurement, not by a magic
+    // width: the labels must actually fit the rail at the current text scale
+    // ([NavResolver.labelsFit], TextPainter pattern) for the expanded look.
+    // With the real RU/EN labels they never do at 68 dp, so the rail stays
+    // compact — identical geometry, but the decision is now measured.
+    final railCompact = !NavResolver.labelsFit(
+      labels: [
+        l10n.tabIntake,
+        l10n.tabJournal,
+        l10n.tabStatistics,
+        l10n.tabDevice,
+        l10n.tabAbout,
+      ],
+      maxWidth: railWidth,
+      textScaler: MediaQuery.textScalerOf(context),
+      style: Theme.of(context).textTheme.bodyMedium!,
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        safe.left + LiquidGlassTheme.sidebarInset,
+        safe.top + AppDimens.headerCapsuleTopGap,
+        safe.right + LiquidGlassTheme.sidebarInset,
+        safe.bottom + LiquidGlassTheme.sidebarInset,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            key: const ValueKey('sidebar-shell'),
+            width: railWidth,
+            child: GlassSidebar(
+              key: const ValueKey('sidebar-rail'),
+              vertical: true,
+              width: railWidth,
+              mode: _glassMode,
+              quality: quality,
+              child: _sidebarDestinations(
+                context,
+                l10n: l10n,
+                compact: railCompact,
+                quality: quality,
+              ),
+            ),
+          ),
+          const SizedBox(width: LiquidGlassTheme.sidebarContentGap),
+          Expanded(
+            child: Column(
+              children: [
+                RepaintBoundary(
+                  child: _headerCapsule(context, wide: false, rail: true),
+                ),
                 Expanded(child: _currentScreen(context, wide: true)),
               ],
             ),
@@ -2154,14 +2301,33 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               )
             : LayoutBuilder(
                 builder: (context, constraints) {
-                  final wide = constraints.maxWidth >= 820;
+                  // The one navigation decision for this frame (see
+                  // [NavResolver]): desktop sidebar / landscape rail /
+                  // portrait bottom bar with four tabs, hamburger, drawer.
+                  final decision = NavResolver.resolve(
+                    width: constraints.maxWidth,
+                    height: constraints.maxHeight,
+                    textScaler: MediaQuery.textScalerOf(context),
+                    systemGestureInsets: MediaQuery.systemGestureInsetsOf(
+                      context,
+                    ),
+                    reduceMotion: MediaQuery.disableAnimationsOf(context),
+                  );
+                  final phonePortrait = decision.mode == NavMode.bottomBar;
                   return Scaffold(
                     backgroundColor: Colors.transparent,
-                    extendBody: !wide,
-                    body: wide
-                        ? _wideNavigationBody(context)
-                        : _narrowBody(context),
-                    bottomNavigationBar: wide ? null : _mobileNavigationBar(),
+                    // Only the bottom-bar layout extends its body under the
+                    // bar; the rail and desktop shells reserve their own
+                    // safe-area padded rows.
+                    extendBody: phonePortrait,
+                    body: switch (decision.mode) {
+                      NavMode.bottomBar => _narrowBody(context),
+                      NavMode.desktopSidebar => _wideNavigationBody(context),
+                      NavMode.landscapeRail => _railNavigationBody(context),
+                    },
+                    bottomNavigationBar: phonePortrait
+                        ? _mobileNavigationBar()
+                        : null,
                   );
                 },
               ),
@@ -2185,116 +2351,93 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
   }
 
-  /// The «Устройство» section: device information on the left, iPhone
-  /// firmware on the right; narrow windows switch the two panes with the
-  /// segmented control. Stage B ships the empty shells — device discovery,
-  /// status and statistics arrive with the DeviceDetector (stage C), and
-  /// «Прошивка» becomes available only for an iPhone in a suitable mode.
+  /// The «Устройство» section. Layout is driven by width (LayoutBuilder):
+  /// * < 900 — one column: summary → device cards → firmware, in the page
+  ///   scroll shared with the other tabs;
+  /// * ≥ 900 — main column + fixed-width right rail. In the normal layout
+  ///   [DeviceInfoCards] owns the scroll itself (`pinnedRail: true`), so the
+  ///   rail with the summary and «Прошивка» stays pinned and never slides
+  ///   under the header;
+  /// * a Recovery/DFU iPhone keeps the classic 50/50 split so the restore
+  ///   flow keeps its width.
   Widget _deviceScreen(BuildContext context, {required bool wide}) {
-    final l10n = AppLocalizations.of(context);
-    final quality = LiquidGlassTheme.maxQuality(
-      _glassMode,
-      defaultTargetPlatform,
-    );
+    final probe = _deviceProbe;
     return RepaintBoundary(
       child: DeviceSectionScope(
         detector: _deviceDetector,
-        child: ScrollAffordance(
-          controller: _deviceScroll,
-          hintKey: 'device',
-          child: ListView(
-            controller: _deviceScroll,
-            padding: _screenScrollPadding(context, wide: wide),
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final twoPanes = constraints.maxWidth >= 900;
-                  if (twoPanes) {
-                    // Very wide windows (≥ deviceRailBreakpoint): the
-                    // «Информация» pane takes the full width (device cards
-                    // stop losing half the window to an almost-empty
-                    // «Прошивка» pane) and the summary + «Прошивка» share a
-                    // right-hand rail. When a Recovery/DFU iPhone needs the
-                    // full restore flow, the classic 50/50 two-pane split
-                    // stays so the restore pane keeps its width.
-                    return ListenableBuilder(
-                      listenable: _deviceDetector,
-                      builder: (context, _) {
-                        final railLayout = deviceUsesRailLayout(
-                          constraints.maxWidth,
-                          _deviceDetector.devices,
-                        );
-                        if (railLayout) {
-                          return DeviceInfoCards(
-                            detector: _deviceDetector,
-                            probeService: BatteryProbeService.production(),
-                            firmwareAside: _deviceFirmwareSection(context),
-                          );
-                        }
-                        return Row(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            return ListenableBuilder(
+              listenable: _deviceDetector,
+              builder: (context, _) {
+                final railLayout = deviceUsesRailLayout(
+                  width,
+                  _deviceDetector.devices,
+                );
+                final firmware = _deviceFirmwareSection(context);
+                if (railLayout) {
+                  return DeviceInfoCards(
+                    detector: _deviceDetector,
+                    probeService: probe,
+                    firmwareAside: firmware,
+                    scrollController: _deviceScroll,
+                    pinnedRail: true,
+                    padding: const EdgeInsets.fromLTRB(
+                      AppTokens.space4,
+                      AppTokens.space4,
+                      AppTokens.space4,
+                      AppTokens.space6,
+                    ),
+                  );
+                }
+                return ScrollAffordance(
+                  controller: _deviceScroll,
+                  hintKey: 'device',
+                  showScrollbar: wide,
+                  child: ListView(
+                    key: const ValueKey('device-screen-scroll'),
+                    controller: _deviceScroll,
+                    padding: _screenScrollPadding(context, wide: wide),
+                    children: [
+                      if (width >= AppDimens.deviceRailBreakpoint)
+                        Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
                               child: Padding(
                                 padding: const EdgeInsets.only(
-                                  bottom: AppTokens.space4,
                                   right: AppTokens.space4,
                                 ),
                                 child: _deviceInfoSection(context),
                               ),
                             ),
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.only(
-                                  bottom: AppTokens.space4,
-                                ),
-                                child: _deviceFirmwareSection(context),
-                              ),
-                            ),
+                            Expanded(child: firmware),
                           ],
-                        );
-                      },
-                    );
-                  }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: AppTokens.space4,
+                        )
+                      else
+                        DeviceInfoCards(
+                          detector: _deviceDetector,
+                          probeService: probe,
+                          firmwareAside: firmware,
                         ),
-                        child: AppSegmentedControl(
-                          options: [
-                            l10n.deviceSegmentInfo,
-                            l10n.deviceSegmentFirmware,
-                          ],
-                          selectedIndex: _devicePane,
-                          onSelected: (index) =>
-                              setState(() => _devicePane = index),
-                          mode: _glassMode,
-                          quality: quality,
-                        ),
-                      ),
-                      _devicePane == 0
-                          ? _deviceInfoSection(context)
-                          : _deviceFirmwareSection(context),
                     ],
-                  );
-                },
-              ),
-            ],
-          ),
+                  ),
+                );
+              },
+            );
+          },
         ),
       ),
     );
   }
 
-  /// «Информация об устройствах»: one card per connected device once the
-  /// DeviceDetector lands; for now the shared empty state.
+  /// «Информация об устройствах»: one card per connected device, plus the
+  /// summary panel — all views over the same merged snapshot.
   Widget _deviceInfoSection(BuildContext context) {
     return DeviceInfoCards(
       detector: _deviceDetector,
-      probeService: BatteryProbeService.production(),
+      probeService: _deviceProbe,
     );
   }
 
@@ -3392,10 +3535,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
         .where((item) => item.isNotEmpty)
         .toSet()
         .length;
-    final metrics = [
-      (l10n.statsTotalCases, '${all.length}'),
-      (l10n.statsConfirmed, '$confirmed'),
-      (l10n.statsUniqueModels, '$models'),
+    final metrics = <JournalMetric>[
+      JournalMetric(label: l10n.statsTotalCases, value: '${all.length}'),
+      JournalMetric(label: l10n.statsConfirmed, value: '$confirmed'),
+      JournalMetric(label: l10n.statsUniqueModels, value: '$models'),
     ];
     final query = _journalSearch.trim().toLowerCase();
     final filtered = all.where((item) {
@@ -3427,6 +3570,8 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               .inDays;
     final showBackup =
         all.isNotEmpty && (backupDays == null || backupDays >= 7);
+    // A fixed 3-item header (metrics, backup notice, filters/empty state)
+    // keeps the lazy list cheap whatever the journal size.
     const headerItems = 3;
     return RepaintBoundary(
       // A builder keeps the list lazy: with a large journal only the visible
@@ -3434,6 +3579,9 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       child: ScrollAffordance(
         controller: _journalScroll,
         hintKey: 'journal',
+        // On phones the thin on-demand indicator lingered over the list and
+        // read as a second scrollbar; desktop keeps the interactive bar.
+        showScrollbar: wide,
         child: ListView.builder(
           controller: _journalScroll,
           padding: _screenScrollPadding(context, wide: wide),
@@ -3446,19 +3594,13 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                 padding: const EdgeInsets.only(bottom: AppTokens.space4),
                 child: AppSection(
                   id: 'journal-metrics',
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      // Three journal metrics get their own column count instead of
-                      // leaving an empty fourth slot on wide screens.
-                      final columns = constraints.maxWidth < 680
-                          ? 2
-                          : metrics.length.clamp(2, 4);
-                      return _metricGrid(
-                        context,
-                        columns: columns,
-                        metrics: metrics,
-                      );
-                    },
+                  // Three metrics: no section chrome is needed around them,
+                  // they sit directly inside the quiet card rhythm.
+                  padding: const EdgeInsets.all(AppTokens.space3),
+                  child: JournalMetricGrid(
+                    metrics: metrics,
+                    landscapeBreakpoint: 680,
+                    portraitColumns: 2,
                   ),
                 ),
               );
@@ -3473,6 +3615,18 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               );
             }
             if (index == 2) {
+              if (all.isEmpty) {
+                // Empty journal: no search/filter chrome, just the quiet
+                // illustration and the ways out (import / go to intake).
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppTokens.space4),
+                  child: AppSection(
+                    id: 'journal-empty',
+                    title: l10n.journalTitle,
+                    child: _emptyJournal(context, true),
+                  ),
+                );
+              }
               return Padding(
                 // Keeps the shared card rhythm (theme cards carry a bottom
                 // margin).
@@ -3482,63 +3636,34 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Flexible keeps the title from pushing the menu
-                              // button off the card at a large text scale.
-                              Flexible(
-                                child: Text(
-                                  l10n.journalTitle,
-                                  style: Theme.of(context).textTheme.titleLarge,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: AppTokens.space1),
-                              IconButton(
-                                tooltip: l10n.actionMore,
-                                icon: const Icon(Icons.more_vert),
-                                onPressed: _showJournalActions,
-                              ),
-                            ],
-                          ),
-                          Wrap(
-                            spacing: AppTokens.space2,
-                            children: [
-                              OutlinedButton.icon(
-                                onPressed: _exportJson,
-                                icon: const Icon(Icons.data_object, size: 18),
-                                label: Text(l10n.journalExportJson),
-                              ),
-                              OutlinedButton.icon(
-                                onPressed: _exportCsv,
-                                icon: const Icon(Icons.table_view, size: 18),
-                                label: Text(l10n.journalExportCsv),
-                              ),
-                              OutlinedButton.icon(
-                                onPressed: _importJson,
-                                icon: const Icon(Icons.upload_file, size: 18),
-                                label: Text(l10n.journalImportJson),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: _journalSearchController,
-                        decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.search),
-                          hintText: l10n.journalSearchHint,
+                      // Title + overflow menu, the three 48 dp actions as a
+                      // wrapping row and the one-line search field. Nothing
+                      // here scrolls on its own: the journal list is the
+                      // single vertical scrollable.
+                      //
+                      // LayoutBuilder, not MediaQuery: the hint follows the
+                      // real width of the journal column (in tests and in a
+                      // resized window MediaQuery may still report the old
+                      // viewport). A short hint fits a 360 dp phone; wider
+                      // columns show the full placeholder on one line.
+                      LayoutBuilder(
+                        builder: (context, constraints) => JournalToolbar(
+                          title: l10n.journalTitle,
+                          moreTooltip: l10n.actionMore,
+                          onMore: _showJournalActions,
+                          exportJsonLabel: l10n.journalExportJson,
+                          exportCsvLabel: l10n.journalExportCsv,
+                          importJsonLabel: l10n.journalImportJson,
+                          onExportJson: _exportJson,
+                          onExportCsv: _exportCsv,
+                          onImportJson: _importJson,
+                          searchController: _journalSearchController,
+                          compactSearch:
+                              constraints.maxWidth <
+                              JournalSearchField.shortHintBreakpoint,
+                          onSearchChanged: (value) =>
+                              setState(() => _journalSearch = value),
                         ),
-                        onChanged: (value) =>
-                            setState(() => _journalSearch = value),
                       ),
                       const SizedBox(height: 8),
                       AppSelectField(
@@ -3663,45 +3788,23 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     });
   }
 
+  /// Empty journal state (no records at all) or filtered-empty state: the
+  /// quiet illustration, title, body and — for the truly empty journal — the
+  /// «Импорт JSON» / «Перейти к приёмке» actions in a wrapping row.
   Widget _emptyJournal(BuildContext context, bool journalIsEmpty) {
-    final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppTokens.space6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Icon(
-            journalIsEmpty ? Icons.inbox_outlined : Icons.search_off,
-            size: AppTokens.space10,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: AppTokens.space3),
-          Text(
-            journalIsEmpty
-                ? l10n.journalEmptyTitle
-                : l10n.journalFilteredEmptyTitle,
-            style: theme.textTheme.titleMedium,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppTokens.space1),
-          Text(
-            journalIsEmpty
-                ? l10n.journalEmptyBody
-                : l10n.journalFilteredEmptyBody,
-            style: theme.textTheme.bodyMedium,
-            textAlign: TextAlign.center,
-          ),
-          if (journalIsEmpty) ...[
-            const SizedBox(height: AppTokens.space4),
-            FilledButton.icon(
-              onPressed: () => _selectSection(0),
-              icon: const Icon(Icons.assignment_outlined),
-              label: Text(l10n.actionGoToIntake),
-            ),
-          ],
-        ],
-      ),
+    return JournalEmptyState(
+      journalIsEmpty: journalIsEmpty,
+      title: journalIsEmpty
+          ? l10n.journalEmptyTitle
+          : l10n.journalFilteredEmptyTitle,
+      body: journalIsEmpty
+          ? l10n.journalEmptyBody
+          : l10n.journalFilteredEmptyBody,
+      importLabel: l10n.journalImportJson,
+      onImport: _importJson,
+      intakeLabel: l10n.actionGoToIntake,
+      onGoToIntake: () => _selectSection(0),
     );
   }
 
@@ -3985,28 +4088,32 @@ class _DiagnosticAppState extends State<DiagnosticApp>
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final columns = constraints.maxWidth < 680 ? 2 : 4;
-                      return _metricGrid(
+                      // The statistics summary keeps its own tile grid
+                      // (4 columns / 2 on narrow); the journal has its own
+                      // compact JournalMetricGrid widget.
+                      final metrics = [
+                        (l10n.statsEvaluated, '$evaluatedTotal'),
+                        (
+                          l10n.statsTop1,
+                          evaluatedTotal == 0
+                              ? '—'
+                              : '${(topOneTotal / evaluatedTotal * 100).round()}%',
+                        ),
+                        (
+                          l10n.statsTop2,
+                          evaluatedTotal == 0
+                              ? '—'
+                              : '${(topTwoTotal / evaluatedTotal * 100).round()}%',
+                        ),
+                        (
+                          l10n.statsScenarios,
+                          '${widget.dataset.scenarios.length}',
+                        ),
+                      ];
+                      return _statsMetricGrid(
                         context,
                         columns: columns,
-                        metrics: [
-                          (l10n.statsEvaluated, '$evaluatedTotal'),
-                          (
-                            l10n.statsTop1,
-                            evaluatedTotal == 0
-                                ? '—'
-                                : '${(topOneTotal / evaluatedTotal * 100).round()}%',
-                          ),
-                          (
-                            l10n.statsTop2,
-                            evaluatedTotal == 0
-                                ? '—'
-                                : '${(topTwoTotal / evaluatedTotal * 100).round()}%',
-                          ),
-                          (
-                            l10n.statsScenarios,
-                            '${widget.dataset.scenarios.length}',
-                          ),
-                        ],
+                        metrics: metrics,
                       );
                     },
                   ),
@@ -4747,12 +4854,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     );
   }
 
-  /// Lays out the summary tiles.
-  ///
-  /// A `Wrap` with explicit widths keeps the tiles compact on a phone: a
-  /// `GridView` reserves a full empty row for the leftover cell, which used to
-  /// leave a large blank gap under the journal metrics.
-  Widget _metricGrid(
+  /// Lays out the statistics summary tiles (4 on wide screens, 2 on a
+  /// phone): a Wrap with explicit widths keeps the tiles compact, and the
+  /// height is measured for the active text scale so nothing clips.
+  Widget _statsMetricGrid(
     BuildContext context, {
     required int columns,
     required List<(String, String)> metrics,
@@ -4762,12 +4867,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
       final textTheme = Theme.of(context).textTheme;
       final scaler = MediaQuery.textScalerOf(context);
-      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      // The tile holds two lines of text, so its height has to grow with the
-      // accessibility text scale; a fixed 104 px clipped the label at 1.5x.
-      // The linear growth alone is not enough though: at intermediate scales
-      // the label wraps to two lines, so the real heights are measured the
-      // same way AppAnswerChoices measures its segments.
+      final scale = scaler.scale(14) / 14;
       final labelStyle = textTheme.bodySmall!;
       final valueStyle = textTheme.titleLarge!;
       final textWidth = width - 24; // Tile padding (12 on each side).
@@ -4789,9 +4889,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           measure(labelStyle, metric.$1) + 4 + measure(valueStyle, metric.$2),
         );
       }
-      // 104·scale keeps the designed proportions; the measured content plus
-      // tile padding guarantees nothing ever clips.
-      final height = math.max(104 * scale.clamp(1.0, 1.8), tallest + 24);
+      final height = math.max(68 * scale.clamp(1.0, 1.8), tallest + 20);
       return Wrap(
         spacing: spacing,
         runSpacing: spacing,
@@ -4802,7 +4900,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
               (entry) => SizedBox(
                 width: width,
                 height: height,
-                child: _metricCard(
+                child: _statsMetricCard(
                   context,
                   label: entry.value.$1,
                   value: entry.value.$2,
@@ -4815,7 +4913,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     },
   );
 
-  Widget _metricCard(
+  Widget _statsMetricCard(
     BuildContext context, {
     required String label,
     required String value,
@@ -4826,9 +4924,6 @@ class _DiagnosticAppState extends State<DiagnosticApp>
     return _entrance(
       'metric-$label',
       entranceIndex,
-      // A quiet toned tile, not a raised card: the metrics sit inside the
-      // shared section shell, so a nested card surface would read as a
-      // window in a window.
       DecoratedBox(
         key: ValueKey('metric-card:$label'),
         decoration: BoxDecoration(
@@ -4836,23 +4931,32 @@ class _DiagnosticAppState extends State<DiagnosticApp>
           borderRadius: BorderRadius.circular(LiquidGlassTheme.mediumRadius),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space3,
+            vertical: AppTokens.space2,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
                 label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: AppThemeColors.of(context).secondaryText,
+                  height: AppTokens.lineHeightTight,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: textTheme.titleLarge?.copyWith(
                   color: theme.colorScheme.onSurface,
                   fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -4861,6 +4965,10 @@ class _DiagnosticAppState extends State<DiagnosticApp>
       ),
     );
   }
+
+  // Journal metric tiles live in lib/widgets/journal/journal_metric_card.dart
+  // (JournalMetricGrid / JournalMetricCard): compact, equal-height and
+  // measured for the active text scale.
 
   Widget _notice({required Color color, required String text}) =>
       AppNotice(color: color, text: text);

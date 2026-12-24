@@ -1,0 +1,362 @@
+[bash] ls -la ~/.dsh/ 2>/dev/null | head -40; echo "---"; ls ~/.dsh/sessions 2>/dev/null | head -20; echo "---count---"; ls ~/.dsh/sessions 2>/dev/null | wc -l
+
+[bash] which mnemon; mnemon --version 2>&1 | head -5; echo "---"; ls ~/.mnemon 2>/dev/null; echo "---mneko---"; ls ~/.mneko 2>/dev/null | head
+
+[bash] pwd; ls -la "$PWD" | head -30
+
+[bash] for d in ~/.dsh/sessions/*/; do echo "=== $d"; ls "$d" | head -5; echo "count: $(ls "$d" | wc -l)"; du -sh "$d"; done
+
+[bash] ls ~/.dsh/sessions/*phone_intake_flutter*/ 2>/dev/null | head -30; echo "---"; find ~/.dsh/sessions -type f -name "*.jsonl" 2>/dev/null | head -5; echo "---file-types---"; find ~/.dsh/sessions -type f 2>/dev/null | awk -F. '{print $NF}' | sort | uniq -c | sort -rn | head
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && ls -la 00b8a47d-5baa-4267-953d-062f6cc16f73/ 2>/dev/null || file 00b8a47d-5baa-4267-953d-062f6cc16f73*; echo "---"; ls | head -3 | while read f; do ls -la "$f" 2>/dev/null | head -8; done
+
+[bash] ls /opt/homebrew/bin/mnemon; ls ~/.mnemon/data ~/.mnemon/documents 2>/dev/null | head; echo "---docs---"; find /opt/homebrew/Cellar/mnemon -name "IMPORT.md" 2>/dev/null; find ~ -maxdepth 3 -name "IMPORT.md" -path "*mnemon*" 2>/dev/null | head -3; ls ~/.mnemon/skills 2>/dev/null
+
+[bash] which zstd; cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && zstd -dc 00b8a47d-5baa-4267-953d-062f6cc16f73/session.v4.jsonl.zstd 2>/dev/null | head -c 2000; echo; echo "---lines---"; zstd -dc 00b8a47d-5baa-4267-953d-062f6cc16f73/session.v4.jsonl.zstd 2>/dev/null | wc -l
+
+[bash] mnemon --help 2>&1 | head -40; echo "===import help==="; mnemon import --help 2>&1 | head -30
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && ls | head -1395 | while read d; do f="$d/session.v4.jsonl.zstd"; [ -f "$f" ] && stat -f "%m %N" "$f"; done 2>/dev/null | awk '{print strftime("%Y-%m", $1)}' | sort | uniq -c
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && total=0; empty=0; subs=0; for d in */; do f="${d}session.v4.jsonl.zstd"; [ -f "$f" ] || continue; sz=$(stat -f%z "$f"); total=$((total+sz)); [ "$sz" -lt 200 ] && empty=$((empty+1)); done; echo "total_compressed_bytes=$total empty_small=$empty dirs=$(ls -d */ | wc -l)"; du -sh .
+
+[bash] mnemon status 2>&1 | head -25; echo "---stores---"; mnemon store list 2>&1 | head -10; echo "---find IMPORT.md---"; ls ~/.mnemon/runtime 2>/dev/null; find /opt/homebrew -maxdepth 6 -name "IMPORT.md" -path "*mnemon*" 2>/dev/null | head -3
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && python3 -c "
+import os, datetime, collections
+c=collections.Counter(); sizes=[]
+for d in os.listdir('.'):
+    f=os.path.join(d,'session.v4.jsonl.zstd')
+    if os.path.isfile(f):
+        m=os.path.getmtime(f)
+        c[datetime.datetime.fromtimestamp(m).strftime('%Y-%m')]+=1
+        sizes.append(os.path.getsize(f))
+for k in sorted(c): print(k, c[k])
+print('compressed total MB:', round(sum(sizes)/1e6,1))
+print('median KB:', sorted(sizes)[len(sizes)//2]//1024)
+"
+
+[bash] find ~/.mnemon /opt/homebrew/Cellar -name "IMPORT.md" 2>/dev/null | head -3; find /opt/homebrew/bin/mnemon -type f 2>/dev/null; file /opt/homebrew/bin/mnemon | head -1; echo "---mneko ops---"; ls ~/.mneko/bin 2>/dev/null; which mneko; mneko --help 2>&1 | head -20
+
+[bash] MNROOT=$(python3 -c "print(open('/opt/homebrew/bin/mnemon').readlines()[1].split()[2])" 2>/dev/null); head -1 /opt/homebrew/bin/mnemon; node -e "console.log(require.resolve('mnemon/package.json'))" 2>/dev/null; find /opt/homebrew/lib/node_modules -maxdepth 3 -name "IMPORT.md" -path "*mnemon*" 2>/dev/null
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && ls -d */ | while read d; do zstd -dc "${d}session.v4.jsonl.zstd" 2>/dev/null | head -1; done > /tmp/session_heads.jsonl; wc -l /tmp/session_heads.jsonl; python3 -c "
+import json, collections
+c=collections.Counter(); seeded=0; sizes=[]
+for line in open('/tmp/session_heads.jsonl'):
+    try: o=json.loads(line)
+    except: c['parse_error']+=1; continue
+    c[o.get('origin','?')]+=1
+    if o.get('parentSession'): c['has_parent']+=1
+    if o.get('isSeeded'): c['isSeeded']+=1
+print(dict(c))"
+
+[bash] grep -v '"origin"' /tmp/session_heads.jsonl | head -2; python3 -c "
+import json
+n=0
+for line in open('/tmp/session_heads.jsonl'):
+    o=json.loads(line)
+    if 'origin' not in o:
+        n+=1
+        if n<=3: print({k:v for k,v in o.items() if k in ('id','createdAt','cwd','origin','parentSession','agentPreset','isSeeded')})"
+
+[bash] ls /opt/homebrew/lib/node_modules/ 2>/dev/null; npm root -g 2>/dev/null; find "$(npm root -g 2>/dev/null)/mnemon" -name "IMPORT.md" 2>/dev/null | head -2
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && ls -d */ | shuf -n 20 --random-source=<(yes) | while read d; do zstd -dc "${d}session.v4.jsonl.zstd" 2>/dev/null | wc -c; done | awk '{s+=$1; n++} END {print "avg_decompressed:", s/n, "n:", n, "est_total_GB:", s/n*1395/1e9}'
+
+[bash] ls /opt/homebrew/lib/node_modules/@mnemon-dev/; find /opt/homebrew/lib/node_modules/@mnemon-dev -name "IMPORT.md" 2>/dev/null | head -3
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && ls -d */ | awk 'NR%70==1' | while read d; do zstd -dc "${d}session.v4.jsonl.zstd" 2>/dev/null | wc -c; done | awk '{s+=$1; n++} END {print "avg_decompressed:", s/n, "n:", n, "est_total_GB:", s/n*1395/1e9}'
+
+[bash] find /opt/homebrew/lib/node_modules/@mnemon-dev/mnemon -maxdepth 2 -name "*.md" 2>/dev/null | head -20; echo "---"; ls /opt/homebrew/lib/node_modules/@mnemon-dev/mnemon/
+
+[bash] grep -n -i -A 30 "schema_version\|import.*draft\|docs/IMPORT" /opt/homebrew/lib/node_modules/@mnemon-dev/mnemon/README.md | head -80
+
+[bash] grep -rl "schema_version" /opt/homebrew/lib/node_modules/@mnemon-dev/mnemon/lib | head -5
+
+[bash] ls /opt/homebrew/lib/node_modules/@mnemon-dev/mnemon/lib | head; grep -rl "schema_version\|importDraft\|draft" /opt/homebrew/lib/node_modules/@mnemon-dev/mnemon/lib /opt/homebrew/lib/node_modules/@mnemon-dev/mnemon/bin 2>/dev/null | head -8
+
+[bash] file /opt/homebrew/bin/mnemon; wc -c /opt/homebrew/bin/mnemon; grep -c "schema_version" /opt/homebrew/bin/mnemon; grep -o "schema_version.\{0,120\}" /opt/homebrew/bin/mnemon | head -5
+
+[bash] mneko --help 2>&1 | tail -25; echo "===memory-dir==="; ls ~/.mneko/memory | head; du -sh ~/.mneko/memory ~/.mneko/index 2>/dev/null
+
+[bash] ~/.mneko/bin/mnekoctl --help 2>&1 | head -30; echo "---"; mneko doctor 2>&1 | head -15
+
+[bash] ~/.mneko/bin/mnekoctl status 2>&1 | head -40; echo "===sources==="; ~/.mneko/bin/mnekoctl source list 2>&1 | head -30
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && d=$(ls -d */ | head -495 | tail -1); echo "$d"; zstd -dc "${d}session.v4.jsonl.zstd" | python3 -c "
+import json,sys,collections
+c=collections.Counter()
+for line in sys.stdin:
+    try: o=json.loads(line)
+    except: continue
+    c[o.get('type','?')]+=1
+for k,v in c.most_common(30): print(k,v)"
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && d=$(ls -dt */ | head -1); echo "newest: $d"; zstd -dc "${d}session.v4.jsonl.zstd" 2>/dev/null | head -3 | cut -c1-300
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && python3 - <<'EOF'
+import json
+subs=set(); mains=[]
+for line in open('/tmp/session_heads.jsonl'):
+    o=json.loads(line)
+    (subs if o.get('origin')=='subagent' else mains).append(o['id'])
+import os
+def sizes(ids):
+    s=0
+    for i in ids:
+        f=os.path.join(i,'session.v4.jsonl.zstd')
+        if os.path.isfile(f): s+=os.path.getsize(f)
+    return s
+ss, ms = sizes(subs), sizes(mains)
+print(f"subagent: n={len(subs)} compressed={ss/1e6:.1f}MB (~x4.5 unc -> {ss*4.5/1e6:.0f}MB)")
+print(f"main:     n={len(mains)} compressed={
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && python3 - <<'EOF'
+import json, os
+subs=[]; mains=[]
+for line in open('/tmp/session_heads.jsonl'):
+    o=json.loads(line)
+    (subs if o.get('origin')=='subagent' else mains).append(o['id'])
+def sizes(ids):
+    s=0
+    for i in ids:
+        f=os.path.join(i,'session.v4.jsonl.zstd')
+        if os.path.isfile(f): s+=os.path.getsize(f)
+    return s
+ss, ms = sizes(subs), sizes(mains)
+print(f"subagent: n={len(subs)} compressed={ss/1e6:.1f}MB (~unc {ss*4.5/1e6:.0f}MB)")
+print(f"main:     n={len(mains)} compressed={ms/1e6:.1f}MB (~u
+
+[bash] python3 - <<'EOF'
+import json, collections, re
+c=collections.Counter()
+for line in open('/tmp/session_heads.jsonl'):
+    o=json.loads(line)
+    i=o['id']
+    p=re.sub(r'-[0-9a-f]{8}-.*$','',i) if '-' in i else i
+    c[p]+=1
+for k,v in c.most_common(15): print(v,k)
+EOF
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && python3 - <<'EOF'
+import json, os
+mains=[l for l in open('/tmp/session_heads.jsonl') if '"id":"session-' in l]
+tot=0; rows=[]
+for l in mains:
+    o=json.loads(l); i=o['id']
+    f=os.path.join(i,'session.v4.jsonl.zstd')
+    sz=os.path.getsize(f) if os.path.isfile(f) else 0
+    tot+=sz; rows.append((i,sz))
+rows.sort(key=lambda r:-r[1])
+import datetime
+for i,sz in rows[:10]: print(sz//1024,'KB', i)
+print('main_total_compressed:', round(tot/1e6,1),'MB')
+ts=[json.loads(l)['createdAt'] for l in mains]
+print('date range:', datetime
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && d=$(ls -d mnemon-task-v1-*/ | head -1); echo "$d"; zstd -dc "${d}session.v4.jsonl.zstd" 2>/dev/null | python3 -c "
+import json,sys
+n=0
+for line in sys.stdin:
+    o=json.loads(line)
+    if o.get('type') in ('user/message','session/title','subagent/descriptor'):
+        t=json.dumps(o,ensure_ascii=False)[:250]; print(t); n+=1
+    if n>=6: break"; echo "---size---"; du -k "${d}"
+
+[write] # Фаза 0 — Отчёт о разведке (2026-12-23)
+
+## Архив сессий
+
+| Параметр | Значение |
+|---|---|
+| Путь | `/Users/diotim/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter--/` |
+| Формат | `session.v4.jsonl.zstd` (zstd-сжатый JSONL, события: session, user/message, assistant/message, tool/call, session/title, …) |
+| Всего сессий | 1395 (+1 в другом workspace) |
+| Объём | 131 МБ сжатых (~300 МБ несжатых) |
+| Диапазон дат | 2026-12-11 → 2026-12-23 (все за декабрь 2026) |
+
+### Разбивка по типам (по заголовкам session.v4)
+- `session-*` — **41** реальных пользовательских диалога, 66.1 МБ сжатых
+
+[write] #!/usr/bin/env python3
+"""Фаза 1: индексация архива сессий DSH в memory_work/index.jsonl.
+
+Только чтение архива; единственная запись — index.jsonl.
+"""
+import json
+import os
+import subprocess
+import sys
+from datetime import datetime, timezone
+
+SESS_DIR = os.path.expanduser(
+    "~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter--"
+)
+OUT = os.path.join(os.path.dirname(__file__), "..", "memory_work", "index.jsonl")
+
+
+def session_kind(sid: str) -> str:
+    if sid.startswith("session-"):
+        return "main"
+    if sid.startswith("mnemon-task"):
+        return "mneko_task"
+    if sid.
+
+[bash] python3 memory_work/scripts/index_sessions.py
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/memory_work/scripts/index_sessions.py","new_string":"def index_one(path):","old_string":"def index_one(path: str) -> dict | None:"}
+
+[bash] python3 memory_work/scripts/index_sessions.py
+
+[bash] python3 - <<'EOF'
+import json, collections
+rows=[json.loads(l) for l in open('memory_work/index.jsonl')]
+c=collections.Counter((r['kind'], r['status']) for r in rows)
+for k,v in sorted(c.items()): print(v, k)
+mains=[r for r in rows if r['kind']=='main']
+print('--- mains: empties:', sum(1 for r in mains if r['user_messages']==0),
+      '| with title:', sum(1 for r in mains if r['title']))
+tasks=[r for r in rows if r['kind']=='mneko_task' and r['user_messages']>0]
+print('--- mneko_task non-empty:', len(tasks), 'total decomp MB:', round(sum(r['decompressed_bytes'] for r in tasks)/1e6,1))
+top=sort
+
+[bash] ls -la memory_work/ memory_work/scripts/ 2>&1; find . -name "index.jsonl" -not -path "./build/*" -not -path "./.git/*" 2>/dev/null | head
+
+[bash] mv memory_work/memory_work/index.jsonl memory_work/index.jsonl && rmdir memory_work/memory_work && ls -la memory_work/
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/memory_work/scripts/index_sessions.py","new_string":"OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), \"index.jsonl\")","old_string":"OUT = os.path.join(os.path.dirname(__file__), \"..\", \"memory_work\", \"index.jsonl\")"}
+
+[bash] python3 - <<'EOF'
+import json, collections
+rows=[json.loads(l) for l in open('memory_work/index.jsonl')]
+print('total rows:', len(rows))
+c=collections.Counter((r['kind'], r['status']) for r in rows)
+for k,v in sorted(c.items()): print(v, k)
+mains=[r for r in rows if r['kind']=='main']
+print('mains: empty(no user msg):', sum(1 for r in mains if r['user_messages']==0),
+      '| titled:', sum(1 for r in mains if r['title']))
+tasks=[r for r in rows if r['kind']=='mneko_task' and r['user_messages']>0]
+print('mneko_task non-empty:', len(tasks), 'decomp MB:', round(sum(r['decompressed_bytes'] for r i
+
+[bash] python3 - <<'EOF'
+import json, collections
+rows=[json.loads(l) for l in open('memory_work/index.jsonl')]
+others=[r for r in rows if r['kind']=='other']
+print('other kinds ids sample:', collections.Counter(r['dir'][:22] for r in others).most_common(10))
+print('other decomp MB:', round(sum(r['decompressed_bytes'] for r in others)/1e6,1))
+for k in ('mneko_task','mneko_run','mneko_review'):
+    sub=[r for r in rows if r['kind']==k]
+    print(k, 'n=',len(sub), 'decomp MB:', round(sum(r['decompressed_bytes'] for r in sub)/1e6,1),
+          'assistant_msgs:', sum(r['assistant_messages'] for r in sub)
+
+[bash] python3 - <<'EOF'
+import json
+rows=[json.loads(l) for l in open('memory_work/index.jsonl')]
+mains=[r for r in rows if r['kind']=='main']
+for r in sorted(mains, key=lambda r:r['date'] or ''):
+    print((r['date'] or '')[:10], f"{r['decompressed_bytes']//1024:6d}KB",
+          f"u={r['user_messages']:3d} a={r['assistant_messages']:3d} t={r['tool_calls']:4d}",
+          (r['title'] or '')[:65].replace('\n',' '))
+print('empty mains:', [r['session_id'][:40] for r in mains if r['user_messages']==0])
+EOF
+
+[write] # Фаза 1 — Индексация (2026-12-23)
+
+Выход: `memory_work/index.jsonl` — 1395 записей.
+Скрипт: `memory_work/scripts/index_sessions.py` (только чтение архива).
+
+## Статусы обработки
+
+| Тип | n | Статус | Причина |
+|---|---|---|---|
+| `session-*` (основные диалоги) | 41 | 39 `to_summarize`, 2 `skip` | 2 пустых: нет user-сообщений (`session-9d15d4b3…`, `session-ded01dac…`) |
+| `mnemon-run-v1-*` | 715 | skip | Производные: фоновая работа Mneko-воркеров (консолидация памяти); содержимое отражает задачи родителей |
+| `mnemon-task-v1-*` | 338 | skip | Проверено выборочно: все ~4–6 КБ, 0 assistant-сообщ
+
+[write] #!/usr/bin/env python3
+"""Фаза 2, шаг 1: дижесты сессий с маскированием секретов ДО записи на диск.
+
+Правила:
+- user/message — до MAX_USER символов (инструкции пользователя важны полностью);
+- assistant/message — до MAX_ASSISTANT символов (первая часть);
+- tool/call — имя + до 100 символов аргументов;
+- tool/result — не включается;
+- секреты маскируются регулярками до записи.
+Выход: memory_work/digests/<sid>/chunk-N.txt + memory_work/digests/manifest.json
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SESS_DI
+
+[bash] python3 memory_work/scripts/build_digests.py 2>&1 | tail -45
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/memory_work/scripts/build_digests.py","new_string":"    index_path = os.path.join(ROOT, \"index.jsonl\")","old_string":"    index_path = os.path.join(ROOT, \"..\", \"index.jsonl\")\n    index_path = os.path.join(os.path.dirname(ROOT), \"index.jsonl\")"}
+
+[bash] python3 memory_work/scripts/build_digests.py 2>&1 | tail -45
+
+[bash] python3 - <<'EOF'
+import json, os
+m=json.load(open('memory_work/digests/manifest.json'))
+m=[x for x in m if x['chunk_bytes']>0]
+m.sort(key=lambda x:-x['chunk_bytes'])
+# жадная балансировка: батчи до ~4 сессий и ~400KB
+batches=[]; cur=[]; sz=0
+for x in m:
+    if cur and (len(cur)>=4 or sz+x['chunk_bytes']>400000):
+        batches.append((cur,sz)); cur=[]; sz=0
+    cur.append(x); sz+=x['chunk_bytes']
+if cur: batches.append((cur,sz))
+print('batches:', len(batches))
+os.makedirs('memory_work/batches', exist_ok=True)
+for i,(b,s) in enumerate(batches,1):
+    ids=[x['session_id'] for x in b]
+    open(
+
+[bash] mkdir -p memory_work/summaries memory_work/facts; ls ~/.dsh/skills/; echo "---project .dsh/skills---"; ls .dsh/skills 2>/dev/null; ls .dsh 2>/dev/null
+
+[bash] ls memory_work/summaries/ memory_work/facts/ 2>/dev/null; echo "---batch01 partial?---"; ls memory_work/digests/session-8a16ac77-e1f9-4fa2-8ed2-cd5d32170a73/ 2>/dev/null | head
+
+[write] #!/usr/bin/env python3
+"""Фаза 3: нормализация и дедупликация фактов.
+
+Вход: memory_work/facts/<sid>.jsonl (по файлу на сессию).
+Выход:
+- memory_work/insights.jsonl — каноническая база (schema_version "1" совместимые поля + extras);
+- memory_work/conflicts.jsonl — противоречия (пометка superseded, побеждает более новая created_at);
+- memory_work/PHASE3_REPORT.md — сводка.
+
+Правила:
+- importance < 3 не попадает в insights.jsonl (уже отфильтровано на извлечении, дублирующая проверка);
+- дедуп: нормализация текста (lower, пунктуация, пробелы) + высокая схожесть по множеству тегов/токенов;
+- проти
+
+[bash] ls memory_work/summaries/ memory_work/facts/; wc -l memory_work/facts/*.jsonl 2>/dev/null; head -2 memory_work/facts/session-0c088f9b-81f3-4c58-b474-449d9a9b3d85.jsonl 2>/dev/null | cut -c1-200
+
+[bash] cd ~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter-- && zstd -dc session-98f4ee1c-05ba-413c-bf2d-1381d7c418d6/session.v4.jsonl.zstd | python3 -c "
+import json,sys
+n=0
+for line in sys.stdin:
+    o=json.loads(line)
+    if o.get('type')=='tool/call':
+        print(json.dumps(o,ensure_ascii=False)[:400]); n+=1
+        if n>=3: break"
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/memory_work/scripts/build_digests.py","new_string":"        elif t == \"tool/call\":\n            d = o.get(\"data\") or {}\n            name = d.get(\"name\", \"?\")\n            args = d.get(\"arguments\")\n            if not isinstance(args, str):\n                args = json.dumps(args or {}, ensure_ascii=False)\n            events.append((\"TOOL\", mask(f\"{name}({args[:MAX_TOOL]})\")))","old_string":"        elif t == \"tool/call\":\n            d = o.get(\"data\") or {}\n            name = d.get(\"name\", \"?\")\n            arg
+
+[bash] python3 memory_work/scripts/build_digests.py 2>&1 | tail -6; python3 - <<'EOF'
+# механический список команд (bash/terminal) на сессию, с маскированием
+import json, os, subprocess, sys, re
+sys.path.insert(0, 'memory_work/scripts')
+from build_digests import MASKS, OUT_DIR
+SESS=os.path.expanduser("~/.dsh/sessions/--Users-diotim-Downloads-phone_intake_flutter--")
+rows=[json.loads(l) for l in open('memory_work/index.jsonl')]
+os.makedirs(os.path.join(OUT_DIR,'commands'), exist_ok=True)
+CMD_TOOLS={'bash','terminal_send','shell','run_command','apply_patch','edit','write'}
+def mask(t):
+    for rx,repl 

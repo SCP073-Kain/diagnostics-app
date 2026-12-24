@@ -89,21 +89,36 @@ void main() {
           reason: 'overflow on Приёмка (${entry.key}, ${scale}x)',
         );
 
-        for (final tab in ['Журнал', 'Статистика', 'О тестере']) {
-          final label = find.text(tab);
-          if (label.evaluate().isEmpty) continue;
-          await tester.tap(label.first);
+        const tabKeys = {
+          'Журнал': 'journal',
+          'Статистика': 'statistics',
+          'Устройство': 'device',
+          'О тестере': 'about',
+        };
+        for (final tab in tabKeys.entries) {
+          // Portrait shows the labelled bottom bar; landscape shows the
+          // compact rail (tooltips instead of labels) — reach both by key.
+          final target = find.byKey(ValueKey('bottom-nav-${tab.value}'));
+          final railTarget = find.byKey(
+            ValueKey('navigation-${tab.value}'),
+          );
+          final finder = target.evaluate().isNotEmpty ? target : railTarget;
+          if (finder.evaluate().isEmpty) continue;
+          await tester.ensureVisible(finder.first);
+          await tester.pump(const Duration(milliseconds: 100));
+          await tester.tap(finder.first);
           await settle(tester);
           expect(
             tester.takeException(),
             isNull,
-            reason: 'overflow on $tab (${entry.key}, ${scale}x)',
+            reason: 'overflow on ${tab.key} (${entry.key}, ${scale}x)',
           );
           await scrollDown(tester, entry.value.width);
           expect(
             tester.takeException(),
             isNull,
-            reason: 'overflow on scrolled $tab (${entry.key}, ${scale}x)',
+            reason:
+                'overflow on scrolled ${tab.key} (${entry.key}, ${scale}x)',
           );
         }
       });
@@ -119,7 +134,11 @@ void main() {
 
       await tester.pumpWidget(app());
       await settle(tester);
-      await tester.tap(find.byKey(const ValueKey('bottom-nav-about')));
+      // 740×360 is the landscape rail (compact, scrollable icons).
+      final about = find.byKey(const ValueKey('navigation-about'));
+      await tester.ensureVisible(about);
+      await settle(tester);
+      await tester.tap(about);
       await settle(tester);
       // The mode picker lives inside the «Кастомизация» section now, not in
       // a dialog: expand it and make sure every mode label renders in

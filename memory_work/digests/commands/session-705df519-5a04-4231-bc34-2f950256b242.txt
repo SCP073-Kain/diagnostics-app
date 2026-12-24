@@ -1,0 +1,881 @@
+[bash] echo "== DSH checkout =="; ls -la "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/" 2>&1 | head -40
+echo; echo "== dsh CLI =="; which dsh 2>&1; dsh --version 2>&1 | head -3
+echo; echo "== profile candidates =="; for d in "$HOME/.deepseek-harness" "$HOME/.config/deepseek-harness" "$HOME/Library/Application Support/DeepSeek Harness" "$HOME/.dsh"; do if [ -e "$d" ]; then echo "FOUND: $d"; ls "$d" 2>/dev/null | head -25; fi; done
+
+[bash] echo "== profiles =="; ls -la "$HOME/.dsh/profiles" 2>&1
+echo; echo "== search dsh-context / token-lens =="; find "$HOME/.dsh/profiles" -maxdepth 3 -iname "*context*" -o -maxdepth 3 -iname "*token*" 2>/dev/null | head -20
+echo; echo "== dsh plugin help =="; dsh plugin --help 2>&1 | head -40
+
+[bash] echo "== web profile root =="; ls "$HOME/.dsh/profiles/web" 2>&1
+echo; echo "== web node_modules (top) =="; ls "$HOME/.dsh/profiles/web/node_modules" 2>&1
+echo; echo "== web package.json =="; cat "$HOME/.dsh/profiles/web/package.json" 2>&1
+echo; echo "== dsh-token-lens files =="; find "$HOME/.dsh/profiles/web/node_modules/dsh-token-lens" -maxdepth 2 -not -path "*/node_modules/*" 2>/dev/null | head -40
+
+[bash] echo "== token-lens real path =="; ls -la "$HOME/.dsh/profiles/web/node_modules/" | head; TL=$(readlink -f "$HOME/.dsh/profiles/web/node_modules/dsh-token-lens" 2>/dev/null || echo "$HOME/.dsh/profiles/web/node_modules/dsh-token-lens"); echo "REAL: $TL"; ls "$TL" 2>&1
+echo; echo "== desktop profile package.json =="; cat "$HOME/.dsh/profiles/desktop/package.json" 2>&1
+echo; echo "== dsh-context real path =="; DC=$(readlink -f "$HOME/.dsh/profiles/desktop/node_modules/dsh-context" 2>/dev/null || echo x); echo "REAL: $DC"; ls "$DC" 2>&1
+
+[bash] TL="$HOME/.dsh/profiles/web/node_modules/dsh-token-lens"; echo "== package.json =="; cat "$TL/package.json"; echo; echo "== cordis.patch.yml =="; cat "$TL/cordis.patch.yml"; echo; echo "== tree =="; find "$TL" -type f | head -30; echo; echo "== sizes =="; wc -c "$TL"/*.js "$TL"/*.mjs "$TL"/server/* 2>/dev/null
+
+[bash] echo "== dsh-mnemon tree (top) =="; MN="$HOME/.dsh/profiles/desktop/node_modules/dsh-mnemon"; ls "$MN"; echo; cat "$MN/package.json" 2>/dev/null | head -60; echo; echo "== dsh-context lib =="; ls "$HOME/.dsh/profiles/desktop/node_modules/dsh-context/lib" | head -20; echo; echo "== dsh-context package.json dsh section =="; python3 -c "import json;d=json.load(open('$HOME/.dsh/profiles/desktop/node_modules/dsh-context/package.json'));print(json.dumps({k:d[k] for k in ('name','version','license','main','exports','dsh') if k in d}, indent=1, ensure_ascii=False))"
+
+[bash] SPILL=/var/folders/pf/bkc60s9x4r95sm4rmj59c7y40000gn/T/dsh-spill-aLFMaQ/session-24c64b0b4685/79450576da3e-cordis_inspect.txt
+echo "== mnemon keys =="; grep -n -i 'mnemon' "$SPILL" | head -10
+echo; echo "== sessionProjections =="; grep -n 'sessionProjection' "$SPILL" | head -10
+echo; echo "== sessions service sig =="; grep -n -A2 '"key": "sessions"' "$SPILL" | head -20
+
+[bash] cd /tmp && pnpm view @deepseek-ai/schemastery version 2>&1 | head -3; pnpm view @deepseek-ai/schemastery license 2>&1 | head -3
+
+[bash] mkdir -p "$HOME/dsh-plugins/context-graph/lib" "$HOME/dsh-plugins/context-graph/server" "$HOME/dsh-plugins/context-graph/locale" "$HOME/dsh-plugins/context-graph/docs" "$HOME/dsh-plugins/context-graph/tests" && ls "$HOME/dsh-plugins"
+
+[write] {
+  "name": "context-graph",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Live session context and cache graph for the DeepSeek Harness web UI. Metadata-only: message and tool-result texts are never read or stored.",
+  "license": "MIT",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/",
+    "server/",
+    "cordis.patch.yml",
+    "locale/",
+    "docs/",
+    "icon.svg",
+    "READ
+
+[write] - insert:
+    - id: context-graph
+      name: context-graph
+      config: {}
+
+[write] MIT License
+
+Copyright (c) 2026 context-graph authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions o
+
+[write] <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Context graph">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#101418"/>
+  <path d="M18 44 L32 24 L46 44 M32 24 L32 13" stroke="#6ea8ff" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <circle cx="18" cy="44" r="6" fill="#3ddc97"/>
+  <circle cx="32" cy="24" r="7" fill="#6ea8ff"/>
+  <circle cx="46" cy="44" r="5" fill="#f5b04d"/>
+  <circle cx="32" cy="12" r="4" fill="#c792ea"/>
+</svg>
+
+[write] {
+  "meta": {
+    "title": "Граф контекста",
+    "description": "Живой граф контекста и кэша сеанса: ходы, шаги, сообщения, вызовы инструментов и файлы; метрики окна контекста и хит-рейта кэша. Только метаданные: тексты запросов, ответов и результатов не читаются и не хранятся.",
+    "detail": "docs/DETAIL.md"
+  }
+}
+
+[write] {
+  "meta": {
+    "title": "Context graph",
+    "description": "Live graph of the session context and cache: turns, steps, messages, tool calls and files; context window and cache hit metrics. Metadata only: prompt, answer and tool-result texts are never read or stored.",
+    "detail": "docs/DETAIL.md"
+  }
+}
+
+[write] /**
+ * Privacy layer of context-graph.
+ *
+ * Everything that may reach the plugin state or the HTTP payload passes through
+ * this module. Rule: only metadata (types, tool names, relative paths, sizes,
+ * token counts, times, identifiers). Message texts, answer texts, file contents
+ * and tool-result texts are never accepted as labels.
+ *
+ * Node labels are at most 60 characters (MAX_LABEL) and are scrubbed against
+ * token-like patterns; sensitive paths become "[скрыто]".
+ */
+
+export const HIDDEN = '[скрыто]';
+export const MAX_LABEL = 60;
+
+/** Paths that indicate secrets are never shown. */
+c
+
+[write] /**
+ * Usage normalization and cache metrics for context-graph.
+ *
+ * Canonical TokenUsage (confirmed through cordis_inspect, service tokenMeter):
+ *   { inputTokens, outputTokens, totalTokens?, cacheReadTokens?,
+ *     cacheWriteTokens?, reasoningTokens? }
+ *
+ * Semantics note (documented, tested on synthetic data): when a provider
+ * reports the prompt total including cached tokens (DeepSeek style), the
+ * uncached input is inputTokens - cacheReadTokens; when a provider already
+ * reports cache separately, the subtraction clamps to zero. The plugin never
+ * invents values: missing cache fiel
+
+[write] /**
+ * Pure graph fold for context-graph.
+ *
+ * init(header, limits) -> state; apply(state, event, limits) -> same state;
+ * view(state, opts) -> metadata-only JSON snapshot for the client.
+ *
+ * The state is derived from committed session events only (`session/event`).
+ * Transient stream usage chunks are intentionally NOT folded here: the durable
+ * `assistant/message` record is the canonical usage, which makes the stream vs.
+ * final-message duplication impossible by construction.
+ *
+ * Privacy: every label passes lib/privacy.mjs; sizes are measured and dropped.
+ */
+
+import {
+  sanitizeLabe
+
+[write] /**
+ * HTTP API of context-graph (metadata-only responses).
+ *
+ * One prefix route `webServer.register({ kind: 'prefix', auth: 'required' })`
+ * (the pattern confirmed in dsh-token-lens) plus the owner admission check and
+ * dsh-context-style revision/unchanged contract for cheap polling.
+ */
+
+import { view as graphView } from '../lib/graph-state.mjs';
+
+const NO_STORE = {
+  'Content-Type': 'application/json; charset=utf-8',
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+};
+
+export function sendJson(res, status, body) {
+  try {
+    res.writeHead(status, NO_STORE);
+    res
+
+[write] /**
+ * context-graph — Host entry.
+ *
+ * Passively observes committed session events and folds them into a
+ * metadata-only graph state; serves snapshots to the web client over one
+ * authenticated prefix route. Observers never mutate the session: every
+ * listener is read-only and every failure is contained.
+ */
+
+import z from '@deepseek-ai/schemastery';
+
+import { init as initState, apply as applyEvent, DEFAULT_LIMITS } from './lib/graph-state.mjs';
+import { createApiHandler } from './server/api.mjs';
+
+export const name = 'context-graph';
+
+const API_PREFIX = '/context-graph/api';
+const MAX_ST
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/server/api.mjs\n@@\n export function createApiHandler(env) {\n   const { states, live, cfg, sessions, tokenMeter, catchUp, logger } = env;\n   const admit = createRateGuard(cfg.refreshHz);\n \n-  return function handle(req, res, { url }) {\n-    const admission = ownerAdmission(env.peer);\n+  return function handle(req, res, peer) {\n+    const admission = ownerAdmission(peer);\n@@\n-    const route = (url.pathname || '').replace(env.prefix, '') || '/';\n+    const route = (url.pathname || '').replace(env.prefi
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/server/api.mjs","new_string":"      if (route === '/health' || route === '/') {\n        sendJson(res, 200, {\n          ok: true,\n          name: 'context-graph',\n          sessions: states.size,\n          live: live.size,\n          refreshHz: cfg.refreshHz,\n          maxVisibleNodes: cfg.maxVisibleNodes,\n        });\n        return;\n      }","old_string":"      if (route === '/health' || route === '/') {\n        sendJson(res, 200, { ok: true, name: 'context-graph', sessions: states.size, live: live.size });\n        return;\n     
+
+[write] /**
+ * context-graph — web client.
+ *
+ * A metadata-only live view of the session context: graph canvas (2D and
+ * pseudo-3D projection like the memory-spaces approach — no graph library,
+ * no network beyond this plugin's API), metrics panel, node inspector.
+ *
+ * Texts of prompts, answers, files and tool results never reach this file:
+ * the server sends only types, names (<=60 chars, scrubbed), sizes, counts
+ * and times.
+ */
+
+window.__ModuleLoader__.load({
+  id: 'context-graph',
+  factory(require) {
+    const React = require('react');
+    const h = React.createElement;
+    const { useState
+
+[write] /** Graph fold over a synthetic reference event stream (no real data). */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { init, apply, view, STATE_VERSION } from '../lib/graph-state.mjs';
+
+const LIMITS = { maxNodes: 2400, maxEdges: 6000, maxUsage: 400, maxFiles: 600 };
+
+function makeSession() {
+  return init({ id: 'sess-1', createdAt: 1700000000000 }, LIMITS);
+}
+
+function syntheticEvents() {
+  let seq = 0;
+  const e = (type, data, time = seq * 1000) => ({ type, seq: ++seq, time, data });
+  return [
+    e('session/end-seed', { inherited: true }),
+    e('model/se
+
+[write] /**
+ * Usage deduplication: usage reports arrive twice per step (transient stream
+ * chunks and the final committed message). The canonical source is the durable
+ * `assistant/message` record; stream-only data must never add to the totals.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { init, apply } from '../lib/graph-state.mjs';
+import { normalizeUsage } from '../lib/metrics.mjs';
+
+const LIMITS = { maxNodes: 2400, maxEdges: 6000, maxUsage: 400, maxFiles: 600 };
+
+function event(type, data, seq, time = seq) {
+  return { type, seq, time, data };
+}
+
+test('fin
+
+[write] /** Aggregation above the visible limit: nodes merge per turn, overflow counted. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { init, apply, view } from '../lib/graph-state.mjs';
+
+const LIMITS = { maxNodes: 60, maxEdges: 400, maxUsage: 50, maxFiles: 50 };
+
+test('state folds above maxNodes aggregate oldest nodes per turn', () => {
+  const state = init({ id: 'agg', createdAt: 1 }, LIMITS);
+  let seq = 0;
+  const e = (type, data) => ({ type, seq: ++seq, time: seq, data });
+  apply(state, e('turn/start', { turn: 1 }));
+  for (let i = 0; i < 200; i += 1) {
+    a
+
+[write] /**
+ * Privacy filter: fake credentials, sensitive paths, PII and a canary marker
+ * must never appear in any graph payload.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  HIDDEN,
+  sanitizeLabel,
+  sanitizePath,
+  extractPaths,
+  isSensitivePath,
+  containsSecret,
+  measureBytes,
+} from '../lib/privacy.mjs';
+import { init, apply, view } from '../lib/graph-state.mjs';
+
+const MARKER = 'XPRIVACYMARKER123';
+
+const FAKE_SECRETS = [
+  `ghp_${'x'.repeat(36)}`,
+  `github_pat_${'A1b2'.repeat(10)}XX`,
+  `sk-${'aZ3_9x'.repeat(6)}aa`,
+  `AKIA${'ABCDEFGHIJKLMNOP'.sl
+
+[write] /** Rate guard: the server refuses to compute more often than maxHz (<= 4). */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { createRateGuard } from '../server/api.mjs';
+
+test('4 Hz guard admits at most four computes per second', () => {
+  const admit = createRateGuard(4);
+  assert.equal(admit(0), true);
+  assert.equal(admit(100), false);
+  assert.equal(admit(249), false);
+  assert.equal(admit(250), true);
+  assert.equal(admit(400), false);
+  assert.equal(admit(500), true);
+  assert.equal(admit(700), false);
+  assert.equal(admit(750), true);
+});
+
+test('guard i
+
+[write] /** Cache metrics formulas on synthetic usage. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { cacheHitRate, cacheHitPercent, contextFill, topTools, usageByStep } from '../lib/metrics.mjs';
+
+test('cache hit rate formula and null for missing data', () => {
+  // 4500 read / (4500 read + 500 uncached + 200 write) = 46.5%
+  const rate = cacheHitRate({ cacheRead: 4500, cacheWrite: 200, uncachedInput: 500 });
+  assert.equal(cacheHitPercent(rate), 46.5);
+  assert.equal(cacheHitRate({ cacheRead: 0, cacheWrite: 0, uncachedInput: 500 }), 0);
+  assert.equal(cacheHitRat
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/lib/graph-state.mjs\n@@\n       const size = measureBytes(data?.message?.content);\n       addNode(state, {\n         id: `sys:${state.seq}`,\n         kind: KINDS.system,\n         label: type === 'developer/message' ? 'developer' : 'system',\n-        turn: Number(data?.turn) || state.lastTurn ?? null,\n-        step: Number(data?.step) || state.lastStep ?? null,\n+        turn: (Number(data?.turn) || state.lastTurn) ?? null,\n+        step: (Number(data?.step) || state.lastStep) ?? null,\n@@\n       const no
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/lib/graph-state.mjs\n@@\n       const size = measureBytes(data?.message?.content);\n       addNode(state, {\n         id: `sys:${state.seq}`,\n         kind: KINDS.system,\n         label: type === 'developer/message' ? 'developer' : 'system',\n-        turn: Number(data?.turn) || state.lastTurn ?? null,\n-        step: Number(data?.step) || state.lastStep ?? null,\n+        turn: (Number(data?.turn) || state.lastTurn) ?? null,\n+        step: (Number(data?.step) || state.lastStep) ?? null,\n@@\n       const no
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/aggregation.test.mjs","new_string":"  const sum = aggs.reduce((acc, a) => acc + a.count, 0);\n  const remaining = Object.values(state.nodes).filter((n) => n.kind === 'tool').length;\n  assert.equal(sum + remaining, 200, 'every folded node is accounted for');","old_string":"  const sum = aggs.reduce((acc, a) => acc + a.count, 0);\n  assert.equal(sum + Object.keys(state.nodes).filter((n) => !['aggregate'].includes(n.kind)).length - 2, 200, 'every node accounted for');"}
+
+[write] # Граф контекста (context-graph)
+
+Живая страница в боковой панели веб-интерфейса DeepSeek Harness: граф того, как
+строится контекст сеанса, и панель метрик кэша и заполнения окна контекста.
+
+## Что показывает страница
+
+- **Граф**: сеанс → ходы → шаги → сообщения пользователя и ответы модели →
+  вызовы инструментов и их результаты; узлы файлов, к которым обращались
+  инструменты; узлы сжатия истории (compact); узел «Кэш промпта» со связями
+  «из кэша» для шагов, по которым реальные данные кэша есть.
+- **Режимы**: 2D и 3D (собственная проекция, как в «Пространствах памяти»:
+  вращение перетаскив
+
+[write] # context-graph
+
+«Живой» граф контекста и кэша текущего сеанса для веб-интерфейса DeepSeek
+Harness (плагин профиля, страница в боковой панели). Только метаданные: тексты
+запросов, ответов и результатов инструментов не читаются и не хранятся.
+
+## Установка
+
+```sh
+dsh plugin --profile web add /Users/diotim/dsh-plugins/context-graph
+```
+
+Перезапуск обычно не нужен: профиль пересобирается, клиентская часть доезжает
+по Client HMR. Если страница не появилась — перезапустите веб-клиент.
+
+## Тесты
+
+```sh
+npm test        # node --test tests/ — без внешних зависимостей
+```
+
+## Архитектура
+
+- `index.js` 
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && for f in index.js client.js lib/*.mjs server/*.mjs tests/*.mjs; do node --check "$f" || echo "SYNTAX FAIL: $f"; done; echo "--- syntax ok ---"; node --test tests/ 2>&1 | tail -40
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/server/api.mjs","new_string":"  const intervalMs = Math.max(0, Math.ceil(1000 / Math.max(0.25, Math.min(4, maxHz))));\n  let last = -Infinity;","old_string":"  const intervalMs = Math.max(0, Math.ceil(1000 / Math.max(0.25, Math.min(4, maxHz))));\n  let last = 0;"}
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --test tests/ 2>&1 | tail -30
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/metrics.test.mjs","new_string":"test('cache hit rate formula and null for missing data', () => {\n  // 4500 read / (4500 read + 500 uncached + 200 write) = 86.5%\n  const rate = cacheHitRate({ cacheRead: 4500, cacheWrite: 200, uncachedInput: 500 });\n  assert.equal(cacheHitPercent(rate), 86.5);","old_string":"test('cache hit rate formula and null for missing data', () => {\n  // 4500 read / (4500 read + 500 uncached + 200 write) = 46.5%\n  const rate = cacheHitRate({ cacheRead: 4500, cacheWrite: 200, uncachedInput: 500 });\n  assert.e
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/lib/privacy.mjs","new_string":"  /\\bsk-[A-Za-z0-9_-]{20,}\\b/g,","old_string":"  /\\bsk-[A-Za-z0-9]{20,}\\b/g,\n  /\\bsk-[A-Za-z0-9]{20,}(?![\\w-])/g,"}
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --test tests/ 2>&1 | tail -25
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/lib/privacy.mjs","new_string":"  /\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}/g,","old_string":"  /\\beyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}/g,"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/graph-state.test.mjs","new_string":"  assert.equal(snap.metrics.fillPercent, 3.9);","old_string":"  assert.equal(snap.metrics.fillPercent, '3.9');"}
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --test tests/ 2>&1 | tail -15
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/aggregation.test.mjs","new_string":"  const sum = aggs.reduce((acc, a) => acc + a.count, 0);\n  const remaining = Object.values(state.nodes).filter((n) => n.kind === 'tool' || n.kind === 'turn').length;\n  assert.equal(sum + remaining, state.counts.toolCalls + state.counts.turns, 'every folded node is accounted for');","old_string":"  const sum = aggs.reduce((acc, a) => acc + a.count, 0);\n  const remaining = Object.values(state.nodes).filter((n) => n.kind === 'tool').length;\n  assert.equal(sum + remaining, 200, 'every folded node is
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --test tests/ 2>&1 | tail -12
+
+[bash] dsh plugin --profile web add /Users/diotim/dsh-plugins/context-graph 2>&1 | tail -20; echo "exit=$?"; echo "--- profile deps ---"; cat "$HOME/.dsh/profiles/web/package.json"
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/package.json","new_string":"  \"engines\": {\n    \"node\": \">=20\",\n    \"dsh\": \"^0.2.2-rc.5\"\n  },","old_string":"  \"engines\": {\n    \"node\": \">=20\",\n    \"dsh\": \"^0.3.0-rc.2\"\n  },"}
+
+[bash] dsh plugin --profile web add /Users/diotim/dsh-plugins/context-graph 2>&1 | tail -15; echo "--- profile deps ---"; cat "$HOME/.dsh/profiles/web/package.json"
+
+[bash] cd "$HOME/.dsh/profiles/web" && echo "== schemastery resolve =="; node -e "try{console.log(require.resolve('@deepseek-ai/schemastery',{paths:['/Users/diotim/.dsh/profiles/web/node_modules/context-graph']}))}catch(e){console.log('FAIL:',e.code)}"
+echo; echo "== .pnpm store =="; ls node_modules/.pnpm 2>/dev/null | head -5; ls node_modules/context-graph/ | head -8
+echo; echo "== profile patch =="; cat cordis.patch.yml 2>/dev/null | head -20
+echo; echo "== dump-config grep =="; dsh --profile web --dump-config 2>/dev/null | grep -n -A3 'context-graph' | head -30
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && pnpm add @deepseek-ai/schemastery@^3.20.0 2>&1 | tail -5
+echo "--- resolve ---"
+node -e "console.log(require.resolve('@deepseek-ai/schemastery',{paths:['/Users/diotim/dsh-plugins/context-graph']}))"
+echo "--- import test ---"
+node --input-type=module -e "import('file:///Users/diotim/dsh-plugins/context-graph/index.js').then(m=>console.log('IMPORT OK, exports:', Object.keys(m).join(','))).catch(e=>console.log('IMPORT FAIL:', e.message))"
+
+[bash] echo "== dsh/web processes =="; ps aux | grep -iE 'dsh|deepseek' | grep -v grep | awk '{print $2, $11, $12, $13, $14}' | head -15
+echo; echo "== listening ports (node) =="; lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | grep -i node | head -10
+echo; echo "== plugin-manager logs (web profile) =="; ls -t "$HOME/.dsh/profiles/web/.plugin-manager/logs" 2>/dev/null | head -5
+for d in "$HOME/.dsh/profiles/web/.plugin-manager/logs"/*/; do echo "--- $d"; grep -il -e 'context-graph' -e 'error' "$d"* 2>/dev/null | head -3; done 2>/dev/null | head -20
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/server/api.mjs","new_string":"    let url;\n    let query;\n    try {\n      url = new URL(req.url || '/', 'http://localhost');\n      query = parseQuery(url);\n    } catch {\n      sendJson(res, 400, { ok: false, error: 'invalid-url' });\n      return;\n    }\n    const route = (url.pathname || '').replace(env.prefix, '') || '/';","old_string":"    let query;\n    try {\n      query = parseQuery(url);\n    } catch {\n      sendJson(res, 400, { ok: false, error: 'invalid-url' });\n      return;\n    }\n    const route = (url.pathname || '')
+
+[write] /** HTTP API smoke test: fake req/res/peer/sessions, no real server. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { createApiHandler, ownerAdmission } from '../server/api.mjs';
+import { init, apply } from '../lib/graph-state.mjs';
+
+function makeRes() {
+  const chunks = [];
+  const res = {};
+  res.status = null;
+  res.writeHead = (s) => {
+    res.status = s;
+  };
+  res.end = (b) => {
+    chunks.push(String(b));
+  };
+  res.json = () => JSON.parse(chunks.join(''));
+  return res;
+}
+
+const OWNER = { principal: { kind: 'owner' } };
+const OTHER = { principal: { ki
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --check server/api.mjs && node --test tests/ 2>&1 | tail -12
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --test tests/api.test.mjs 2>&1 | grep -E '^✔|^✖|not ok|Error:|actual|expected|file:' | head -25
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/api.test.mjs","new_string":"  assert.ok(/^\\d+:/.test(String(body.revision)));\n  // An immediate repeat is throttled by the server-side rate guard…\n  const throttled = get(handle, `/context-graph/api/snapshot?session=s1`);\n  assert.equal(throttled.body.throttled, true);\n  // …and a fresh polling handler honors the revision/unchanged contract.\n  const { env } = makeEnv();\n  const second = get(createApiHandler(env), `/context-graph/api/snapshot?session=s1&revision=${body.revision}`);\n  assert.equal(second.body.unchanged, true);",
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --test tests/ 2>&1 | tail -10
+
+[bash] echo "== env =="; printf 'DSH_PROFILE=%s\nDSH_PROFILE_DIR=%s\nDSH_INSTALL_DIR=%s\n' "$DSH_PROFILE" "$DSH_PROFILE_DIR" "$DSH_INSTALL_DIR"
+echo; echo "== dsh CLI =="; dsh --version
+echo; echo "== app Info.plist =="; plutil -extract CFBundleShortVersionString raw "/Applications/DeepSeek Harness.app/Contents/Info.plist" 2>&1
+echo; echo "== desktop profile package.json =="; cat "$HOME/.dsh/profiles/desktop/package.json"
+echo; echo "== desktop pnpm-workspace.yaml =="; cat "$HOME/.dsh/profiles/desktop/pnpm-workspace.yaml" 2>/dev/null
+echo; echo "== web pnpm-workspace.yaml =="; cat "$HOME/.dsh/profile
+
+[bash] DSH_NODE="${DSH_NODE_EXECUTABLE:-/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness}"
+LOADER="/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/cordis-plugin-loader"
+export ELECTRON_RUN_AS_NODE=1
+"$DSH_NODE" -e '
+const fs = require("node:fs");
+const dir = "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/cordis-plugin-loader";
+function walk(d, out=[]) { for (const e of fs.readdirSync(d,{withFileTypes:true})) { const p = d+"/"+e.name; if (e.isDirectory()) { if (!e.name.startsWith(".") && e.nam
+
+[bash] export ELECTRON_RUN_AS_NODE=1
+DSH_NODE="${DSH_NODE_EXECUTABLE:-/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness}"
+"$DSH_NODE" -e '
+const fs = require("node:fs");
+const root = "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules";
+function walk(d, out=[]) { let ents; try { ents = fs.readdirSync(d,{withFileTypes:true}); } catch { return out; } for (const e of ents) { const p = d+"/"+e.name; if (e.isDirectory()) { if (!e.name.startsWith(".") && e.name!=="test" && e.name!=="tests") walk(p,out); } else if (/\.(js|mjs|cjs)$/.test(e.name) && !e.name.endsW
+
+[bash] export ELECTRON_RUN_AS_NODE=1
+DSH_NODE="${DSH_NODE_EXECUTABLE:-/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness}"
+"$DSH_NODE" -e '
+const fs = require("node:fs");
+const f = "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-plugin-manager/lib/index.js";
+const text = fs.readFileSync(f, "utf8");
+const lines = text.split("\n");
+lines.forEach((line, i) => {
+  if (/satisfies|engines|validRange|valid range|minVersion|coerce/i.test(line)) console.log((i+1) + ": " + line.trim().slice(0, 200));
+});
+' 2>&1 | head -30
+
+[bash] export ELECTRON_RUN_AS_NODE=1
+DSH_NODE="${DSH_NODE_EXECUTABLE:-/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness}"
+"$DSH_NODE" -e '
+const fs = require("node:fs");
+const root = "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules";
+const out = [];
+function scan(d, depth) {
+  if (depth > 2) return;
+  let ents; try { ents = fs.readdirSync(d,{withFileTypes:true}); } catch { return; }
+  for (const e of ents) {
+    const p = d + "/" + e.name;
+    if (e.isDirectory()) { if (!e.name.startsWith(".") ) scan(p, depth+1); }
+    else if (/\.(js|mjs|cjs)$/.test(e
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/package.json","new_string":"  \"version\": \"1.1.0\",","old_string":"  \"version\": \"1.0.0\","}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/package.json","new_string":"  \"engines\": {\n    \"node\": \">=20\",\n    \"dsh\": \"^0.2.2-rc.5 || ^0.3.0-rc.2\"\n  },","old_string":"  \"engines\": {\n    \"node\": \">=20\",\n    \"dsh\": \"^0.2.2-rc.5\"\n  },"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/README.md","new_string":"# context-graph\n\n«Живой» граф контекста и кэша текущего сеанса для веб-интерфейса DeepSeek\nHarness (плагин профиля, страница в боковой панели). Только метаданные: тексты\nзапросов, ответов и результатов инструментов не читаются и не хранятся.\n\nРаботает в профиле web (`dsh web`) и в DSH Desktop (профиль desktop) из одной\nкодовой базы: клиент использует относительные запросы к API собственного Host\nи не привязан к адресу, порту или способу запуска. Диапазон поддержки:\n`dsh ^0.2.2-rc.5 || ^0.3.0-rc.2`.","old_st
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/docs/DETAIL.md","new_string":"# Граф контекста (context-graph)\n\nЖивая страница в боковой панели веб-интерфейса DeepSeek Harness: граф того, как\nстроится контекст сеанса, и панель метрик кэша и заполнения окна контекста.\nРаботает в профиле web и в DSH Desktop из одной кодовой базы; в каждом\nHost-процессе граф строится по сеансам именно этого процесса.","old_string":"# Граф контекста (context-graph)\n\nЖивая страница в боковой панели веб-интерфейса DeepSeek Harness: граф того, как\nстроится контекст сеанса, и панель метрик кэша и заполне
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --test tests/ 2>&1 | tail -6 && node --check index.js && node --check client.js && echo "syntax OK"
+
+[bash] for p in d3-force d3-quadtree d3-dispatch internmap three 3d-force-graph; do echo "== $p =="; pnpm view "$p" version 2>/dev/null | head -1; pnpm view "$p" license 2>/dev/null | head -1; echo "unpacked: $(pnpm view "$p" dist.unpackedSize 2>/dev/null | awk '{s+=$1} END {print s/1024 " KB"}')"; done
+
+[write] /**
+ * Pure graph fold for context-graph — model v3 (plugin 1.2).
+ *
+ * Structure: session in the center; turns; steps around their turn; tools and
+ * files as satellites of the steps that touched them; repeatedly used tools
+ * and files merge into ONE node with an access count. The prompt cache is not
+ * a node: it is a per-turn attribute (cache hit percent) drawn as a ring label,
+ * and it stays in the metrics panel.
+ *
+ * init(header, limits) -> state; apply(state, event, limits) -> same state;
+ * view(state, opts) -> metadata-only JSON snapshot for the client.
+ *
+ * The state is derived fr
+
+[write] /**
+ * Interface settings of context-graph: defaults, presets and strict
+ * normalization. Shared by the Host (persisting to the profile storage) and
+ * the client (vendored at build time). Contains UI preferences only — never
+ * any session data.
+ */
+
+export const SETTINGS_VERSION = 1;
+
+export const MODES = ['radial', 'force', 'sphere', 'spiral', 'timeline'];
+export const NODE_SIZE_MODES = ['tokens', 'bytes', 'fixed'];
+export const LABEL_DENSITY = ['all', 'auto', 'hover', 'none'];
+export const SCHEMES = ['auto', 'dark', 'light', 'contrast'];
+
+export const DEFAULT_SETTINGS = {
+  version: SETTI
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/lib/graph-state.mjs\n@@\n   if (Object.keys(state.toolResults).length >= state.limits.maxTools) {\n-    state.overflow.tools += 1;\n+    state.overflow.tools += 0; // result stats are keyed by name and bounded separately\n@@\n-function collapseRange(state, c, cid) {\n+function collapseRange(state, c, cid) {\n   if (!Number.isFinite(c.rangeStart) || !Number.isFinite(c.rangeEnd)) return;\n   const groupId = `cg:${cid}`;\n+  const removed = new Set();\n   let count = 0;\n   let size = 0;\n   let tokens = 0;\n@@\n 
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/lib/graph-state.mjs\n@@\n function ensureToolNode(state, safeName, seq, at) {\n   const id = `tool:${safeName}`;\n   let node = state.nodes[id];\n   if (node) {\n@@\n     node.seq = Math.max(node.seq ?? 0, seq);\n     return node;\n   }\n-  if (Object.keys(state.toolResults).length >= state.limits.maxTools) {\n-    state.overflow.tools += 0; // result stats are keyed by name and bounded separately\n+  if (state.toolNodes >= state.limits.maxTools) {\n+    state.overflow.tools += 1;\n+    return null;\n   }\n+  s
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/lib/graph-state.mjs\n@@\n     toolResults: {},\n     files: {},\n     compactions: {},\n+    toolNodes: 0,\n     activeNodeId: null,\n@@\n   if (Object.keys(state.toolResults).length >= state.limits.maxTools) {\n     state.overflow.tools += 0; // result stats are keyed by name and bounded separately\n   }\n+  if (state.toolNodes >= state.limits.maxTools) {\n+    state.overflow.tools += 1;\n+    return null;\n+  }\n+  state.toolNodes += 1;\n   node = addNode(state, {\n*** End Patch\n"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/lib/graph-state.mjs","new_string":"  if (state.toolNodes >= state.limits.maxTools) {","old_string":"  if (Object.keys(state.toolResults).length >= state.limits.maxTools) {\n    state.overflow.tools += 0; // result stats are keyed by name and bounded separately\n  }\n  if (state.toolNodes >= state.limits.maxTools) {"}
+
+[write] /**
+ * Deterministic graph layouts for context-graph, plugin 1.2.
+ *
+ * Pure functions: (graph, opts) -> Map(id -> {x, y, z}). No React, no DOM, no
+ * randomness beyond a stable id hash — the same graph always yields the same
+ * layout, which makes structural snapshot tests possible in node.
+ *
+ * Modes: radial (rings around the session), force (Obsidian-style physics),
+ * sphere (Fibonacci sphere, orbit by mouse), spiral (time spiral), timeline
+ * (the original vertical view). The cache is not a node anywhere — it is a
+ * per-turn attribute drawn by the renderer.
+ */
+
+/** Stable 0..1 hash of 
+
+[write] /* == app: components, canvas rendering, settings panel, registration == */
+
+const KIND_COLORS_DARK = {
+  session: '#6ea8ff',
+  turn: '#3ddc97',
+  step: '#4cc9f0',
+  user: '#f5b04d',
+  assistant: '#a78bfa',
+  system: '#8fa3b8',
+  tool: '#f472b6',
+  file: '#34d399',
+  compact: '#facc15',
+  collapsedGroup: '#64748b',
+  aggregate: '#5b6b7c',
+};
+
+const PALETTES = {
+  dark: KIND_COLORS_DARK,
+  light: {
+    session: '#2f6fd0', turn: '#0e9c62', step: '#0b7fb0', user: '#c07b16',
+    assistant: '#6d4fc4', system: '#5f7385', tool: '#c2337b', file: '#0c8a56',
+    compact: '#b98a00', collapsedGroup: '#5b6
+
+[write] #!/usr/bin/env node
+/**
+ * Build client.js from client/ sources (concatenation, zero dependencies).
+ * The client runs inside the DSH module-loader as a single factory, so the
+ * pure modules (settings, layouts) are inlined with their `export` keywords
+ * stripped; the same modules are imported by node tests, which keeps the
+ * shipped client and the tested code identical.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import url from 'node:url';
+
+const root = path.dirname(path.dirname(url.fileURLToPath(import.meta.url)));
+
+function stripExports(src) {
+  return src.replace(/^\s*ex
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/server/api.mjs","new_string":"import { view as graphView } from '../lib/graph-state.mjs';\nimport { normalizeSettings, settingsBudgetOk } from '../lib/settings.mjs';","old_string":"import { view as graphView } from '../lib/graph-state.mjs';"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/server/api.mjs","new_string":"  return async function handle(req, res, peer) {","old_string":"  return function handle(req, res, peer) {"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/server/api.mjs","new_string":"      if (route === '/settings') {\n        const method = (req.method || 'GET').toUpperCase();\n        if (method === 'GET') {\n          let saved = null;\n          try {\n            saved = typeof env.loadSettings === 'function' ? env.loadSettings() : null;\n          } catch (err) {\n            logger?.warn?.(`[context-graph] settings load failed: ${err?.message || err}`);\n          }\n          sendJson(res, 200, { ok: true, settings: normalizeSettings(saved) });\n          return;\n        }\n       
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/index.js\n@@\n import { init as initState, apply as applyEvent, DEFAULT_LIMITS } from './lib/graph-state.mjs';\n+import { settingsBudgetOk } from './lib/settings.mjs';\n import { createApiHandler } from './server/api.mjs';\n@@\n function createHistoryWriter(cfg, logger) {\n@@\n }\n \n+/**\n+ * Interface-only settings in the profile storage area. No session data is\n+ * ever written here; the file is capped by the same budget check as the API.\n+ */\n+function createSettingsStore(logger) {\n+  let target = null;
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/client/app.js","new_string":"        h('input', {\n          className: 'cg-color', type: 'color', 'aria-label': t(`kind.${k}`) || k, value: settings.colors[k] || PALETTES.dark[k] || '#9aa7b8',\n          onChange: (e) => updColor(k, e.target.value),\n        })),)),","old_string":"        h('input', {\n          className: 'cg-color', type: 'color', 'aria-label': `${t('kind.${k}')||k}`, value: settings.colors[k] || PALETTES.dark[k] || '#9aa7b8',\n          onChange: (e) => updColor(k, e.target.value),\n        })),)),"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/client/app.js","new_string":"          className: 'cg-color', type: 'color', 'aria-label': t(`kind.${k}`) || k, value: settings.colors[k] || PALETTES.dark[k] || '#9aa7b8',","old_string":"          className: 'cg-color', type: 'color', 'aria-label': `${t('kind.${k}')||k}`, value: settings.colors[k] || PALETTES.dark[k] || '#9aa7b8',"}
+
+[write] /** Graph fold v2: rings without cache chain, merged tool nodes, per-turn cache. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { init, apply, view, STATE_VERSION } from '../lib/graph-state.mjs';
+
+const LIMITS = { maxNodes: 2400, maxEdges: 6000, maxUsage: 400, maxFiles: 600, maxTools: 96 };
+
+function makeSession() {
+  return init({ id: 'sess-1', createdAt: 1700000000000 }, LIMITS);
+}
+
+function syntheticEvents() {
+  let seq = 0;
+  const e = (type, data, time = seq * 1000) => ({ type, seq: ++seq, time, data });
+  return [
+    e('session/end-seed', { inherited: 
+
+[write] /** Structural snapshots of the five layouts over a synthetic graph. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  layoutTimeline,
+  layoutRadial,
+  layoutSphere,
+  layoutSpiral,
+  layoutForce,
+  ForceSim,
+} from '../client/layouts.mjs';
+
+function buildGraph() {
+  let seq = 0;
+  const e = (type, data) => ({ type, seq: ++seq, time: seq, data });
+  // Fold a small session: 2 turns, 2 steps, tools and files as satellites.
+  const events = [
+    e('turn/start', { turn: 1 }),
+    e('step/start', { turn: 1, step: 1 }),
+    e('user/message', { content: [{ type:
+
+[write] /** Settings defaults, strict normalization, presets and storage budget. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  DEFAULT_SETTINGS,
+  PRESETS,
+  normalizeSettings,
+  applyPreset,
+  settingsBudgetOk,
+} from '../lib/settings.mjs';
+
+test('defaults are complete and safe', () => {
+  const s = normalizeSettings(null);
+  assert.equal(s.mode, 'radial');
+  assert.equal(s.nodeSize, 'tokens');
+  assert.equal(s.labelDensity, 'auto');
+  assert.deepEqual(s.rings, DEFAULT_SETTINGS.rings);
+  assert.deepEqual(s.forces, DEFAULT_SETTINGS.forces);
+  assert.deepEqual(s.
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/privacy.test.mjs","new_string":"  // Sizes are still measured.\n  const userNode = snap.nodes.find((n) => n.kind === 'user');\n  assert.ok(userNode.size > 0, 'user message size measured without keeping text');\n  const toolNode = snap.nodes.find((n) => n.kind === 'tool');\n  assert.ok(toolNode.bytes > 0, 'tool result size measured without keeping text');","old_string":"  // Sizes are still measured.\n  const userNode = snap.nodes.find((n) => n.kind === 'user');\n  assert.ok(userNode.size > 0, 'user message size measured without keepin
+
+[write] /** Aggregation above the visible limit: nodes merge per turn, overflow counted. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { init, apply, view } from '../lib/graph-state.mjs';
+
+const LIMITS = { maxNodes: 60, maxEdges: 400, maxUsage: 50, maxFiles: 50, maxTools: 1000 };
+
+test('state folds above maxNodes aggregate oldest nodes per turn', () => {
+  const state = init({ id: 'agg', createdAt: 1 }, LIMITS);
+  let seq = 0;
+  const e = (type, data) => ({ type, seq: ++seq, time: seq, data });
+  apply(state, e('turn/start', { turn: 1 }));
+  for (let i = 0; i < 200;
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/api.test.mjs","new_string":"/** HTTP API smoke test: fake req/res/peer/sessions, no real server. */\nimport test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { Readable } from 'node:stream';\n\nimport { createApiHandler, ownerAdmission } from '../server/api.mjs';\nimport { init, apply } from '../lib/graph-state.mjs';","old_string":"/** HTTP API smoke test: fake req/res/peer/sessions, no real server. */\nimport test from 'node:test';\nimport assert from 'node:assert/strict';\n\nimport { createApiHandler, ownerAdm
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/api.test.mjs","new_string":"function makeEnv() {\n  const state = init({ id: 's1', createdAt: 1000 }, {});\n  apply(state, { type: 'turn/start', seq: 1, time: 1000, data: { turn: 1 } });\n  const states = new Map([['s1', state]]);\n  const settingsStore = new Map();\n  const sessions = {\n    get: (id) => (id === 's1' ? { id: 's1', header: { createdAt: 1000 } } : null),\n    list: () => [{ id: 's1', header: { createdAt: 1000 } }],\n  };\n  const tokenMeter = { contextPressure: () => ({ pressureTokens: 5000, contextWindow: 128000 }) };
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/api.test.mjs","new_string":"test('unknown routes answer 404 and missing session answers 400', () => {\n  const { handle } = makeEnv();\n  assert.equal(get(handle, '/context-graph/api/nope').res.status, 404);\n  assert.equal(get(handle, '/context-graph/api/snapshot').res.status, 400);\n});\n\ntest('settings: POST validates, persists to the store; GET returns them', async () => {\n  const { handle, settingsStore } = makeEnv();\n  const req = Readable.from([Buffer.from(JSON.stringify({\n    mode: 'sphere',\n    labelFontSize: 99,\n    ju
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node scripts/build-client.mjs && node --check client.js && echo "client syntax OK" && node --check index.js && node --check server/api.mjs && for f in lib/*.mjs client/layouts.mjs tests/*.mjs; do node --check "$f" || echo "FAIL $f"; done && echo "--- all syntax OK ---" && node --test tests/ 2>&1 | tail -18
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/settings.test.mjs","new_string":"  assert.equal(s.forces.repulsion, DEFAULT_SETTINGS.forces.repulsion, \"non-numeric falls back\");\n  assert.equal(s.forces.spring, 0.3, 'numeric value clamps to max');","old_string":"  assert.equal(s.forces.repulsion, DEFAULT_SETTINGS.forces.repulsion);\n  assert.equal(s.forces.spring, DEFAULT_SETTINGS.forces.spring);"}
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --test tests/ 2>&1 | tail -20
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/settings.test.mjs","new_string":"  assert.equal(s.rings.turn, 60, 'negative value clamps to min');","old_string":"  assert.equal(s.rings.turn, DEFAULT_SETTINGS.rings.turn);"}
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --test tests/ 2>&1 | tail -16
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/client/layouts.mjs\n@@\n function childrenByTurn(graph) {\n   const byTurn = new Map();\n   const loose = [];\n   for (const node of graph.nodes) {\n-    if (node.kind === 'session') continue;\n+    // Session is placed explicitly; turn nodes are placed on their own ring.\n+    if (node.kind === 'session' || node.kind === 'turn') continue;\n@@\n   const turnKeys = [...byTurn.keys()].sort((a, b) => a - b);\n   turnKeys.forEach((turn, ti) => {\n-    byTurn.get(turn).forEach((node, ni) => {\n-      pos.set(node.id
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --test tests/ 2>&1 | tail -14
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --test tests/ 2>&1 | grep -E '^✔|^✖' | head -45
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/lib/graph-state.mjs\n@@\n function aggregateForView(state, maxVisible) {\n   const nodes = { ...state.nodes };\n   const order = [...state.order];\n   const edges = { ...state.edges };\n   const overflowNodes = state.overflow.nodes;\n   const limit = Math.max(10, maxVisible);\n-  while (Object.keys(nodes).length > limit && order.length > 0) {\n+  const mergeOne = (id, node) => {\n+    if (!node) return;\n     const id = order.shift();\n-    const node = nodes[id];\n-    if (!node) continue;\n     const turn = N
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/lib/graph-state.mjs","new_string":"  const mergeOne = (id, node) => {\n    if (!node) return;\n    const turn = Number.isFinite(node.turn) ? node.turn : 0;","old_string":"  const mergeOne = (id, node) => {\n    if (!node) return;\n    const id = order.shift();\n    const node = nodes[id];\n    if (!node) continue;\n    const turn = Number.isFinite(node.turn) ? node.turn : 0;"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/lib/graph-state.mjs","new_string":"  const mergeOne = (id, node) => {\n    if (!node) return;\n    const turn = Number.isFinite(node.turn) ? node.turn : 0;","old_string":"  const mergeOne = (id, node) => {\n    if (!node) return;\n    const id = order.shift();\n    const turn = Number.isFinite(node.turn) ? node.turn : 0;"}
+
+[write] /** Aggregation above the visible limit: nodes merge per turn, overflow counted. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { init, apply, view } from '../lib/graph-state.mjs';
+
+const LIMITS = { maxNodes: 60, maxEdges: 400, maxUsage: 50, maxFiles: 50, maxTools: 16 };
+
+test('state folds above maxNodes aggregate oldest nodes per turn', () => {
+  const state = init({ id: 'agg', createdAt: 1 }, LIMITS);
+  let seq = 0;
+  const e = (type, data) => ({ type, seq: ++seq, time: seq, data });
+  apply(state, e('turn/start', { turn: 1 }));
+  apply(state, e('step/start
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node scripts/build-client.mjs && node --check client.js && node --test tests/ 2>&1 | tail -12
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/lib/graph-state.mjs","new_string":"    case 'tool/call': {\n      state.counts.toolCalls += 1;\n      const name = sanitizeLabel(String(data?.name ?? 'tool'), 60) ?? 'tool';\n      const callId = String(data?.callId ?? state.seq);\n      const toolNode = ensureToolNode(state, name, state.seq, at);\n      if (!toolNode) {\n        // Tool-name cap reached: the call is counted, but no node is created.\n        addFileSatellites(state, extractPaths(data?.arguments), name, state.seq, at);\n        return state;\n      }\n      state.pendingCall
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node scripts/build-client.mjs && node --check client.js && node --test tests/ 2>&1 | tail -12
+
+[bash] F="$HOME/.dsh/storages/context-graph/settings.json"; echo "== exists =="; ls -la "$HOME/.dsh/storages/context-graph/" 2>&1; echo; echo "== content =="; cat "$F" 2>&1 | head -5; echo; node -e "const s=require('node:fs').readFileSync('$F','utf8'); const j=JSON.parse(s); console.log('parsed keys:', Object.keys(j).join(','), '| mode:', j.mode, '| version:', j.version)" 2>&1
+
+[bash] mkdir -p /tmp/cg-shots && cat > /tmp/cg-snap.mjs <<'EOF'
+import fs from 'node:fs';
+import { init, apply, view } from '/Users/diotim/dsh-plugins/context-graph/lib/graph-state.mjs';
+import { layoutTimeline, layoutRadial, layoutSphere, layoutSpiral, layoutForce } from '/Users/diotim/dsh-plugins/context-graph/client/layouts.mjs';
+
+let seq = 0;
+const e = (type, data) => ({ type, seq: ++seq, time: seq, data });
+const events = [
+  e('turn/start', { turn: 1 }),
+  e('step/start', { turn: 1, step: 1 }),
+  e('user/message', { content: [{ type: 'text', text: 'q' }] }),
+  e('tool/call', { turn: 1, step: 1,
+
+[bash] screencapture -x /tmp/cg-shots/full.png 2>&1; ls -la /tmp/cg-shots/full.png 2>&1; sips -g pixelWidth -g pixelHeight /tmp/cg-shots/full.png 2>&1 | tail -2; python3 -c "import Quartz; print('pyobjc OK')" 2>&1 | tail -1
+
+[bash] screencapture -x /tmp/cg-shots/d1.png /tmp/cg-shots/d2.png 2>&1; for f in /tmp/cg-shots/d1.png /tmp/cg-shots/d2.png; do echo "$f: $(sips -g pixelWidth -g pixelHeight "$f" 2>/dev/null | tail -2 | tr '\n' ' ')"; done
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/client/app.js","new_string":"      case 'force': {\n        const rev = `${graph.seq}:${graph.nodes.length}`;\n        if (!simRef.current || simRef.current.rev !== rev) {\n          const sim = new ForceSim(graph, settings);\n          // Warm-up: relax the layout immediately instead of visibly clumping\n          // for the first ~2 seconds of animation.\n          sim.step(settings.forces, 140);\n          simRef.current = { rev, sim };\n        }\n        const { sim } = simRef.current;\n        if (!reducedMotion && !quiet) sim.step(se
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/package.json","new_string":"  \"version\": \"1.2.1\",","old_string":"  \"version\": \"1.2.0\","}
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node scripts/build-client.mjs && node --check client.js && node --test tests/ 2>&1 | tail -6
+mkdir -p "$HOME/dsh-plugins/context-graph-artifacts/screens"
+cp /tmp/cg-shots/app-*.png /tmp/cg-shots/*.svg /tmp/cg-shots/*.svg.png "$HOME/dsh-plugins/context-graph-artifacts/screens/" 2>/dev/null
+ls "$HOME/dsh-plugins/context-graph-artifacts/screens/" | head -20
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/client/layouts.mjs\n@@\n export class ForceSim {\n+  static CENTER = { x: 430, y: 300 };\n+\n   constructor(graph, opts) {\n@@\n     for (const node of graph.nodes) {\n       const h = hashId(node.id);\n       const angle = h * TAU;\n@@\n-      this.pos.set(node.id, { x: r * Math.cos(angle), y: r * Math.sin(angle), z: 0 });\n+      this.pos.set(node.id, {\n+        x: ForceSim.CENTER.x + r * Math.cos(angle),\n+        y: ForceSim.CENTER.y + r * Math.sin(angle),\n+        z: 0,\n+      });\n@@\n         const f 
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/layouts.test.mjs","new_string":"  assert.ok(maxR < 2000, `layout stays bounded (max r=${maxR})`);\n  // The session is pulled toward the simulation center (visible on canvas).\n  const C = ForceSim.CENTER;\n  assert.ok(Math.hypot(pos1.get('s').x - C.x, pos1.get('s').y - C.y) < 25, 'session near center');","old_string":"  assert.ok(maxR < 2000, `layout stays bounded (max r=${maxR})`);\n  // The session is pulled to the center.\n  assert.ok(Math.hypot(pos1.get('s').x, pos1.get('s').y) < 25, 'session near center');"}
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node scripts/build-client.mjs && node --check client.js && node --test tests/ 2>&1 | tail -6
+
+[bash] cp "/tmp/cg-shots/app-Силовой-warmup.png" "$HOME/dsh-plugins/context-graph-artifacts/screens/" && ls "$HOME/dsh-plugins/context-graph-artifacts/screens/" && echo "---" && cd "$HOME/dsh-plugins/context-graph" && node --test tests/ 2>&1 | tail -4
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/lib/settings.mjs","new_string":"  forces: { repulsion: 1200, spring: 0.05, center: 0.04, cluster: 0.1 },","old_string":"  forces: { repulsion: 900, spring: 0.03, center: 0.05 },"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/lib/settings.mjs","new_string":"    forces: {\n      repulsion: clampNum(src.forces?.repulsion, 100, 5000, DEFAULT_SETTINGS.forces.repulsion),\n      spring: clampNum(src.forces?.spring, 0.001, 0.3, DEFAULT_SETTINGS.forces.spring),\n      center: clampNum(src.forces?.center, 0, 0.5, DEFAULT_SETTINGS.forces.center),\n      cluster: clampNum(src.forces?.cluster, 0, 0.5, DEFAULT_SETTINGS.forces.cluster),\n    },","old_string":"    forces: {\n      repulsion: clampNum(src.forces?.repulsion, 100, 5000, DEFAULT_SETTINGS.forces.repulsion),\n      
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/client/layouts.mjs","new_string":"export class ForceSim {\n  static CENTER = { x: 430, y: 300 };\n  static ALPHA_MIN = 0.05;\n  static DECAY = 0.98;\n  static DEFAULT_FORCES = { repulsion: 1200, spring: 0.05, center: 0.04, cluster: 0.1 };\n\n  constructor(graph, opts) {\n    this.rings = opts?.rings ?? { turn: 170, step: 110, satellite: 90 };\n    this.pos = new Map();\n    this.vel = new Map();\n    this.fixed = new Map();\n    this.alpha = 1;\n    this._seedAll(graph);\n    this.edges = graph.edges.filter((e) => this.pos.has(e.a) && this.
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/client/layouts.mjs\n@@\n-/**\n- * Force simulation (Obsidian-style): pairwise repulsion, edge springs, mild\n- * center gravity, velocity damping. Deterministic init from id hashes, so the\n- * same graph relaxes into the same shape.\n- */\n-export class ForceSim {\n-  static CENTER = { x: 430, y: 300 };\n-\n-  constructor(graph, opts) {\n-    this.graph = graph;\n-    this.rings = opts?.rings ?? { turn: 170, step: 110 };\n-    this.nodeById = new Map(graph.nodes.map((n) => [n.id, n]));\n-    this.pos = new Map
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/client/app.js\n@@\n       case 'force': {\n         const rev = `${graph.seq}:${graph.nodes.length}`;\n+        const forcesKey = JSON.stringify(settings.forces);\n         if (!simRef.current || simRef.current.rev !== rev) {\n-          const sim = new ForceSim(graph, settings);\n-          // Warm-up: relax the layout immediately instead of visibly clumping\n-          // for the first ~2 seconds of animation.\n-          sim.step(settings.forces, 140);\n-          simRef.current = { rev, sim };\n+          i
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/client/app.js\n@@\n         const { sim } = simRef.current;\n-        return sim.positions();\n+        // Tick only while the layout is relaxing; a settled simulation stays\n+        // perfectly frozen so hover, click and drag are precise.\n+        if (!reducedMotion && !quiet && !sim.settled) sim.step(settings.forces, 2);\n+        return sim.positions();\n       }\n*** End Patch\n"}
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/client/app.js\n@@\n     const g = canvas.getContext('2d');\n@@\n     const view = viewRef.current;\n+    // While the force layout is relaxing, labels only smear — show them once\n+    // it freezes (hover and selection always work).\n+    const simSettled = mode === 'force' ? (simRef.current?.sim?.settled ?? true) : true;\n \n     const positions = computePositions();\n@@\n-      // Labels with density and far-plane culling.\n+      // Labels with density, far-plane culling and force-freeze gating.\n       con
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/client/app.js\n@@\n     'toolbar.resetView': 'Сбросить вид',\n+    'toolbar.relayout': 'Разложить заново',\n     'toolbar.search': 'Поиск по имени или пути',\n@@\n     'settings.spring': 'Пружины', 'settings.center': 'Притяжение к центру',\n+    'settings.cluster': 'Сплочённость ходов',\n@@\n     'toolbar.resetView': 'Reset view',\n+    'toolbar.relayout': 'Relayout',\n     'toolbar.search': 'Search by name or path',\n@@\n     'settings.spring': 'Springs', 'settings.center': 'Center pull',\n+    'settings.clust
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/client/app.js\n@@\n     h('h3', null, t('settings.forces')),\n     range(t('settings.repulsion'), settings.forces.repulsion, 100, 5000, 50, (v) => updForces('repulsion', v)),\n     range(t('settings.spring'), settings.forces.spring, 0.001, 0.3, 0.005, (v) => updForces('spring', v)),\n     range(t('settings.center'), settings.forces.center, 0, 0.5, 0.01, (v) => updForces('center', v)),\n+    range(t('settings.cluster'), settings.forces.cluster, 0, 0.5, 0.01, (v) => updForces('cluster', v)),\n*** End Patch\n"}
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/client/app.js\n@@\n       h('button', { className: 'cg-btn', onClick: () => setPaused(!paused), 'aria-pressed': paused }, paused ? t('toolbar.resume') : t('toolbar.pause')),\n+      mode === 'force'\n+        ? h('button', {\n+          className: 'cg-btn', onClick: () => canvasApiRef.current?.relayout?.(),\n+          'aria-label': t('toolbar.relayout'), title: t('toolbar.relayout'),\n+        }, '⟲')\n+        : null,\n       h('button', { className: 'cg-btn', onClick: () => canvasApiRef.current?.zoomBy(1.25)
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/dsh-plugins/context-graph/client/app.js\n@@\n   // Render loop: physics for force mode, appear-animations otherwise. The\n   // loop goes to sleep as soon as nothing moves (settled force layout), so a\n   // frozen graph costs no CPU until the next state change.\n   useEffect(() => {\n     draw();\n-    const needsLoop = mode === 'force' || (!reducedMotion && !quiet && settings.animSpeed > 0);\n-    if (!needsLoop) return undefined;\n     let raf;\n     let last = 0;\n-    const loop = (ts) => {\n-      if (ts - last > 33) {\n-        l
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/package.json","new_string":"  \"version\": \"1.2.2\",","old_string":"  \"version\": \"1.2.1\","}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/client/app.js","new_string":"    'toolbar.resetView': 'Сбросить вид',\n    'toolbar.relayout': 'Разложить заново',\n    'toolbar.search': 'Поиск по имени или пути',","old_string":"    'toolbar.resetView': 'Сбросить вид',\n    'toolbar.search': 'Поиск по имени или пути',"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/client/app.js","new_string":"    'settings.repulsion': 'Отталкивание', 'settings.spring': 'Пружины', 'settings.center': 'Притяжение к центру',\n    'settings.cluster': 'Сплочённость ходов',","old_string":"    'settings.repulsion': 'Отталкивание', 'settings.spring': 'Пружины', 'settings.center': 'Притяжение к центру',"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/client/app.js","new_string":"    'toolbar.zoomIn': 'Zoom in', 'toolbar.zoomOut': 'Zoom out', 'toolbar.resetView': 'Reset view',\n    'toolbar.relayout': 'Relayout',\n    'toolbar.search': 'Search by name or path',","old_string":"    'toolbar.zoomIn': 'Zoom in', 'toolbar.zoomOut': 'Zoom out', 'toolbar.resetView': 'Reset view',\n    'toolbar.search': 'Search by name or path',"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/client/app.js","new_string":"    'settings.spring': 'Springs', 'settings.center': 'Center pull',\n    'settings.cluster': 'Turn cohesion',","old_string":"    'settings.spring': 'Springs', 'settings.center': 'Center pull',"}
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/client/app.js","new_string":"  // Render loop: physics for force mode, appear-animations otherwise. The\n  // loop goes to sleep as soon as nothing moves (settled force layout), so a\n  // frozen graph costs no CPU until the next state change.\n  useEffect(() => {\n    draw();\n    let raf;\n    let last = 0;\n    let stopped = false;\n    const sleeping = () => {\n      if (reducedMotion || quiet || settings.animSpeed === 0) return true;\n      if (mode === 'force') return simRef.current?.sim?.settled ?? true;\n      const now = performanc
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/layouts.test.mjs","new_string":"test('force: deterministic relaxation, then a perfectly frozen layout', async () => {\n  const graph = await makeGraph();\n  const forces = ForceSim.DEFAULT_FORCES;\n  const pos1 = layoutForce(graph, SETTINGS, forces, 220);\n  const pos2 = layoutForce(graph, SETTINGS, forces, 220);\n  let maxR = 0;\n  for (const [id, p] of pos1) {\n    assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y), `${id} finite`);\n    maxR = Math.max(maxR, Math.hypot(p.x, p.y));\n    assert.deepEqual(p, pos2.get(id), 'determi
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node scripts/build-client.mjs && node --check client.js && node --test tests/ 2>&1 | tail -10
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --test tests/ 2>&1 | grep -E '^✖' | head -8; node -e "
+import('./client/layouts.mjs').then(async (L) => {
+  const { init, apply, view } = await import('./lib/graph-state.mjs');
+  let seq = 0;
+  const e = (type, data) => ({ type, seq: ++seq, time: seq, data });
+  const events = [
+    e('turn/start', { turn: 1 }),
+    e('step/start', { turn: 1, step: 1 }),
+    e('user/message', { content: [{ type: 'text', text: 'q' }] }),
+    e('tool/call', { turn: 1, step: 1, callId: 'a1', name: 'bash', arguments: '{}' }),
+    e('assistant/message', { turn: 1, step: 
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node --test tests/layouts.test.mjs 2>&1 | grep -B3 -A14 '✖ force sim: reheat\|✖ force sim: adopt' | head -50
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/layouts.test.mjs","new_string":"  sim.reheat(0.5);\n  assert.equal(sim.settled, false);\n  sim.step(ForceSim.DEFAULT_FORCES, 220);\n  assert.notEqual(JSON.stringify(sim.positions().get('t:1')), before, 'moved after reheat');\n  assert.equal(sim.settled, true, 'and settles again');","old_string":"  sim.reheat(0.5);\n  assert.equal(sim.settled, false);\n  sim.step(ForceSim.DEFAULT_FORCES, 30);\n  assert.notEqual(JSON.stringify(sim.positions().get('t:1')), before, 'moved after reheat');\n  assert.equal(sim.settled, true, 'and settles aga
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/tests/layouts.test.mjs","new_string":"  const changed = sim.adopt(bigger, SETTINGS);\n  assert.equal(changed, true);\n  assert.ok(sim.positions().has('m:new'), 'new node seeded');\n  assert.deepEqual(sim.positions().get('t:1'), anchor, 'existing layout preserved');\n  // The app layer reheats on adoption; then the layout settles again.\n  sim.reheat(0.5);\n  assert.equal(sim.settled, false, 'reheated by adoption');\n  sim.step(ForceSim.DEFAULT_FORCES, 220);\n  assert.equal(sim.settled, true);","old_string":"  const changed = sim.adopt(bigge
+
+[bash] cd "$HOME/dsh-plugins/context-graph" && node scripts/build-client.mjs && node --check client.js && node --test tests/ 2>&1 | tail -6
+
+[bash] mkdir -p /tmp/cg-shots && /usr/sbin/screencapture -x /tmp/cg-shots/diag1.png /tmp/cg-shots/diag2.png 2>&1; for f in /tmp/cg-shots/diag1.png /tmp/cg-shots/diag2.png; do echo "$f $(sips -g pixelWidth "$f" 2>/dev/null | tail -1)"; done
+
+[bash] ls -la ~/.dsh/profiles/desktop/plugins 2>/dev/null; ls -la ~/.dsh/profiles/web/plugins 2>/dev/null; ls ~/.dsh/ ; ls ~/dsh-plugins/context-graph/client/
+
+[bash] cd ~/dsh-plugins/context-graph && grep -n "^function \|^const .* = (\|^  function \|useState\|useMemo(\|useCallback(\|useEffect(" client/app.js | head -80; echo ---; head -30 client.js; echo ---; grep -n "ModuleLoader\|factory" client.js | head
+
+[bash] cd ~/dsh-plugins/context-graph && grep -n "const mode\|let mode\|\bmode\b" client/app.js | grep -v "settings\.mode\|mode\.\|mode:\|'mode'\|mode }\|modes\|MODES" | head -30; echo ===; sed -n 315,333p client/app.js
+
+[edit] {"file_path":"/Users/diotim/dsh-plugins/context-graph/client/app.js","new_string":"      settings.mode === 'force'\n        ? h('button', {\n          className: 'cg-btn', onClick: () => canvasApiRef.current?.relayout?.(),","old_string":"      mode === 'force'\n        ? h('button', {\n          className: 'cg-btn', onClick: () => canvasApiRef.current?.relayout?.(),"}
+
+[bash] cd ~/dsh-plugins/context-graph && node scripts/build-client.mjs && node --check client.js && echo BUILD_OK && node --test tests/ 2>&1 | tail -5
+
+[bash] cd ~/dsh-plugins/context-graph && cat > /tmp/cg-render-harness.mjs <<'EOF'
+import Module from 'module';
+import { readFileSync } from 'fs';
+
+const origLoad = Module._load;
+const hooks = { idx: 0, overrides: {} };
+const ReactStub = {
+  useState(init) {
+    const i = hooks.idx++;
+    if (i in hooks.overrides) return [hooks.overrides[i], () => {}];
+    const v = typeof init === 'function' ? init() : init;
+    return [v, () => {}];
+  },
+  useRef(v) { return { current: v }; },
+  useEffect() {}, useLayoutEffect() {},
+  useCallback(fn) { return fn; },
+  useMemo(fn) { return fn(); },
+  createElement(ty
+
+[bash] cd ~/dsh-plugins/context-graph && cat > /tmp/cg-render-harness.mjs <<'EOF'
+import Module from 'module';
+import { readFileSync } from 'fs';
+
+const origLoad = Module._load;
+const ReactStub = {
+  useState(init) { const v = typeof init === 'function' ? init() : init; return [v, () => {}]; },
+  useRef(v) { return { current: v }; },
+  useEffect() {}, useLayoutEffect() {},
+  useCallback(fn) { return fn; },
+  useMemo(fn) { return fn(); },
+  createElement(type, props, ...children) {
+    const p = { ...(props || {}) };
+    if (children.length === 1) p.children = children[0];
+    else if (children.length
+
+[bash] cd ~/dsh-plugins/context-graph && sed -i '' 's/^globalThis.navigator = { language: .ru. };$/Object.defineProperty(globalThis, "navigator", { value: { language: "ru" }, configurable: true });/' /tmp/cg-render-harness.mjs && node /tmp/cg-render-harness.mjs

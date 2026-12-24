@@ -1,0 +1,1 @@
+android-device-check. По  adb : модель, версия Android, установленная версия и  versionCode , логи установки, ожидаемые ошибки ( INSTALL_FAILED_VERSION_DOWNGRADE ). Строго без  adb uninstall  без подтверждения.

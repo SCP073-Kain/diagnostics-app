@@ -1,0 +1,353 @@
+{
+ "schema_version": "1",
+ "source": "chat-export",
+ "insights": [
+  {
+   "content": "(superseded) Бета-сборки приложения «Приёмка» публикуются «по воздуху»: пользователь получает их обычным обновлением из приложения, без ручной установки APK из папки сборки.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "release",
+    "beta",
+    "ota",
+    "update"
+   ],
+   "entities": [
+    "Приёмка"
+   ],
+   "created_at": "2026-12-12T09:41:20Z",
+   "source": "session-0c088f9b-81f3-4c58-b474-449d9a9b3d85",
+   "confidence": 0.95
+  },
+  {
+   "content": "Схема версий diagnostics-app: versionCode монотонно растёт глобально для всех релизов обоих каналов; откат на стабильную реализуется как НОВЫЙ стабильный релиз (например 1.1.6 с кодом выше беты), promote беты — код выше всех бет; проверка versionCode в scripts/release-preflight.sh по обоим хранилищам.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "versioncode",
+    "release",
+    "android"
+   ],
+   "entities": [
+    "diagnostics-app",
+    "release-preflight.sh"
+   ],
+   "created_at": "2026-12-12T09:47:20Z",
+   "source": "session-8a16ac77-e1f9-4fa2-8ed2-cd5d32170a73",
+   "confidence": 0.95
+  },
+  {
+   "content": "(superseded) Релизы diagnostics-app публикуются сразу в стабильный канал, а не в бета-канал (решение пользователя 2026-12-15 после проверки сборки на телефоне); бета — только по отдельному запросу.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "release",
+    "channel",
+    "preference"
+   ],
+   "entities": [
+    "diagnostics-app"
+   ],
+   "created_at": "2026-12-12T09:47:20Z",
+   "source": "session-8a16ac77-e1f9-4fa2-8ed2-cd5d32170a73",
+   "confidence": 0.95
+  },
+  {
+   "content": "Баг: GithubUpdateService.channel был final и всегда stable — переключение канала меняло только UpdateController.channel, проверка всегда ходила на releases/latest и бета-релизы никогда не находились. Фикс (PR #12): service.channel мутабельный, controller.channel — сеттер, зеркалящий в сервис; тесты test/updater/channel_follow_test.dart.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "updater",
+    "bug",
+    "ota"
+   ],
+   "entities": [
+    "GithubUpdateService",
+    "UpdateController"
+   ],
+   "created_at": "2026-12-12T09:47:20Z",
+   "source": "session-8a16ac77-e1f9-4fa2-8ed2-cd5d32170a73",
+   "confidence": 0.95
+  },
+  {
+   "content": "Пороги контраста для визуальной регрессии стекла: текст ≥ 4.5:1, границы ≥ 3:1; скриншоты снимаются в 4 режимах стекла (full, simplified, frosted, off) × 2 темы (light, dark).",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "контраст",
+    "WCAG",
+    "регрессия",
+    "стекло"
+   ],
+   "entities": [
+    "glass-visual-regression"
+   ],
+   "created_at": "2026-12-14T21:00:00Z",
+   "source": "session-5cd63f84-0af5-4ca3-bcd2-3669d673feb9",
+   "confidence": 0.95
+  },
+  {
+   "content": "memory-guard блокирует запись в долговременную память (brv curate, инструменты Mnemon, правка .brv/ и хранилища Mnemon) при обнаружении: секретов (ghp_/github_pat_/gho_, sk-, AKIA, AIza, Bearer/JWT, пароли/.env, приватные ключи, keystore и key.properties, секреты GitHub Actions включая RELEASES_TOKEN) и данных клиентов сервисного центра (ФИО, телефоны, e-mail, адреса, IMEI, серийники, номера обращений с привязкой к человеку, тексты жалоб, содержимое журнала приёмки).",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "security",
+    "pii",
+    "secrets",
+    "memory-guard"
+   ],
+   "entities": [
+    "memory-guard",
+    "redact-check"
+   ],
+   "created_at": "2026-12-15T10:14:26Z",
+   "source": "session-09e7747c-c7f6-413b-a63b-d4e93ce9a5f7",
+   "confidence": 1.0
+  },
+  {
+   "content": "Принцип memory-guard: ложные срабатывания допускаются, пропуски — нет (лучше заблокировать и спросить); блокировка сообщает причину и тип находки, но никогда не выводит само значение (маскирует как ***); исключения не добавляются, обход только с явным подтверждением пользователя в чате.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "security",
+    "memory-guard",
+    "policy"
+   ],
+   "entities": [
+    "memory-guard"
+   ],
+   "created_at": "2026-12-15T10:14:26Z",
+   "source": "session-09e7747c-c7f6-413b-a63b-d4e93ce9a5f7",
+   "confidence": 1.0
+  },
+  {
+   "content": "Плагин context-graph для DSH: в граф и хранилище попадают только метаданные (типы, имена, пути, размеры, токены), подписи ≤60 символов; секретные пути и токены, IMEI, телефоны, e-mail клиентов → «[скрыто]»; без сетевых запросов и CDN; Mnemon и ByteRover только на чтение.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "privacy",
+    "plugin",
+    "context-graph"
+   ],
+   "entities": [
+    "context-graph"
+   ],
+   "created_at": "2026-12-15T11:25:41Z",
+   "source": "session-705df519-5a04-4231-bc34-2f950256b242",
+   "confidence": 0.95
+  },
+  {
+   "content": "Чтение данных iPhone и прошивка делаются внешними бинарями libimobiledevice/idevicerestore, встроенными в бандл приложения (scripts/collect-device-tools.sh, bundle-first резолвер), потому что sandbox macOS запрещает запуск бинарей извне бандла.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "libimobiledevice",
+    "idevicerestore",
+    "macOS",
+    "sandbox"
+   ],
+   "entities": [
+    "diagnostics-app",
+    "collect-device-tools.sh"
+   ],
+   "created_at": "2026-12-18T11:06:15Z",
+   "source": "session-4b8a6ede-50b9-453f-828d-eef9a5e26815",
+   "confidence": 0.95
+  },
+  {
+   "content": "В навыке flutter-fluid-motion-refactor (v1.2.1) механизмы разведены: circle-reveal — ТОЛЬКО смена темы (якорь — центр кнопки темы справа в верхней капсуле, центр через Builder + RenderBox.localToGlobal(size.center), радиус до дальнего угла экрана); всплывающее меню — только stagger (fade + scale 0.95→1.0 контейнер, пункты Interval/Slide+Fade, шаг 50–70 мс, ~200–250 мс на пункт, Curves.easeOutCubic), никаких ClipPath/circular reveal для меню.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "flutter",
+    "animation",
+    "skill"
+   ],
+   "entities": [
+    "flutter-fluid-motion-refactor",
+    "ThemeRevealScope"
+   ],
+   "created_at": "2026-12-19T15:41:50Z",
+   "source": "session-600922c3-26de-44c7-af51-f6fc6467d49a",
+   "confidence": 1.0
+  },
+  {
+   "content": "Основной способ смены темы во flutter-fluid-motion-refactor — двойной снапшот (старая тема → переключение → снапшот новой): круг анимируется между двумя статичными ui.Image без живой пересборки; на время reveal отключать/заменять BackdropFilter и blur снапшотом, иначе raster блокирует анимацию.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "flutter",
+    "theme",
+    "performance"
+   ],
+   "entities": [
+    "ui.Image",
+    "BackdropFilter",
+    "app_motion.dart"
+   ],
+   "created_at": "2026-12-19T15:41:50Z",
+   "source": "session-600922c3-26de-44c7-af51-f6fc6467d49a",
+   "confidence": 1.0
+  },
+  {
+   "content": "2026-12-20 пользователь назначил версию 2.3.0 релизной («всё работает хорошо»), потребовал установить её как релиз 2.3 на мак и смартфон, опубликовать в стабильную ветку и запомнить как эталон; эталон внешнего вида заменён: 796dbaf → 2.3.0 (коммит b991550, merge feat/reveal-polish).",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "релиз",
+    "2.3.0",
+    "эталон"
+   ],
+   "entities": [
+    "diagnostics-app",
+    "b991550",
+    "feat/reveal-polish"
+   ],
+   "created_at": "2026-12-20T00:00:00Z",
+   "source": "session-4b8a6ede-50b9-453f-828d-eef9a5e26815",
+   "confidence": 0.95
+  },
+  {
+   "content": "Релиз diagnostics-app v2.4.0 (2026-12-20): release.yml на пуш тега собирает артефакты со встроенными device-инструментами и публикует в оба репозитория (SCP073-Kain/diagnostics-app и -releases) сам; smoke-логи исключены из ассетов (PR #21).",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "release",
+    "ci",
+    "device-tools"
+   ],
+   "entities": [
+    "diagnostics-app",
+    "release.yml",
+    "v2.4.0"
+   ],
+   "created_at": "2026-12-20T17:59:02Z",
+   "source": "session-5ddaf647-e857-44cb-9c37-95b43cd66686",
+   "confidence": 0.95
+  },
+  {
+   "content": "Беты diagnostics-app публикуются только приватно (закрытый пост Boosty и закрытый Telegram-чат); в публичных GitHub Releases обоих репозиториев (diagnostics-app и зеркало diagnostics-app-releases) — только stable-релизы.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "releases",
+    "beta",
+    "приватность"
+   ],
+   "entities": [
+    "diagnostics-app",
+    "diagnostics-app-releases",
+    "Boosty"
+   ],
+   "created_at": "2026-12-21T16:42:16Z",
+   "source": "session-2dadf3b7-09bb-4952-b93a-cfb06c3a1a95",
+   "confidence": 0.95
+  },
+  {
+   "content": "Updater diagnostics-app ходит только за stable: игнорирует релизы с prerelease=true и версии с суффиксами -beta/-rc; скрытый канал включается через --dart-define=UPDATE_CHANNEL=beta (по умолчанию выключен), а сохранённый у пользователя канал beta молча мигрирует на stable.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "updater",
+    "beta",
+    "миграция-настроек"
+   ],
+   "entities": [
+    "updater",
+    "UPDATE_CHANNEL"
+   ],
+   "created_at": "2026-12-21T16:42:16Z",
+   "source": "session-2dadf3b7-09bb-4952-b93a-cfb06c3a1a95",
+   "confidence": 0.95
+  },
+  {
+   "content": "Окружение DSH синхронизируется между Mac и Windows навыком dsh-sync: скрипт scripts/dsh-sync.mjs в клоне ~/.dsh-sync-repo приватного репозитория SCP073-Kain/dsh-sync-data, команды dsh-sync push/pull, обёртки bin/dsh-sync (bash), bin/dsh-sync.cmd и bin/dsh-sync.ps1 для Windows.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "dsh-sync",
+    "dsh",
+    "sync",
+    "github"
+   ],
+   "entities": [
+    "dsh-sync",
+    "dsh-sync-data",
+    "dsh-sync.mjs"
+   ],
+   "created_at": "2026-12-21T20:20:04Z",
+   "source": "session-b311d1f7-c6df-4958-99b3-fd551973dd9f",
+   "confidence": 0.95
+  },
+  {
+   "content": "dsh-sync перед каждым push сканирует файлы на секреты (регэкспы sk-, ghp_, Bearer, api_key) и прерывается при находке; credentials, .env, auth-файлы, базы MCP-памяти, кэши и логи никогда не синхронизируются.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "dsh-sync",
+    "secrets",
+    "security"
+   ],
+   "entities": [
+    "dsh-sync"
+   ],
+   "created_at": "2026-12-21T20:20:04Z",
+   "source": "session-b311d1f7-c6df-4958-99b3-fd551973dd9f",
+   "confidence": 0.95
+  },
+  {
+   "content": "Беты diagnostics-app не публикуются в публичных GitHub Releases: беты собираются локально и распространяются приватно (Boosty/TG), публичные Releases — только стабильные версии.",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "releases",
+    "policy",
+    "beta",
+    "stable"
+   ],
+   "entities": [
+    "diagnostics-app"
+   ],
+   "created_at": "2026-12-23T07:23:52Z",
+   "source": "session-d919b3e0-aa27-422c-9b61-85a09e3092e5",
+   "confidence": 1.0
+  },
+  {
+   "content": "Экран «Устройство» diagnostics-app: единая модель устройства с mergeDeviceStats — новый снимок с null не затирает последнее валидное значение, а источник, отдавший значение, снимает флаг unavailable; stale-ответ игнорируется целиком (не трогает снимок и очередь повторов).",
+   "category": "decision",
+   "importance": 5,
+   "tags": [
+    "device",
+    "merge",
+    "ui"
+   ],
+   "entities": [
+    "device_section.dart",
+    "mergeDeviceStats"
+   ],
+   "created_at": "2026-12-23T10:28:27Z",
+   "source": "session-6c26c907-ba16-4352-a291-d62e3d573e44",
+   "confidence": 0.95
+  },
+  {
+   "content": "На телефонах Honor/MagicOS стандартное действие Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES не обрабатывается никем (cmd package query-activities → No activities found) и кнопка «Открыть настройки» крашилась ActivityNotFoundException; работает только до-O имя android.settings.MANAGE_UNKNOWN_APP_SOURCES. Фикс (PR #11) — цепочка fallback: стандартное → legacy-имя → ACTION_APPLICATION_DETAILS_SETTINGS, при полном фиаско — no_settings_screen через method channel вместо краша.",
+   "category": "insight",
+   "importance": 5,
+   "tags": [
+    "cat:pitfall",
+    "honor",
+    "magicos",
+    "ota",
+    "android"
+   ],
+   "entities": [
+    "MainActivity.kt",
+    "Honor",
+    "MagicOS"
+   ],
+   "created_at": "2026-12-12T09:47:20Z",
+   "source": "session-8a16ac77-e1f9-4fa2-8ed2-cd5d32170a73",
+   "confidence": 0.95
+  }
+ ]
+}

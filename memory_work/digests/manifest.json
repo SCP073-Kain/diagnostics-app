@@ -1,0 +1,371 @@
+[
+ {
+  "session_id": "session-062d2cbd-a7a2-4476-9fe0-77da5a5cf624",
+  "date": "2026-12-16T11:02:45.329000+00:00",
+  "title": "Установи и настрой Power",
+  "chunks": 1,
+  "chunk_bytes": 51421,
+  "prompt_bytes": 6077,
+  "events": 102
+ },
+ {
+  "session_id": "session-09e7747c-c7f6-413b-a63b-d4e93ce9a5f7",
+  "date": "2026-12-15T10:14:26.057000+00:00",
+  "title": "Создай плагин (bundle) дл",
+  "chunks": 1,
+  "chunk_bytes": 44026,
+  "prompt_bytes": 6610,
+  "events": 107
+ },
+ {
+  "session_id": "session-0c088f9b-81f3-4c58-b474-449d9a9b3d85",
+  "date": "2026-12-12T09:41:20.264000+00:00",
+  "title": "# РОЛЬ И ЗАДАЧА Ты",
+  "chunks": 1,
+  "chunk_bytes": 22797,
+  "prompt_bytes": 6537,
+  "events": 63
+ },
+ {
+  "session_id": "session-1057bfa2-90b2-4317-bf69-8d81f00cc8b5",
+  "date": "2026-12-20T16:25:05.429000+00:00",
+  "title": "на мак не запускается",
+  "chunks": 1,
+  "chunk_bytes": 39910,
+  "prompt_bytes": 67,
+  "events": 114
+ },
+ {
+  "session_id": "session-1657234f-e680-4be6-83c3-2704fb5500de",
+  "date": "2026-12-15T10:11:49.261000+00:00",
+  "title": "update-channel-test. Матрица об",
+  "chunks": 1,
+  "chunk_bytes": 31356,
+  "prompt_bytes": 145,
+  "events": 56
+ },
+ {
+  "session_id": "session-1bc08e56-88c7-418e-aa5f-ba9c51064c52",
+  "date": "2026-12-22T14:01:59.158000+00:00",
+  "title": "ОТМЕНИ ПУБЛИКАЦИЮ СТА",
+  "chunks": 1,
+  "chunk_bytes": 58321,
+  "prompt_bytes": 92,
+  "events": 193
+ },
+ {
+  "session_id": "session-1eacb592-0f0a-4d19-8459-d91281f85deb",
+  "date": "2026-12-12T09:37:43.172000+00:00",
+  "title": "# РОЛЬ И ЗАДАЧА Ты",
+  "chunks": 1,
+  "chunk_bytes": 16116,
+  "prompt_bytes": 6537,
+  "events": 5
+ },
+ {
+  "session_id": "session-204ce82f-4f05-417a-9190-9dab74c1693f",
+  "date": "2026-12-23T14:36:57.295000+00:00",
+  "title": "Роль: ты — агент в",
+  "chunks": 1,
+  "chunk_bytes": 55419,
+  "prompt_bytes": 6601,
+  "events": 119
+ },
+ {
+  "session_id": "session-208d5470-3914-4912-a9d6-9c55e49bfa55",
+  "date": "2026-12-17T07:29:51.816000+00:00",
+  "title": "Задача: обновить суще",
+  "chunks": 1,
+  "chunk_bytes": 30388,
+  "prompt_bytes": 5257,
+  "events": 14
+ },
+ {
+  "session_id": "session-29489d1d-4097-45ce-8e79-9e536295a28c",
+  "date": "2026-12-15T10:11:08.800000+00:00",
+  "title": "glass-visual-regression. Скриншо",
+  "chunks": 1,
+  "chunk_bytes": 39249,
+  "prompt_bytes": 262,
+  "events": 106
+ },
+ {
+  "session_id": "session-2dadf3b7-09bb-4952-b93a-cfb06c3a1a95",
+  "date": "2026-12-21T16:42:16.702000+00:00",
+  "title": "Задача: закрыть бета-в",
+  "chunks": 2,
+  "chunk_bytes": 306277,
+  "prompt_bytes": 5113,
+  "events": 968
+ },
+ {
+  "session_id": "session-4130ec38-fc76-4b91-bea0-c10567370c19",
+  "date": "2026-12-15T12:20:09.939000+00:00",
+  "title": "Задача: установить пл",
+  "chunks": 1,
+  "chunk_bytes": 23894,
+  "prompt_bytes": 4829,
+  "events": 19
+ },
+ {
+  "session_id": "session-474d7c93-4586-402b-bae7-c44973199e3f",
+  "date": "2026-12-19T15:43:01.627000+00:00",
+  "title": "Ты — автор скилла android",
+  "chunks": 1,
+  "chunk_bytes": 92115,
+  "prompt_bytes": 4975,
+  "events": 136
+ },
+ {
+  "session_id": "session-4b8a6ede-50b9-453f-828d-eef9a5e26815",
+  "date": "2026-12-18T11:06:15.134000+00:00",
+  "title": "# РОЛЬ Ты — старший",
+  "chunks": 3,
+  "chunk_bytes": 543963,
+  "prompt_bytes": 6471,
+  "events": 1792
+ },
+ {
+  "session_id": "session-5237e7e0-dd37-411d-84d7-991aa7ba949e",
+  "date": "2026-12-17T09:41:21.275000+00:00",
+  "title": "Задача: полностью уда",
+  "chunks": 1,
+  "chunk_bytes": 29985,
+  "prompt_bytes": 5012,
+  "events": 43
+ },
+ {
+  "session_id": "session-5b6d5012-f7c7-47bb-9a69-d0f8236e9e22",
+  "date": "2026-12-22T13:41:55.959000+00:00",
+  "title": "Ты — senior Flutter-разработ",
+  "chunks": 1,
+  "chunk_bytes": 173738,
+  "prompt_bytes": 6174,
+  "events": 637
+ },
+ {
+  "session_id": "session-5cd63f84-0af5-4ca3-bcd2-3669d673feb9",
+  "date": "2026-12-15T07:28:52.387000+00:00",
+  "title": "Навык визуальной регр",
+  "chunks": 1,
+  "chunk_bytes": 35853,
+  "prompt_bytes": 398,
+  "events": 97
+ },
+ {
+  "session_id": "session-5ddaf647-e857-44cb-9c37-95b43cd66686",
+  "date": "2026-12-20T17:59:02.065000+00:00",
+  "title": "# РОЛЬ Ты — GLM",
+  "chunks": 1,
+  "chunk_bytes": 135875,
+  "prompt_bytes": 5894,
+  "events": 400
+ },
+ {
+  "session_id": "session-600922c3-26de-44c7-af51-f6fc6467d49a",
+  "date": "2026-12-19T15:41:50.398000+00:00",
+  "title": "Ты — автор скилла flutter",
+  "chunks": 1,
+  "chunk_bytes": 24503,
+  "prompt_bytes": 5837,
+  "events": 37
+ },
+ {
+  "session_id": "session-6058f9b2-a530-499c-a26d-0fa77b3e1dc3",
+  "date": "2026-12-17T07:27:33.211000+00:00",
+  "title": "Задача: обновить суще",
+  "chunks": 1,
+  "chunk_bytes": 25761,
+  "prompt_bytes": 5659,
+  "events": 13
+ },
+ {
+  "session_id": "session-6c26c907-ba16-4352-a291-d62e3d573e44",
+  "date": "2026-12-23T10:28:27.855000+00:00",
+  "title": "Роль: ты — senior Flutter-раз",
+  "chunks": 1,
+  "chunk_bytes": 123568,
+  "prompt_bytes": 6862,
+  "events": 348
+ },
+ {
+  "session_id": "session-705df519-5a04-4231-bc34-2f950256b242",
+  "date": "2026-12-15T11:25:41.555000+00:00",
+  "title": "Создай плагин (bundle) дл",
+  "chunks": 1,
+  "chunk_bytes": 128967,
+  "prompt_bytes": 6939,
+  "events": 379
+ },
+ {
+  "session_id": "session-772c1e98-fd15-456d-8fdf-5c8ae2b95c0a",
+  "date": "2026-12-16T21:46:54.764000+00:00",
+  "title": "Задача: обновить суще",
+  "chunks": 1,
+  "chunk_bytes": 21259,
+  "prompt_bytes": 5487,
+  "events": 21
+ },
+ {
+  "session_id": "session-7ef013fe-4424-48bd-90a7-e3a1e508efb6",
+  "date": "2026-12-11T06:20:09.035000+00:00",
+  "title": "у меня в VS Code",
+  "chunks": 1,
+  "chunk_bytes": 188549,
+  "prompt_bytes": 107,
+  "events": 1004
+ },
+ {
+  "session_id": "session-861e3bc1-f0d8-45c5-9b30-bd523740bcf1",
+  "date": "2026-12-23T07:31:35.034000+00:00",
+  "title": "Роль: ты — senior Flutter-раз",
+  "chunks": 1,
+  "chunk_bytes": 148700,
+  "prompt_bytes": 5893,
+  "events": 459
+ },
+ {
+  "session_id": "session-8a16ac77-e1f9-4fa2-8ed2-cd5d32170a73",
+  "date": "2026-12-12T09:47:20.013000+00:00",
+  "title": "# РОЛЬ И ЗАДАЧА Ты",
+  "chunks": 8,
+  "chunk_bytes": 1499566,
+  "prompt_bytes": 5741,
+  "events": 5661
+ },
+ {
+  "session_id": "session-989e5d54-9775-4890-932b-a7d33a4af39d",
+  "date": "2026-12-15T10:08:04.766000+00:00",
+  "title": "Навык релиза. Сверяет",
+  "chunks": 1,
+  "chunk_bytes": 14137,
+  "prompt_bytes": 268,
+  "events": 25
+ },
+ {
+  "session_id": "session-98f4ee1c-05ba-413c-bf2d-1381d7c418d6",
+  "date": "2026-12-21T08:54:49.062000+00:00",
+  "title": "проведи анализ моего",
+  "chunks": 1,
+  "chunk_bytes": 43481,
+  "prompt_bytes": 350,
+  "events": 122
+ },
+ {
+  "session_id": "session-9d15d4b3-1a3a-463a-9b43-0a9bb7254a9f",
+  "date": "2026-12-15T12:56:55.078000+00:00",
+  "title": null,
+  "chunks": 0,
+  "chunk_bytes": 0,
+  "prompt_bytes": 0,
+  "events": 0
+ },
+ {
+  "session_id": "session-a12f9eb0-eec8-4f5c-b343-44d02550575a",
+  "date": "2026-12-15T10:11:32.581000+00:00",
+  "title": "android-device-check. По adb : мод",
+  "chunks": 1,
+  "chunk_bytes": 18144,
+  "prompt_bytes": 313,
+  "events": 38
+ },
+ {
+  "session_id": "session-a340db0d-7bfd-469c-b3b8-54fd90f5be66",
+  "date": "2026-12-18T15:30:30.315000+00:00",
+  "title": "# РОЛЬ Ты — автор",
+  "chunks": 1,
+  "chunk_bytes": 33307,
+  "prompt_bytes": 6562,
+  "events": 54
+ },
+ {
+  "session_id": "session-b311d1f7-c6df-4958-99b3-fd551973dd9f",
+  "date": "2026-12-21T20:20:04.838000+00:00",
+  "title": "Создай навык DeepSeek Harness",
+  "chunks": 1,
+  "chunk_bytes": 40483,
+  "prompt_bytes": 5804,
+  "events": 83
+ },
+ {
+  "session_id": "session-c648fd42-0d8d-4370-8eae-9133435f9784",
+  "date": "2026-12-23T13:45:32.290000+00:00",
+  "title": "Роль: ты — senior Flutter-раз",
+  "chunks": 1,
+  "chunk_bytes": 47217,
+  "prompt_bytes": 6862,
+  "events": 82
+ },
+ {
+  "session_id": "session-cedd3f50-c69a-4869-922c-e3a7e2688c2c",
+  "date": "2026-12-16T07:03:10.495000+00:00",
+  "title": "Создай плагин (bundle) дл",
+  "chunks": 1,
+  "chunk_bytes": 51203,
+  "prompt_bytes": 6217,
+  "events": 125
+ },
+ {
+  "session_id": "session-d18d2abe-d554-42d7-af84-d19968dd6327",
+  "date": "2026-12-15T12:31:30.035000+00:00",
+  "title": "Задача: установить пл",
+  "chunks": 1,
+  "chunk_bytes": 20280,
+  "prompt_bytes": 4829,
+  "events": 31
+ },
+ {
+  "session_id": "session-d919b3e0-aa27-422c-9b61-85a09e3092e5",
+  "date": "2026-12-23T07:23:52.755000+00:00",
+  "title": "Pre release 2.4.3 нужно убрат",
+  "chunks": 1,
+  "chunk_bytes": 48169,
+  "prompt_bytes": 159,
+  "events": 99
+ },
+ {
+  "session_id": "session-ded01dac-a3e0-436e-9463-badeb718d405",
+  "date": "2026-12-16T20:16:20.437000+00:00",
+  "title": null,
+  "chunks": 0,
+  "chunk_bytes": 0,
+  "prompt_bytes": 0,
+  "events": 0
+ },
+ {
+  "session_id": "session-e270793a-19b1-49a2-b2f4-f38596b08b4b",
+  "date": "2026-12-16T21:31:03.796000+00:00",
+  "title": "Задача: исправить оши",
+  "chunks": 1,
+  "chunk_bytes": 32654,
+  "prompt_bytes": 3898,
+  "events": 49
+ },
+ {
+  "session_id": "session-e9ccf6ca-d384-4355-bce6-5fdb32f2e646",
+  "date": "2026-12-21T10:27:14.585000+00:00",
+  "title": "у меня в браузере Comet",
+  "chunks": 1,
+  "chunk_bytes": 157369,
+  "prompt_bytes": 286,
+  "events": 466
+ },
+ {
+  "session_id": "session-ed736ca0-4fd9-4818-b77b-d3e38abc6aec",
+  "date": "2026-12-23T11:29:36.490000+00:00",
+  "title": "mneko attach → AGENTS.md",
+  "chunks": 1,
+  "chunk_bytes": 42636,
+  "prompt_bytes": 26,
+  "events": 153
+ },
+ {
+  "session_id": "session-fc337c55-1fc7-46cf-b399-eb6f91df5660",
+  "date": "2026-12-21T07:40:40.669000+00:00",
+  "title": "Ты — главный агент-ор",
+  "chunks": 1,
+  "chunk_bytes": 64814,
+  "prompt_bytes": 6563,
+  "events": 55
+ }
+]

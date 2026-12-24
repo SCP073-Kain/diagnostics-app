@@ -1,0 +1,91 @@
+[bash] df -h /System/Volumes/Data | tail -1; mkdir -p ~/Cleanup_Quarantine/2026-12-21 ~/Cleanup_Archive; command -v zstd tar gzip shasum; ls ~/.gradle ~/.cache 2>/dev/null
+
+[bash] rm -rf ~/Downloads/phone_intake_flutter/.dart_tool/flutter_build \
+  ~/Downloads/phone_intake_flutter/build \
+  ~/.gradle/caches ~/.gradle/wrapper \
+  ~/.cache/uv ~/.cache/codex-runtimes \
+  ~/Library/Developer/Xcode/DerivedData \
+  ~/.npm ~/.unsloth/llama.cpp/build \
+  ~/Downloads/phone_intake_flutter/android/.gradle
+echo "exit=$?"; df -h /System/Volumes/Data | tail -1
+
+[bash] brew cleanup 2>/dev/null | tail -3
+rm -rf "$HOME/.npx" 2>/dev/null
+rm -rf ~/Library/Caches/@deepseek-aidsh-desktop-updater \
+  ~/Library/Caches/kimi ~/Library/Caches/yandexmusic-updater \
+  "$HOME/Downloads/dsh-session-session-7ef013fe-4424-48bd-90a7-e3a1e508efb6 2" \
+  ~/Downloads/VSCode-darwin-arm64.dmg \
+  ~/Downloads/deepseek-harness-0.2.2-rc.5-mac-arm64.dmg \
+  "$HOME/Downloads/Install Teamfight Tactics.zip" \
+  "$HOME/Downloads/Install Teamfight Tactics.app" \
+  ~/Downloads/diagnostics-1.1.5-macos-aarch64.dmg \
+  ~/Downloads/ChatGPTInstaller.dmg
+echo "exit=$?"
+find ~ -name .DS_Store -typ
+
+[bash] ls ~/Downloads/phone_intake_flutter/dist/; ls ~/Downloads/phone_intake_flutter/dist/archive ~/Downloads/phone_intake_flutter/dist/release 2>/dev/null; du -sh ~/Downloads/phone_intake_flutter/dist/* | sort -hr | head -25
+
+[bash] cd ~/Downloads/phone_intake_flutter/dist
+tar -cf - archive release release-1.1.2 release-1.1.5 release-1.1.6 release-1.2.0-beta.1 release-1.2.0-beta.2 release-1.2.0-beta.4 notes-1.2.0-beta.1.md ota-diag phone | zstd -19 -T0 -o ~/Cleanup_Archive/diagnostics-dist-old-1.0.x-1.2.x.tar.zst
+echo "tar exit=$?"; ls -lh ~/Cleanup_Archive/
+tar -I zstd -tf ~/Cleanup_Archive/diagnostics-dist-old-1.0.x-1.2.x.tar.zst | wc -l
+
+[bash] zstd -t ~/Cleanup_Archive/diagnostics-dist-old-1.0.x-1.2.x.tar.zst && echo ZSTD_OK
+tar --zstd -tf ~/Cleanup_Archive/diagnostics-dist-old-1.0.x-1.2.x.tar.zst | wc -l
+tar --zstd -tf ~/Cleanup_Archive/diagnostics-dist-old-1.0.x-1.2.x.tar.zst | head -5
+
+[bash] cd ~/Downloads/phone_intake_flutter/dist
+rm -rf archive release release-1.1.2 release-1.1.5 release-1.1.6 release-1.2.0-beta.1 release-1.2.0-beta.2 release-1.2.0-beta.4 notes-1.2.0-beta.1.md ota-diag phone \
+  release-1.3.0 release-1.3.1 release-1.3.2 release-2.0.0 release-2.1.0 release-2.1.0-beta.1 release-2.2.0-beta.1 release-2.3.0 release-2.3.1 \
+  android macos
+cd ../logs && rm -rf qa ci-run7 ota-diag launch-frames-after launch-frames-before shots-* intro-frames *.log *.mp4 *.png 2>/dev/null
+mv ~/Downloads/dist-artifacts-0.2.1.tar.gz ~/Cleanup_Archive/
+rm -rf ~/Downloads/dist-artifacts-0.2
+
+[bash] Q=~/Cleanup_Quarantine/2026-12-21
+mkdir -p "$Q/Desktop" "$Q/Documents" "$Q/dsh-profile"
+mv ~/Desktop/VK.imazingapp "$Q/Desktop/" 
+mv "$HOME/Desktop/Удаленное из стора" "$Q/Desktop/" 2>/dev/null
+mv "$HOME/Documents/Omni Recover2024-04-24" "$Q/Documents/" 2>/dev/null
+mv ~/.dsh/profiles/desktop.backup-2026-12-15 "$Q/dsh-profile/" 2>/dev/null
+ls -R "$Q" | head -20; df -h /System/Volumes/Data | tail -1
+
+[write] # Cleanup Report — 2026-12-21
+
+Свободно было: **16 Ги** → стало: **~57 Ги** (том Data: 184 Ги → 142 Ги занято).
+
+## Удалено напрямую (пересобираемое / не нужное)
+
+| Что | Путь | Размер |
+|---|---|---|
+| Flutter build-кэш | ~/Downloads/phone_intake_flutter/.dart_tool/flutter_build | 15 ГБ |
+| Flutter build | ~/Downloads/phone_intake_flutter/build | 10 ГБ |
+| Gradle кэши + wrapper | ~/.gradle/caches, ~/.gradle/wrapper | 6.3 ГБ |
+| uv + codex-runtimes | ~/.cache/uv, ~/.cache/codex-runtimes | 2.5 ГБ |
+| Xcode DerivedData | ~/Library/Developer/Xcode/DerivedData | 1.0 ГБ |
+| npm-кэш | ~/.npm | 0.67 
+
+[bash] brew install oxipng jpegoptim 2>&1 | tail -3; command -v oxipng jpegoptim
+
+[bash] du -sh ~/.unsloth/* 2>/dev/null | sort -hr | head; ls ~/.unsloth 2>/dev/null
+
+[bash] ls ~/.unsloth/studio 2>/dev/null | head; ls ~/.unsloth/studio/.venv/lib/python*/site-packages 2>/dev/null | head -5; cat ~/.unsloth/studio/*.json 2>/dev/null | head -20
+
+[bash] cd ~/Downloads
+oxipng -o 2 --strip safe -q IDG_20260829_221650_887.png "IDG_20260829_221650_887 вар 2.png" IMG_3462.png 2.png 1.png generated-image.png "generated-image(sonnet).png" "generated-image(GPT).png" "IMG_20261020_191411_905(3).png" ya-music-1796142124873.png 2>&1 | tail -3
+mkdir -p ~/Cleanup_Quarantine/2026-12-21/Downloads
+cp IMG_2092.jpeg ~/Cleanup_Quarantine/2026-12-21/Downloads/ && jpegoptim -m85 IMG_2092.jpeg
+ls -lh IDG_20260829_221650_887.png "IDG_20260829_221650_887 вар 2.png" IMG_3462.png 1.png 2.png IMG_2092.jpeg | awk '{print $5, $9}'
+df -h /System/Volumes/Data | tail -1
+
+[bash] cd ~/Downloads; ls -lh "IDG_20260829_221650_887 вар 2.png"; shasum -a 256 "IDG_20260829_221650_887" | cut -c1-16; file "IDG_20260829_221650_887"
+
+[bash] ls -lh ~/Downloads/IDG* 2>/dev/null
+
+[bash] rm -rf ~/.unsloth; echo "exit=$?"; du -sh ~/.ollama; df -h /System/Volumes/Data | tail -1
+
+[edit] {"file_path":"/Users/diotim/Cleanup_Report_2026-12-21.md","new_string":"| .DS_Store | ~/, вне ~/Library (1062 файла) | 45 МБ |\n| Unsloth Studio | ~/.unsloth (studio, llama.cpp, whisper.cpp, audio.cpp) | ~5.1 ГБ (по запросу пользователя 2026-12-21; ~/.ollama не тронут) |\n\n### Сжатие медиа (2026-12-21)\noxipng (без потерь) + jpegoptim -m85: PNG в ~/Downloads суммарно ~−18 МБ (IDG 50→43, 55.7→47, IMG_3462 6.2→5.4 МБ и др.); IMG_2092.jpeg 1.9→1.1 МБ, оригинал в карантине. DNG-исходники и IDG-экспорты — оставлены на ручной просмотр. Установлены oxipng и jpegoptim (brew).","old_string":"| .DS_Sto
+
+[bash] du -xhd 1 /System/Volumes/Data 2>/dev/null | sort -hr | head -15; echo ---; du -xhd 1 /private/var 2>/dev/null | sort -hr | head -12; echo ---; du -xhd 1 /Library 2>/dev/null | sort -hr | head -12; echo ---; du -sh /Applications /opt/homebrew /private/tmp /usr/local 2>/dev/null
+
+[bash] du -xhd 1 /Applications 2>/dev/null | sort -hr | head -15; echo ---; du -xhd 1 /private/var/folders /private/var/db 2>/dev/null | sort -hr | head -15; echo ---; ls -lh /private/var/vm; echo ---; du -xhd 1 /System/Volumes/Data/System 2>/dev/null | sort -hr | head -5; du -xhd 1 "/System/Volumes/Data/System/Library" 2>/dev/null | sort -hr | head -6; echo ---; du -xhd 1 /private/tmp 2>/dev/null | sort -hr | head -8

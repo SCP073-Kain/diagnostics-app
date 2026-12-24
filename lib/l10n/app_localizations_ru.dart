@@ -2083,4 +2083,44 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get bottomBarHandleHint =>
       'Потяните панель вниз, чтобы свернуть, или вверх, чтобы развернуть. Двойное касание переключает панель.';
+
+  @override
+  String deviceHeaderConnected(int count) {
+    return 'Подключено устройств: $count';
+  }
+
+  @override
+  String get deviceNamePending => 'Определение модели…';
+
+  @override
+  String get deviceStatusLoading => 'Получение данных…';
+
+  @override
+  String get deviceStatusReady => 'Данные получены';
+
+  @override
+  String get deviceStatusProbeMissing => 'Зонд не установлен';
+
+  @override
+  String get deviceStatusDisconnected => 'Устройство отключилось';
+
+  @override
+  String get deviceStatusError => 'Не удалось получить данные';
+
+  @override
+  String get deviceUpdatedJustNow => 'обновлено только что';
+
+  @override
+  String deviceUpdatedAgo(int count) {
+    return 'обновлено $count с назад';
+  }
+
+  @override
+  String get deviceUnknownValue => 'н/д';
+
+  @override
+  String get deviceStatusStale => 'данные устарели';
+
+  @override
+  String get journalSearchHintShort => 'Поиск по модели…';
 }

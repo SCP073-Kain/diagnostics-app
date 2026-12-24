@@ -1,0 +1,1153 @@
+[bash] ls /Users/diotim/Downloads/phone_intake_flutter && git -C /Users/diotim/Downloads/phone_intake_flutter status --short --branch && git -C /Users/diotim/Downloads/phone_intake_flutter log --oneline -5
+
+[bash] ls docs docs/regression 2>/dev/null | head -60 && echo --- && wc -l lib/widgets/device_section.dart lib/widgets/glass_surface.dart lib/theme/*.dart
+
+[bash] git -C /Users/diotim/Downloads/phone_intake_flutter branch -a && ls test | head -40
+
+[bash] head -120 README.md && echo ===== && head -150 docs/DESIGN-SYSTEM.md
+
+[bash] git -C /Users/diotim/Downloads/phone_intake_flutter checkout -b feat/device-layout-wide
+
+[bash] grep -n "deviceSectionTitle\|deviceExportDiagnostics\|deviceExportJson\|deviceIssue\|deviceRefresh\|deviceRingCharge\|deviceChipError\|deviceRetry\|deviceUnavailableGroup" lib/l10n/app_ru.arb | head -30; echo ===; ls lib/l10n
+
+[bash] sed -n 1,214p lib/theme/liquid_glass_theme.dart
+
+[bash] grep -rn "GlassSurfaceButton(" lib/ | grep -v glass_surface.dart | head; echo ===; grep -rn "deviceSection\|_SummaryPanel\|DeviceInfoCards\|DiagnosticsExportButton\|DeviceFirmwarePane" test/ lib/app.dart | head -40
+
+[bash] sed -n 2300,2430p lib/app.dart
+
+[bash] grep -rn "deviceSection\|DeviceInfoCards\|device-summary\|deviceRowManufacturer\|deviceRowOs\b" test/ --include=*.dart -l; echo ===; ls test/widgets test/goldens 2>/dev/null | head -40; echo ===; grep -rn "320\|maxWidth >= 900" lib/widgets/device_section.dart test/ --include=*.dart | head
+
+[bash] sed -n 1,60p lib/app.dart | grep -n import; echo ===; grep -n "_deviceDetector\b" lib/app.dart | head -5; echo ===; sed -n 2430,2480p lib/app.dart; echo === SCREENPADDING; grep -n "_screenScrollPadding" lib/app.dart | head -3; sed -n "$(grep -n 'EdgeInsets _screenScrollPadding' lib/app.dart | cut -d: -f1),+40p" lib/app.dart
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/theme/app_dimens.dart","new_string":"  // ── Device screen layout («Устройство») ──────────────────────────────────\n  /// ≥: the summary panel rides on the right of the device cards («Информация»\n  /// pane); below it the summary is a compact strip above the cards.\n  static const double deviceSummaryBreakpoint = 900;\n\n  /// ≥: the whole «Информация» pane takes the full screen width and the\n  /// summary plus «Прошивка» move into a right-hand rail\n  /// ([deviceRailWidth]) instead of the 50/50 two-pane split.\n  static const 
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"import '../l10n/app_localizations.dart';\nimport '../models/device.dart';\nimport '../services/device/adb_binary.dart';\nimport '../services/device/android_provider.dart';\nimport '../services/device/battery_probe.dart';\nimport '../services/device/battery_probe_service.dart';\nimport '../services/device/device_detector.dart';\nimport '../services/device/device_log.dart';\nimport '../services/device/diagnostics_report.dart';\nimport '../services/device/device_provider.dart';\nimport '../se
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"  /// Battery probe lifecycle (install/run/read/uninstall). Null disables\n  /// the probe entirely — widget tests stay adb-free by default; production\n  /// passes [BatteryProbeService.production] from app.dart.\n  final BatteryProbeService? probeService;\n\n  /// «Прошивка» pane shown inside the right-hand rail under the summary on\n  /// very wide windows (≥ [AppDimens.deviceRailBreakpoint]). Null keeps the\n  /// two-pane split owned by the screen (app.dart). The pane widget stays\n  
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"        final devices = widget.detector.devices;\n        if (devices.isEmpty && widget.firmwareAside == null) {\n          return AppSection(\n            id: 'device-info',\n            title: l10n.deviceSectionTitle,\n            child: DeviceEmptyState(\n              icon: Icons.usb,\n              title: l10n.deviceEmptyTitle,\n              body: l10n.deviceEmptyBody,\n            ),\n          );\n        }\n        final theme = Theme.of(context);\n        // Heading: the pane tit
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"        // The summary panel rides on the right on wide windows; on narrow\n        // ones it becomes a strip under the cards. On very wide windows\n        // (≥ deviceRailBreakpoint) the whole «Информация» pane takes the\n        // screen width and the summary plus «Прошивка» share a right-hand\n        // rail, so the cards stop losing half the window to an almost-empty\n        // firmware pane.\n        return LayoutBuilder(\n          builder: (context, constraints) {\n            
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"                  for (final device in devices)\n                    _DeviceCard(\n                      device: device,\n                      stats: _stats[device.key],\n                      loading: _loading.contains(device.key),\n                      onRefresh: () => unawaited(_refresh(device)),\n                      groupsInRow: groupsInRow,\n                      probeControl:","old_string":"                  for (final device in devices)\n                    _DeviceCard(\n       
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"        // Cards depend on the window width (groups in a row on very wide\n        // windows), so they build inside the [LayoutBuilder].\n        Widget cardsColumnFor(bool groupsInRow) => devices.isEmpty\n            ? AppSection(\n                id: 'device-info',\n                title: null,\n                child: DeviceEmptyState(\n                  icon: Icons.usb,\n                  title: l10n.deviceEmptyTitle,\n                  body: l10n.deviceEmptyBody,\n                ),\n
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"            final width = constraints.maxWidth;\n            final wide = width >= AppDimens.deviceSummaryBreakpoint;\n            final groupsInRow = width >= AppDimens.deviceGroupsRowBreakpoint;\n            final cardsColumn = cardsColumnFor(groupsInRow);","old_string":"            final width = constraints.maxWidth;\n            final wide = width >= AppDimens.deviceSummaryBreakpoint;\n            final groupsInRow = width >= AppDimens.deviceGroupsRowBreakpoint;"}
+
+[bash] grep -n "class _DeviceCard" lib/widgets/device_section.dart
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"  const _DeviceCard({\n    required this.device,\n    required this.stats,\n    required this.loading,\n    required this.onRefresh,\n    this.groupsInRow = false,\n    this.probeControl,\n  });\n\n  final DeviceIdentity device;\n  final DeviceStats? stats;\n  final bool loading;\n  final VoidCallback onRefresh;\n\n  /// Very wide window: the three groups («Общее / Батарея / Память и сеть»)\n  /// share one row instead of stacking, so the extra card width turns into\n  /// visible data ins
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"    return [\n      // Manufacturer and OS live in the header's compact key-fields line;\n      // «Общее» keeps the identity and connectivity rows.\n      _RowGroup(l10n.deviceGroupGeneral, [\n        _DeviceRow(\n          l10n.deviceRowId,\n          device.id,\n          field: 'serial',\n          copyable: true,\n        ),","old_string":"    return [\n      _RowGroup(l10n.deviceGroupGeneral, [\n        _DeviceRow(\n          l10n.deviceRowManufacturer,\n          stats?.manufacturer
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"/// Localized wording of a statistics-source failure, null when the source\n/// did not report an error. Shared by the value rows, the header key fields\n/// and the summary tiles so «—» never hides its reason.\nString? _statsReasonText(AppLocalizations l10n, StatsUnavailableReason? reason) =>\n    switch (reason) {\n      null => null,\n      StatsUnavailableReason.adbNotFound => l10n.deviceReasonAdbNotFound,\n      StatsUnavailableReason.notAuthorized => l10n.deviceReasonNotAuthorized,\n
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"    final reason =\n        stats?.unavailable[source] ??\n        (stats == null ? null : StatsUnavailableReason.notSupported);\n    if (reason == null) return l10n.deviceUnavailable;\n    return '${l10n.deviceUnavailable} · ${_statsReasonText(l10n, reason)}';\n  }\n\n  String _ramValue(DeviceStats? stats, AppLocalizations l10n) {","old_string":"    final reason =\n        stats?.unavailable[source] ??\n        (stats == null ? null : StatsUnavailableReason.notSupported);\n    if (reason 
+
+[bash] grep -n "_reasonText\|_osValue" lib/widgets/device_section.dart
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"        return '${l10n.deviceUnavailable} · ${_statsReasonText(l10n, reason)}';","old_string":"        return '${l10n.deviceUnavailable} · ${_reasonText(l10n, reason)}';"}
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"  String _batteryValue(DeviceStats? stats, AppLocalizations l10n) {","old_string":"  String _osValue(DeviceStats? stats, AppLocalizations l10n) {\n    final parts = <String>[\n      if (stats?.osVersion != null) stats!.osVersion!,\n      if (stats?.osSdk != null) 'API ${stats!.osSdk!}',\n    ];\n    return parts.isEmpty\n        ? _notAvailable(l10n, stats, 'getprop')\n        : parts.join(' · ');\n  }\n\n  String _batteryValue(DeviceStats? stats, AppLocalizations l10n) {"}
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"/// Compact key-fields line in the device header: the manufacturer and the\n/// OS version sit right under the model, so the «Общее» group no longer has\n/// to be scrolled into view for the basics. Unavailable values show «—»\n/// with a tooltip carrying the failure reason.\nclass _DeviceKeyFields extends StatelessWidget {\n  const _DeviceKeyFields({required this.device, required this.stats});\n\n  final DeviceIdentity device;\n  final DeviceStats? stats;\n\n  @override\n  Widget build(Bu
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/app_notice.dart","new_string":"/// Colored hint/notice row: the journal's `_notice` extracted into a shared\n/// widget so «Устройство» guidance rows use the same surface, radius, icon\n/// and paddings (no parallel implementations).\nclass AppNotice extends StatelessWidget {\n  const AppNotice({\n    required this.color,\n    required this.text,\n    this.actionLabel,\n    this.onAction,\n    super.key,\n  });\n\n  final Color color;\n  final String text;\n\n  /// Optional inline action (e.g. «Обновить» on a critical issue
+
+[bash] grep -n "class _SummaryCard\|class _SummaryTile\|class _SummaryPanel\|class _BatteryHealthRing" lib/widgets/device_section.dart
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"  @override\n  Widget build(BuildContext context) {\n    final l10n = AppLocalizations.of(context);\n    final theme = Theme.of(context);\n    // The ring prefers the MEASURED wear; when the device does not give it\n    // (and it cannot be computed from two measured capacities), the ring\n    // falls back to the CURRENT charge — explicitly labelled as such, so a\n    // fallback figure is never mistaken for battery health.\n    final wear = stats?.batteryWearPercent;\n    final level = s
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"                            tooltip: _statsReasonText(\n                              l10n,\n                              unavailable?['battery'] ?? unavailable?['sysfs'],\n                            ),","old_string":"                            tooltip:\n                                _statsReasonText(\n                                  l10n,\n                                  unavailable?['battery'] ??\n                                      unavailable?['sysfs'],\n                    
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"/// One summary tile: the label over the animated value. A value the device\n/// does not report shows the shared «—» marker with a tooltip carrying the\n/// failure reason, so every summary card reads the same way.\nclass _SummaryTile extends StatelessWidget {\n  const _SummaryTile({required this.label, this.value, this.tooltip});\n\n  final String label;\n  final String? value;\n\n  /// Failure reason shown as the tooltip over the «—» marker; null when the\n  /// value is present or the 
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"  @override\n  Widget build(BuildContext context) {\n    final l10n = AppLocalizations.of(context);\n    final mode = GlassModeScope.of(context);\n    return Row(\n      mainAxisSize: MainAxisSize.min,\n      children: [\n        GlassSurfaceButton(\n          mode: mode,\n          quality: LiquidGlassTheme.scrollingContentQuality,\n          height: AppDimens.controlHeight,\n          padding: const EdgeInsets.symmetric(horizontal: AppTokens.space4),\n          semanticLabel: l10n.device
+
+[bash] sed -n 2364,2410p lib/app.dart
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/app.dart","new_string":"                builder: (context, constraints) {\n                  final twoPanes = constraints.maxWidth >= 900;\n                  if (twoPanes) {\n                    // Very wide windows (≥ deviceRailBreakpoint): the\n                    // «Информация» pane takes the full width (device cards\n                    // stop losing half the window to an almost-empty\n                    // «Прошивка» pane) and the summary + «Прошивка» share a\n                    // right-hand rail. When a Recovery/DFU iPho
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/app.dart","new_string":"                  if (twoPanes) {\n                    // Very wide windows (≥ deviceRailBreakpoint): the\n                    // «Информация» pane takes the full width (device cards\n                    // stop losing half the window to an almost-empty\n                    // «Прошивка» pane) and the summary + «Прошивка» share a\n                    // right-hand rail. When a Recovery/DFU iPhone needs the\n                    // full restore flow, the classic 50/50 two-pane split\n                    // sta
+
+[bash] dart format lib/widgets/device_section.dart lib/widgets/app_notice.dart lib/theme/app_dimens.dart lib/app.dart 2>&1 | tail -3 && flutter analyze 2>&1 | tail -15
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"  const DeviceInfoCards({\n    required this.detector,\n    this.statsProvider,\n    this.exportSave,\n    this.probeService,\n    this.firmwareAside,\n    super.key,\n  });","old_string":"  const DeviceInfoCards({\n    required this.detector,\n    this.statsProvider,\n    this.exportSave,\n    this.probeService,\n    super.key,\n  });"}
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"import 'glass_surface.dart' show GlassModeScope, GlassSurfaceButton;","old_string":"import 'glass_surface.dart' show GlassModeScope;"}
+
+[bash] flutter analyze 2>&1 | tail -8
+
+[bash] flutter test test/widgets/device_section_test.dart 2>&1 | tail -40
+
+[bash] flutter test test/widgets/device_section_test.dart --plain-name "wear ring keeps its percent" 2>&1 | grep -A 25 "EXCEPTION CAUGHT\|Expected\|Actual" | head -80
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"    final issue = device.issue;\n    Widget groupPane(int index) => _StaggeredEntrance(\n      index: index + 1,\n      child: Padding(\n        padding: const EdgeInsets.only(bottom: AppTokens.space4),\n        child: AppSection(\n          id: 'device-${device.key}-group-$index',\n          title: visible[index].title,","old_string":"    final issue = device.issue;\n    Widget groupPane(int index) => _StaggeredEntrance(\n      index: index,\n      child: Padding(\n        padding: const 
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"          if (groupsInRow)\n            Row(\n              crossAxisAlignment: CrossAxisAlignment.start,\n              children: [\n                for (var i = 0; i < visible.length; i++)\n                  Expanded(child: groupPane(i)),\n              ],\n            )\n          else\n            for (var i = 0; i < visible.length; i++) groupPane(i),","old_string":"          if (groupsInRow)\n            Row(\n              crossAxisAlignment: CrossAxisAlignment.start,\n              
+
+[bash] flutter test test/widgets/device_section_test.dart 2>&1 | grep -E "^\d+:|Expected|Actual|test description" | head -40
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    // «недоступно · adb не найден в приложении» on every statistics row\n    // (9 after the battery/memory regroup; the identification rows use the\n    // «—» placeholder instead, and the OS row moved to the header key\n    // fields, which show «—» with a tooltip rather than a full marker).\n    expect(\n      find.text(\n        '${l10n.deviceUnavailable} · ${l10n.deviceReasonAdbNotFound}',\n      ),\n      findsNWidgets(9),\n    );","old_string":"    // «недоступно · adb не най
+
+[bash] flutter test test/widgets/device_section_test.dart 2>&1 | tail -3
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"      expect(find.text(l10n.deviceChipError), findsOneWidget);\n      expect(find.text(l10n.deviceRetry), findsOneWidget);\n      // The ring center «—» plus the empty summary tiles share the marker.\n      expect(find.text('—'), findsWidgets);\n    },\n  );\n\n  testWidgets('critical issue notice sits under the header and refreshes', (\n    tester,\n  ) async {\n    _CountingProvider.calls = 0;\n    final detector = DeviceDetector();\n    detector.setTrustProbe(null);\n    detector.
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    await tester.pumpWidget(\n      _host(\n        DeviceInfoCards(\n          detector: detector,\n          statsProvider: const _StubProvider(),\n          firmwareAside: const Text('firmware-rail-stub'),\n        ),\n      ),\n    );\n    await tester.pumpAndSettle();\n    final l10n = AppLocalizations.of(\n      tester.element(find.byType(DeviceInfoCards)),\n    );","old_string":"    await tester.pumpWidget(\n      _host(\n        DeviceInfoCards(\n          detector: detector,
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    await tester.pumpWidget(\n      _host(DeviceInfoCards(detector: detector, statsProvider: const _StubProvider())),\n    );\n    await tester.pumpAndSettle();\n    final l10n = AppLocalizations.of(\n      tester.element(find.byType(DeviceInfoCards)),\n    );\n    // Below the wide breakpoint the groups stack vertically.","old_string":"    await tester.pumpWidget(\n      _host(DeviceInfoCards(detector: detector, statsProvider: const _StubProvider())),\n    );\n    await tester.pumpA
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    // The «Прошивка» pane lives in the right rail, to the right of the\n    // summary, instead of stealing half the window.\n    final firmware = tester.getCenter(find.text('firmware-rail-stub'));\n    final ring = tester.getCenter(find.text(l10n.deviceSectionTitle));\n    expect(firmware.dx, greaterThan(ring.dx));","old_string":"    // The «Прошивка» pane lives in the right rail, to the right of the\n    // summary, instead of stealing half the window.\n    final firmware = tester
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"import 'package:phone_intake_flutter/services/device/usbmuxd_source.dart';\nimport 'package:phone_intake_flutter/widgets/app_notice.dart';\nimport 'package:phone_intake_flutter/widgets/glass_surface.dart'\n    show GlassSurfaceButton;\nimport 'package:phone_intake_flutter/widgets/restore_pane.dart';","old_string":"import 'package:phone_intake_flutter/services/device/usbmuxd_source.dart';\nimport 'package:phone_intune_flutter/widgets/app_notice.dart';\nimport 'package:phone_intake_flu
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"import 'package:phone_intake_flutter/services/device/usbmuxd_source.dart';\nimport 'package:phone_intake_flutter/widgets/app_notice.dart';\nimport 'package:phone_intake_flutter/widgets/glass_surface.dart'\n    show GlassSurfaceButton;\nimport 'package:phone_intake_flutter/widgets/restore_pane.dart';","old_string":"import 'package:phone_intake_flutter/services/device/usbmuxd_source.dart';\nimport 'package:phone_intake_flutter/widgets/app_notice.dart';\nimport 'package:phone_intake_flu
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"/// Provider counting every stats round — the issue-notice refresh test\n/// asserts that the notice action triggers a new collection.\nclass _CountingProvider implements DeviceProvider {\n  const _CountingProvider();\n\n  static int calls = 0;\n\n  @override\n  Future<DeviceStats?> stats(DeviceIdentity device) async {\n    calls++;\n    return const DeviceStats(\n      manufacturer: 'HONOR',\n      osVersion: '16',\n      osSdk: '36',\n      batteryLevel: 80,\n      batteryCycles: 2
+
+[bash] flutter test test/widgets/device_section_test.dart 2>&1 | tail -30
+
+[bash] flutter test test/widgets/device_section_test.dart --plain-name "export actions are glass buttons" 2>&1 | grep -B3 -A12 "Expected\|Actual\|Which" | head -50; echo ====WIDE; flutter test test/widgets/device_section_test.dart --plain-name "very wide window" 2>&1 | grep -B3 -A12 "Expected\|Actual\|Which\|ambiguous" | head -40
+
+[bash] flutter test test/widgets/device_section_test.dart --plain-name "summary battery cards share one geometry" 2>&1 | grep -B2 -A8 "Expected\|Actual\|Which" | head -30
+
+[write] import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/core/locale_controller.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
+import 'package:phone_intake_flutter/services/device/device_detector.dart';
+import 'package:phone_intake_flutter/services/device/device_provider.dart';
+import 'package:phone_intake_flutter/widgets/device_section.dart';
+
+import 'device_section_test.dart' show _StubProvider;
+
+class _AdbLine {
+  const _AdbLine();
+}
+
+Future<void> main() async {
+  final detector = DeviceDe
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    // The buttons share the heading row with the pane title, right of it.\n    final title = tester.getTopRight(find.text(l10n.deviceSectionTitle)).dy;\n    final button = tester.getTopRight(\n      find.text(l10n.deviceExportDiagnostics),\n    ).dy;\n    // ignore: avoid_print\n    print(\n      'DEBUG titleRect=${tester.getRect(find.text(l10n.deviceSectionTitle))} '\n      'btnRect=${tester.getRect(find.text(l10n.deviceExportDiagnostics))}',\n    );\n    expect(button, closeTo(tit
+
+[bash] flutter test test/widgets/device_section_test.dart --plain-name "export actions are glass buttons" 2>&1 | grep "DEBUG\|Expected\|Actual" | head
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"        // Heading: the pane title with the export actions as glass buttons\n        // on the same line, right-aligned (plan item 4). Wrap keeps the\n        // single line on wide windows and drops the buttons below the title\n        // instead of overflowing on a narrow phone.\n        final heading = Wrap(\n          alignment: WrapAlignment.spaceBetween,\n          crossAxisAlignment: WrapCrossAlignment.center,\n          runSpacing: AppTokens.space2,\n          children: [\n        
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"import 'package:phone_intake_flutter/services/device/usbmuxd_source.dart';\nimport 'package:phone_intake_flutter/widgets/app_notice.dart';\nimport 'package:phone_intake_flutter/widgets/app_section.dart';\nimport 'package:phone_intake_flutter/widgets/glass_surface.dart'\n    show GlassSurfaceButton;\nimport 'package:phone_intake_flutter/widgets/restore_pane.dart';","old_string":"import 'package:phone_intake_flutter/services/device/usbmuxd_source.dart';\nimport 'package:phone_intake_fl
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"/// Finds the group/summary section by its stable [AppSection] identity —\n/// plain text finders would also match the muted header summaries.\nFinder sectionById(String id) => find.byWidgetPredicate(\n  (widget) => widget is AppSection && widget.id == id,\n);\n\nvoid main() {","old_string":"void main() {"}
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    // Both export actions render as glass surfaces, not bare TextButtons.\n    expect(find.byType(GlassSurfaceButton), findsNWidgets(2));\n    expect(find.text(l10n.deviceExportDiagnostics), findsOneWidget);\n    expect(find.text(l10n.deviceExportJson), findsOneWidget);\n    // The buttons share the heading line with the pane title, right of it\n    // (a wide surface — at phone width the heading wraps by design).\n    await tester.binding.setSurfaceSize(const Size(1400, 900));\n   
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    // Both cards show the same tile set: every summary card carries the\n    // «Циклы / Температура / Напряжение» rows, missing values as «—».\n    final context = tester.element(find.byType(DeviceInfoCards));\n    final l10n = AppLocalizations.of(context);\n    final summarySections = find.byWidgetPredicate(\n      (widget) => widget is AppSection && widget.id.startsWith('device-summary'),\n    );\n    expect(find.descendant(of: summarySections, matching: find.text(l10n.deviceRowC
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    // The three groups of one device share one row: same vertical center.\n    final general = tester.getCenter(sectionById('device-*-group-*').first);\n    // Group sections are identified by their title inside the card; scope\n    // the lookup to the AppSection headers (the summary uses model titles).\n    Finder groupTitle(String title) => find.byWidgetPredicate(\n      (widget) => widget is AppSection && widget.title == title,\n    );\n    final general = tester.getCenter(group
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    // The three groups of one device share one row: same vertical center.\n    // Group sections are found by their [AppSection] title — plain text\n    // finders would also match the summary header summaries.\n    Finder groupTitle(String title) => find.byWidgetPredicate(\n      (widget) => widget is AppSection && widget.title == title,\n    );","old_string":"    // The three groups of one device share one row: same vertical center.\n    final general = tester.getCenter(sectionByI
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    // Below the wide breakpoint the groups stack vertically.\n    Finder groupTitle(String title) => find.byWidgetPredicate(\n      (widget) => widget is AppSection && widget.title == title,\n    );\n    final general = tester.getCenter(groupTitle(l10n.deviceGroupGeneral));\n    final battery = tester.getCenter(groupTitle(l10n.deviceGroupBattery));\n    expect(general.dy, lessThan(battery.dy));\n    expect(general.dx, closeTo(battery.dx, 0.5));","old_string":"    // Below the wide b
+
+[bash] flutter test test/widgets/device_section_test.dart 2>&1 | tail -20
+
+[bash] flutter test test/widgets/device_section_test.dart --plain-name "very wide window" 2>&1 | grep -B4 -A14 "Expected\|Actual\|RangeError\|assertion" | head -60
+
+[bash] sed -n 1740,1775p lib/widgets/device_section.dart
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"          const SizedBox(width: AppTokens.space3),\n          // Flexible: inside a groups-in-row pane the value cell is narrow\n          // and long values wrap instead of overflowing the row.\n          Flexible(\n            child: AnimatedSwitcher(","old_string":"          const SizedBox(width: AppTokens.space3),\n          AnimatedSwitcher("}
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"                : Tooltip(\n                    key: ValueKey('tooltip-${row.field ?? row.label}-$value'),\n                    message: provenance?.source ?? row.value,\n                    child: Text(\n                      value,\n                      style: monoStyle,\n                      textAlign: TextAlign.end,\n                    ),\n                  ),\n          ),\n          ),\n          const SizedBox(width: AppTokens.space2),","old_string":"                : Tooltip(\n 
+
+[bash] dart format lib/widgets/device_section.dart && flutter analyze 2>&1 | tail -4 && flutter test test/widgets/device_section_test.dart 2>&1 | tail -6
+
+[bash] rm /Users/diotim/Downloads/phone_intake_flutter/test/tmp_heading_probe_test.dart && flutter analyze 2>&1 | tail -3 && flutter test test/widgets/device_section_test.dart --plain-name "very wide window" 2>&1 | grep -B2 -A10 "Expected\|Actual\|Which\|overflowed" | head -40
+
+[bash] sed -n 490,515p test/widgets/device_section_test.dart
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    final general = tester.getCenter(groupTitle(l10n.deviceGroupGeneral));\n    final battery = tester.getCenter(groupTitle(l10n.deviceGroupBattery));\n    final memory = tester.getCenter(groupTitle(l10n.deviceGroupMemory));\n    // ignore: avoid_print\n    print(\n      'DEBUG general=$general battery=$battery memory=$memory '\n      'sectionRects=${tester\n          .widgetList(\n            find.byWidgetPredicate((w) => w is AppSection),\n          )\n          .whereType<AppSecti
+
+[bash] flutter test test/widgets/device_section_test.dart --plain-name "very wide window" 2>&1 | grep "DEBUG" | head -3
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    final general = tester.getTopLeft(groupTitle(l10n.deviceGroupGeneral));\n    final battery = tester.getTopLeft(groupTitle(l10n.deviceGroupBattery));\n    final memory = tester.getTopLeft(groupTitle(l10n.deviceGroupMemory));\n    // ignore: avoid_print\n    print(\n      'DEBUG general=$general battery=$battery memory=$memory '\n      'sectionRects=${tester\n          .widgetList(\n            find.byWidgetPredicate((w) => w is AppSection),\n          )\n          .whereType<AppSe
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    final general = tester.getTopLeft(groupTitle(l10n.deviceGroupGeneral));\n    final battery = tester.getTopLeft(groupTitle(l10n.deviceGroupBattery));\n    // ignore: avoid_print\n    print('DEBUG general=$general battery=$battery');\n    expect(general.dy, lessThan(battery.dy));","old_string":"    final general = tester.getCenter(groupTitle(l10n.deviceGroupGeneral));\n    final battery = tester.getCenter(groupTitle(l10n.deviceGroupBattery));\n    expect(general.dy, lessThan(batter
+
+[bash] flutter test test/widgets/device_section_test.dart 2>&1 | tail -6
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    final general = tester.getTopLeft(groupTitle(l10n.deviceGroupGeneral));\n    final battery = tester.getTopLeft(groupTitle(l10n.deviceGroupBattery));\n    final memory = tester.getTopLeft(groupTitle(l10n.deviceGroupMemory));\n    // Same top edge: the three sections sit side by side.","old_string":"    final general = tester.getTopLeft(groupTitle(l10n.deviceGroupGeneral));\n    final battery = tester.getTopLeft(groupTitle(l10n.deviceGroupBattery));\n    final memory = tester.getTo
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    final general = tester.getTopLeft(groupTitle(l10n.deviceGroupGeneral));\n    final battery = tester.getTopLeft(groupTitle(l10n.deviceGroupBattery));\n    expect(general.dy, lessThan(battery.dy));","old_string":"    final general = tester.getTopLeft(groupTitle(l10n.deviceGroupGeneral));\n    final battery = tester.getTopLeft(groupTitle(l10n.deviceGroupBattery));\n    // ignore: avoid_print\n    print('DEBUG general=$general battery=$battery');\n    expect(general.dy, lessThan(batt
+
+[bash] flutter analyze 2>&1 | tail -2 && flutter test 2>&1 | tail -5
+
+[bash] head -60 scripts/visual-regression.sh; echo ===; ls docs/regression/current | head
+
+[bash] scripts/visual-regression.sh
+
+[bash] grep -n "device\|Device" integration_test/screenshots_test.dart | head -20; echo ===; sed -n 1,60p test/glass_golden_test.dart
+
+[write] import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/core/locale_controller.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
+import 'package:phone_intake_flutter/services/device/adb_source.dart';
+import 'package:phone_intake_flutter/services/device/device_detector.dart';
+import 'package:phone_intake_flutter/services/device/device_provider.dart';
+import 'package:phone_intake_flutter/widgets/device_section.dar
+
+[bash] flutter test test/device_layout_golden_test.dart 2>&1 | tail -3
+
+[bash] flutter test test/device_layout_golden_test.dart 2>&1 | grep -B2 -A8 "Error\|error" | head -30
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/device_layout_golden_test.dart","new_string":"import 'package:phone_intake_flutter/services/device/device_provider.dart';\nimport 'package:phone_intake_flutter/theme/liquid_glass_theme.dart'\n    show LiquidGlassMode;\nimport 'package:phone_intake_flutter/widgets/device_section.dart';\nimport 'package:phone_intake_flutter/widgets/glass_surface.dart'\n    show GlassModeScope;\n\nimport 'widgets/device_section_test.dart' show _StubProvider;","old_string":"import 'package:phone_intake_flutter/services/device/device_provider.dart';\ni
+
+[bash] flutter test test/device_layout_golden_test.dart 2>&1 | tail -3 && flutter analyze 2>&1 | tail -2
+
+[bash] flutter test test/device_layout_golden_test.dart 2>&1 | grep "Error:" | head; flutter analyze 2>&1 | grep "error\|warning" | head
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/device_layout_golden_test.dart","new_string":"import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart'\n    show LiquidGlassMode;\nimport 'package:phone_intake_flutter/widgets/device_section.dart';\nimport 'package:phone_intake_flutter/widgets/glass_surface.dart'\n    show GlassModeScope;\n\n/// Deterministic provider for the golden fixtures (same data shape as the\n/// widget-test stub; private classes cannot cross test libraries).\nclass _GoldenStubProvider implements DeviceProvider {\n  const _GoldenStubProvider();\n
+
+[bash] sed -i '' 's/const _StubProvider()/const _GoldenStubProvider()/g' test/device_layout_golden_test.dart && sed -i '' "s/import 'package:phone_intake_flutter\/services\/device\/device_provider.dart';/import 'package:phone_intake_flutter\/models\/device.dart';\nimport 'package:phone_intake_flutter\/services\/device\/device_provider.dart';/" test/device_layout_golden_test.dart && flutter test test/device_layout_golden_test.dart 2>&1 | tail -3 && flutter analyze 2>&1 | tail -2
+
+[bash] git status --short && git diff --stat
+
+[bash] git diff lib/widgets/device_section.dart | grep "^@@" | head -30
+
+[bash] ls -t logs/visual-regression* 2>/dev/null | head; tail -5 logs/visual-regression-drive.log 2>/dev/null || tail -5 $(ls -t logs/visual-regression*.log | head -1)
+
+[bash] tail -3 logs/visual-regression-drive.log
+
+[bash] ps aux | grep -iE "flutter (drive|run)|phoneIntake|phone_intake" | grep -v grep | awk '{print $3, $4, $11, $12, $13}' | head; echo ===; tail -1 logs/visual-regression-drive.log; sleep 60; tail -2 logs/visual-regression-drive.log
+
+[bash] sleep 3; pkill -f "flutter.*drive" 2>/dev/null; pkill -f "build/macos/Build/Products/Debug/phone_intake_flutter" 2>/dev/null; pkill -f "irecovery -q" 2>/dev/null; sleep 2; ps aux | grep -c "[p]hone_intake_flutter.app/Contents/MacOS/phone_intake_flutter"; echo done
+
+[bash] ps aux | grep "[p]hone_intake_flutter" | awk '{print $2, $11}'
+
+[bash] scripts/visual-regression.sh
+
+[bash] tail -4 logs/visual-regression-drive.log; ps aux | grep "[b]uild/macos.*phone_intake_flutter" | awk '{print $3}'
+
+[bash] grep -c "SCREENSHOT" logs/visual-regression-drive.log; tail -2 logs/visual-regression-drive.log
+
+[bash] grep -c "SCREENSHOT" logs/visual-regression-drive.log; tail -3 logs/visual-regression-drive.log; ls docs/regression/current/*.png 2>/dev/null | wc -l
+
+[bash] grep -n "request_data\|SCREENSHOT 0\|SCREENSHOT 1" logs/visual-regression-drive.log | tail -8; grep "SCREENSHOT" logs/visual-regression-drive.log | tail -3
+
+[bash] grep -n "shoot(\|await show(" integration_test/screenshots_test.dart | head -25
+
+[bash] ls -la docs/regression/current/REPORT.md 2>/dev/null; grep "SCREENSHOT" logs/visual-regression-drive.log | wc -l; tail -1 logs/visual-regression-drive.log; date
+
+[bash] grep -n "device" docs/regression/current/REPORT.md | head -5; grep -rn "idevice_id poll" lib/ | head -3; git log --oneline -1 --format="%h %ad" --date=short -S "idevice_id poll" -- lib/services/device/device_detector.dart
+
+[bash] ls docs/regression/current/ | grep -i device; echo ---; sed -n 1,40p docs/regression/current/REPORT.md
+
+[bash] grep "SCREENSHOT" logs/visual-regression-drive.log | wc -l; tail -1 logs/visual-regression-drive.log
+
+[bash] pkill -f "flutter.*drive"; pkill -f "build/macos/Build/Products/Debug/phone_intake_flutter"; sleep 2; ps aux | grep "[b]uild/macos" | wc -l
+
+[write] import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/core/locale_controller.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
+import 'package:phone_intake_flutter/services/device/adb_source.dart';
+import 'package:phone_intake_flutter/services/device/device_detector.dart';
+import 'package:phone_intake_flutter/services/device/device_provider.dart';
+import 'package:phone_intake_flutter/widgets/device_section.dart';
+
+import 'device_layout_golden_test.dart' show _GoldenStubProvider;
+
+/// TEMPORAR
+
+[write] import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/core/locale_controller.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
+import 'package:phone_intake_flutter/services/device/adb_source.dart';
+import 'package:phone_intake_flutter/services/device/device_detector.dart';
+import 'package:phone_intake_flutter/services/device/device_provider.dart';
+import 'package:phone_intake_flutter/widgets/device_section.dart';
+
+import 'device_layout_golden_test.dart' show _GoldenStubProvider;
+
+/// TEMPORAR
+
+[bash] mkdir -p build/regression/review && flutter test test/tmp_device_shots_test.dart --update-goldens 2>&1 | tail -4 && ls -la build/regression/review/
+
+[bash] flutter test test/tmp_device_shots_test.dart --update-goldens 2>&1 | grep "Error:" | head -5
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/tmp_device_shots_test.dart","new_string":"import 'package:phone_intake_flutter/widgets/device_section.dart';\n\n/// Same data shape as the golden fixture stub (private classes cannot\n/// cross test libraries).\nclass _ShotsStubProvider implements DeviceProvider {\n  const _ShotsStubProvider();\n\n  @override\n  Future<DeviceStats?> stats(DeviceIdentity device) async {\n    if (device.platform == DetectedPlatform.ios) {\n      return const DeviceStats(\n        model: 'iPhone 14 Pro Max',\n        manufacturer: 'Apple',\n        o
+
+[bash] sed -i '' 's/_GoldenStubProvider()/_ShotsStubProvider()/; s/const _ShotsStubProvider(),/const _ShotsStubProvider(),/' test/tmp_device_shots_test.dart; grep -n "_ShotsStubProvider\|statsProvider" test/tmp_device_shots_test.dart | head
+
+[bash] flutter test test/tmp_device_shots_test.dart --update-goldens 2>&1 | grep -E "Error:|All tests|\+[0-9]+" | head -5
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/tmp_device_shots_test.dart","new_string":"import 'package:phone_intake_flutter/models/device.dart';\nimport 'package:phone_intake_flutter/services/device/device_provider.dart';\nimport 'package:phone_intake_flutter/widgets/device_section.dart';","old_string":"import 'package:phone_intake_flutter/services/device/device_provider.dart';\nimport 'package:phone_intake_flutter/widgets/device_section.dart';"}
+
+[bash] flutter test test/tmp_device_shots_test.dart --update-goldens 2>&1 | tail -3; ls -la build/regression/review/ 2>/dev/null | tail -8
+
+[bash] cat >> test/tmp_device_shots_test.dart <<'EOF'
+
+// Extra probe: print heading geometry at 1100.
+// (appended by lead; temp file, deleted before commit)
+EOF
+cat > test/tmp_probe_heading_test.dart <<'EOF'
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/core/locale_controller.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
+import 'package:phone_intake_flutter/services/device/adb_source.dart';
+import 'package:phone_intake_flutter/services/device/device_detector.dart';
+import 'package:phon
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/tmp_device_shots_test.dart","new_string":"      await tester.pumpAndSettle();\n      // ignore: avoid_print\n      print(\n        'DEBUG $name size=${tester.getSize(find.byType(DeviceInfoCards))} '\n        'title=${tester.getRect(find.byType(Text).first)} '\n        'export=${tester.getRect(find.byType(DiagnosticsExportButton))}',\n      );\n      await expectLater(","old_string":"      await tester.pumpAndSettle();\n      await expectLater("}
+
+[bash] rm test/tmp_probe_heading_test.dart; flutter test test/tmp_device_shots_test.dart --update-goldens 2>&1 | grep DEBUG | head -8
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"          Expanded(\n            flex: 1,\n            child: Text(","old_string":"          Expanded(\n            flex: 2,\n            child: Text("}
+
+[bash] git status --short; ls test/tmp_* 2>/dev/null; grep -n "flex: 1," lib/widgets/device_section.dart | head -3
+
+[bash] flutter test test/tmp_device_shots_test.dart --update-goldens 2>&1 | tail -2; git log --oneline -1
+
+[bash] sed -n 30,175p integration_test/screenshots_test.dart
+
+[bash] grep -n "idevice_id poll" -B 25 lib/services/device/device_detector.dart | head -60; grep -n "Timer\|periodic" lib/services/device/device_detector.dart | head -20
+
+[bash] ls -la docs/regression/current/12-device-light-narrow.png docs/regression/current/REPORT.md; git log --oneline -3 -- integration_test/screenshots_test.dart; ls -t logs/visual-regression* | head -3
+
+[bash] grep -rn "loadAppFonts\|FontLoader\|golden_toolkit" test/ lib/ pubspec.yaml | head -8
+
+[bash] scripts/visual-regression.sh --contrast 2>&1 | tail -15; echo ===; head -12 docs/regression/current/REPORT.md
+
+[bash] grep -n "DiagnosticApp\|pumpApp\|Future<void> _pump" test/widget_test.dart | head -15; echo ===; sed -n 60,110p test/glass_golden_test.dart
+
+[bash] sed -n 1,70p test/widget_test.dart
+
+[bash] grep -n "class DeviceIdentity" -A 40 lib/models/device.dart | head -60
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"/// Whether the «Устройство» screen uses the very-wide rail layout: the\n/// «Информация» pane takes the full width and the summary plus «Прошивка»\n/// share a right-hand rail. A Recovery/DFU iPhone keeps the classic 50/50\n/// split so the restore flow keeps its width.\nbool deviceUsesRailLayout(double width, Iterable<DeviceIdentity> devices) {\n  if (width < AppDimens.deviceRailBreakpoint) return false;\n  return !devices.any(\n    (device) =>\n        device.platform == DetectedPlatfor
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/app.dart","new_string":"                    return ListenableBuilder(\n                      listenable: _deviceDetector,\n                      builder: (context, _) {\n                        final railLayout = deviceUsesRailLayout(\n                          constraints.maxWidth,\n                          _deviceDetector.devices,\n                        );\n                        if (railLayout) {","old_string":"                    return ListenableBuilder(\n                      listenable: _deviceDetector,\n                
+
+[bash] sed -n 1,25p test/widgets/device_section_test.dart; grep -n "^}" test/widgets/device_section_test.dart | head -3
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"import 'package:flutter_test/flutter_test.dart';\nimport 'package:liquid_glass_widgets/liquid_glass_widgets.dart'\n    show GlassThemeData, LiquidGlassWidgets;\nimport 'package:material_ui/material_ui.dart';\nimport 'package:phone_intake_flutter/core/locale_controller.dart';\nimport 'package:phone_intake_flutter/l10n/app_localizations.dart';\nimport 'package:phone_intake_flutter/models/device.dart';\nimport 'package:phone_intake_flutter/services/device/adb_source.dart';\nimport 'pack
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    final general = tester.getTopLeft(groupTitle(l10n.deviceGroupGeneral));\n    final battery = tester.getTopLeft(groupTitle(l10n.deviceGroupBattery));\n    expect(general.dy, lessThan(battery.dy));\n    expect(general.dx, closeTo(battery.dx, 0.5));\n  });\n\n  testWidgets(\n    'device layout keeps one geometry in all four glass modes',\n    (tester) async {\n      final detector = DeviceDetector();\n      detector.setTrustProbe(null);\n      detector.rebuildForTest(\n        adb: 
+
+[bash] dart format test/widgets/device_section_test.dart lib/widgets/device_section.dart lib/app.dart >/dev/null 2>&1; flutter analyze 2>&1 | tail -4; flutter test test/widgets/device_section_test.dart 2>&1 | tail -12
+
+[bash] flutter test test/widgets/device_section_test.dart --plain-name "device layout fits RU/EN" 2>&1 | grep -B2 -A12 "overflowed\|Expected\|locale=" | head -50
+
+[bash] flutter test test/widgets/device_section_test.dart --plain-name "device layout fits RU/EN" 2>&1 | grep -A4 "relevant error-causing widget" | head -12
+
+[bash] flutter test test/widgets/device_section_test.dart --plain-name "device layout fits RU/EN" 2>&1 | grep -B2 -A18 "overflowed by 208" | head -50
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"    final mode = GlassModeScope.of(context);\n    // Wrap, not Row: on a phone-width window the two glass buttons do not\n    // fit on one line and drop to the next line instead of overflowing.\n    return Wrap(\n      spacing: AppTokens.space2,\n      runSpacing: AppTokens.space2,\n      children: [","old_string":"    final mode = GlassModeScope.of(context);\n    return Row(\n      mainAxisSize: MainAxisSize.min,\n      children: ["}
+
+[bash] grep -n "const SizedBox(width: AppTokens.space2)," lib/widgets/device_section.dart | head -5; sed -n 585,635p lib/widgets/device_section.dart
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"        ),\n        GlassSurfaceButton(\n          mode: mode,\n          quality: LiquidGlassTheme.scrollingContentQuality,\n          height: AppDimens.controlHeight,\n          padding: const EdgeInsets.symmetric(horizontal: AppTokens.space4),\n          semanticLabel: l10n.deviceExportJson,","old_string":"        ),\n        const SizedBox(width: AppTokens.space2),\n        GlassSurfaceButton(\n          mode: mode,\n          quality: LiquidGlassTheme.scrollingContentQuality,\n       
+
+[bash] dart format lib/widgets/device_section.dart >/dev/null 2>&1; flutter test test/widgets/device_section_test.dart --plain-name "device layout fits RU/EN" 2>&1 | grep -A8 "Expected\|All tests" | head -20
+
+[bash] flutter analyze 2>&1 | tail -2; flutter test 2>&1 | tail -3
+
+[bash] flutter test test/tmp_device_shots_test.dart --update-goldens 2>&1 | tail -1; rm test/tmp_device_shots_test.dart; git status --short
+
+[bash] scripts/visual-regression.sh --contrast 2>&1 | tail -3; echo ===; sed -n 1,12p docs/regression/current/REPORT.md; grep -n "обязательных ниже порога\|Скриншоты в этом прогоне\|REPORT\|diff" docs/regression/current/REPORT.md | head -10
+
+[bash] git log --oneline -4; git diff --stat
+
+[bash] git diff docs/regression/current/REPORT.md | head -30; echo ===; git diff --stat lib test
+
+[bash] mkdir -p build/regression && git diff -- lib test docs > build/regression/device-layout-wide.patch && git diff --no-index -- /dev/null test/device_layout_golden_test.dart >> build/regression/device-layout-wide.patch; wc -l build/regression/device-layout-wide.patch; ls -la build/regression/device-layout-wide.patch
+
+[bash] git diff lib/theme/app_dimens.dart lib/widgets/app_notice.dart lib/app.dart | head -260
+
+[bash] sed -n 2555,2600p lib/app.dart; grep -n "GlassSurfaceButton(" -A 18 lib/widgets/app_controls.dart | sed -n 1,40p
+
+[bash] sed -n 598,650p lib/widgets/device_section.dart
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"    // Wrap, not Row: on a phone-width window the two glass buttons do not\n    // fit on one line and drop to the next line instead of overflowing.\n    // Secondary style: label only (no leading icon), so both buttons plus\n    // the RU heading still fit one line at 1100 px.\n    return Wrap(\n      spacing: AppTokens.space2,\n      runSpacing: AppTokens.space2,\n      children: [\n        GlassSurfaceButton(\n          mode: mode,\n          quality: LiquidGlassTheme.scrollingContentQu
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/widgets/device_section.dart","new_string":"    // Wrap, not Row: on a phone-width window the two glass buttons do not\n    // fit on one line and drop to the next line instead of overflowing.\n    // Secondary style: label only (no leading icon), so both buttons plus\n    // the RU heading still fit one line at 1100 px.\n    return Wrap(\n      spacing: AppTokens.space2,\n      runSpacing: AppTokens.space2,\n      children: [\n        GlassSurfaceButton(\n          mode: mode,\n          quality: LiquidGlassTheme.scrollingContentQu
+
+[bash] grep -n "export actions are glass buttons" -A 32 test/widgets/device_section_test.dart
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widgets/device_section_test.dart","new_string":"    // The buttons share the heading line with the pane title, right of it,\n    // at 1100 and 1400 px (at phone width the heading wraps by design).\n    await tester.binding.setSurfaceSize(const Size(1400, 900));\n    addTearDown(() => tester.binding.setSurfaceSize(null));\n    for (final width in const [1100.0, 1400.0]) {\n      await tester.binding.setSurfaceSize(Size(width, 900));\n      await tester.pumpAndSettle();\n      final title = tester.getCenter(find.text(l10n.deviceSec
+
+[bash] dart format test/widgets/device_section_test.dart lib/widgets/device_section.dart >/dev/null 2>&1; flutter analyze 2>&1 | tail -2; flutter test test/widgets/device_section_test.dart test/device_layout_golden_test.dart 2>&1 | tail -4
+
+[bash] flutter test 2>&1 | tail -2
+
+[bash] scripts/visual-regression.sh --contrast 2>&1 | tail -2; git diff -- lib test docs > build/regression/device-layout-wide.patch && git diff --no-index -- /dev/null test/device_layout_golden_test.dart >> build/regression/device-layout-wide.patch; git status --short; git diff --stat
+
+[bash] git status --short; git log --oneline -3; git branch --show-current
+
+[bash] ls test/goldens/ 2>/dev/null | head -50; ls test/goldens 2>/dev/null | wc -l; git status --short test/goldens 2>/dev/null | head
+
+[bash] shasum -a 256 test/goldens/*.png > /tmp/goldens_before.sha256; flutter test test/device_layout_golden_test.dart --update-goldens 2>&1 | tail -20; echo "---status---"; git status --short test/goldens; echo "---diff before---"; shasum -a 256 -c /tmp/goldens_before.sha256 2>&1 | grep -v ': OK' | head
+
+[bash] grep -n "DeviceDetector\|_deviceDetector\|DeviceSectionScope\|deviceDetector\|@visibleForTesting" lib/app.dart | head -60; echo ---; grep -rn "DeviceSectionScope\|DeviceDetectorScope\|DeviceDetector? " lib/ | head -30
+
+[bash] ls -la logs/ | tail -20; wc -l logs/visual-regression-drive.log; tail -60 logs/visual-regression-drive.log
+
+[bash] grep -n "SCREENSHOT\|VMService\|request_data\|Failed\|EXCEPTION\|Exception\|error\|Error\|All tests\|test passed\|failed" logs/visual-regression-drive.log | head -60
+
+[bash] grep -n "Timer\|periodic\|Future.delayed\|await \|AnimationController\|repeat\|addPostFrameCallback\|scheduleMicrotask\|SchedulerBinding\|WidgetsBinding.instance" lib/widgets/device_section.dart | head -80
+
+[bash] sed -n 150,330p lib/widgets/device_section.dart
+
+[bash] sed -n 46,75p logs/visual-regression-drive.log; echo ...; sed -n 170,185p logs/visual-regression-drive.log; echo; grep -n "idevice_id poll" logs/visual-regression-drive.log | head -3; grep -c "idevice_id poll" logs/visual-regression-drive.log
+
+[bash] cat test_driver/perf_driver.dart; echo ----; sed -n 1,120p scripts/visual-regression.sh
+
+[bash] sed -n 120,320p scripts/visual-regression.sh
+
+[bash] sed -n 1620,1700p lib/widgets/device_section.dart
+
+[bash] sed -n 120,240p lib/app.dart
+
+[bash] grep -rn "Platform.environment\|fromEnvironment" lib/ | head -30; echo ---; sed -n 1,120p lib/services/device/process_runner.dart
+
+[bash] which flutter; flutter --version 2>/dev/null | head -2; FL=$(dirname $(dirname $(readlink -f $(which flutter) 2>/dev/null || which flutter))); echo $FL; ls $FL/packages/flutter_test/lib/src/binding.dart 2>/dev/null || find / -maxdepth 6 -name "integration_test.dart" -path "*integration_test*" 2>/dev/null | head
+
+[bash] grep -n "class LiveTestWidgetsFlutterBinding" -A 120 /Users/diotim/flutter/packages/flutter_test/lib/src/binding.dart | grep -n "pump\|scheduleFrame\|endOfFrame\|framePolicy\|Future" | head -40; echo ----; grep -n "Future<void> pump(" /Users/diotim/flutter/packages/flutter_test/lib/src/binding.dart
+
+[bash] sed -n 2860,2960p /Users/diotim/flutter/packages/flutter_test/lib/src/binding.dart; echo ====; sed -n 3125,3200p /Users/diotim/flutter/packages/flutter_test/lib/src/binding.dart
+
+[bash] git diff --stat; git diff docs/regression/current/REPORT.md | head -60
+
+[bash] git add lib/app.dart lib/theme/app_dimens.dart lib/widgets/app_notice.dart lib/widgets/device_section.dart test/widgets/device_section_test.dart test/device_layout_golden_test.dart test/goldens/device-layout-narrow-off-light.png test/goldens/device-layout-rail-off-light.png && git status --short && git commit -q -m "feat(device): адаптивная компоновка экрана «Устройство» и golden-базлайны" -m "Широкая компоновка: сводка и «Прошивка» в правом рельсе (≥1400 px, кроме iOS в recovery/DFU), группы в ряд при ≥1500 px. Предупреждение о проблеме устройства — над группами. Сводка: кольцо заряда и плитк
+
+[bash] ls -la integration_test/ docs/regression/current/ | head -60; ls -la docs/regression/current/12-device-light-narrow.png; sips -g pixelWidth -g pixelHeight docs/regression/current/12-device-light-narrow.png | tail -2
+
+[bash] sed -n 1,150p lib/widgets/device_section.dart
+
+[bash] ls integration_test/; grep -n "timeout\|Timeout\|framePolicy\|device\|Device" integration_test/*.dart | head -40
+
+[bash] sed -n 1,80p integration_test/glass_defects_test.dart; echo ...; grep -n "pump(\|pumpAndSettle\|framePolicy\|ensureVisible" integration_test/glass_defects_test.dart | head -30
+
+[bash] grep -rn "forTest\|ForTest\|testOverride\|debugOverride\|kIsTest\|FLUTTER_TEST\|fromEnvironment\|@visibleForTesting" lib/services/device/ lib/app.dart | head -40
+
+[bash] grep -n "class DiagnosticApp" -A 40 lib/app.dart | head -60
+
+[bash] python3 - <<'EOF'
+import re
+p='integration_test/screenshots_test.dart'
+s=open(p).read()
+old="""    await show(size: narrow, dark: false, id: 'device-light-narrow');
+    await tester.tap(find.byKey(const ValueKey('header-menu')));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.byKey(const ValueKey('drawer-device')));
+    await tester.pump(const Duration(milliseconds: 1500));
+    await shoot('12-device-light-narrow');
+"""
+new="""    debugPrint('DEVICE STEP show');
+    await show(size: narrow, dark: false, id: 'device-light-narrow');
+    debugPrint('DEVICE STE
+
+[bash] ps aux | grep -i "phone_intake\|phoneIntake\|flutter_tools\|dart.*drive" | grep -v grep | awk '{print $2, $11, $12, $13}' | head -20
+
+[bash] (flutter drive -d macos --driver=test_driver/perf_driver.dart --target=integration_test/screenshots_test.dart > logs/drive-investigate.log 2>&1; echo "EXIT:$?" >> logs/drive-investigate.log) & echo "PID:$!"; sleep 2; echo started
+
+[bash] grep -rn "occlusion\|occluded" /Users/diotim/flutter/packages/flutter/lib/src/widgets/binding.dart | head -10; ls /Users/diotim/flutter/engine 2>/dev/null | head
+
+[bash] ls /Users/diotim/flutter/engine/src 2>/dev/null | head; grep -rln "occlusionState\|isOccluded" /Users/diotim/flutter/engine/src/flutter/shell/platform/darwin/macos 2>/dev/null | head
+
+[bash] grep -n "occlusion\|isOccluded\|Occluded" /Users/diotim/flutter/engine/src/flutter/shell/platform/darwin/macos/framework/Source/FlutterEngine.mm | head -30; echo ----; grep -rn "occlusion" /Users/diotim/flutter/engine/src/flutter/shell/platform/darwin/macos/framework/Source/FlutterViewController.mm | head -20
+
+[bash] sed -n 1630,1760p /Users/diotim/flutter/engine/src/flutter/shell/platform/darwin/macos/framework/Source/FlutterEngine.mm
+
+[bash] sed -n 25,48p logs/visual-regression-drive.log; echo ===; tail -5 logs/drive-investigate.log 2>/dev/null; ls -la logs/drive-investigate.log
+
+[bash] grep -n "framesEnabled\|_setFramesEnabledState\|handleAppLifecycleStateChanged" /Users/diotim/flutter/packages/flutter/lib/src/scheduler/binding.dart | head -20
+
+[bash] sleep 30; tail -15 logs/drive-investigate.log
+
+[bash] grep -n "_visible\b\|_visible =" /Users/diotim/flutter/engine/src/flutter/shell/platform/darwin/macos/framework/Source/FlutterEngine.mm | head -20; grep -rn "occlusion\|Occlusion\|visible" /Users/diotim/flutter/engine/src/flutter/shell/platform/darwin/macos/framework/Source/FlutterViewController.mm | head -20
+
+[bash] sleep 45; grep -n "DEVICE STEP\|SHOOT 12\|SCREENSHOT 12\|SCREENSHOT 09\|request_data\|idevice_id poll" logs/drive-investigate.log | head -20; tail -4 logs/drive-investigate.log
+
+[bash] sed -n 80,140p logs/drive-investigate.log
+
+[bash] sed -n 1,80p lib/services/device/usb_enumerator.dart; echo ----; sed -n 1,80p lib/services/device/binary_lookup.dart
+
+[bash] grep -n "visibleForTesting\|ForTest\|forTest\|test\b" lib/app.dart | head -20; grep -n "_deviceScreen\|DeviceSectionScope(" -n lib/app.dart | head; sed -n 2300,2440p lib/app.dart
+
+[bash] ls docs/regression/current/ | grep -i device; grep -n "device" docs/regression/README.md | head -20
+
+[bash] git log --oneline -3 -- docs/regression/current/12-device-light-narrow.png; git log --oneline -5 -- integration_test/screenshots_test.dart; git log --oneline -8 | cat
+
+[bash] grep -n "_refreshAll\|_refresh(" lib/widgets/device_section.dart | head -20; sed -n 330,470p lib/widgets/device_section.dart
+
+[bash] grep -n "class _DeviceCard" -A 120 lib/widgets/device_section.dart | grep -n "initState\|didUpdate\|postFrame\|onRefresh\|loading\|stats ==\|stats !=\|schedule\|addPost" | head -30
+
+[bash] sed -n 630,720p lib/widgets/device_section.dart
+
+[bash] grep -n "dispose\|Future<void> stop\|Future<void> connect\|Socket" lib/services/device/adb_source.dart | head -30; echo ----; sed -n 1,140p lib/services/device/usbmuxd_source.dart
+
+[bash] sed -n 40,175p lib/services/device/adb_source.dart
+
+[bash] grep -n "dispose" lib/services/device/usbmuxd_source.dart; sed -n 140,200p lib/services/device/usbmuxd_source.dart
+
+[bash] grep -n "class _SummaryPanel" -A 90 lib/widgets/device_section.dart | head -120
+
+[bash] python3 - <<'EOF'
+p='integration_test/screenshots_test.dart'
+s=open(p).read()
+
+# 1. imports
+old="""import 'package:phone_intake_flutter/app.dart';
+import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/widgets/app_motion.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+"""
+new="""import 'package:phone_intake_flutter/app.dart';
+import 'package:phone_intake_flutter/models/diagnostics.dart';
+import 'package:phone_intake_flutter/services/device/adb_source.dart';
+import 'package:phone_intake_flutter/widgets/app_motion.dart';
+import 'pa
+
+[bash] (flutter drive -d macos --driver=test_driver/perf_driver.dart --target=integration_test/screenshots_test.dart > logs/drive-fixed.log 2>&1; echo "EXIT:$?" >> logs/drive-fixed.log) & echo "PID:$!"; sleep 1; echo launched
+
+[bash] sleep 75; tail -6 logs/drive-fixed.log
+
+[bash] tail -8 logs/drive-fixed.log; echo; ps -p 3941 -o pid,etime,command | tail -2
+
+[bash] sleep 40; grep -n "SCENARIO\|SCREENSHOT 12-device\|EXIT\|EXCEPTION\|All tests\|Test failed\|request_data\|idevice_id poll" logs/drive-fixed.log | tail -20; tail -3 logs/drive-fixed.log
+
+[bash] wc -l logs/drive-fixed.log; tail -15 logs/drive-fixed.log; ps aux | grep -i "phone_intake\|flutter_tools" | grep -v grep | awk '{print $2, $3, $11, $12}' | head
+
+[bash] sleep 50; grep -n "SCENARIO\|SCREENSHOT \|EXIT\|EXCEPTION\|Test failed\|request_data\|idevice_id poll" logs/drive-fixed.log | tail -12
+
+[bash] sleep 30; grep -n "SCREENSHOT \|EXIT\|EXCEPTION\|Test failed\|All tests\|SCENARIOS\|SCREENSHOTS " logs/drive-fixed.log | tail -14; tail -5 logs/drive-fixed.log
+
+[bash] sed -n 74,115p logs/drive-fixed.log
+
+[bash] sed -n 1354,1560p lib/widgets/device_section.dart
+
+[bash] sed -n 1560,1660p lib/widgets/device_section.dart; echo ======; grep -n "class _DeviceKeyFields\|class _DeviceKeyField\|class _SummaryTile\|class _DeviceValueRow\|class _DeviceHeader" lib/widgets/device_section.dart
+
+[bash] D=$(sed -nE 's/^flutter: SCREENSHOT DIR (.*)$/\1/p' logs/drive-fixed.log | tail -1); echo "$D"; ls -la "$D"/12-device-light-narrow.png; cp "$D/12-device-light-narrow.png" build/regression/review/device-narrow-fixed-run.png; sips -g pixelWidth -g pixelHeight build/regression/review/device-narrow-fixed-run.png | tail -2
+
+[bash] sed -n 110,150p logs/drive-fixed.log; echo ......; sed -n 232,274p logs/drive-fixed.log
+
+[bash] grep -n "class _ProbeControl" -A 140 lib/widgets/device_section.dart | sed -n 1,170p
+
+[bash] sed -n 720,830p lib/widgets/device_section.dart; echo ====; sed -n 2005,2085p lib/widgets/device_section.dart
+
+[bash] cat lib/widgets/app_notice.dart; echo ====; sed -n 1118,1220p lib/widgets/device_section.dart
+
+[bash] D=/var/folders/pf/bkc60s9x4r95sm4rmj59c7y40000gn/T/intake-screenshots; ls -la "$D" | tail -25; python3 - "$D" <<'EOF'
+import sys, os
+from PIL import Image
+d=sys.argv[1]
+for n in sorted(os.listdir(d)):
+    if not n.endswith('.png'): continue
+    im=Image.open(os.path.join(d,n)).convert('RGB')
+    w,h=im.size
+    # count strong yellow pixels
+    px=im.load()
+    cnt=0
+    xs=[];ys=[]
+    for y in range(0,h,3):
+        for x in range(0,w,3):
+            r,g,b=px[x,y]
+            if r>210 and g>190 and b<90:
+                cnt+=1
+                if len(xs)<1: xs.append(x); ys.append(y)
+    if cnt
+
+[bash] PY=/Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3; D=/var/folders/pf/bkc60s9x4r95sm4rmj59c7y40000gn/T/intake-screenshots; "$PY" - "$D" <<'EOF'
+import sys, os
+from PIL import Image
+d=sys.argv[1]
+for n in sorted(os.listdir(d)):
+    if not n.endswith('.png'): continue
+    im=Image.open(os.path.join(d,n)).convert('RGB')
+    w,h=im.size
+    px=im.load()
+    cnt=0; first=None
+    for y in range(0,h,2):
+        for x in range(0,w,2):
+            r,g,b=px[x,y]
+            if r>210 and g>190 and b<90:
+                cnt+=1
+                if first is None: first=(x
+
+[bash] grep -n "390\|matrix\|overflow\|Matrix\|probeService\|BatteryProbe" test/widgets/device_section_test.dart | head -40
+
+[bash] sed -n 560,760p test/widgets/device_section_test.dart
+
+[bash] grep -n "probeService\|BatteryProbeService\|_ProbeControl" test/widgets/device_section_test.dart | head -20; grep -n "class BatteryProbeService" -A 40 lib/services/device/battery_probe_service.dart | head -60
+
+[bash] python3 - <<'EOF'
+p='integration_test/screenshots_test.dart'
+s=open(p).read()
+old="""  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('capture app screenshots', (tester) async {
+"""
+new="""  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('capture app screenshots', (tester) async {
+    final previousOnError = FlutterError.onError;
+    FlutterError.onError = (details) {
+      debugPrint('FLUTTER ERROR >>> ${details.exceptionAsString()}');
+      debugPrint(details.toString());
+      previousOnError?.call(details);
+
+[bash] flutter drive -d macos --driver=test_driver/perf_driver.dart --target=integration_test/screenshots_test.dart > logs/drive-diag.log 2>&1; echo "EXIT:$?" >> logs/drive-diag.log; tail -3 logs/drive-diag.log
+
+[bash] sleep 60; tail -5 logs/drive-diag.log; grep -n "DEVICE STEP\|FLUTTER ERROR" logs/drive-diag.log | tail -12
+
+[bash] tail -4 logs/drive-diag.log; grep -n "DEVICE STEP\|FLUTTER ERROR\|SCREENSHOT 12-device" logs/drive-diag.log | tail -12
+
+[bash] sleep 40; grep -n "SCREENSHOT \|DEVICE STEP\|FLUTTER ERROR\|EXIT" logs/drive-diag.log | tail -8
+
+[bash] ls -la logs/drive-diag.log; date; ps aux | grep -i "phone_intake_flutter.app" | grep -v grep | awk '{print $2, $3, $4, $10}'; ls -la /var/folders/pf/bkc60s9x4r95sm4rmj59c7y40000gn/T/intake-screenshots | head -4
+
+[bash] lsappinfo list 2>/dev/null | grep -i -A3 "phone_intake\|phoneIntake" | head -20; echo ---; lsappinfo front 2>/dev/null; echo ---; osascript -e 'tell application "System Events" to get {name, visible} of every process whose background only is false' 2>&1 | head -3
+
+[bash] osascript -e 'tell application "System Events" to get visible of process "phone_intake_flutter"' 2>&1; osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>&1; osascript -e 'tell application "System Events" to tell process "phone_intake_flutter" to get {name, position, size} of every window' 2>&1
+
+[bash] date; tail -3 logs/drive-diag.log; ps -o pid,time,%cpu,comm -p 5611; ls -la /var/folders/pf/bkc60s9x4r95sm4rmj59c7y40000gn/T/intake-screenshots/01-intake-light-wide.png
+
+[bash] sleep 2; ps aux | grep -i "phone_intake_flutter.app\|flutter_tools.snapshot\|dartvm" | grep -v grep | awk '{print $2, $11, $12}' | head; echo ---; tail -2 logs/drive-diag.log
+
+[bash] python3 - <<'EOF'
+p='integration_test/screenshots_test.dart'
+s=open(p).read()
+old="""import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+"""
+new="""import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
+"""
+assert old in s
+s=s.replace(old,new)
+
+old="""    addTearDown(() => FlutterError.onError = previousOnError);
+
+    final dataset = await DiagnosticDataset.load();
+"""
+new="""    addTearDown(() => FlutterError.onError = previousOnError);
+
+    var phase = 'start';
+    final
+
+[bash] sed -n 22,120p integration_test/screenshots_test.dart
+
+[bash] python3 - <<'EOF'
+p='integration_test/screenshots_test.dart'
+s=open(p).read()
+old="""import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+"""
+new="""import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
+"""
+assert old in s, 'imports'
+s=s.replace(old,new)
+
+old="""    addTearDown(() => FlutterError.onError = previousOnError);
+    final dataset = await DiagnosticDataset.load();
+"""
+new="""    addTearDown(() => FlutterError.onError = previousOnError);
+
+    var phase = 'start';
+
+[bash] flutter drive -d macos --driver=test_driver/perf_driver.dart --target=integration_test/screenshots_test.dart > logs/drive-diag2.log 2>&1; echo "EXIT:$?" >> logs/drive-diag2.log; tail -3 logs/drive-diag2.log
+
+[bash] sleep 55; grep -n "WATCHDOG\|SCREENSHOT \|EXIT\|Building\|Built\|Failed to foreground" logs/drive-diag2.log | tail -12
+
+[bash] grep -rn "CVDisplayLink\|CADisplayLink\|vsync" /Users/diotim/flutter/engine/src/flutter/shell/platform/darwin/macos/framework/Source/*.mm | head -20; grep -rn "ScheduleFrame\|scheduleFrame" /Users/diotim/flutter/engine/src/flutter/shell/platform/darwin/macos/framework/Source/FlutterView.mm | head
+
+[bash] grep -n "class TestDefaultBinaryMessenger" -A 60 /Users/diotim/flutter/packages/flutter_test/lib/src/test_default_binary_messenger.dart | grep -n "setMessageHandler\|_outboundHandlers\|delegate\|handlePlatformMessage" | head -20; echo ----; grep -n "void handleAppLifecycleStateChanged\|resetLifecycleState\|lifecycleState" /Users/diotim/flutter/packages/flutter/lib/src/scheduler/binding.dart | head -12; grep -n "handleAppLifecycleStateChanged\|resetLifecycleState\|readTestInitialLifecycleState" /Users/diotim/flutter/packages/flutter_test/lib/src/binding.dart | head -12
+
+[bash] sed -n 388,470p /Users/diotim/flutter/packages/flutter/lib/src/scheduler/binding.dart
+
+[bash] grep -n "handleAppLifecycleStateChanged" /Users/diotim/flutter/packages/flutter/lib/src/widgets/binding.dart | head; grep -rn "handleAppLifecycleStateChanged(AppLifecycleState" /Users/diotim/flutter/packages/flutter_test/lib/src/binding.dart | head
+
+[bash] sed -n 1338,1365p /Users/diotim/flutter/packages/flutter/lib/src/widgets/binding.dart; grep -n "class _KeepResumed\|WidgetsBindingObserver" /Users/diotim/Downloads/phone_intake_flutter/integration_test/*.dart | head -3
+
+[bash] python3 - <<'EOF'
+p='integration_test/screenshots_test.dart'
+s=open(p).read()
+old="""    addTearDown(watchdog.cancel);
+
+    phase = 'dataset';
+"""
+new="""    addTearDown(watchdog.cancel);
+
+    // macOS launches the app without bringing its window to the front
+    // («Failed to foreground app»): the engine reports
+    // AppLifecycleState.hidden, the framework disables frames
+    // (`framesEnabled = false`) and every `tester.pump(duration)` waits for
+    // a frame that will never be produced — the run hangs. Screenshots are
+    // rasterized from the RepaintBoundary, not read from the screen
+
+[bash] ps aux | grep -i "phone_intake_flutter.app\|flutter_tools.snapshot" | grep -v grep | awk '{print $2}' | head; flutter drive -d macos --driver=test_driver/perf_driver.dart --target=integration_test/screenshots_test.dart > logs/drive-diag3.log 2>&1; echo "EXIT:$?" >> logs/drive-diag3.log; tail -3 logs/drive-diag3.log
+
+[bash] sleep 55; grep -n "WATCHDOG\|SCREENSHOT \|EXIT\|Built\|Failed to foreground\|FLUTTER ERROR" logs/drive-diag3.log | tail -10
+
+[bash] sleep 50; grep -n "DEVICE STEP\|SCENARIO\|FLUTTER ERROR\|EXCEPTION\|EXIT\|Test failed\|All tests\|SCREENSHOTS " logs/drive-diag3.log | tail -15; tail -3 logs/drive-diag3.log
+
+[bash] sleep 20; grep -n "FLUTTER ERROR\|EXCEPTION\|EXIT\|Test failed\|All tests\|SCREENSHOTS \|SCENARIO" logs/drive-diag3.log | tail -15; echo ---; tail -2 logs/drive-diag3.log
+
+[bash] grep -n "class AppSection" -A 80 lib/widgets/app_section.dart | grep -n "Row\|title\|summary\|Flexible\|Expanded" | head -20
+
+[bash] grep -n "widget.title\|widget.summary" -B 8 -A 14 lib/widgets/app_section.dart | head -60
+
+[bash] D=/var/folders/pf/bkc60s9x4r95sm4rmj59c7y40000gn/T/intake-screenshots; shasum -a 256 "$D/12-device-light-narrow.png" build/regression/review/device-narrow-fixed-run.png; ls -la "$D" | head -5; grep -n "SCREENSHOT 12-device\|SCENARIO\|SCREENSHOTS 22" logs/drive-diag3.log
+
+[bash] cat > test/tmp_ios_narrow_test.dart <<'EOF'
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/core/locale_controller.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
+import 'package:phone_intake_flutter/models/device.dart';
+import 'package:phone_intake_flutter/services/device/device_detector.dart';
+import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
+import 'package:phone_intake_flutter/widgets/device_sectio
+
+[bash] python3 - <<'EOF'
+p='test/tmp_ios_narrow_test.dart'
+s=open(p).read()
+s=s.replace("import 'package:phone_intake_flutter/services/device/device_detector.dart';","import 'package:phone_intake_flutter/services/device/device_detector.dart';\nimport 'package:phone_intake_flutter/services/device/usbmuxd_source.dart';")
+open(p,'w').write(s)
+EOF
+flutter test test/tmp_ios_narrow_test.dart 2>&1 | tail -30
+
+[bash] grep -n "Future<bool> isInstalled\|Future<BatteryProbeReport?> collectOnce\|lastError(\|bool isFlagged\|Future<void> cleanupDevices\|Future<void> uninstallVerified" lib/services/device/battery_probe_service.dart
+
+[bash] cat > test/tmp_probe_narrow_test.dart <<'EOF'
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/core/locale_controller.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
+import 'package:phone_intake_flutter/models/device.dart';
+import 'package:phone_intake_flutter/services/device/adb_source.dart';
+import 'package:phone_intake_flutter/services/device/battery_probe.dart';
+import 'package:phone_intake_flutt
+
+[bash] git diff b28b12f 8b2ee38 -- lib/widgets/device_section.dart | grep -n "probeControl\|devices_other\|TextButton.icon\|Spacer" -B 6 -A 10 | head -80
+
+[bash] grep -n "\"probe" lib/l10n/app_ru.arb | head -30
+
+[bash] sed -n 233,310p lib/services/device/battery_probe_service.dart
+
+[bash] flutter test test/tmp_probe_narrow_test.dart 2>&1 | grep -E "overflowed by|The test description|^  android|EXCEPTION:" | head -40
+
+[bash] sed -n 54,66p logs/drive-fixed.log
+
+[bash] grep -n "idevice_id poll\|usbmuxd unavailable\|DEVICE STEP\|WATCHDOG phase=show:device\|WATCHDOG phase=show:act" logs/drive-diag3.log | head -20; echo ---; sed -n 60,80p logs/drive-diag3.log
+
+[bash] grep -n "_drawerOpen" lib/app.dart | head -20
+
+[bash] git show b28b12f:lib/widgets/device_section.dart | grep -n "devices_other" -B 12 -A 25 | head -60
+
+[bash] grep -n -i "probe\|BatteryProbe\|adb" logs/drive-fixed.log | head -20; echo ====; grep -n -i "probe\|BatteryProbe\|adb" logs/drive-diag3.log | head -20
+
+[bash] grep -n "manualUninstallCommand" -A 4 lib/services/device/battery_probe.dart lib/services/device/battery_probe_service.dart | head; grep -n "probeRemoveManual\|probeRemoveFailed\|probeDeviceOffline\|probeLabelMaybeLeft" lib/l10n/app_ru.arb
+
+[bash] sed -n 1720,1858p lib/widgets/device_section.dart
+
+[bash] grep -n "didChangeAppLifecycleState\|didChangeMetrics\|didChangePlatformBrightness\|didChangeTextScale\|didChangeLocales\|didUpdateWidget\|WidgetsBindingObserver" lib/app.dart | head -20; grep -n "void didChangeAppLifecycleState" -A 20 lib/app.dart | head -30
+
+[bash] grep -rn "lifecycleState ==\|lifecycleState !=" /Users/diotim/flutter/packages/flutter/lib/src/widgets/ /Users/diotim/flutter/packages/flutter/lib/src/material/ /Users/diotim/flutter/packages/flutter/lib/src/cupertino/ 2>/dev/null | grep -v "test" | head -20
+
+[bash] grep -rn "\.lifecycleState\b" /Users/diotim/flutter/packages/flutter/lib/src/ | grep -v "_lifecycleState\|lifecycleState ==" | head -20
+
+[bash] sed -n 125,170p /Users/diotim/flutter/packages/flutter/lib/src/scheduler/ticker.dart
+
+[bash] python3 - <<'EOF'
+p='integration_test/screenshots_test.dart'
+s=open(p).read()
+
+# imports
+s=s.replace("""import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_test/flutter_test.dart';
+""","""import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+""")
+
+# remove error wrapper + watchdog + old lifecycle pin
+start=s.index("    final previousOnError = FlutterError.onError;")
+end=s.index("    phase = 'dataset';")
+new_head="""    // The macOS runner launches the app without bringing its window to the
+    // front («
+
+[bash] sed -n 24,70p integration_test/screenshots_test.dart
+
+[bash] python3 - <<'EOF'
+p='integration_test/screenshots_test.dart'
+s=open(p).read()
+dup="""    final dataset = await DiagnosticDataset.load();
+    final preferences = await SharedPreferences.getInstance();
+    final dataset = await DiagnosticDataset.load();
+    final preferences = await SharedPreferences.getInstance();
+"""
+assert dup in s
+s=s.replace(dup,"""    final dataset = await DiagnosticDataset.load();
+    final preferences = await SharedPreferences.getInstance();
+""")
+open(p,'w').write(s)
+EOF
+flutter analyze integration_test/screenshots_test.dart 2>&1 | tail -6
+
+[bash] sed -n 60,130p integration_test/screenshots_test.dart; echo ...; sed -n 200,280p integration_test/screenshots_test.dart; echo ...; tail -40 integration_test/screenshots_test.dart
+
+[bash] python3 - <<'EOF'
+p='integration_test/screenshots_test.dart'
+s=open(p).read()
+s=s.replace("/// Only the gate is reset ([SchedulerBinding.resetInternalState] clears the\n/// lifecycle state and sets `framesEnabled = true`) instead of injecting a","/// Only the gate is reset (`resetInternalState` clears the lifecycle state\n/// and sets `framesEnabled = true`) instead of injecting a")
+open(p,'w').write(s)
+EOF
+rm -f test/tmp_ios_narrow_test.dart test/tmp_probe_narrow_test.dart
+flutter analyze integration_test/screenshots_test.dart 2>&1 | tail -2; git status --short
+
+[bash] scripts/visual-regression.sh > logs/visual-regression-script.log 2>&1; echo "EXIT:$?" >> logs/visual-regression-script.log; tail -12 logs/visual-regression-script.log
+
+[bash] sleep 60; cat logs/visual-regression-script.log; echo ---; grep -n "SCREENSHOT \|SCENARIO\|WATCHDOG\|EXIT\|Exception\|EXCEPTION\|FLUTTER ERROR" logs/visual-regression-drive.log | tail -8
+
+[bash] cat logs/visual-regression-script.log; echo ---; grep -n "SCREENSHOT \|SCENARIO\|EXIT\|Exception\|EXCEPTION\|FLUTTER ERROR\|lifecycle" logs/visual-regression-drive.log | tail -8
+
+[bash] sleep 50; grep -n "SCREENSHOT 12-device\|SCENARIO\|EXIT\|Exception\|EXCEPTION\|FLUTTER ERROR\|Test failed\|All tests\|idevice_id" logs/visual-regression-drive.log | tail -8; echo ---; cat logs/visual-regression-script.log
+
+[bash] sleep 35; grep -n "EXIT\|Exception\|EXCEPTION\|Test failed\|All tests\|SCREENSHOTS \|Some tests\|overflow" logs/visual-regression-drive.log | tail -8; echo ---; cat logs/visual-regression-script.log | tail -12
+
+[bash] git status --short | head -40; echo ---; git diff --stat | tail -5; echo ---; sed -n 1,20p docs/regression/current/REPORT.md; shasum -a 256 docs/regression/current/12-device-light-narrow.png
+
+[bash] PY=/Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3; mkdir -p /tmp/oldshots; for f in $(git diff --name-only -- docs/regression/current | grep '\.png$'); do b=$(basename "$f"); git show "HEAD:$f" > "/tmp/oldshots/$b" 2>/dev/null || true; done; "$PY" - <<'EOF'
+import os
+from PIL import Image, ImageChops
+cur='docs/regression/current'; old='/tmp/oldshots'
+rows=[]
+for n in sorted(os.listdir(old)):
+    a=Image.open(os.path.join(old,n)).convert('RGB'); b=Image.open(os.path.join(cur,n)).convert('RGB')
+    if a.size!=b.size:
+        rows.append((n,'size',a.size,b.siz
+
+[bash] PY=/Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3; "$PY" - <<'EOF'
+import os
+from PIL import Image
+d='docs/regression/current'
+names=[n for n in sorted(os.listdir(d)) if n.endswith('.png') and (n[:2].isdigit() or n.startswith('mode-'))]
+for n in names:
+    im=Image.open(os.path.join(d,n)).convert('RGB'); w,h=im.size; px=im.load(); cnt=0
+    for y in range(0,h,2):
+        for x in range(0,w,2):
+            r,g,b=px[x,y]
+            if r>210 and g>190 and b<90: cnt+=1
+    if cnt>20: print(n, 'yellow', cnt)
+print('scanned', len(names))
+EOF
+ls -la docs/regressi
+
+[bash] defaults read com.example.phoneIntakeFlutter 2>/dev/null | head -20; echo ---; defaults domains 2>/dev/null | tr ',' '\n' | grep -i "phone\|intake" | head
+
+[bash] git add integration_test/screenshots_test.dart && git commit -q -m "test(visual): изолировать снятие скриншотов от реального DeviceDetector и кадров окна" -m "Только тестовая часть.
+
+- Сценарий «Устройство»: тест достаёт уже смонтированный детектор через DeviceSectionScope, глушит trust-probe, останавливает опрос (таймер 4 с, сокеты adb/usbmuxd), ждёт завершения уже запущенного поллинга и подставляет детерминированное фейковое Android-устройство через rebuildForTest. Это убирает и случайное состояние с реальным Wi-Fi iPhone, и падение «DeviceDetector used after being disposed» (в полёте был po
+
+[bash] git add docs/regression/current && git status --short | head -5 && git commit -q -m "docs(regression): обновлённые скриншоты после полного прогона (22 снимка) и REPORT.md" -m "Полный scripts/visual-regression.sh на feat/device-layout-wide: 22 снимка, контраст 64 пары, 0 ниже порога. 12-device-light-narrow.png переснят: новая компоновка (кнопки экспорта без иконок, сводка «кольцо + плитки», ключевые поля «Производитель/Версия ОС» в шапке, строка зонда), детерминированное фейковое Android-устройство. Остальные снимки пересняты на текущем состоянии локального хранилища (журнал пуст — демо-данные 
+
+[bash] git status --short | head -5; echo "--- analyze ---"; flutter analyze 2>&1 | tail -4
+
+[bash] flutter test 2>&1 | tail -8
+
+[bash] git diff -- lib test docs > build/regression/device-layout-wide.patch; git log --oneline b28b12f..HEAD; echo ---; git diff --stat b28b12f..HEAD | tail -3; echo ---; grep -n "Всего скопировано\|Не найдены\|Скриншоты в этом прогоне" docs/regression/current/REPORT.md; echo ---; git status --short | head -3; grep -n "^version:" pubspec.yaml
+
+[bash] grep -rn "beta\." docs/*.md docs/**/*.md CHANGELOG.md 2>/dev/null | grep -i "2\.4\|version\|тег\|tag" | head -20; echo ---; git tag --list | tail -15; echo ---; grep -rn "UPDATE_CHANNEL\|beta" scripts/build-android.sh scripts/build-macos.sh 2>/dev/null | head -12
+
+[bash] sed -n 140,185p docs/RELEASING.md; echo ---; grep -rn "beta" scripts/*.sh .github/workflows/*.yml 2>/dev/null | head -20
+
+[bash] git status --short; git log --oneline -3; echo "--- adb ---"; export ANDROID_HOME="$HOME/Library/Android/sdk"; export PATH="$ANDROID_HOME/platform-tools:$PATH"; adb devices -l 2>&1 | head -5; echo "--- installed mac app ---"; defaults read /Applications/phone_intake_flutter.app/Contents/Info.plist CFBundleShortVersionString 2>/dev/null; defaults read /Applications/phone_intake_flutter.app/Contents/Info.plist CFBundleVersion 2>/dev/null; ls -d /Applications/phone_intake_flutter.app 2>/dev/null; echo "--- dist ---"; ls -la dist/ 2>/dev/null | tail -10
+
+[bash] ls -la docs/boosty/; echo ---; for f in docs/boosty/*.md; do echo "=== $f"; head -80 "$f"; done 2>/dev/null | head -260
+
+[bash] ls -la docs/boosty/posts/; echo ---; for f in docs/boosty/posts/*; do echo "=== $f"; cat "$f"; echo; done | head -220
+
+[bash] grep -rn "0d776c6f\|2.4.3-beta\|честный ринг" --include=*.md --include=*.yml --include=*.sh . 2>/dev/null | grep -v "^./build" | head -20; echo ---; head -60 CHANGELOG.md
+
+[bash] grep -n "beta\|Бета\|бета" CHANGELOG.md | head -20; echo ---; git show v2.4.3 --stat 2>/dev/null | head -5; git log -1 --format="%h %s" v2.4.3; echo ---; grep -rn "UPDATE_CHANNEL" docs/RELEASING.md scripts/*.sh lib/core/feature_flags.dart 2>/dev/null | head -20
+
+[bash] sed -n 1,80p scripts/build-android.sh; echo =====; sed -n 1,90p scripts/build-macos.sh
+
+[bash] sed -n 55,110p docs/RELEASING.md; echo ====; sed -n 1,60p lib/core/feature_flags.dart; echo ====; grep -rn "UPDATE_CHANNEL" scripts/ docs/RELEASING.md README.md .github/ 2>/dev/null | head -20
+
+[bash] sed -n 80,200p scripts/build-android.sh; echo ====; sed -n 90,200p scripts/build-macos.sh
+
+[bash] grep -rln "UPDATE_CHANNEL" logs/ 2>/dev/null | head; grep -rn "UPDATE_CHANNEL" logs/build-*.log 2>/dev/null | head -5; echo ---; ls -la dist/release-2.4.2/ dist/android dist/macos 2>/dev/null; echo ---; grep -rn "UPDATE_CHANNEL\|dart-define" scripts/*.sh | head -20
+
+[bash] grep -rn "UPDATE_CHANNEL" --include=*.dart --include=*.sh --include=*.yml --include=*.yaml --include=*.md . 2>/dev/null | grep -v "^./build/" | head -20
+
+[bash] ADB="$HOME/Library/Android/sdk/platform-tools/adb"; P=com.example.phone_intake_flutter; "$ADB" -s AE3UVB6311002931 shell dumpsys package "$P" | grep -E "versionCode=|versionName=|firstInstallTime|lastUpdateTime|minSdk|targetSdk|installerPackageName" | head -10; echo ---; "$ADB" -s AE3UVB6311002931 shell getprop ro.product.model; "$ADB" -s AE3UVB6311002931 shell getprop ro.build.version.release; echo ---; "$ADB" -s AE3UVB6311002931 shell pm path "$P" | head -2
+
+[bash] gh release view v2.4.3 -R SCP073-Kain/diagnostics-app --json tagName,isPrerelease,isDraft,assets,body --jq '{tag:.tagName,pre:.isPrerelease,draft:.isDraft,assets:[.assets[].name]}' 2>&1 | head -20; echo ---; gh api repos/SCP073-Kain/diagnostics-app/releases --jq '.[] | select(.tag_name|startswith("v2.4")) | [.tag_name,.prerelease,.draft,([.assets[].name]|join(","))] | @tsv' 2>&1 | head -8
+
+[bash] sed -n 1,120p .github/workflows/release.yml
+
+[bash] which docker podman colima orb nerdctl lima 2>&1; echo ---; git remote -v | head -4; gh auth status 2>&1 | head -5; echo ---; find dist build -maxdepth 3 -iname "*linux*" 2>/dev/null | head -10; echo ---; ls -la ~/Downloads | grep -i "diagnostics\|linux\|AppImage\|\.deb" | head -10
+
+[bash] gh repo view SCP073-Kain/diagnostics-app --json name,isPrivate,visibility,defaultBranchRef --jq '{name,isPrivate,visibility,branch:.defaultBranchRef.name}' 2>&1; echo ---; gh workflow list -R SCP073-Kain/diagnostics-app 2>&1 | head -5; echo ---; gh run list -R SCP073-Kain/diagnostics-app -L 4 --json displayTitle,status,conclusion,event,headBranch --jq '.[]|[.displayTitle,.event,.status,.conclusion,.headBranch]|@tsv' 2>&1 | head -6
+
+[bash] sed -n 120,330p .github/workflows/release.yml
+
+[bash] sed -n 40,70p scripts/build-linux.sh; echo ---; grep -n "^version:" pubspec.yaml; sed -n 1,12p CHANGELOG.md
+
+[bash] python3 - <<'EOF'
+import re
+# 1. pubspec version
+p='pubspec.yaml'; s=open(p).read()
+assert '\nversion: 2.4.3+31\n' in s
+s=s.replace('\nversion: 2.4.3+31\n','\nversion: 2.4.3-beta.2+32\n',1)
+open(p,'w').write(s)
+
+# 2. CHANGELOG section
+p='CHANGELOG.md'; s=open(p).read()
+anchor="## [Unreleased]\n\n## [2.4.3] — 2026-12-22\n"
+assert anchor in s
+new_section="""## [Unreleased]
+
+## [2.4.3-beta.2] — 2026-12-22
+
+Адаптивная компоновка экрана «Устройство»: широкие окна больше не отдают
+половину ширины почти пустой «Прошивке».
+
+### Added
+
+- Широкие окна (от 1400 px): сводка по батарее и «Прошивка» собраны
+
+[bash] PY=/Users/diotim/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/bin/python3; "$PY" -c "import yaml;d=yaml.safe_load(open('.github/workflows/release.yml'));print('yaml ok', d['env']['UPDATE_CHANNEL'])"; echo ---; grep -rn "2\.4\.3+31\|2\.4\.3" test/ lib/ --include=*.dart | head -5; echo ---; git diff --stat
+
+[bash] ruby -ryaml -e 'd=YAML.load_file(".github/workflows/release.yml"); puts "yaml ok"; puts d["env"]["UPDATE_CHANNEL"]' 2>&1 | head -5; echo ---; sed -n 10,20p .github/workflows/release.yml
+
+[bash] git add pubspec.yaml CHANGELOG.md scripts/build-android.sh scripts/build-macos.sh scripts/build-linux.sh .github/workflows/release.yml && git commit -q -m "chore(release): 2.4.3-beta.2+32" -m "Бета-сборка 2.4.3-beta.2 (versionCode 32): адаптивная компоновка экрана «Устройство». Раздел CHANGELOG [2.4.3-beta.2] — патчноут для беты. Сборки: скрипты build-android/macos/linux прокидывают UPDATE_CHANNEL из окружения (UPDATE_CHANNEL=beta включает приватный бета-канал), release.yml задаёт UPDATE_CHANNEL=beta для версий с суффиксом." && git log --oneline -2
+
+[bash] ls -la android/keystore.properties 2>/dev/null && grep -c . android/keystore.properties; ls ~/.android-keys/ 2>/dev/null | head; echo ---; export ANDROID_HOME="$HOME/Library/Android/sdk"; export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk 2>/dev/null | head -2; "$ANDROID_HOME/platform-tools/adb" -s AE3UVB6311002931 shell dumpsys package com.example.phone_intake_flutter | grep -i "signatures\|signing" | head -3
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk"; ADB="$ANDROID_HOME/platform-tools/adb"; "$ADB" devices -l; echo ---; "$ADB" reconnect 2>&1 | head -2; sleep 2; "$ADB" devices -l
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk"; ADB="$ANDROID_HOME/platform-tools/adb"; "$ADB" kill-server 2>&1; sleep 1; "$ADB" start-server 2>&1 | tail -1; sleep 2; "$ADB" devices -l; echo ---; system_profiler SPUSBDataType 2>/dev/null | grep -i -B2 -A8 "honor\|LNA\|HONOR\|Android" | head -30
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk"; export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/36.0.0:$PATH"; UPDATE_CHANNEL=beta scripts/build-android.sh release > logs/beta-android-build.log 2>&1; A=$?; echo "ANDROID_EXIT=$A" >> logs/beta-android-build.log; UPDATE_CHANNEL=beta scripts/build-macos.sh > logs/beta-macos-build.log 2>&1; M=$?; echo "MACOS_EXIT=$M" >> logs/beta-macos-build.log; echo "ANDROID=$A MACOS=$M"; ls -la dist/android dist/macos | tail -12
+
+[bash] tail -3 logs/beta-android-build.log 2>/dev/null; echo ---; tail -3 logs/beta-macos-build.log 2>/dev/null; echo ---; ps aux | grep -c "[f]lutter_tools"
+
+[bash] tail -15 logs/beta-android-build.log; echo =====; tail -20 logs/beta-macos-build.log; echo =====; grep -n "dart-define\|UPDATE_CHANNEL" logs/build-release.log logs/build-macos.log 2>/dev/null | head
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk"; ADB="$ANDROID_HOME/platform-tools/adb"; AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"; APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"; S=AE3UVB6311002931; APK=dist/android/diagnostics-2.4.3-beta.2-android-arm64.apk
+echo "== before =="; "$ADB" -s $S shell dumpsys package com.example.phone_intake_flutter | grep -E "versionCode=|versionName=|firstInstallTime|lastUpdateTime" | head -4
+echo "== apk =="; "$AAPT2" dump badging "$APK" | grep -E "^package:" | head -1; "$APKSIGNER" verify --print-certs "$APK" | grep -E "SHA-256|DN" | head -2
+echo
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk"; export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/36.0.0:$PATH"; ADB="$ANDROID_HOME/platform-tools/adb"; S=AE3UVB6311002931; APK=dist/android/diagnostics-2.4.3-beta.2-android-arm64.apk
+echo "== apk cert =="; apksigner verify --print-certs "$APK" | grep -E "SHA-256 digest|DN" | head -2
+echo "== installed signatures =="; "$ADB" -s $S shell dumpsys package com.example.phone_intake_flutter | grep -i -A2 "signatures" | head -6
+echo "== lau
+
+[bash] DMG="$PWD/dist/macos/diagnostics-2.4.3-beta.2-macos-aarch64.dmg"; hdiutil attach "$DMG" -nobrowse -quiet && ls /Volumes/ | grep -i diag; echo ---; VOL=$(ls -d /Volumes/Diagnostics* 2>/dev/null | head -1); echo "VOL=$VOL"; ls "$VOL"; APP=$(ls -d "$VOL"/*.app | head -1); echo "APP=$APP"; echo "--- mounted app plist ---"; /usr/libexec/PlistBuddy -c "Print :CFBundleName" "$APP/Contents/Info.plist"; /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$APP/Contents/Info.plist" 2>/dev/null; /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist"; /usr/libexec/Pl
+
+[bash] hdiutil info | grep -E "image-path|/dev/disk|mount-point|process ID" | head -40; echo ---; for v in /Volumes/Diagnostics*; do echo "== $v"; /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$v/phone_intake_flutter.app/Contents/Info.plist" 2>/dev/null; /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$v/phone_intake_flutter.app/Contents/Info.plist" 2>/dev/null; stat -f "%Sm" "$v" 2>/dev/null; done
+
+[bash] ls -d /Volumes/Diagnostics* 2>/dev/null; echo ---; pgrep -fl "phone_intake_flutter.app" | head -3; echo ---; /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "/Applications/phone_intake_flutter.app/Contents/Info.plist"; /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "/Applications/phone_intake_flutter.app/Contents/Info.plist"; echo ---; /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "/Volumes/Diagnostics 2/phone_intake_flutter.app/Contents/Info.plist" 2>&1; ls "/Volumes/Diagnostics 2" 2>&1 | head -3; echo ---; "$HOME/Library/Android/sdk/platform-tools/adb" de
+
+[bash] set -e
+osascript -e 'tell application "Диагностика" to quit' 2>/dev/null || true; sleep 1
+APP="/Volumes/Diagnostics 2/phone_intake_flutter.app"
+ditto "$APP" "/Applications/phone_intake_flutter.app"
+xattr -dr com.apple.quarantine "/Applications/phone_intake_flutter.app" 2>/dev/null || true
+echo "xattr:"; xattr "/Applications/phone_intake_flutter.app" | head -5
+echo "installed version:"; /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "/Applications/phone_intake_flutter.app/Contents/Info.plist"; /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "/Applications/phone_intake_flutte
+
+[bash] grep -n "privateBetaChannel\|channelSwitching\|_channel\|Стабильный\|beta" lib/widgets/update_ui.dart | head -30
+
+[bash] sed -n 325,380p lib/widgets/update_ui.dart; echo ====; sed -n 26,45p scripts/build-macos.sh; echo ====; sed -n 44,60p scripts/build-android.sh
+
+[bash] grep -n "class _Update\|UpdateSettings\|updatesAutoCheck\|updatesCurrentVersion\|checkButton\|Проверить" lib/widgets/update_ui.dart | head -30; echo ---; grep -n "UpdateSettings\|UpdatePanel\|_updateSection\|updatesAutoCheck" lib/app.dart | head -20
+
+[bash] sed -n 4590,4650p lib/app.dart; echo ----; sed -n 555,605p lib/app.dart
+
+[bash] git status --short | head -5; git log --oneline -2; git ls-remote --heads origin feat/device-layout-wide | head -2
+
+[bash] git push -u origin feat/device-layout-wide 2>&1 | tail -3; echo ---; gh workflow run release.yml --ref feat/device-layout-wide -f version=2.4.3-beta.2 -f publish=false 2>&1 | tail -3; sleep 6; gh run list -R SCP073-Kain/diagnostics-app --workflow release.yml -L 3 --json databaseId,status,conclusion,displayTitle,event,headBranch,createdAt --jq '.[]|[.databaseId,.event,.status,.conclusion,.headBranch,.createdAt]|@tsv'
+
+[bash] gh run view 51149135181 -R SCP073-Kain/diagnostics-app --json status,conclusion,jobs --jq '{status,conclusion,jobs:[.jobs[]|{name,status,conclusion}]}' 2>&1 | head -30
+
+[bash] rm -rf dist/linux-beta && mkdir -p dist/linux-beta && gh run download 51149135181 -R SCP073-Kain/diagnostics-app -n linux -D dist/linux-beta 2>&1 | tail -2; ls -la dist/linux-beta; echo ---; cat dist/linux-beta/SHA256SUMS 2>/dev/null | head -8
+
+[bash] set -e; STAGE="dist/release-2.4.3-beta.2"; rm -rf "$STAGE"; mkdir -p "$STAGE"
+cp dist/android/diagnostics-2.4.3-beta.2-android-arm64.apk "$STAGE"/
+cp dist/macos/diagnostics-2.4.3-beta.2-macos-aarch64.dmg "$STAGE"/
+cp dist/linux-beta/diagnostics-2.4.3-beta.2-linux-x86_64.AppImage "$STAGE"/
+cp dist/linux-beta/diagnostics-2.4.3-beta.2-linux-x86_64.deb "$STAGE"/
+cp dist/linux-beta/diagnostics-2.4.3-beta.2-linux-x86_64.tar.gz "$STAGE"/
+cp dist/linux-beta/device-tools-SHA256SUMS "$STAGE"/
+cd "$STAGE"; find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | sort | xargs shasum -a 256 > SHA256S
+
+[bash] set -e; cd dist/release-2.4.3-beta.2; : > SHA256SUMS; for f in $(ls -1 | grep -v '^SHA256SUMS$' | LC_ALL=C sort); do shasum -a 256 "$f" >> SHA256SUMS; done; cat SHA256SUMS; echo ---; shasum -a 256 -c SHA256SUMS | tail -8
+
+[bash] grep -n "updatesChannelHint\|updatesChannelStable\|updatesChannelBeta\|\"updatesChannel\"" lib/l10n/app_ru.arb | head -5; echo ---; HINT=$(python3 - <<'EOF'
+import json,re
+s=open('lib/l10n/app_ru.arb').read()
+m=re.search(r'"updatesChannelHint"\s*:\s*"([^"]+)"',s)
+print(m.group(1) if m else '')
+EOF
+); echo "HINT=$HINT"
+
+[bash] HINT="Канал определяет, какие обновления предлагает приложение"; echo "mac local:"; grep -a -c "$HINT" "/Applications/phone_intake_flutter.app/Contents/Frameworks/App.framework/Versions/A/App" 2>/dev/null || grep -a -c "$HINT" "/Applications/phone_intake_flutter.app/Contents/Frameworks/App.framework/App" 2>/dev/null; echo "linux AppImage:"; grep -a -c "$HINT" dist/linux-beta/diagnostics-2.4.3-beta.2-linux-x86_64.AppImage; echo "android apk:"; unzip -l dist/android/diagnostics-2.4.3-beta.2-android-arm64.apk | grep -i "libapp.so" | head -2
+
+[bash] HINT="Канал определяет"; grep -ral "$HINT" /Applications/phone_intake_flutter.app 2>/dev/null | head -5; echo ---; ls "/Applications/phone_intake_flutter.app/Contents/Frameworks/App.framework/" 2>/dev/null; ls "/Applications/phone_intake_flutter.app/Contents/Frameworks/App.framework/Versions/A/" 2>/dev/null
+
+[bash] python3 - <<'EOF'
+p='/Applications/phone_intake_flutter.app/Contents/Frameworks/App.framework/Versions/A/App'
+data=open(p,'rb').read()
+for s in ['Канал определяет','обновлений предлагает','Канал обновлений','Бета — новые']:
+    for enc in ('utf-8','utf-16-le'):
+        b=s.encode(enc)
+        print(s, enc, data.count(b))
+print('size', len(data))
+EOF
+ls -la "/Applications/phone_intake_flutter.app/Contents/Frameworks/App.framework/Versions/A/"
+
+[bash] cd dist/release-2.4.3-beta.2; tar -tzf diagnostics-2.4.3-beta.2-linux-x86_64.tar.gz | grep -E "libapp.so|phone_intake_flutter$" | head -5; echo ---; tar -xzOf diagnostics-2.4.3-beta.2-linux-x86_64.tar.gz ./phone_intake_flutter/lib/libapp.so 2>/dev/null | python3 -c "
+import sys
+d=sys.stdin.buffer.read()
+for s in ['Канал определяет','Канал обновлений','Бета — новые']:
+    print(s, d.count(s.encode('utf-16-le')), len(d))
+"
+
+[bash] cd dist/release-2.4.3-beta.2; tar -xzOf diagnostics-2.4.3-beta.2-linux-x86_64.tar.gz bundle/lib/libapp.so | python3 -c "
+import sys
+d=sys.stdin.buffer.read()
+for s in ['Канал определяет','Канал обновлений','Бета — новые']:
+    print(s, d.count(s.encode('utf-16-le')), len(d))
+"
+
+[bash] cd /tmp && rm -rf apkcheck && mkdir apkcheck && cd apkcheck && unzip -q -o "$OLDPWD/dist/release-2.4.3-beta.2/diagnostics-2.4.3-beta.2-android-arm64.apk" lib/arm64-v8a/libapp.so && python3 -c "
+d=open('lib/arm64-v8a/libapp.so','rb').read()
+for s in ['Канал определяет','Канал обновлений','Бета — новые']:
+    print(s, d.count(s.encode('utf-16-le')), len(d))
+"; cd /tmp && rm -rf apkcheck
+
+[bash] APK=/Users/diotim/Downloads/phone_intake_flutter/dist/release-2.4.3-beta.2/diagnostics-2.4.3-beta.2-android-arm64.apk; cd /tmp && rm -rf apkcheck && mkdir apkcheck && cd apkcheck && unzip -q -o "$APK" lib/arm64-v8a/libapp.so && python3 -c "
+d=open('lib/arm64-v8a/libapp.so','rb').read()
+for s in ['Канал определяет','Канал обновлений','Бета — новые']:
+    print(s, d.count(s.encode('utf-16-le')), len(d))
+"; cd /tmp && rm -rf apkcheck
+
+[bash] APK=/Users/diotim/Downloads/phone_intake_flutter/dist/android/diagnostics-2.4.2-android-arm64.apk; cd /tmp && rm -rf apkcheck && mkdir apkcheck && cd apkcheck && unzip -q -o "$APK" lib/arm64-v8a/libapp.so && python3 -c "
+d=open('lib/arm64-v8a/libapp.so','rb').read()
+for s in ['Канал определяет','Канал обновлений','Бета — новые']:
+    print(s, d.count(s.encode('utf-16-le')), len(d))
+"; cd /tmp && rm -rf apkcheck
+
+[bash] cd dist/release-2.4.3-beta.2; ls -la | awk 'NR>3 && $9!="" && $9!="." && $9!=".." {printf "%s %.2f\n", $9, $5/1048576}'; python3 - <<'EOF'
+import os
+d='dist/release-2.4.3-beta.2'
+tot=0
+for n in sorted(os.listdir(d)):
+    if n in ('README.md','SHA256SUMS'): continue
+    tot+=os.path.getsize(os.path.join(d,n))
+print('total artifacts MB', round(tot/1048576,2))
+EOF
+
+[bash] python3 - <<'EOF'
+import os
+d='/Users/diotim/Downloads/phone_intake_flutter/dist/release-2.4.3-beta.2'
+tot=0
+for n in sorted(os.listdir(d)):
+    if n in ('README.md','SHA256SUMS'): continue
+    tot+=os.path.getsize(os.path.join(d,n))
+print('total artifacts MB', round(tot/1048576,2))
+EOF
+
+[bash] grep -rn "com.apple.quarantine" docs/ README.md CHANGELOG.md 2>/dev/null | head -8; echo ---; ls /Applications | grep -i "диагност\|phone_intake"
+
+[bash] cat > docs/boosty/posts/05-beta-2.4.3-beta.2.md <<'EOF'
+# Пост 5 — «Диагностика приёмки 2.4.3-beta.2 (бета) — адаптивный экран «Устройство»»
+
+> Черновик закрытого бета-поста для подписчиков «База»+ (2026-12-22).
+> Публикация — только после явного подтверждения. Вложения: APK, DMG,
+> AppImage, deb, tar.gz (файлы из dist/release-2.4.3-beta.2).
+
+## Заголовок
+
+Диагностика приёмки 2.4.3-beta.2 (бета) — адаптивный экран «Устройство»
+
+## Текст
+
+Бета-сборка 2.4.3-beta.2 — для подписчиков «Базы» и выше. До публичного стабильного релиза доступна только здесь.
+
+Что нового:
+
+— Экран «Устройство» стал адап
+
+[bash] python3 - <<'EOF'
+import re
+ch=open('CHANGELOG.md').read()
+m=re.search(r'## \[2\.4\.3-beta\.2\] — 2026-12-22\n(.*?)\n## \[', ch, re.S)
+assert m
+notes=m.group(1).strip()
+readme=f"""# v2.4.3-beta.2 — 2026-12-22
+
+## Публикация
+- **GitHub Releases**: не публикуется — приватная бета (публичные Releases только для stable; Linux-артефакты собраны через workflow_dispatch с publish=false, релиз не создавался)
+- **Boosty**: черновик закрытого бета-поста для подписчиков «База»+ (2026-12-22), файлы вложениями; публикация — после подтверждения
+- versionCode (Android): 32
+- Артефактов: 7, суммарно 173.13 MB
+
+[bash] ls -lat ~/Downloads | head -8; echo ---; ls -lat ~/Downloads/*.md 2>/dev/null | head -3; ls -lat ~/Library/Containers 2>/dev/null | grep -i comet | head -3
+
+[bash] python3 - <<'EOF'
+p='/Users/diotim/Downloads/README.md'
+s=open(p).read()
+row_anchor="| [v2.4.3](v2.4.3/README.md) | 2026-12-22 | prerelease | бета-пост «База»+ | 181 MB | 8 |\n"
+assert row_anchor in s
+new_row="| [v2.4.3-beta.2](v2.4.3-beta.2/README.md) | 2026-12-22 | не публиковалась | черновик поста «База»+ | 173 MB | 7 |\n"
+s=s.replace(row_anchor, new_row+row_anchor,1)
+anchor="Бинарная бета v2.4.3 = артефакты из папки `v2.4.3` (тот же билд ушёл\nи в prerelease, и закрытый пост Boosty).\n"
+assert anchor in s
+add=anchor+"\nБета v2.4.3-beta.2 (сборка 32) — приватная: в GitHub Releases не\nпубли
+
+[bash] ls -lat ~/Downloads | grep -i README | head -4; echo ---; for f in ~/Downloads/README*.md; do echo "== $f"; grep -c "v2.4.3-beta.2" "$f"; done
+
+[bash] rm -f "/Users/diotim/Downloads/README.md" "/Users/diotim/Downloads/README (1).md"; echo removed; git status --short; echo ---; git diff --stat
+
+[bash] python3 - <<'EOF'
+p='docs/boosty/backups.md'
+s=open(p).read()
+s=s.replace("  v1.1.2/ … v2.4.3/          # по папке на версию (15 версий)","  v1.1.2/ … v2.4.3/          # по папке на версию (16 версий, включая v2.4.3-beta.2)")
+old="- **Бета-теги без артефактов** — `v1.1.0-beta.1`, `v1.2.0-beta.1`…`v1.2.0-beta.6`,"
+new="- **Бета v2.4.3-beta.2 (сборка 32, 2026-12-22)** — приватная: в публичных\n  Releases не публиковалась, папка `v2.4.3-beta.2` в Drive + черновик\n  закрытого поста Boosty; Linux-артефакты собраны через `workflow_dispatch`\n  с `publish=false`.\n- **Бета-теги без артефактов** — `v
+
+[bash] git add docs/boosty/posts/05-beta-2.4.3-beta.2.md docs/boosty/backups.md && git commit -q -m "docs(boosty): черновик поста 2.4.3-beta.2 и папка беты в бэкапах" -m "Текст черновика закрытого бета-поста (заголовок, патчноут, тизер, теги, доступ) и пометка в backups.md о новой папке v2.4.3-beta.2 на Google Drive (приватная бета, Linux-артефакты через workflow_dispatch publish=false)." && git push -q origin feat/device-layout-wide && git log --oneline -4 && git status --short | head -3
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk"; ADB="$ANDROID_HOME/platform-tools/adb"; echo "== Android =="; "$ADB" -s AE3UVB6311002931 shell dumpsys package com.example.phone_intake_flutter | grep -E "versionCode=|versionName=|firstInstallTime|lastUpdateTime" | head -4; echo "== macOS =="; /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" /Applications/phone_intake_flutter.app/Contents/Info.plist; /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" /Applications/phone_intake_flutter.app/Contents/Info.plist; xattr /Applications/phone_intake_flutter.app | tr '\n' ' '; echo; pgrep

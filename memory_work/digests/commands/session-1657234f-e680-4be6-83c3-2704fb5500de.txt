@@ -1,0 +1,130 @@
+[bash] find lib/services/updater test -type f | head -50 && echo --- && ls scripts docs
+
+[bash] ls test/updater 2>/dev/null; wc -l lib/services/updater/*.dart test/updater/*.dart 2>/dev/null; git log --oneline -5; git branch --show-current
+
+[bash] grep -n "buildNumber\|class AppVersion\|tryParse\|isNewerThan\|isPreRelease" lib/core/semver.dart | head -30
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: lib/services/updater/github_update_service.dart\n@@\n     final sink = part.openWrite(mode: FileMode.append);\n     try {\n       await for (final chunk in response) {\n@@\n           onProgress?.call(\n             DownloadProgress(received: received, total: total, bytesPerSecond: speed),\n           );\n         }\n+      }\n+    } on UpdateException {\n+      rethrow;\n+    } on Object catch (error) {\n+      // A connection drop mid-stream surfaces here as a raw socket/HTTP\n+      // error; report it like every other network failure and keep the
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/lib/services/updater/github_update_service.dart","new_string":"        onProgress?.call(\n          DownloadProgress(received: received, total: total, bytesPerSecond: speed),\n        );\n      }\n    } on UpdateException {","old_string":"          onProgress?.call(\n            DownloadProgress(received: received, total: total, bytesPerSecond: speed),\n          );\n        }\n      }\n    } on UpdateException {"}
+
+[write] import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:phone_intake_flutter/core/app_logger.dart';
+import 'package:phone_intake_flutter/core/hashing.dart';
+import 'package:phone_intake_flutter/core/semver.dart';
+import 'package:phone_intake_flutter/services/updater/channel_switch.dart';
+import 'package:phone_intake_flutter/services/updater/github_releases_client.dart';
+import 'package:phone_intake_flutter/services/updater/github_update_service.dart';
+import 'package:phone_intake_flutter/services/updater/update_service.dart';
+
+/// Records what
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; flutter test test/updater/update_channel_matrix_test.dart 2>&1 | tail -30
+
+[bash] ls -a; find . -maxdepth 3 -iname "*skill*" -not -path "./.git/*" 2>/dev/null; ls ~/.dsh 2>/dev/null; ls ~/Library/Application\ Support 2>/dev/null | grep -i -E "deepseek|dsh"
+
+[bash] ls .dsh/skills; echo ---; ls .dsh/skills/* 2>/dev/null; echo ---; for f in .dsh/skills/*/SKILL.md; do echo "== $f"; head -20 "$f"; done 2>/dev/null
+
+[write] ---
+name: update-channel-test
+description: "Проверка матрицы обновлений: стабильная ↔ бета, откат к старому стабильному (rollback-needed), понижение (даунгрейд), обрыв сети при проверке и загрузке. Быстрый уровень — unit-матрица на тестах, полный — реальный OTA на устройстве."
+whenToUse: "Когда нужно проверить автообновление после изменений в lib/services/updater/, перед релизом/промоутом беты или после жалобы «обновление не приходит»: прогнать матрицу каналов и убедиться, что откат и даунгрейд отрабатывают без установки, а сеть — с докачкой."
+---
+
+# Проверка матрицы обновлений (update-channel
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; flutter test test/updater/update_channel_matrix_test.dart 2>&1 | tail -25
+
+[write] import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:phone_intake_flutter/core/app_logger.dart';
+import 'package:phone_intake_flutter/core/hashing.dart';
+import 'package:phone_intake_flutter/core/semver.dart';
+import 'package:phone_intake_flutter/services/updater/channel_switch.dart';
+import 'package:phone_intake_flutter/services/updater/github_releases_client.dart';
+import 'package:phone_intake_flutter/services/updater/github_update_service.dart';
+import 'package:phone_intake_flutter/services/updater/update_service.dart';
+
+/// Records what
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; flutter test test/updater/update_channel_matrix_test.dart 2>&1 | tail -25
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; flutter test test/updater/update_channel_matrix_test.dart --plain-name "a download cut mid-stream keeps the partial file and resumes" --timeout 60s 2>&1 | tail -40
+
+[write] import 'dart:io';
+
+Future<void> main() async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  server.listen((req) async {
+    print('server: request ${req.uri.path} arrived');
+    req.response.contentLength = 1000;
+    req.response.add(List.generate(500, (i) => i % 256));
+    await req.response.flush();
+    print('server: half flushed');
+    final socket = await req.response.detachSocket();
+    await socket.flush();
+    socket.destroy();
+    print('server: socket destroyed');
+  });
+
+  final client = HttpClient();
+  final request =
+      await client.getUrl(Uri.parse
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; timeout 30 dart run /tmp/drop_repro.dart; echo "exit=$?"
+
+[write] import 'dart:io';
+
+Future<void> main() async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  server.listen((req) async {
+    print('server: request ${req.uri.path} arrived');
+    // Detach BEFORE any response write, then write raw HTTP bytes.
+    final socket = await req.response.detachSocket();
+    const head = 'HTTP/1.1 200 OK\r\n'
+        'Content-Type: application/octet-stream\r\n'
+        'Content-Length: 1000\r\n'
+        'Connection: close\r\n\r\n';
+    socket.add([...head.codeUnits, ...List.generate(500, (i) => i % 256)]);
+    await socket.flush();
+    sock
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; timeout 30 dart run /tmp/drop_repro.dart; echo "exit=$?"
+
+[write] import 'dart:convert';
+import 'dart:io';
+
+Future<void> main() async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  server.listen((req) async {
+    print('server: request ${req.uri.path} arrived');
+    final socket = await req.response.detachSocket();
+    const head = 'HTTP/1.1 200 OK\r\n'
+        'Content-Type: application/octet-stream\r\n'
+        'Content-Length: 1000\r\n'
+        'Connection: close\r\n\r\n';
+    socket.add([...head.codeUnits, ...List.generate(500, (i) => i % 256)]);
+    await socket.flush();
+    socket.destroy();
+    print('server: raw half wri
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; timeout 30 dart run /tmp/drop_repro2.dart; echo "exit=$?"
+
+[edit] {"file_path":"/tmp/drop_repro2.dart","new_string":"  print('RAW (${first.length} bytes):\\n${utf8.decode(first.take(120).toList())}');","old_string":"  print('RAW (${first.length} bytes):\\n${utf8.decode(first.take(120))}');"}
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; timeout 30 dart run /tmp/drop_repro2.dart; echo "exit=$?"
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: test/updater/update_channel_matrix_test.dart\n@@\n   var releases = <_Rel>[];\n-  var dropHalf = false;\n   var failAll = false;\n+  // Set to the base of a raw drop-server, so the APK asset URL points at a\n+  // connection that cuts mid-body (see the network-drop test).\n+  var apkBaseOverride = '';\n+  ServerSocket? dropServer;\n@@\n       {\n         'name': 'diagnostics-${r.tag}-android-arm64.apk',\n-        'browser_download_url': '${base()}/files/${r.tag}.apk',\n+        'browser_download_url': apkBaseOverride.isEmpty\n+            ? '${base()
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; flutter test test/updater/update_channel_matrix_test.dart 2>&1 | tail -20
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; flutter analyze 2>&1 | tail -3; flutter test 2>&1 | tail -5
+
+[bash] git status --short | head -20; git stash list | head -3; ls test/failures/ | head; stat -f "%Sm %N" test/failures/bottom-bar-full_testImage.png 2>/dev/null
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk" JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"; flutter test test/updater 2>&1 | tail -3; rm -f /tmp/drop_repro.dart /tmp/drop_repro2.dart

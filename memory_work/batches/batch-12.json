@@ -1,0 +1,41 @@
+{
+ "sessions": [
+  {
+   "session_id": "session-0c088f9b-81f3-4c58-b474-449d9a9b3d85",
+   "date": "2026-12-12T09:41:20.264000+00:00",
+   "title": "# РОЛЬ И ЗАДАЧА Ты",
+   "chunks": 1,
+   "chunk_bytes": 17063,
+   "prompt_bytes": 6537,
+   "events": 63
+  },
+  {
+   "session_id": "session-1eacb592-0f0a-4d19-8459-d91281f85deb",
+   "date": "2026-12-12T09:37:43.172000+00:00",
+   "title": "# РОЛЬ И ЗАДАЧА Ты",
+   "chunks": 1,
+   "chunk_bytes": 16116,
+   "prompt_bytes": 6537,
+   "events": 5
+  },
+  {
+   "session_id": "session-a12f9eb0-eec8-4f5c-b343-44d02550575a",
+   "date": "2026-12-15T10:11:32.581000+00:00",
+   "title": "android-device-check. По adb : мод",
+   "chunks": 1,
+   "chunk_bytes": 15413,
+   "prompt_bytes": 313,
+   "events": 38
+  },
+  {
+   "session_id": "session-989e5d54-9775-4890-932b-a7d33a4af39d",
+   "date": "2026-12-15T10:08:04.766000+00:00",
+   "title": "Навык релиза. Сверяет",
+   "chunks": 1,
+   "chunk_bytes": 12567,
+   "prompt_bytes": 268,
+   "events": 25
+  }
+ ],
+ "total_bytes": 61159
+}

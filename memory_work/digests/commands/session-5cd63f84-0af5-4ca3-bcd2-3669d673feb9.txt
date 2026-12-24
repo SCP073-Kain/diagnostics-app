@@ -1,0 +1,139 @@
+[bash] pwd && git status --short | head -20 && git log --oneline -5 && ls -la
+
+[bash] printf '%s\n' "DSH_PROFILE=$DSH_PROFILE" "DSH_PROFILE_DIR=$DSH_PROFILE_DIR" "DSH_INSTALL_DIR=$DSH_INSTALL_DIR" "DSH_NODE_EXECUTABLE=$DSH_NODE_EXECUTABLE"; ls "$DSH_PROFILE_DIR" 2>/dev/null; ls -la "$DSH_PROFILE_DIR"/* 2>/dev/null | head -50
+
+[bash] cd /tmp && ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" -e '
+const fs=require("node:fs"),p=require("node:path");
+const root=process.env.DSH_INSTALL_DIR+"/docs";
+function walk(d,out){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=p.join(d,e.name);if(e.isDirectory())walk(f,out);else if(/\.(md|mdx)$/.test(e.name))out.push(f);}return out;}
+const files=walk(root,[]);
+const hits=[];
+for(const f of files){const st=fs.statSync(f);if(st.size>1.5e6)continue;const lines=fs.readFileSync(f,"utf8").split("\n");lines.forEach((l,i)=>{if(/SKILL\.md|skills\/|skills directory|project skills|work
+
+[bash] cd /tmp && ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" -e '
+const fs=require("node:fs");
+const lines=fs.readFileSync(process.env.DSH_INSTALL_DIR+"/docs/subsystems/skills.md","utf8").split("\n");
+console.log("total",lines.length);
+// print lines 60-130 and 180-230
+const rng=(a,b)=>lines.slice(a-1,b).map((l,i)=>(a+i)+": "+l).join("\n");
+console.log(rng(60,130));console.log("-----");console.log(rng(180,230));
+'
+
+[bash] cd /tmp && ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" -e '
+const fs=require("node:fs");
+const lines=fs.readFileSync(process.env.DSH_INSTALL_DIR+"/docs/subsystems/skills.md","utf8").split("\n");
+console.log(lines.slice(0,59).map((l,i)=>(i+1)+": "+l).join("\n"));
+console.log("=====FRONTMATTER HITS=====");
+lines.forEach((l,i)=>{if(/frontmatter|whenToUse|when-to-use/i.test(l)&&i>130)console.log((i+1)+": "+l.slice(0,300));});
+'
+
+[bash] ls scripts/ && cat pubspec.yaml && cat macos/Runner/Configs/AppInfo.xcconfig && ls ~/Library/Containers/ 2>/dev/null | grep -i -E "intake|diag|kain|scp" ; ls -la docs/ && cat .gitignore
+
+[bash] ls -la ~/Library/Containers/com.example.phoneIntakeFlutter/Data/tmp/ 2>/dev/null; ls -la ~/Library/Containers/com.example.phoneIntakeFlutter/Data/tmp/intake-screenshots/ 2>/dev/null | head -30; echo "---flutter---"; which flutter && flutter --version 2>&1 | head -3; echo "---python---"; which python3 && python3 -c "import PIL; print('PIL', PIL.__version__)" 2>&1
+
+[bash] ls test/ test/goldens/ | head -60; echo "---"; ls ~/Library/Containers/com.example.phoneIntakeFlutter/Data/tmp/glass-defects/ | head -50; echo "---dart_test.yaml---"; cat dart_test.yaml 2>/dev/null || echo "none"; echo "---analysis_options---"; cat analysis_options.yaml
+
+[bash] ls -la .dsh .agents 2>/dev/null; git status --short | grep -E "^\?\?"
+
+[write] import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:phone_intake_flutter/theme/design_tokens.dart';
+import 'package:phone_intake_flutter/theme/glass_tokens.dart';
+import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
+
+/// Contrast table of the visual regression report
+/// (`scripts/visual-regression.sh`, skill `visual-regression`).
+///
+/// For every glass mode x theme it writes `build/regression/contrast.md` and
+/// `contrast.json` with the WCAG contr
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/glass_contrast_report_test.dart\n@@\n enum SurfaceContext {\n   /// Bottom bar, sidebar and sheets: glass directly on the page backdrop.\n   page('на странице'),\n \n   /// Dialogs: the modal scrim darkens the page under the glass.\n-  scrim('под шиммером'),\n+  scrim('под затемнением'),\n@@\n     required this.kind,\n     required this.foreground,\n     required this.background,\n     this.enforced = false,\n+    this.minOverride,\n   });\n@@\n   final Color foreground;\n   final Color background;\n 
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/glass_contrast_report_test.dart\n@@\n enum SurfaceContext {\n   /// Bottom bar, sidebar and sheets: glass directly on the page backdrop.\n   page('на странице'),\n \n   /// Dialogs: the modal scrim darkens the page under the glass.\n-  scrim('под шиммером'),\n+  scrim('под затемнением'),\n@@\n     required this.kind,\n     required this.foreground,\n     required this.background,\n     this.enforced = false,\n+    this.minOverride,\n   });\n@@\n   final Color foreground;\n   final Color background;\n 
+
+[bash] flutter test test/glass_contrast_report_test.dart 2>&1 | tail -40; echo "=== REPORT ==="; cat build/regression/contrast.md
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/glass_contrast_report_test.dart\n@@\n   const ContrastPair({\n-    required this.mode,\n+    this.mode,\n     required this.theme,\n@@\n   Map<String, Object> get json => {\n-    'mode': mode,\n+    'mode': mode ?? 'any',\n*** End Patch"}
+
+[bash] flutter test test/glass_contrast_report_test.dart 2>&1 | tail -25; echo "=== REPORT ==="; cat build/regression/contrast.md
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/glass_contrast_report_test.dart\n@@\n /// What a pair is used for; it selects the threshold.\n enum PairKind {\n   text('текст', 4.5),\n-  border('граница', 3.0);\n+  border('граница', 3.0),\n+  // Decorative by design: reported for reference, never judged.\n+  highlight('блик', null);\n \n-  const PairKind(this.label, this.min);\n+  const PairKind(this.label, this.threshold);\n \n   final String label;\n-  final double min;\n+  final double? threshold;\n }\n@@\n-  double get min => minOverride ?? kin
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/glass_contrast_report_test.dart\n@@\n /// What a pair is used for; it selects the threshold.\n enum PairKind {\n   text('текст', 4.5),\n-  border('граница', 3.0);\n+  border('граница', 3.0),\n+  // Decorative by design: reported for reference, never judged.\n+  highlight('блик', null);\n \n-  const PairKind(this.label, this.min);\n+  const PairKind(this.label, this.threshold);\n \n   final String label;\n-  final double min;\n+  final double? threshold;\n }\n@@\n-  double get min => minOverride ?? kin
+
+[bash] flutter test test/glass_contrast_report_test.dart 2>&1 | tail -4; echo "=== TAIL ==="; tail -3 build/regression/contrast.md; grep -c 'ℹ️' build/regression/contrast.md; grep -c '⚠️' build/regression/contrast.md; echo "=== JSON ==="; head -c 400 build/regression/contrast.json
+
+[bash] flutter test test/glass_contrast_report_test.dart 2>&1 | grep -E "Error|error" | head -10
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/glass_contrast_report_test.dart\n@@\n     'ratio': double.parse(ratio.toStringAsFixed(2)),\n-    'min': min,\n+    'min': min ?? 0,\n@@\n               // Dimmed on purpose under a modal: 3:1 keeps it readable.\n-              minOverride: PairKind.border.min,\n+              minOverride: PairKind.border.threshold,\n*** End Patch"}
+
+[bash] flutter test test/glass_contrast_report_test.dart 2>&1 | tail -3; echo "=== TAIL ==="; tail -2 build/regression/contrast.md; echo "info=$(grep -c 'ℹ️' build/regression/contrast.md) warn=$(grep -c '⚠️' build/regression/contrast.md) fail=$(grep -c '❌' build/regression/contrast.md)"; grep -n "блик" build/regression/contrast.md | head -2
+
+[bash] flutter test test/glass_contrast_report_test.dart 2>&1 | grep -E "Error:" | sort -u | head
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/test/glass_contrast_report_test.dart\n@@\n   double? get min => minOverride ?? kind.threshold;\n   double get ratio => contrastRatio(foreground, background);\n-  bool get ok => min == null || ratio >= min;\n+  bool get ok {\n+    final threshold = min;\n+    return threshold == null || ratio >= threshold;\n+  }\n*** End Patch"}
+
+[bash] flutter test test/glass_contrast_report_test.dart 2>&1 | tail -2; echo "=== TAIL ==="; tail -1 build/regression/contrast.md; echo "info=$(grep -c 'ℹ️' build/regression/contrast.md) warn=$(grep -c '⚠️' build/regression/contrast.md) fail=$(grep -c '❌' build/regression/contrast.md)"; grep -m1 "блик" build/regression/contrast.md | tail -1 | cut -c1-120
+
+[bash] head -25 scripts/build-macos.sh; echo ...; grep -n "logs/" scripts/*.sh | head -5
+
+[write] #!/usr/bin/env bash
+#
+# Visual regression run: screenshots in every glass mode x theme plus the
+# contrast table, collected into docs/regression/current/REPORT.md.
+#
+# Usage:
+#   scripts/visual-regression.sh               # screenshots + contrast + report
+#   scripts/visual-regression.sh --contrast    # contrast table and report only
+#   scripts/visual-regression.sh --defects     # also run glass_defects_test.dart
+#                                              # (sidebar, bar, dialogs per mode)
+#   scripts/visual-regression.sh --device macos
+#
+# Produces, in docs/regression/current/:
+#   mode-
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/scripts/visual-regression.sh\n@@\n MODES=(full simplified frosted off)\n THEMES=(light dark)\n+declare -A MODE_LABEL=([full]=\"Полное\" [simplified]=\"Упрощённое\" [frosted]=\"Матовое\" [off]=\"Выключено\")\n REQUIRED=()\n@@\n find_shots_dir() {\n   # The test prints \"SCREENSHOT DIR <path>\"; fall back to the sandbox path.\n   local printed\n   printed=$(sed -nE 's/^.*SCREENSHOT DIR (.*)$/\\1/p' \"$1\" | tail -1)\n   if [[ -n \"$printed\" && -d \"$printed\" ]]; then echo \"$printed\"; return 0; fi\n-  [[ 
+
+[bash] ls -la .dsh/skills/ .agents/skills/ 2>/dev/null; echo "--- untracked/changed since start ---"; git status --short | grep -vE "^ M (lib/|test/goldens/)"; echo "--- recent files (last 15 min) ---"; find . -path ./build -prune -o -path ./.dart_tool -prune -o -path ./.git -prune -o -path ./logs -prune -o -type f -mmin -15 -print 2>/dev/null | grep -v "/\.dart_tool/" | head -40
+
+[bash] ls -laR .dsh/skills/glass-visual-regression/; echo "=== SKILL.md ==="; cat .dsh/skills/glass-visual-regression/SKILL.md; echo; echo "=== mode_shots_test.dart (head) ==="; head -40 integration_test/mode_shots_test.dart; echo "..."; grep -n "shoot(\|mode-\|Directory(" integration_test/mode_shots_test.dart | head -20
+
+[bash] pgrep -fl "flutter drive|flutter_drive|phone_intake_flutter\.app|xcodebuild" | grep -v pgrep | cut -c1-160; echo "exit=$?"; ls -la .dsh/skills/glass-visual-regression/scripts/
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/scripts/visual-regression.sh","new_string":"THEMES=(light dark)\ndeclare -A MODE_LABEL=([full]=\"Полное\" [simplified]=\"Упрощённое\" [frosted]=\"Матовое\" [off]=\"Выключено\")\nREQUIRED=()","old_string":"THEMES=(light dark)\nREQUIRED=()"}
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/scripts/visual-regression.sh","new_string":"  if [[ -n \"$printed\" && -d \"$printed\" ]]; then echo \"$printed\"; return 0; fi\n  if [[ -d \"$2\" ]]; then echo \"$2\"; fi\n  return 0\n}","old_string":"  if [[ -n \"$printed\" && -d \"$printed\" ]]; then echo \"$printed\"; return 0; fi\n  [[ -d \"$2\" ]] && echo \"$2\"\n}"}
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/scripts/visual-regression.sh","new_string":"  if [[ -n \"$printed\" && -d \"$printed\" ]]; then echo \"$printed\"; return 0; fi\n  if [[ -d \"$2\" ]]; then echo \"$2\"; fi\n  return 0\n}","old_string":"  if [[ -n \"$printed\" && -d \"$printed\" ]]; then echo \"$printed\"; return; fi\n  [[ -d \"$2\" ]] && echo \"$2\"\n}"}
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/scripts/visual-regression.sh","new_string":"      if [[ -n \"$DEFECTS_DIR\" ]]; then\n        cp \"$DEFECTS_DIR\"/sidebar-*.png \"$DEFECTS_DIR\"/bar-*.png \\\n            \"$DEFECTS_DIR\"/dialog-*.png \"$CURRENT\"/\n      fi","old_string":"      [[ -n \"$DEFECTS_DIR\" ]] && cp \"$DEFECTS_DIR\"/sidebar-*.png \"$DEFECTS_DIR\"/bar-*.png \\\n          \"$DEFECTS_DIR\"/dialog-*.png \"$CURRENT\"/"}
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/scripts/visual-regression.sh","new_string":"dims() { # \"780x1688\" or \"\" when sips is unavailable\n  command -v sips >/dev/null 2>&1 || return 0\n  local w h\n  w=$(sips -g pixelWidth \"$1\" 2>/dev/null | awk '/pixelWidth/{print $2}')\n  h=$(sips -g pixelHeight \"$1\" 2>/dev/null | awk '/pixelHeight/{print $2}')\n  if [[ -n \"$w\" && -n \"$h\" ]]; then echo \"${w}×${h}\"; fi\n  return 0\n}\n\nREPORT=\"$CURRENT/REPORT.md\"","old_string":"dims() { # \"780x1688\" or \"\" when sips is unavailable\n  command -v sips >/dev/null 2>&1 || re
+
+[bash] chmod +x scripts/visual-regression.sh && bash -n scripts/visual-regression.sh && echo "syntax OK" && ./scripts/visual-regression.sh --contrast; echo "exit=$?"
+
+[apply_patch] {"input":"*** Begin Patch\n*** Update File: /Users/diotim/Downloads/phone_intake_flutter/scripts/visual-regression.sh\n@@\n THEMES=(light dark)\n-declare -A MODE_LABEL=([full]=\"Полное\" [simplified]=\"Упрощённое\" [frosted]=\"Матовое\" [off]=\"Выключено\")\n REQUIRED=()\n@@\n find_shots_dir() {\n@@\n }\n+\n+mode_label() { # display name of a glass mode (portable: no associative arrays)\n+  case \"$1\" in\n+    full) echo \"Полное\" ;;\n+    simplified) echo \"Упрощённое\" ;;\n+    frosted) echo \"Матовое\" ;;\n+    off) echo \"Выключено\" ;;\n+    *) echo \"$1\" ;;\n+  esac\n+}\n@@\n   echo \
+
+[bash] bash -n scripts/visual-regression.sh && echo "syntax OK" && ./scripts/visual-regression.sh --contrast; echo "exit=$?"
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/scripts/visual-regression.sh","new_string":"  echo \"_Заполняется после просмотра снимков (навык \\`glass-visual-regression\\`): отличия от эталона, дефекты стекла, решения по каждому._\"","old_string":"  echo \"_Заполняется после просмотра снимков (навык \\`visual-regression\\`): отличия от эталона, дефекты стекла, решения по каждому._\""}
+
+[bash] bash -n scripts/visual-regression.sh && ./scripts/visual-regression.sh --contrast >/dev/null 2>&1; echo "exit=$?"
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/AGENTS.md","new_string":"Скриншоты для сравнения:\n\n```sh\nflutter drive -d macos --driver=test_driver/perf_driver.dart \\\n  --target=integration_test/screenshots_test.dart\n```\n\nОдной командой — скриншоты по режимам, таблица контраста и сводный отчёт:\n\n```sh\nscripts/visual-regression.sh            # скриншоты + контраст + REPORT.md\nscripts/visual-regression.sh --contrast # только контраст и отчёт\n```\n\nПошаговая процедура — навык `glass-visual-regression` (`.dsh/skills/`),\nартефакты регрессии — `docs/regression/` и `docs/re
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/docs/regression/README.md","new_string":"| `current/bug-*.png`, `current/glass-modes-*` | история исправлений (до/после) |\n| `current/REPORT.md` | сводный отчёт последнего прогона: ветка/хэш, матрица скриншотов 4×2 с размерами, таблица контраста |\n\nПрогон целиком (скриншоты по режимам + таблица контраста + отчёт) —\n`scripts/visual-regression.sh` (`--contrast` — без пересъёмки скриншотов).\nТаблица контраста генерируется `test/glass_contrast_report_test.dart`\nи пишется в `build/regression/contrast.md` / `contrast.json`; сырой лог\n
+
+[bash] flutter analyze 2>&1 | tail -3; echo "=== TEST ==="; flutter test 2>&1 | tail -5
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/glass_contrast_report_test.dart","new_string":"  factory ContrastReport.build() {","old_string":"  factory ContrastReport.build() {\n    final pairs = <ContrastPair>[];"}
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/glass_contrast_report_test.dart","new_string":"  factory ContrastReport.build() {\n    const modes = LiquidGlassMode.values;\n    final pairs = <ContrastPair>[];\n\n    for (final mode in modes) {","old_string":"  factory ContrastReport.build() {\n    const modes = LiquidGlassMode.values;\n\n    for (final mode in modes) {"}
+
+[bash] flutter analyze 2>&1 | tail -2; echo "=== golden failure diff ==="; ls test/failures/ 2>/dev/null | head; flutter test test/glass_contrast_report_test.dart 2>&1 | tail -2; echo "=== is golden failure pre-existing? (stash-free check: it only depends on lib/, which I did not touch) ==="; git diff --stat -- lib/ | tail -3
+
+[bash] ls -la .dsh/skills/glass-visual-regression/ .dsh/skills/glass-visual-regression/scripts/ 2>/dev/null; stat -f "%Sm %N" .dsh/skills/glass-visual-regression/SKILL.md

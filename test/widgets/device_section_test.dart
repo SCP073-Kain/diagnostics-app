@@ -5,7 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:phone_intake_flutter/core/locale_controller.dart';
 import 'package:phone_intake_flutter/l10n/app_localizations.dart';
 import 'package:phone_intake_flutter/models/device.dart';
+import 'package:phone_intake_flutter/services/device/adb_binary.dart';
 import 'package:phone_intake_flutter/services/device/adb_source.dart';
+import 'package:phone_intake_flutter/services/device/battery_probe.dart';
+import 'package:phone_intake_flutter/services/device/battery_probe_service.dart';
+import 'package:phone_intake_flutter/services/device/process_runner.dart';
 import 'package:phone_intake_flutter/services/device/device_detector.dart';
 import 'package:phone_intake_flutter/services/device/device_provider.dart';
 import 'package:phone_intake_flutter/services/device/restore/restore_controller.dart';
@@ -13,6 +17,7 @@ import 'package:phone_intake_flutter/services/device/irecovery_source.dart';
 import 'package:phone_intake_flutter/services/device/usb_ids.dart';
 import 'package:phone_intake_flutter/services/device/usbmuxd_source.dart';
 import 'package:phone_intake_flutter/theme/liquid_glass_theme.dart';
+import 'package:phone_intake_flutter/widgets/app_motion.dart';
 import 'package:phone_intake_flutter/widgets/app_notice.dart';
 import 'package:phone_intake_flutter/widgets/app_section.dart';
 import 'package:phone_intake_flutter/widgets/glass_surface.dart'
@@ -95,6 +100,92 @@ class _CountingProvider implements DeviceProvider {
   }
 }
 
+/// A real [BatteryProbeService] whose session cache already holds a report
+/// for [serial] — and for the given extra serials, so a live round that
+/// finds the device in this cache returns immediately and never waits on a
+/// real process or adb.
+BatteryProbeService _completedProbe(
+  String serial, {
+  ProbeErrorKind? error,
+  Iterable<String> cached = const [],
+}) {
+  final service = BatteryProbeService(
+    runner: const _NeverRunner(),
+    adb: _FakeAdb(),
+    apkPathProvider: () async => 'FAKE.apk',
+    residueStoreProvider: () async => null,
+    resultTimeout: Duration.zero,
+    pollInterval: Duration.zero,
+    delay: (_) async {},
+    clock: () => DateTime(2026),
+  );
+  BatteryProbeReport reportFor(String id) => BatteryProbeReport(
+    probeVersion: kBatteryProbeVersion,
+    deviceSerial: id,
+    capturedAtMs: 1,
+    values: const {
+      'levelPct': 80,
+      'temperatureC': 27.6,
+      'voltageV': 4.221,
+      'status': 3,
+      'health': 2,
+      'plugged': 0,
+      'cycleCount': 97,
+      'chargeCounterUah': 5216000,
+    },
+    estimates: const <String>{},
+    reasons: const <String, String>{},
+  );
+  for (final id in cached) {
+    // A finished cycle without a report: the probe is not installed on that
+    // device, which is exactly the settled «probeMissing» state.
+    service.seedCompletedForTest(id, null);
+  }
+  service.seedCompletedForTest(serial, reportFor(serial), error: error);
+  return service;
+}
+
+/// Answers every adb call with a failure: a probe cycle against it fails
+/// immediately and never waits on a real process.
+/// Resolves adb immediately: nobody is installed or uninstalled in tests.
+class _FakeAdb extends AdbBinaryResolver {
+  _FakeAdb() : super(bundleCandidates: const [], sdkRoot: null, home: null);
+
+  @override
+  Future<String?> resolve() async => '/fake/adb';
+
+  @override
+  String? get lastPath => '/fake/adb';
+
+  @override
+  String? get resolvedFrom => 'test';
+}
+
+class _NeverRunner extends ProcessRunner {
+  const _NeverRunner();
+
+  @override
+  Future<ProcessResultInfo?> runDetailed(
+    String executable,
+    List<String> arguments, {
+    void Function(Object error)? onError,
+  }) async =>
+      const ProcessResultInfo(stdout: '', stderr: 'offline', exitCode: 1);
+
+  @override
+  Future<ProcessRunRecord> runRecorded(
+    String executable,
+    List<String> arguments,
+  ) async => ProcessRunRecord(
+    executable: executable,
+    arguments: arguments,
+    outcome: ProcessOutcome.nonZeroExit,
+    exitCode: 1,
+    durationMs: 1,
+    stderrHead: 'offline',
+  );
+}
+
 Widget _host(Widget child) => MaterialApp(
   locale: const Locale('ru'),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -139,9 +230,11 @@ void main() {
     // Android card with the confirm-debugging notice; the iPhone card is
     // filled from the lockdown stub (humanized model as the title).
     expect(find.text(l10n.deviceIssueUnauthorized), findsOneWidget);
-    // The id appears twice now: the card title (model fallback) and
-    // the monospace identifier row.
-    expect(find.text('RF8N20ABCD'), findsNWidgets(2));
+    // The raw serial is never a card title: it appears only in the
+    // «Идентификатор» row. The Android card title is the neutral platform
+    // label until a model is reported.
+    expect(find.text('RF8N20ABCD'), findsOneWidget);
+    expect(find.text(l10n.devicePlatformAndroid), findsNWidgets(2));
     // The model is shown on the card title and repeated in «Общее».
     expect(find.text('iPhone 14 Pro Max'), findsNWidgets(2));
     expect(find.text(l10n.deviceModeNormal), findsNWidgets(2));
@@ -162,17 +255,18 @@ void main() {
     expect(find.text('17.5.1'), findsOneWidget);
     // The ring falls back to the current charge (87%) next to the wear row.
     expect(find.text('87%'), findsNWidgets(2));
-    // Unavailable: iPhone charging/cycles/capacity/ram/storage/wifi/uptime
-    // (7) + the extended battery rows (design/voltage/current/temperature,
-    // 4) + the Android cycle count (1) + the Android extended rows (4). The
-    // providers answered (stats != null) but left these empty, so each
-    // marker carries the «device does not report it» reason. The wear row
-    // has no matching source here and shows the bare «недоступно» instead.
-    expect(
-      find.text('${l10n.deviceUnavailable} · ${l10n.deviceReasonNotSupported}'),
-      findsNWidgets(14),
-    );
-    expect(find.byType(AppNotice), findsOneWidget);
+    // The long «недоступно · причина» sentence no longer sits in value cells:
+    // each device collapses only its genuinely unavailable fields behind a
+    // stable count (Android 11, iPhone 17), and the reason lives in the
+    // UnavailableTile / tooltip.
+    expect(find.textContaining('${l10n.deviceUnavailable} · '), findsNothing);
+    expect(find.text(l10n.deviceUnavailableGroup(10)), findsOneWidget);
+    expect(find.text(l10n.deviceUnavailableGroup(17)), findsOneWidget);
+    // The unauthorized Android device shows its error through the shared
+    // StatusBanner (icon + text + action), not through a separate notice.
+    expect(find.byType(StatusBanner), findsNWidgets(2));
+    expect(find.text(l10n.deviceIssueUnauthorized), findsOneWidget);
+    expect(find.text(l10n.deviceStatusReady), findsOneWidget);
   });
 
   testWidgets('an unavailable field shows its reason', (tester) async {
@@ -191,13 +285,27 @@ void main() {
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(DeviceInfoCards));
     final l10n = AppLocalizations.of(context);
-    // «недоступно · adb не найден в приложении» on every statistics row
-    // (9 after the battery/memory regroup; the identification rows use the
-    // «—» placeholder instead, and the OS row moved to the header key
-    // fields, which show «—» with a tooltip rather than a full marker).
+    // All 18 unavailable fields of this device collapse behind one stable
+    // count; the value cells themselves stay short. Expanding the panel
+    // shows every field with its own reason (adb-not-found for the 14
+    // statistics rows, «not reported» for the 4 identifiers).
+    final panel = find.byType(AppExpandablePanel);
+    expect(panel, findsOneWidget);
+    expect(find.text(l10n.deviceUnavailableGroup(18)), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: panel, matching: find.byType(Text)).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(UnavailableTile), findsNWidgets(18));
+    expect(find.text(l10n.deviceReasonAdbNotFound), findsNWidgets(14));
+    expect(find.text(l10n.deviceReasonNotSupported), findsNWidgets(4));
+    // No value cell carries the long sentence.
     expect(
-      find.text('${l10n.deviceUnavailable} · ${l10n.deviceReasonAdbNotFound}'),
-      findsNWidgets(9),
+      find.descendant(
+        of: find.byType(InfoRow),
+        matching: find.textContaining(l10n.deviceReasonAdbNotFound),
+      ),
+      findsNothing,
     );
   });
 
@@ -303,6 +411,10 @@ void main() {
         DeviceInfoCards(
           detector: detector,
           statsProvider: const _ProbeCoveredProvider(),
+          // A real probe service with a finished (cached) report for the
+          // serial: the UI derives «ready» from the session cache without
+          // touching adb.
+          probeService: _completedProbe('RF8N20ABCD'),
         ),
       ),
     );
@@ -313,10 +425,63 @@ void main() {
     // The ring shows the charge fallback with its explicit caption.
     expect(find.text(l10n.deviceRingCharge), findsOneWidget);
     expect(find.text('80%'), findsWidgets);
-    // Battery tiles carry probe-sourced values — no «ошибка чтения» chip.
+    // Battery tiles carry probe-sourced values — no «ошибка чтения» chip and
+    // the probe is installed, so the status is the ready banner.
     expect(find.text(l10n.deviceChipError), findsNothing);
-    expect(find.text(l10n.deviceRetry), findsNothing);
+    expect(find.text(l10n.deviceStatusReady), findsOneWidget);
+    expect(find.text(l10n.deviceStatusProbeMissing), findsNothing);
     expect(find.text('97'), findsWidgets); // cycles tile filled
+    // The round also runs a live probe cycle against the failing fake adb;
+    // let its short timers (and the follow-up round that ignores the stale
+    // failure) finish in real time before the test ends.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
+    await tester.pump();
+  });
+
+  testWidgets('an Android device without a finished probe cycle shows the '
+      'deterministic «Зонд не установлен» banner and «Обновить» restarts a '
+      'round', (tester) async {
+    final detector = DeviceDetector();
+    detector.setTrustProbe(null);
+    detector.rebuildForTest(
+      adb: const [AdbDeviceLine(serial: 'RF8N20ABCD', state: 'device')],
+    );
+    // A probe service whose session cache is already complete: the status
+    // must come from the cache, not from a fresh adb query on every rebuild.
+    final probe = _completedProbe('OTHER-SERIAL', cached: const ['RF8N20ABCD']);
+    await tester.pumpWidget(
+      _host(
+        DeviceInfoCards(
+          detector: detector,
+          statsProvider: const _StubProvider(),
+          probeService: probe,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(DeviceInfoCards)),
+    );
+    expect(find.text(l10n.deviceStatusProbeMissing), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('status-banner-probeMissing')),
+      findsOneWidget,
+    );
+    // The data that did arrive stays on screen behind the banner.
+    expect(find.text('80% · исправна'), findsOneWidget);
+    // No adb query was made by the status derivation.
+    expect(probe.lastError('RF8N20ABCD'), isNull);
+    // The action is wired to a new round; while it is in flight the settled
+    // status stays on screen (no flash of «Получение данных…» over values
+    // that already arrived) and the banner never disappears.
+    await tester.tap(find.byKey(const ValueKey('status-action-probeMissing')));
+    await tester.pump();
+    expect(find.text(l10n.deviceStatusLoading), findsNothing);
+    expect(find.text(l10n.deviceStatusProbeMissing), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.deviceStatusProbeMissing), findsOneWidget);
   });
 
   testWidgets(
@@ -344,20 +509,50 @@ void main() {
       // Wear ring percent + the «Износ» row share the value.
       expect(find.text('5%'), findsNWidgets(2));
 
-      // Case 2: no battery data at all — the chip and retry return.
+      // Case 2: no battery data at all — the chip and retry return. A new
+      // key recreates the screen state, because the same device key would
+      // (correctly) keep the previously merged snapshot instead of rolling
+      // back to «—».
+      // A fresh key recreates the screen (and its probe service) so the
+      // blind snapshot is the first one the summary sees. Unmount the
+      // previous screen first so the old state is really disposed.
+      await tester.pumpWidget(const SizedBox.shrink());
+      // Let the previous screen's async rounds finish before the new screen
+      // starts; its widget tree is gone, so no stale state can leak in.
+      await tester.pump(const Duration(milliseconds: 50));
+      // A separate detector keeps the two cases independent: the blind
+      // snapshot is the first one this screen ever sees.
+      final blindDetector = DeviceDetector();
+      blindDetector.setTrustProbe(null);
+      blindDetector.rebuildForTest(
+        adb: const [AdbDeviceLine(serial: 'RF8N20ABCD', state: 'device')],
+      );
       await tester.pumpWidget(
         _host(
           DeviceInfoCards(
-            detector: detector,
+            key: const ValueKey('battery-blind'),
+            detector: blindDetector,
             statsProvider: const _BatteryBlindProvider(),
           ),
         ),
       );
       await tester.pumpAndSettle();
       expect(find.text(l10n.deviceChipError), findsOneWidget);
+      // The snapshot arrived (partially): the device banner is «ready» and
+      // the failed battery sources keep their own «ошибка чтения» chip with
+      // the retry action in the summary card.
+      expect(
+        find.descendant(
+          of: find.byType(StatusBanner),
+          matching: find.text(l10n.deviceStatusReady),
+        ),
+        findsOneWidget,
+      );
       expect(find.text(l10n.deviceRetry), findsOneWidget);
-      // The ring center «—» plus the empty summary tiles share the marker.
+      // The empty summary tiles keep the muted «—» marker; the ring itself
+      // never draws an empty circle with a dash — it shows the unknown glyph.
       expect(find.text('—'), findsWidgets);
+      expect(find.byIcon(Icons.battery_unknown_outlined), findsOneWidget);
     },
   );
 
@@ -381,24 +576,107 @@ void main() {
     await tester.pumpAndSettle();
     final context = tester.element(find.byType(DeviceInfoCards));
     final l10n = AppLocalizations.of(context);
-    expect(find.byType(AppNotice), findsOneWidget);
+    // The critical issue is the device status banner (icon + text + action).
+    final banner = find.byType(StatusBanner);
+    expect(banner, findsOneWidget);
+    expect(
+      find.descendant(
+        of: banner,
+        matching: find.text(l10n.deviceIssueUnauthorized),
+      ),
+      findsOneWidget,
+    );
 
-    // The notice (with its refresh action) is ABOVE the first group card —
-    // a dropped probe must not hide under the battery groups.
-    final noticeTop = tester.getTopLeft(find.byType(AppNotice)).dy;
+    // The status sits ABOVE the first group card — a dropped probe must not
+    // hide under the battery groups.
+    final noticeTop = tester.getTopLeft(banner).dy;
     final groupTop = tester.getTopLeft(find.text(l10n.deviceGroupGeneral)).dy;
     expect(noticeTop, lessThan(groupTop));
 
-    // The notice carries its own «Обновить» action wired to a stats round.
-    final refresh = find.descendant(
-      of: find.byType(AppNotice),
-      matching: find.text(l10n.deviceRefresh),
-    );
+    // The banner carries its own «Обновить» action wired to a stats round.
+    final refresh = find.byKey(const ValueKey('status-action-error'));
     expect(refresh, findsOneWidget);
     final before = _CountingProvider.calls;
     await tester.tap(refresh);
     await tester.pumpAndSettle();
     expect(_CountingProvider.calls, greaterThan(before));
+  });
+
+  testWidgets('background refresh keeps the snapshot fresh without flashing', (
+    tester,
+  ) async {
+    _CountingProvider.calls = 0;
+    final detector = DeviceDetector();
+    detector.setTrustProbe(null);
+    detector.rebuildForTest(
+      adb: const [AdbDeviceLine(serial: 'RF8N20ABCD', state: 'device')],
+    );
+    await tester.pumpWidget(
+      _host(
+        DeviceInfoCards(
+          detector: detector,
+          statsProvider: const _CountingProvider(),
+          refreshInterval: const Duration(seconds: 5),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final firstRound = _CountingProvider.calls;
+    expect(firstRound, greaterThan(0));
+
+    // The settled snapshot stays on screen: no «loading» status is published
+    // by a background round, before or after it lands.
+    final loadingBanner = find.byKey(const ValueKey('status-banner-loading'));
+    expect(loadingBanner, findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    expect(_CountingProvider.calls, greaterThan(firstRound));
+    expect(loadingBanner, findsNothing);
+
+    // A round still in flight is not duplicated by the next tick.
+    final afterTick = _CountingProvider.calls;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    expect(_CountingProvider.calls, afterTick + 1);
+  });
+
+  testWidgets('background round never starts a live probe cycle', (
+    tester,
+  ) async {
+    const serial = 'RF8N20ABCD';
+    // A settled cycle without a report («Зонд не установлен»): a manual
+    // round may retry it, a background poll must not touch adb at all.
+    final probe = _completedProbe(serial, cached: const [serial]);
+    probe.seedCompletedForTest(serial, null);
+    final detector = DeviceDetector();
+    detector.setTrustProbe(null);
+    detector.rebuildForTest(
+      adb: const [AdbDeviceLine(serial: serial, state: 'device')],
+    );
+    await tester.pumpWidget(
+      _host(
+        DeviceInfoCards(
+          detector: detector,
+          statsProvider: const _StubProvider(),
+          probeService: probe,
+          refreshInterval: const Duration(seconds: 5),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(DeviceInfoCards));
+    final l10n = AppLocalizations.of(context);
+    final probeMissing = find.text(l10n.deviceStatusProbeMissing);
+    expect(probeMissing, findsOneWidget);
+
+    for (var tick = 0; tick < 3; tick++) {
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+    }
+    // The status is the settled one, never «loading», and no live cycle ran.
+    expect(probeMissing, findsOneWidget);
+    expect(find.byKey(const ValueKey('status-banner-loading')), findsNothing);
+    expect(probe.isCycleRunning(serial), isFalse);
   });
 
   testWidgets('export actions are glass buttons on the heading row', (
@@ -425,10 +703,17 @@ void main() {
     expect(find.text(l10n.deviceExportDiagnostics), findsOneWidget);
     expect(find.text(l10n.deviceExportJson), findsOneWidget);
     // The buttons share the heading line with the pane title, right of it,
-    // at 1100 and 1400 px (at phone width the heading wraps by design).
+    // when the main column is wide enough (≥1400 with the test font; the
+    // real Noto Sans is narrower). At 1100 the heading wraps instead of
+    // overflowing.
     await tester.binding.setSurfaceSize(const Size(1400, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    for (final width in const [1100.0, 1400.0]) {
+    await tester.binding.setSurfaceSize(const Size(1100, 900));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text(l10n.deviceExportDiagnostics), findsOneWidget);
+    expect(find.text(l10n.deviceExportJson), findsOneWidget);
+    for (final width in const [1400.0, 1900.0]) {
       await tester.binding.setSurfaceSize(Size(width, 900));
       await tester.pumpAndSettle();
       final title = tester.getCenter(find.text(l10n.deviceSectionTitle));
@@ -465,13 +750,11 @@ void main() {
     await tester.pumpAndSettle();
     // Two devices → two summary cards; both rings render at the same size
     // (the shared token, no per-card drift).
-    final rings = find.byWidgetPredicate(
-      (widget) => widget.runtimeType.toString() == '_BatteryHealthRing',
-    );
+    final rings = find.byType(BatteryRing);
     expect(rings, findsNWidgets(2));
     final sizes = tester
-        .widgetList(rings)
-        .map((widget) => (widget as dynamic).size as double)
+        .widgetList<BatteryRing>(rings)
+        .map((widget) => widget.size)
         .toSet();
     expect(sizes, hasLength(1));
     // Both cards show the same tile set: every summary card carries the
@@ -675,9 +958,11 @@ void main() {
       mode: DeviceMode.normal,
       connection: DeviceConnection.usb,
     );
-    // Below the token breakpoint the classic two-pane split stays.
-    expect(deviceUsesRailLayout(1399, const [android]), isFalse);
-    expect(deviceUsesRailLayout(1400, const [android]), isTrue);
+    // Below 900 the screen is one column; at 900 the rail layout starts.
+    expect(deviceUsesRailLayout(899, const [android]), isFalse);
+    expect(deviceUsesRailLayout(900, const [android]), isTrue);
+    expect(deviceUsesRailLayout(1279, const [android]), isTrue);
+    expect(deviceUsesRailLayout(1280, const [android]), isTrue);
     expect(deviceUsesRailLayout(1900, const []), isTrue);
     // A normal iPhone still takes the rail; a Recovery/DFU iPhone keeps the
     // 50/50 split for the restore flow.

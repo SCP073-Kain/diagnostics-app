@@ -1,0 +1,259 @@
+SESSION session-208d5470-3914-4912-a9d6-9c55e49bfa55 chunk 1/1
+
+[USER] Задача: обновить существующий навык flutter-on-device-performance-testing (SKILL.md).
+Не создавай дубликат и не меняй другие навыки. Принять черновик улучшения
+(проверка test_driver, контроль зависания, запрет делить устройство) со
+следующими уточнениями. Изображения и скриншоты из диалога не использовать.
+
+Frontmatter не ломать: только name и description, description блочным скаляром >-,
+отступ два пробела, без табов. Описание должно по-прежнему охватывать:
+профильные бенчмарки Flutter на реальном устройстве через flutter drive.
+
+Что оставить из черновика:
+1. Перед flutter drive проверить фактическое имя драйвера в test_driver/ целевого
+   worktree/коммита (в старых коммитах perf_driver.dart вместо
+   performance_test.dart). Лог «Test file not found: test_driver/…» — маркер
+   неверного драйвера, а не поломки приложения.
+2. Контроль зависания: лог не растёт, а статус «Installing…» держится дольше
+   порога — прогон считать зависшим, остановить, проверить устройство
+   (adb devices + adb shell echo ok), перезапускать только на свободном устройстве.
+3. Не делить устройство между параллельными drive/adb-процессами; до запуска
+   проверить, что других потребителей устройства нет.
+
+Что уточнить:
+a) Остановка зависшего прогона без привязки к среде: job_kill указывать только
+   как один из вариантов; общий способ — найти и завершить процессы flutter/dart
+   и adb, затем adb kill-server && adb start-server.
+b) После остановки перед перезапуском: проверить, не осталось ли приложение в
+   промежуточном состоянии установки (при необходимости adb uninstall <pkg> —
+   только для тестовой сборки, с пометкой в отчёте), экран разблокирован,
+   устройство не засыпает.
+c) Порог зависания: верхняя граница 10–15 мин; если типичное время установки на
+   этом устройстве известно из прошлых прогонов, порог брать кратным ему
+   (например, ×3), но не выше верхней границы. Типичное время записывать в отчёт.
+d) Проверять не только имя файла в test_driver/, но и значение --target
+   (например, integration_test/...) в целевом коммите; пути брать из AGENTS.md
+   проекта, не хардкодить в навыке.
+e) Напомнить: кадры мерить только в --profile (debug бессмыслен); gfxinfo на
+   Impeller не использовать как источник кадров. Для частоты обновления дать
+   ссылку на навык android-display-refresh-rate-debugging.
+f) Ссылка на android-on-device-manual-qa: нельзя одновременно вести ручной QA и
+   замеры на одном устройстве (то же правило «не делить устройство» — описать
+   один раз и сослаться, без дублей).
+
+Ограничения:
+- Не дублировать уже имеющиеся правила навыка; сначала прочитать текущий SKILL.md.
+- Не хардкодить имена пакета, пути и числа, которые зависят от проекта;
+  плейсхолдеры (<pkg>, <device>) описать один раз.
+- Размер SKILL.md в пределах лимита, supporting files не создавать.
+
+Проверка до сохранения:
+- uv run --with pyyaml python -c "import yaml; t=open('SKILL.md').read().split('---')[1]; d=yaml.safe_load(t); assert set(d)=={'name','description'}; print(d['name'])"
+  (если uv недоступен — другой YAML-парсер).
+- Двоеточия с пробелом во frontmatter только внутри блока >-.
+
+Сохрани как обновление существующего навыка (расположение «Пользователь»).
+В ответе покажи итоговый frontmatter, список изменений по пунктам 1–3 и a–f
+и результат проверки парсером.
+[USER] <system-reminder>
+The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.
+
+Instructions from: AGENTS.md
+
+# Правила для агентов
+
+## Эталон внешнего вида
+
+Эталон дизайна — коммит **`796dbaf`** («Add Liquid Glass styling and controls»).
+Он лежит в истории и доступен через worktree:
+
+```sh
+git worktree add /tmp/ref-796dbaf 796dbaf
+```
+
+Скриншоты эталона и текущего состояния — в `docs/regression/`:
+
+* `docs/regression/ref-*.png` — эталон 796dbaf;
+* `docs/regression/current/` — текущее состояние (включая все четыре режима
+  стекла).
+
+**Перед любым изменением файлов, отвечающих за внешний вид** (`lib/app.dart`,
+`lib/widgets/*`, `lib/theme/*`, `lib/act/*` в части текста), сравнивайте
+результат со скриншотами в `docs/regression/`. Расхождение с эталоном
+допустимо только осознанное и согласованное с пользователем.
+
+## Оптимизация не меняет интерфейс
+
+Производительность нельзя улучшать за счёт внешнего вида и поведения:
+
+* нельзя убирать стекло, размытие, блики, кромку, тени или анимации «ради
+  скорости» без явного согласия;
+* нельзя подменять стеклянные компоненты пакета (`GlassButton`,
+  `GlassContainer`, `GlassSegmentedControl`, `GlassTabBar`, `GlassToggle`,
+  `GlassIconButton`) на `Card`/`Material`/`RoundedRectangleBorder`;
+* нельзя отключать интерактивность: `stretch: 0` полностью выключает
+  `LiquidStretch` (перетаскивание и растяжение), поэтому его значение менять
+  только осознанно;
+* безопасные приёмы: `RepaintBoundary` вокруг независимых слоёв, уменьшение
+  области размытия (а не отключение), ленивые списки, кэш вычислений,
+  `const`, `ValueListenableBuilder`.
+
+Перед оптимизацией и после неё снимайте замеры в `profile` и сравнивайте кадры
+(см. `README.md`, раздел «Производительность»).
+
+## Стеклянные компоненты
+
+Все стеклянные поверхности создаются через общий интерфейс режимов:
+
+* `GlassSurface` / `GlassSurfaceButton` / `GlassSurfaceCard` в
+  `lib/widgets/glass_surface.dart` — единая точка выбора реализации;
+* геометрия (радиусы, высоты, отступы) — только из
+  `lib/theme/glass_tokens.dart` и `lib/theme/app_dimens.dart`;
+* в экранах **не должно быть** `if (mode == LiquidGlassMode...)` вразнобой:
+  режим разрешается внутри общего интерфейса.
+
+Новый стеклянный компонент обязан работать во всех четырёх режимах
+(`full`, `simplified`, `frosted`, `off`) с одинаковой геометрией.
+
+## Проверки перед коммитом
+
+```sh
+flutter analyze
+flutter test
+```
+
+Скриншоты для сравнения:
+
+```sh
+flutter drive -d macos --driver=test_driver/perf_driver.dart \
+  --target=integration_test/screenshots_test.dart
+```
+
+Одной командой — скриншоты по режимам, таблица контраста и сводный отчёт:
+
+```sh
+scripts/visual-regression.sh            # скриншоты + контраст + REPORT.md
+scripts/visual-regression.sh --contrast # только контраст и отчёт
+```
+
+Пошаговая процедура — навык `glass-visual-regression` (`.dsh/skills/`),
+артефакты регрессии — `docs/regression/` и `docs/regression/current/REPORT.md`.
+
+## Чего не делать
+
+* `git reset --hard`, force-push, удаление файлов без подтверждения;
+* переписывание работающей функциональности без необходимости;
+* изменение диагностики, скоринга и формата экспорта без отдельной задачи.
+
+## Стек и структура
+
+Проект — **Flutter/Dart** (не Tauri/React). Не переписывать на другой стек.
+
+```
+lib/
+  app.dart                 # единственный экран-контейнер и навигация
+  core/                    # semver, хеши, логирование
+  engine/, models/, act/   # диагностика и текст акта
+  l10n/                    # ARB-каталоги RU/EN и сгенерированные локализации
+  perf/                    # встроенный пробник кадров (PERF_PROBE)
+  services/updater/        # автообновление (релизы, загрузка, установка)
+  theme/, widgets/         # дизайн-система стекла
+assets/                    # сценарии диагностики (RU/EN)
+test/                      # unit, widget и golden-тесты
+test_driv
+[USER] <system-reminder>
+The following information describes your current session:
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:56959".
+</system-reminder>
+[USER] <system-reminder>
+A skill is a reusable set of task-specific instructions. The following skills are available in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `android-display-refresh-rate-debugging`: Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS. Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate) в покое, при скролле и на холодном старте. Проверка vote через dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE, FrameRateOverrides). Проверка настроек (settings list global/system/secure) и термальных ограничений. Сверка git log по android/ и display-коду как критерий «регресс не внесён нашей веткой». Использовать, ...
+- `android-on-device-manual-qa`: Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK, фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом через sips, координатные тапы/свайпы с контролем после каждого действия. Использовать, когда пользователь просит провести ручную проверку/QA приложения на телефоне.
+- `changelog-generator`: Automatically creates user-facing changelogs from git commits by analyzing commit history, categorizing changes, and transforming technical commits into clear, customer-friendly release notes. Turns hours of manual changelog writing into minutes of automated generation.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-fluid-design`: Каноны плавных интерфейсов Apple для Flutter. Использовать при создании или правке жестов, анимаций, шторок, диалогов, свайпов, перетаскивания, переходов, стекла/blur, тактильного отклика, типографики и режима уменьшенного движения.
+- `flutter-fluid-motion-refactor`: Плейбук поэтапного fluid-рефакторинга Flutter-приложения (канонические motion-токены, стеклянные компоненты): точечные edit-правки с предварительным чтением кода, гейт analyze+test, фоновые сборки Android/macOS и визуальная регрессия с ожиданием job_output перед коммитом, перф-проверки и fluid_scanner. Использовать, когда пользователь просит «этап fluid», перевод литералов на motion-токены, или проверку/фикс падений тестов, overflow и visual-regression.
+- `flutter-on-device-performance-testing`: Runs on-device Flutter performance benchmarks (integration_test/performance_test.dart in profile mode via flutter drive per GLASS_MODE) on a connected Android device and writes a per-run log plus a summary report. Use when asked to measure frame performance or FPS of a Flutter app on a device.
+- `frontend-design`: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as 
+[USER] <system-reminder>
+Time sampled while preparing turn 1, step 1: 2026-12-17T10:30:00+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding model-visible message: unavailable.
+</system-reminder>
+[USER] [MNEMON] Search Mnemon Documents for substantial project records. Call mnemon_recall for missing history. Skip mnemon_runtime_memory unless the Runtime capture filter selects the entry.
+[USER] MNEMON RUNTIME MEMORY SNAPSHOT
+Entry annotations default to importance=normal and ages=0d (whole days at projection; future/unknown for future/invalid timestamps). Current instructions win. For old_text/oldText, use entry content only.
+Git branch: feat/ui-polish-2
+
+USER.md (user profile)
+<runtime-memory-file name="USER.md">
+(empty)
+</runtime-memory-file>
+
+MEMORY.md (working reference)
+<runtime-memory-file name="MEMORY.md">
+[created=1d; updated=1d]
+Публикация релизов diagnostics-app: загружать сразу в стабильный канал, а не в бета-канал (указал пользователь 2026-12-15 после проверки сборки на телефоне; бета — только по отдельному запросу).
+§
+Замер FPS Flutter-приложения на Honor (Mali/Impeller): dumpsys gfxinfo всегда даёт 0 кадров — использовать flutter drive --profile с integration_test/performance_test.dart (--dart-define=GLASS_MODE=режим); параллельный adb logcat ломает log-reader у drive.
+§
+SKILL.md frontmatter: description писать блочным скаляром >- (не одной строкой), иначе DSH отклоняет YAML ("Nested mappings in compact mappings"); проверять через yaml.safe_load.
+§
+Widget-тесты Flutter: Scrollable.ensureVisible с duration дедлокится без прокачанных кадров — использовать jump (без duration) + pumpAndSettle; при драге UserScrollNotification.direction сообщает направление пальца (палец вверх = reverse), дельты надёжнее направления.
+</runtime-memory-file>
+
+MNEMON VIEW TOOLS (available in this View): mnemon_document_search, mnemon_memory_bodies / mnemon_status, mnemon_recall, mnemon_related, mnemon_runtime_memory, mnemon_document_manage, mnemon_document_create, mnemon_memory_body_create / mnemon_memory_body_update / mnemon_memory_body_merge, mnemon_remember, mnemon_link, mnemon_forget
+[TOOL] bash({"command":"ls ~/.dsh/skills/ 2>/dev/null; ls ~/.dsh/skills/flutter-on-device-performance-testing 2>)
+[TOOL] read({"file_path":"/Users/diotim/.dsh/skills/flutter-on-device-performance-testing/SKILL.md"})
+[USER] <system-reminder>
+The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `android-display-refresh-rate-debugging`: Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS. Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate) в покое, при скролле и на холодном старте. Проверка vote через dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE, FrameRateOverrides). Проверка настроек (settings list global/system/secure) и термальных ограничений. Сверка git log по android/ и display-коду как критерий «регресс не внесён нашей веткой». Использовать, ...
+- `android-on-device-manual-qa`: Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK, фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом через sips, координатные тапы/свайпы с контролем после каждого действия, cold start при «пропавшем» UI, диагностика через SharedPreferences, когда ROM прячет stdout/logcat. Использовать, когда пользователь просит провести ручную проверку/QA приложения на телефоне.
+- `changelog-generator`: Automatically creates user-facing changelogs from git commits by analyzing commit history, categorizing changes, and transforming technical commits into clear, customer-friendly release notes. Turns hours of manual changelog writing into minutes of automated generation.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-fluid-design`: Каноны плавных интерфейсов Apple для Flutter. Использовать при создании или правке жестов, анимаций, шторок, диалогов, свайпов, перетаскивания, переходов, стекла/blur, тактильного отклика, типографики и режима уменьшенного движения.
+- `flutter-fluid-motion-refactor`: Плейбук поэтапного fluid-рефакторинга Flutter-приложения (канонические motion-токены, стеклянные компоненты): точечные edit-правки с предварительным чтением кода, гейт analyze+test, фоновые сборки Android/macOS и визуальная регрессия с ожиданием job_output перед коммитом, перф-проверки и fluid_scanner. Использовать, когда пользователь просит «этап fluid», перевод литералов на motion-токены, или проверку/фикс падений тестов, overflow и visual-regression.
+- `flutter-on-device-performance-testing`: Runs on-device Flutter performance benchmarks (integration_test/performance_test.dart in profile mode via flutter drive per GLASS_MODE) on a connected Android device and writes a per-run log plus a summary report. Use when asked to measure frame performance or FPS of a Flutter app on a device.
+- `frontend-design`: Guidance for distinctive, intentional visual design when building new UI 
+[TOOL] skill({"name":"skill-creator"})
+[TOOL] write({"content":"---\nname: flutter-on-device-performance-testing\ndescription: >-\n  Runs on-device Flut)
+[USER] <system-reminder>
+The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `android-display-refresh-rate-debugging`: Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS. Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate) в покое, при скролле и на холодном старте. Проверка vote через dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE, FrameRateOverrides). Проверка настроек (settings list global/system/secure) и термальных ограничений. Сверка git log по android/ и display-коду как критерий «регресс не внесён нашей веткой». Использовать, ...
+- `android-on-device-manual-qa`: Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK, фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом через sips, координатные тапы/свайпы с контролем после каждого действия, cold start при «пропавшем» UI, диагностика через SharedPreferences, когда ROM прячет stdout/logcat. Использовать, когда пользователь просит провести ручную проверку/QA приложения на телефоне.
+- `changelog-generator`: Automatically creates user-facing changelogs from git commits by analyzing commit history, categorizing changes, and transforming technical commits into clear, customer-friendly release notes. Turns hours of manual changelog writing into minutes of automated generation.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-fluid-design`: Каноны плавных интерфейсов Apple для Flutter. Использовать при создании или правке жестов, анимаций, шторок, диалогов, свайпов, перетаскивания, переходов, стекла/blur, тактильного отклика, типографики и режима уменьшенного движения.
+- `flutter-fluid-motion-refactor`: Плейбук поэтапного fluid-рефакторинга Flutter-приложения (канонические motion-токены, стеклянные компоненты): точечные edit-правки с предварительным чтением кода, гейт analyze+test, фоновые сборки Android/macOS и визуальная регрессия с ожиданием job_output перед коммитом, перф-проверки и fluid_scanner. Использовать, когда пользователь просит «этап fluid», перевод литералов на motion-токены, или проверку/фикс падений тестов, overflow и visual-regression.
+- `flutter-on-device-performance-testing`: Runs on-device Flutter performance benchmarks (profile mode via flutter drive on a connected Android device) and writes a per-run log plus a summary report. Use when asked to measure frame performance or FPS of a Flutter app on a device.
+- `frontend-design`: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direct
+[TOOL] bash({"command":"uv run --with pyyaml python -c \"import yaml; t=open('/Users/diotim/.dsh/skills/flutter-)

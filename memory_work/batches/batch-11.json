@@ -1,0 +1,41 @@
+{
+ "sessions": [
+  {
+   "session_id": "session-204ce82f-4f05-417a-9190-9dab74c1693f",
+   "date": "2026-12-23T14:36:57.295000+00:00",
+   "title": "Роль: ты — агент в",
+   "chunks": 1,
+   "chunk_bytes": 23181,
+   "prompt_bytes": 6601,
+   "events": 72
+  },
+  {
+   "session_id": "session-600922c3-26de-44c7-af51-f6fc6467d49a",
+   "date": "2026-12-19T15:41:50.398000+00:00",
+   "title": "Ты — автор скилла flutter",
+   "chunks": 1,
+   "chunk_bytes": 22007,
+   "prompt_bytes": 5837,
+   "events": 37
+  },
+  {
+   "session_id": "session-772c1e98-fd15-456d-8fdf-5c8ae2b95c0a",
+   "date": "2026-12-16T21:46:54.764000+00:00",
+   "title": "Задача: обновить суще",
+   "chunks": 1,
+   "chunk_bytes": 19880,
+   "prompt_bytes": 5487,
+   "events": 21
+  },
+  {
+   "session_id": "session-d18d2abe-d554-42d7-af84-d19968dd6327",
+   "date": "2026-12-15T12:31:30.035000+00:00",
+   "title": "Задача: установить пл",
+   "chunks": 1,
+   "chunk_bytes": 18286,
+   "prompt_bytes": 4829,
+   "events": 31
+  }
+ ],
+ "total_bytes": 83354
+}

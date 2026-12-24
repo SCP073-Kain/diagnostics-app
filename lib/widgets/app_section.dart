@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_accessibility.dart';
 import '../theme/app_dimens.dart';
+import '../theme/app_theme_colors.dart';
 import '../theme/design_tokens.dart';
 import '../theme/liquid_glass_theme.dart';
 import '../ui/motion/motion.dart';
@@ -243,16 +244,26 @@ class _AppSectionState extends State<AppSection>
   @override
   Widget build(BuildContext context) {
     final header = _buildHeader(context);
-    return GlassSurfaceCard(
-      mode: GlassModeScope.of(context),
-      quality: LiquidGlassTheme.scrollingContentQuality,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (header != null) header,
-          if (widget.child != null) _buildBody(context, header != null),
-        ],
+    // The section card gets the shared hairline border token (opaque
+    // `AppThemeColors.cardBorder`, ≥ 1.5:1 against the surface) on top of the
+    // mode-specific glass shell; geometry and the glass materials stay as
+    // resolved by [GlassSurfaceCard].
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(LiquidGlassTheme.mediumRadius),
+        border: Border.all(color: AppThemeColors.of(context).cardBorder),
+      ),
+      child: GlassSurfaceCard(
+        mode: GlassModeScope.of(context),
+        quality: LiquidGlassTheme.scrollingContentQuality,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (header != null) header,
+            if (widget.child != null) _buildBody(context, header != null),
+          ],
+        ),
       ),
     );
   }
@@ -261,15 +272,19 @@ class _AppSectionState extends State<AppSection>
     final title = widget.title;
     if (title == null) return null;
     final theme = Theme.of(context);
+    final tokens = AppThemeColors.of(context);
     final row = Row(
       children: [
         Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
         if (widget.summary != null) ...[
           const SizedBox(width: AppTokens.space2),
-          // Muted summary: bodySmall is already onSurfaceVariant. Callers
-          // pass a Flexible when the summary must share the row width.
+          // Muted summary on the secondary-text token (≥ 4.5:1 on every
+          // surface). Callers pass a Flexible when the summary must share
+          // the row width.
           DefaultTextStyle(
-            style: theme.textTheme.bodySmall ?? const TextStyle(),
+            style: (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
+              color: tokens.secondaryText,
+            ),
             child: widget.summary!,
           ),
         ],
@@ -282,7 +297,7 @@ class _AppSectionState extends State<AppSection>
             child: Icon(
               Icons.expand_more,
               size: AppTokens.iconLg,
-              color: theme.colorScheme.onSurfaceVariant,
+              color: tokens.secondaryText,
             ),
           ),
         ],

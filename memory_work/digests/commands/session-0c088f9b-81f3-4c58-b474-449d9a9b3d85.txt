@@ -1,0 +1,190 @@
+[bash] pwd && git status --short | head -50 && echo "---BRANCH---" && git branch -a && echo "---LOG---" && git log --oneline -15
+
+[bash] ls -la && echo "---TAGS---" && git tag --sort=-v:refname | head -30
+
+[bash] cat docs/DESIGN-SYSTEM.md 2>/dev/null | head -120; echo "=== docs list ==="; ls -R docs | head -40
+
+[bash] cat pubspec.yaml; echo "=== l10n.yaml ==="; cat l10n.yaml; echo "=== l10n dir ==="; ls -la lib/l10n/; echo "=== locale controller ==="; cat lib/core/locale_controller.dart
+
+[bash] git log --oneline -5 develop; echo "=== DIFF main..develop ==="; git diff --stat main develop; echo "=== branches tracking ==="; git rev-parse main develop origin/main origin/develop
+
+[bash] which gh && gh auth status 2>&1 | head -20; echo "=== releases ==="; gh release list 2>&1 | head -20; echo "=== repo ==="; gh repo view --json nameWithOwner,url 2>&1 | head -5
+
+[bash] ls -R lib | head -80; echo "=== services/updater ==="; ls -la lib/services/updater/
+
+[bash] ls android; echo "=== build.gradle ==="; cat android/app/build.gradle* 2>/dev/null | head -80; echo "=== keystore.properties exists? ==="; ls -la android/keystore.properties 2>&1; ls -la ~/.android-keys/ 2>&1
+
+[bash] sed -e 's/\(storePassword=[REDACTED]' -e 's/\(keyPassword=[REDACTED]' android/keystore.properties
+
+[bash] grep -n "platformKey\|arm64\|android-" -r lib/services/updater/ | head -30
+
+[bash] wc -l lib/app.dart lib/widgets/update_ui.dart lib/widgets/overlays/overlay_library.dart lib/act/intake_act_writer.dart lib/services/display_mode_controller.dart lib/theme/design_tokens.dart lib/widgets/app_motion.dart lib/widgets/app_controls.dart; echo "=== tests ==="; ls -R test
+
+[bash] sed -n '40,120p' lib/services/updater/update_bootstrap.dart; echo "=== 130,170 ==="; sed -n '130,170p' lib/services/updater/update_bootstrap.dart
+
+[bash] gh repo view SCP073-Kain/diagnostics-app-releases --json nameWithOwner,url,visibility 2>&1 | head -5; echo "=== releases there ==="; gh release list -R SCP073-Kain/diagnostics-app-releases 2>&1 | head -20; echo "=== tags there ==="; gh api repos/SCP073-Kain/diagnostics-app-releases/tags 2>&1 | head -20; echo "=== latest ==="; gh api repos/SCP073-Kain/diagnostics-app-releases/releases/latest 2>&1 | head -5
+
+[bash] flutter --version 2>&1 | head -5; echo "=== diff stat ==="; git diff --stat; echo "=== stash list ==="; git stash list
+
+[bash] ls -R .github; echo "=== workflows ==="; for f in .github/workflows/*; do echo "--- $f ---"; cat "$f"; done
+
+[bash] ls -la dist dist/* 2>/dev/null | head -20; echo "=== scripts ==="; ls scripts; echo "=== CHANGELOG ==="; cat CHANGELOG.md
+
+[bash] cat scripts/build-android.sh; echo "=== latest.json from release ==="; gh release view v1.0.1 -R SCP073-Kain/diagnostics-app-releases --json body,assets -q '.assets[].name'; echo "=== local latest.json? ==="; ls dist/android
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && flutter analyze 2>&1 | tail -25
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && flutter test 2>&1 | tail -20
+
+[bash] export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; export PATH="$ANDROID_HOME/build-tools/36.0.0:$ANDROID_HOME/platform-tools:$PATH"; for apk in dist/android/*.apk; do echo "-- $apk"; aapt2 dump badging "$apk" 2>/dev/null | grep -E "^package:"; done
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && flutter test test/widget_test.dart --plain-name "control geometry matches in all liquid glass modes" 2>&1 | head -60
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb devices 2>&1; echo "=== ios sims ==="; xcrun simctl list devices booted 2>&1 | head -10
+
+[bash] export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"; adb shell dumpsys package com.example.phone_intake_flutter | grep -E "versionCode|versionName|lastUpdateTime|firstInstallTime" | head -10; echo "=== device ==="; adb shell getprop ro.product.model; adb shell getprop ro.build.version.release; adb shell getprop ro.product.cpu.abi
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git diff test/widget_test.dart; echo "=== 560,620 ==="; sed -n '555,625p' test/widget_test.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && echo "=== cyrillic per file (lib) ==="; grep -rPc "[А-Яа-яЁё]" lib/ --include=*.dart | sort -t: -k2 -rn | head -30; echo "=== total cyrillic lines ==="; grep -rP "[А-Яа-яЁё]" lib/ --include=*.dart | wc -l
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && python3 - <<'EOF'
+import json
+ru=json.load(open('lib/l10n/app_ru.arb'))
+en=json.load(open('lib/l10n/app_en.arb'))
+ruk=[k for k in ru if not k.startswith('@')]
+enk=[k for k in en if not k.startswith('@')]
+print('ru keys',len(ruk),'en keys',len(enk))
+print('only ru',sorted(set(ruk)-set(enk))[:20])
+print('only en',sorted(set(enk)-set(ruk))[:20])
+print('sample',ruk[:15])
+EOF
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && python3 - <<'EOF'
+import os,re
+pat=re.compile(r'[А-Яа-яЁё]')
+tot=0
+rows=[]
+for root,dirs,files in os.walk('lib'):
+    if 'l10n' in root: continue
+    for f in files:
+        if not f.endswith('.dart'): continue
+        p=os.path.join(root,f)
+        n=sum(1 for line in open(p,encoding='utf-8') if pat.search(line))
+        if n: rows.append((n,p)); tot+=n
+for n,p in sorted(rows,reverse=True): print(n,p)
+print('TOTAL lines with cyrillic:',tot)
+EOF
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && gh secret list -R SCP073-Kain/diagnostics-app 2>&1 | head; echo "=== vars ==="; gh variable list -R SCP073-Kain/diagnostics-app 2>&1 | head; echo "=== repo visibility ==="; gh repo view SCP073-Kain/diagnostics-app --json visibility,url
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && sed -n '1,140p' lib/services/updater/update_bootstrap.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git diff lib/app.dart lib/widgets/app_controls.dart pubspec.yaml
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && cat lib/models/intake_case.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && cat lib/act/intake_act_writer.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && cat lib/services/display_mode_controller.dart; echo "=== design_tokens ==="; sed -n '1,120p' lib/theme/design_tokens.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && sed -n '120,275p' lib/theme/design_tokens.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && cat lib/widgets/app_motion.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && cat test/glass_golden_test.dart | head -80; echo "..."; grep -n "skip" -r test/ | head -20
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && cat lib/theme/app_dimens.dart; echo "=== semver ==="; cat lib/core/semver.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && grep -n "^class \|^  Widget _\|^  void _\|^  Future\|^  String \|^  List<\|^  Widget build\|^enum \|^extension \|^  static " lib/app.dart | head -120
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && python3 - <<'EOF'
+import re
+pat=re.compile(r'[А-Яа-яЁё]')
+for i,line in enumerate(open('lib/app.dart',encoding='utf-8'),1):
+    if pat.search(line): print(f"{i}: {line.rstrip()}")
+EOF
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && ls -la assets/data/ && python3 - <<'EOF'
+import json
+d=json.load(open('assets/data/diagnostics.json'))
+print(list(d.keys()))
+print('shared',len(d.get('shared',[])))
+print('scenarios',len(d.get('scenarios',{})))
+for k,v in d['scenarios'].items():
+    print(' ',k,'q',len(v.get('questions',[])),'hyp',len(v.get('hypotheses',[])),'rules',len(v.get('rules',[])))
+print(json.dumps(d.get('shared'),ensure_ascii=False)[:600])
+print(json.dumps(d['scenarios']['Не заряжается']['questions'][:3],ensure_ascii=False))
+print(json.dumps(d['scenarios']['Не заряжае
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && python3 - <<'EOF'
+import json
+d=json.load(open('assets/data/diagnostics.json'))
+s=d['scenarios']['Не заряжается']
+print(list(s.keys()))
+for k,v in s.items():
+    print(k, type(v), (len(v) if hasattr(v,'__len__') else v))
+print(json.dumps(s,ensure_ascii=False)[:1500])
+EOF
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && cat lib/models/diagnostics.dart; echo "=== scoring engine (head) ==="; sed -n '1,80p' lib/engine/scoring_engine.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && python3 - <<'EOF'
+import json
+d=json.load(open('assets/data/diagnostics.json'))
+print('models',len(d['models']), d['models'][:5])
+print('emptyValues',d['emptyValues'])
+strings=set()
+for s in d['shared']: strings.add(s)
+for name,sc in d['scenarios'].items():
+    strings.add(name)
+    for h in sc['H']:
+        strings.add(h[0]); strings.add(h[2])
+    for f in sc['F']:
+        strings.add(f[0])
+        if isinstance(f[1],list):
+            for c in f[1]: strings.add(c)
+    for r in sc['R']:
+        strings.add(r[1]); strings.add(r[2])
+print('uniq
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && mkdir -p /tmp/i18n && python3 - <<'EOF'
+import json, os
+d=json.load(open('assets/data/diagnostics.json'))
+names=list(d['scenarios'])
+groups={'a':names[0:5],'b':names[5:10],'c':names[10:]}
+shared=set(d['shared'])
+for g,scen in groups.items():
+    strings=set()
+    if g=='a':
+        strings |= shared
+    for name in scen:
+        sc=d['scenarios'][name]
+        strings.add(name)
+        for h in sc['H']:
+            strings.add(h[0]); strings.add(h[2])
+        for f in sc['F']:
+            strings.add(f[0])
+            if isinstance(f[1],list):
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && git switch develop && git status --short | head
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && grep -n "MaterialApp(" test/*.dart | head -30; echo "=== geometry harness ==="; sed -n '495,530p' test/widget_test.dart
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && sed -n '385,405p' test/widget_test.dart
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/widget_test.dart","old_string":"          child: MaterialApp(\n            theme: ThemeData(\n              colorScheme: ColorScheme.fromSeed(\n                seedColor: const Color(0xff2563eb),\n              ),\n              useMaterial3: true,\n            ),","new_string":"          child: MaterialApp(\n            localizationsDelegates: AppLocalizations.localizationsDelegates,\n            supportedLocales: LocaleController.supportedLocales,\n            theme: ThemeData(\n              colorScheme: ColorScheme.fromSeed(\n
+
+[edit] {"file_path":"/Users/diotim/Downloads/phone_intake_flutter/test/glass_golden_test.dart","old_string":"    child: MaterialApp(\n      debugShowCheckedModeBanner: false,\n      theme: ThemeData(","new_string":"    child: MaterialApp(\n      debugShowCheckedModeBanner: false,\n      localizationsDelegates: AppLocalizations.localizationsDelegates,\n      supportedLocales: LocaleController.supportedLocales,\n      theme: ThemeData("}
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && python3 - <<'EOF'
+p='test/glass_golden_test.dart'
+s=open(p).read()
+s=s.replace("""import 'package:phone_intake_flutter/theme/app_dimens.dart';""","""import 'package:phone_intake_flutter/core/locale_controller.dart';
+import 'package:phone_intake_flutter/l10n/app_localizations.dart';
+import 'package:phone_intake_flutter/theme/app_dimens.dart';""")
+open(p,'w').write(s)
+EOF
+flutter test test/widget_test.dart 2>&1 | tail -5
+
+[bash] cd /Users/diotim/Downloads/phone_intake_flutter && flutter test 2>&1 | tail -3 && flutter analyze 2>&1 | tail -3

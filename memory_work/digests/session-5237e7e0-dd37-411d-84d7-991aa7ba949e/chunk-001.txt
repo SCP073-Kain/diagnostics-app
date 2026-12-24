@@ -1,0 +1,261 @@
+SESSION session-5237e7e0-dd37-411d-84d7-991aa7ba949e chunk 1/1
+
+[USER] Задача: полностью удалить PowerContext с этого Mac (пользователь diotim) и из DeepSeek Harness. Работай в два этапа.Если нужно используй Субагенттов
+
+ЭТАП 1. Только поиск, ничего не удаляй.
+Найди и выведи списком (путь/имя + что это) всё, что связано с PowerContext:
+1. Процессы: `lsof -nP -iTCP:8000 -sTCP:LISTEN`, `pgrep -fl powercontext`, `ps aux | grep -i powercontext`. Сейчас сервер слушает 127.0.0.1:8000 (python3.1, PID 55426).
+2. Установленные пакеты и CLI: `which powercontext`, `pipx list`, `uv tool list`, `pip3 list | grep -i powercontext`, `npm ls -g --depth=0 | grep -i powercontext`.
+3. Фоновая служба: `powercontext service status`, а также файлы в ~/Library/LaunchAgents и /Library/LaunchDaemons с "powercontext" в имени; `launchctl list | grep -i powercontext`.
+4. Данные и настройки: каталог из POWERCONTEXT_HOME, ~/.powercontext, ~/Library/Application Support/powercontext, ~/Library/Caches/powercontext, каталог observability (POWERCONTEXT_OBSERVABILITY_HOME), сохранённое подключение после `powercontext setup dsh`.
+5. Docker (если установлен): контейнеры, тома и сети с "powercontext", grafana, phoenix, tempo, loki, prometheus, созданные командой `powercontext observability up`.
+6. Переменные окружения: строки POWERCONTEXT_* в ~/.zshrc, ~/.zprofile, ~/.zshenv, ~/.bash_profile.
+7. Harness: плагин `powercontext-dsh` (и `@oceanbase/...`, если есть) в профилях ~/.dsh/profiles/web и ~/.dsh/profiles/desktop; записи `id: powercontext-dsh` в cordis.patch.yml этих профилей; сессии и навыки, созданные агентом по установке PowerContext. Каталог ~/.dsh/profiles/desktop.backup-2026-12-15 не трогай и не изменяй.
+8. Клонированные репозитории и скачанные архивы PowerContext (поиск по `~` с ограничением глубины, без чтения содержимого).
+
+ЭТАП 2. Удаление — только после моего ответа "да".
+Покажи итоговый список и спроси подтверждение. После "да" удаляй в таком порядке:
+1. Останови службу и процессы (`powercontext service stop` и `uninstall`, `kill` по PID, `docker compose down -v` для стека observability).
+2. Удали плагин из профиля web командой `dsh plugin --profile web remove powercontext-dsh`. Профиль desktop управляется приложением, поэтому для него попроси меня закрыть Harness (Cmd+Q) и удалить плагин на странице "Плагины", либо после закрытия приложения убери запись `powercontext-dsh` из ~/.dsh/profiles/desktop/cordis.patch.yml. Перед правкой любого cordis.patch.yml сделай копию с суффиксом .bak.
+3. Удали CLI тем же менеджером, которым он ставился (pipx uninstall / uv tool uninstall / pip3 uninstall / npm uninstall -g).
+4. Удали каталоги данных и кэша, найденные на этапе 1.
+5. Удали строки POWERCONTEXT_* из файлов оболочки, предварительно сохранив копии .bak. Не удаляй остальные строки.
+6. Удали клонированные репозитории и архивы PowerContext.
+
+ЗАПРЕТЫ:
+- Не трогай Mnemon (npm-пакет @mnemon-dev/mnemon, его настройки и память), Ollama (модели qwen3:4b, qwen3-embedding:0.6b и другие), плагин dsh-local-ai, context-graph, dsh-token-lens.
+- Не выполняй `rm -rf` по широким путям (~, ~/.dsh, ~/Library). Удаляй только точные пути из списка.
+- Не используй sudo без моего явного разрешения.
+- Не удаляй ничего, что не содержит "powercontext" в имени или не относится к нему по содержимому конфига.
+
+ПРОВЕРКА в конце:
+- `lsof -nP -iTCP:8000 -sTCP:LISTEN` должен быть пустым.
+- `which powercontext` ничего не находит.
+- `dsh plugin --profile web ls` не содержит powercontext.
+- `grep -ri powercontext ~/.zshrc ~/.zprofile ~/.zshenv` пусто.
+- Выведи отчёт: что удалено, что пропущено и почему, и что мне нужно сделать вручную.
+[USER] <system-reminder>
+The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.
+
+Instructions from: AGENTS.md
+
+# Правила для агентов
+
+## Эталон внешнего вида
+
+Эталон дизайна — коммит **`796dbaf`** («Add Liquid Glass styling and controls»).
+Он лежит в истории и доступен через worktree:
+
+```sh
+git worktree add /tmp/ref-796dbaf 796dbaf
+```
+
+Скриншоты эталона и текущего состояния — в `docs/regression/`:
+
+* `docs/regression/ref-*.png` — эталон 796dbaf;
+* `docs/regression/current/` — текущее состояние (включая все четыре режима
+  стекла).
+
+**Перед любым изменением файлов, отвечающих за внешний вид** (`lib/app.dart`,
+`lib/widgets/*`, `lib/theme/*`, `lib/act/*` в части текста), сравнивайте
+результат со скриншотами в `docs/regression/`. Расхождение с эталоном
+допустимо только осознанное и согласованное с пользователем.
+
+## Оптимизация не меняет интерфейс
+
+Производительность нельзя улучшать за счёт внешнего вида и поведения:
+
+* нельзя убирать стекло, размытие, блики, кромку, тени или анимации «ради
+  скорости» без явного согласия;
+* нельзя подменять стеклянные компоненты пакета (`GlassButton`,
+  `GlassContainer`, `GlassSegmentedControl`, `GlassTabBar`, `GlassToggle`,
+  `GlassIconButton`) на `Card`/`Material`/`RoundedRectangleBorder`;
+* нельзя отключать интерактивность: `stretch: 0` полностью выключает
+  `LiquidStretch` (перетаскивание и растяжение), поэтому его значение менять
+  только осознанно;
+* безопасные приёмы: `RepaintBoundary` вокруг независимых слоёв, уменьшение
+  области размытия (а не отключение), ленивые списки, кэш вычислений,
+  `const`, `ValueListenableBuilder`.
+
+Перед оптимизацией и после неё снимайте замеры в `profile` и сравнивайте кадры
+(см. `README.md`, раздел «Производительность»).
+
+## Стеклянные компоненты
+
+Все стеклянные поверхности создаются через общий интерфейс режимов:
+
+* `GlassSurface` / `GlassSurfaceButton` / `GlassSurfaceCard` в
+  `lib/widgets/glass_surface.dart` — единая точка выбора реализации;
+* геометрия (радиусы, высоты, отступы) — только из
+  `lib/theme/glass_tokens.dart` и `lib/theme/app_dimens.dart`;
+* в экранах **не должно быть** `if (mode == LiquidGlassMode...)` вразнобой:
+  режим разрешается внутри общего интерфейса.
+
+Новый стеклянный компонент обязан работать во всех четырёх режимах
+(`full`, `simplified`, `frosted`, `off`) с одинаковой геометрией.
+
+## Проверки перед коммитом
+
+```sh
+flutter analyze
+flutter test
+```
+
+Скриншоты для сравнения:
+
+```sh
+flutter drive -d macos --driver=test_driver/perf_driver.dart \
+  --target=integration_test/screenshots_test.dart
+```
+
+Одной командой — скриншоты по режимам, таблица контраста и сводный отчёт:
+
+```sh
+scripts/visual-regression.sh            # скриншоты + контраст + REPORT.md
+scripts/visual-regression.sh --contrast # только контраст и отчёт
+```
+
+Пошаговая процедура — навык `glass-visual-regression` (`.dsh/skills/`),
+артефакты регрессии — `docs/regression/` и `docs/regression/current/REPORT.md`.
+
+## Чего не делать
+
+* `git reset --hard`, force-push, удаление файлов без подтверждения;
+* переписывание работающей функциональности без необходимости;
+* изменение диагностики, скоринга и формата экспорта без отдельной задачи.
+
+## Стек и структура
+
+Проект — **Flutter/Dart** (не Tauri/React). Не переписывать на другой стек.
+
+```
+lib/
+  app.dart                 # единственный экран-контейнер и навигация
+  core/                    # semver, хеши, логирование
+  engine/, models/, act/   # диагностика и текст акта
+  l10n/                    # ARB-каталоги RU/EN и сгенерированные локализации
+  perf/                    # встроенный пробник кадров (PERF_PROBE)
+  services/updater/        # автообновление (релизы, загрузка, установка)
+  theme/, widgets/         # дизайн-система стекла
+assets/                    # сценарии диагностики (RU/EN)
+test/                      # unit, widget и golden-тесты
+test_driv
+[USER] <system-reminder>
+The following information describes your current session:
+
+Current working directory: "/Users/diotim/Downloads/phone_intake_flutter".
+
+Current DSH file policy: danger-full-access. The DSH file sandbox does not restrict file modifications by available operations.
+
+Approval prompts are disabled in this session: actions that require approval are rejected automatically — do not request sandbox escalation (do not set `sandbox_permissions`).
+
+You are the root agent. Your name is "lead".
+
+To message other agents, use send_message({ agent: "<agent-name>", message: "..." }).
+Use list_agents({}) to find your collaborator agents and their names.
+
+Current DeepSeek Harness implementation checkout: "/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/".
+
+Current DeepSeek Harness Web GUI URL: "http://127.0.0.1:55132".
+</system-reminder>
+[USER] <system-reminder>
+A skill is a reusable set of task-specific instructions. The following skills are available in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `android-display-refresh-rate-debugging`: Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS. Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate) в покое, при скролле и на холодном старте. Проверка vote через dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE, FrameRateOverrides). Проверка настроек (settings list global/system/secure) и термальных ограничений. Сверка git log по android/ и display-коду как критерий «регресс не внесён нашей веткой». Использовать, ...
+- `android-on-device-manual-qa`: Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK, фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом через sips, координатные тапы/свайпы с контролем после каждого действия, cold start при «пропавшем» UI, диагностика через SharedPreferences, когда ROM прячет stdout/logcat. Использовать, когда пользователь просит провести ручную проверку/QA приложения на телефоне.
+- `changelog-generator`: Automatically creates user-facing changelogs from git commits by analyzing commit history, categorizing changes, and transforming technical commits into clear, customer-friendly release notes. Turns hours of manual changelog writing into minutes of automated generation.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-fluid-design`: Каноны плавных интерфейсов Apple для Flutter. Использовать при создании или правке жестов, анимаций, шторок, диалогов, свайпов, перетаскивания, переходов, стекла/blur, тактильного отклика, типографики и режима уменьшенного движения.
+- `flutter-fluid-motion-refactor`: Плейбук поэтапного fluid-рефакторинга Flutter-приложения (канонические motion-токены, стеклянные компоненты): точечные edit-правки с предварительным чтением кода, гейт analyze+test, фоновые сборки Android/macOS и визуальная регрессия с ожиданием job_output перед коммитом, перф-проверки и fluid_scanner. Использовать, когда пользователь просит «этап fluid», перевод литералов на motion-токены, или проверку/фикс падений тестов, overflow и visual-regression.
+- `flutter-on-device-performance-testing`: Runs on-device Flutter performance benchmarks (profile mode via flutter drive on a connected Android device) and writes a per-run log plus a summary report. Use when asked to measure frame performance or FPS of a Flutter app on a device.
+- `frontend-design`: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typogra
+[USER] Маршрутизация Scope PowerContext для этой сессии DSH задаётся хостом и является обязательной.
+Для каждой операции mcp__powercontext__, допускающей scope_id, используйте ровно этот scope_id: "scp_2r9r1pcf612x3f22ng4g94a4sg".
+Ключ привязки workspace, уже используемый хостом: {"integration":"dsh","kind":"workspace","external_id":"41a6f5379f690d4a8919eccf53fde20b56271a0b6f70b7a30184e5d58d0941cc"}.
+Не вызывайте mcp__powercontext__resolve_scope_binding с allow_default=true, чтобы выбрать другой Scope.
+Если эти метаданные маршрутизации недоступны, сообщите, что Scope недоступен, вместо того чтобы угадывать идентификатор.
+[USER] <system-reminder>
+Time sampled while preparing turn 1, step 1: 2026-12-17T12:41:53+03:00[Europe/Moscow]
+Browser time zone for this request: Europe/Moscow. Interpret otherwise-unqualified dates and times in this zone.
+Elapsed since the preceding model-visible message: unavailable.
+</system-reminder>
+[USER] [MNEMON] Search Mnemon Documents for substantial project records. Call mnemon_recall for missing history. Skip mnemon_runtime_memory unless the Runtime capture filter selects the entry.
+[USER] MNEMON RUNTIME MEMORY SNAPSHOT
+Entry annotations default to importance=normal and ages=0d (whole days at projection; future/unknown for future/invalid timestamps). Current instructions win. For old_text/oldText, use entry content only.
+Git branch: feat/customization
+
+USER.md (user profile)
+<runtime-memory-file name="USER.md">
+(empty)
+</runtime-memory-file>
+
+MEMORY.md (working reference)
+<runtime-memory-file name="MEMORY.md">
+[created=1d; updated=1d]
+Публикация релизов diagnostics-app: загружать сразу в стабильный канал, а не в бета-канал (указал пользователь 2026-12-15 после проверки сборки на телефоне; бета — только по отдельному запросу).
+§
+Замер FPS Flutter-приложения на Honor (Mali/Impeller): dumpsys gfxinfo всегда даёт 0 кадров — использовать flutter drive --profile с integration_test/performance_test.dart (--dart-define=GLASS_MODE=режим); параллельный adb logcat ломает log-reader у drive.
+§
+SKILL.md frontmatter: description писать блочным скаляром >- (не одной строкой), иначе DSH отклоняет YAML ("Nested mappings in compact mappings"); проверять через yaml.safe_load.
+§
+Widget-тесты Flutter: Scrollable.ensureVisible с duration дедлокится без прокачанных кадров — использовать jump (без duration) + pumpAndSettle; при драге UserScrollNotification.direction сообщает направление пальца (палец вверх = reverse), дельты надёжнее направления.
+</runtime-memory-file>
+
+MNEMON VIEW TOOLS (available in this View): mnemon_document_search, mnemon_memory_bodies / mnemon_status, mnemon_recall, mnemon_related, mnemon_runtime_memory, mnemon_document_manage, mnemon_document_create, mnemon_memory_body_create / mnemon_memory_body_update / mnemon_memory_body_merge, mnemon_remember, mnemon_link, mnemon_forget
+[TOOL] bash({"command":"echo \"=== lsof 8000 ===\"; lsof -nP -iTCP:8000 -sTCP:LISTEN 2>&1 || true; echo \"=== pg)
+[TOOL] bash({"command":"echo \"=== which ===\"; which powercontext 2>&1 || echo \"(not found)\"; echo \"=== pipx)
+[TOOL] bash({"command":"echo \"=== service status ===\"; powercontext service status 2>&1 || true; echo \"=== La)
+[TOOL] bash({"command":"echo \"=== POWERCONTEXT_HOME env ===\"; env | grep -i POWERCONTEXT || echo \"(none in cu)
+[TOOL] bash({"command":"echo \"=== observability dirs ===\"; ls -ld ~/Library/Application\\ Support/powercontext)
+[TOOL] bash({"command":"for f in ~/.zshrc ~/.zprofile ~/.zshenv ~/.bash_profile ~/.profile; do echo \"=== $f ===)
+[TOOL] bash({"command":"echo \"=== profiles ===\"; ls ~/.dsh/profiles 2>/dev/null; echo \"=== web profile plugin)
+[TOOL] plugin_manager({"action":"list_plugins"})
+[TOOL] bash({"command":"echo \"=== ~/.dsh layout ===\"; ls ~/.dsh; echo \"=== find powercontext under ~/.dsh (na)
+[TOOL] bash({"command":"echo \"=== skills ===\"; ls ~/.dsh/skills 2>/dev/null | grep -i powercontext || echo \"()
+[TOOL] bash({"command":"find ~ -maxdepth 4 \\( -iname \"*powercontext*\" \\) -not -path \"*/Library/Application )
+[TOOL] bash({"command":"echo \"=== web profile contents ===\"; ls ~/.dsh/profiles/web; echo \"=== web node_modul)
+[TOOL] bash({"command":"echo \"=== ~/.config/powercontext ===\"; find ~/.config/powercontext -maxdepth 3 2>/dev/)
+[TOOL] bash({"command":"echo \"=== archives/repo search deeper (Downloads, Documents, Desktop, dev) ===\"; for d)
+[TOOL] bash({"command":"echo \"=== sessions mentioning powercontext (filenames) ===\"; grep -rls \"powercontext\)
+[TOOL] bash({"command":"echo \"=== desktop package.json ===\"; grep -n \"powercontext\\|oceanbase\" ~/.dsh/profi)
+[TOOL] bash({"command":"echo \"=== clients.json ===\"; cat ~/.config/powercontext/clients.json 2>/dev/null; echo)
+[TOOL] bash({"command":"ls -l ~/.dsh/skills/powercontext-install-setup ~/.dsh/skills/powercontext-plugin-rebuild)
+[USER] да
+[USER] Маршрутизация Scope PowerContext для этой сессии DSH задаётся хостом и является обязательной.
+Для каждой операции mcp__powercontext__, допускающей scope_id, используйте ровно этот scope_id: "scp_2r9r1pcf612x3f22ng4g94a4sg".
+Ключ привязки workspace, уже используемый хостом: {"integration":"dsh","kind":"workspace","external_id":"41a6f5379f690d4a8919eccf53fde20b56271a0b6f70b7a30184e5d58d0941cc"}.
+Не вызывайте mcp__powercontext__resolve_scope_binding с allow_default=true, чтобы выбрать другой Scope.
+Если эти метаданные маршрутизации недоступны, сообщите, что Scope недоступен, вместо того чтобы угадывать идентификатор.
+[TOOL] bash({"command":"export PATH=\"$HOME/.local/bin:$PATH\"; echo \"=== service stop ===\"; powercontext serv)
+[TOOL] bash({"command":"echo \"=== lsof 8000 ===\"; lsof -nP -iTCP:8000 -sTCP:LISTEN 2>&1 | head -5; echo \"=== )
+[TOOL] bash({"command":"rm -rf ~/Library/LaunchAgents/.com.oceanbase.powercontext.lock ~/Library/LaunchAgents/.c)
+[TOOL] bash({"command":"sed -n '10,16p;33,40p' ~/.dsh/profiles/desktop/package.json; echo \"=== lock context ===)
+[TOOL] apply_patch({"input":"*** Begin Patch\n*** Update File: /Users/diotim/.dsh/profiles/desktop/package.json\n@@\n- )
+[TOOL] bash({"command":"rm ~/.dsh/profiles/desktop/node_modules/powercontext-dsh && echo \"symlink removed\"; ec)
+[TOOL] bash({"command":"node -e \"const fs=require('fs');const t=fs.readFileSync('/Users/diotim/.dsh/profiles/de)
+[TOOL] bash({"command":"rm -rf ~/.dsh/skills/powercontext-install-setup ~/.dsh/skills/powercontext-plugin-rebuil)
+[USER] <system-reminder>
+The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:
+
+<available_skills>
+- `android-device-check`: Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения.
+- `android-display-refresh-rate-debugging`: Плейбук диагностики частоты обновления Android-приложения на Honor/MagicOS. Замер через adb shell dumpsys display (mActiveModeId, mActiveRenderFrameRate) в покое, при скролле и на холодном старте. Проверка vote через dumpsys SurfaceFlinger (requestedFrameRate, PRIORITY_DEFAULT_REFRESH_RATE, FrameRateOverrides). Проверка настроек (settings list global/system/secure) и термальных ограничений. Сверка git log по android/ и display-коду как критерий «регресс не внесён нашей веткой». Использовать, ...
+- `android-on-device-manual-qa`: Ручной QA Flutter-приложения на реальном Android-устройстве через adb: установка APK, фиксация и восстановление исходных настроек (плотность, шрифт, анимации, вращение), скриншоты с кропом через sips, координатные тапы/свайпы с контролем после каждого действия, cold start при «пропавшем» UI, диагностика через SharedPreferences, когда ROM прячет stdout/logcat. Использовать, когда пользователь просит провести ручную проверку/QA приложения на телефоне.
+- `changelog-generator`: Automatically creates user-facing changelogs from git commits by analyzing commit history, categorizing changes, and transforming technical commits into clear, customer-friendly release notes. Turns hours of manual changelog writing into minutes of automated generation.
+- `computer-use`: MUST read and follow this entire skill before any cua tool call, including capability queries, accessibility reads, screenshots, app/window operations, and input actions. Defines rules for minimizing disruption, handling failures, obtaining user approval, and protecting privacy. If this skill cannot be read, stop before using cua.
+- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.
+- `dsh-upgrade-plugin`: Use when installed DSH plugins stopped loading after a DSH upgrade, or when asked to find, fix, re-enable, upgrade, or check compatibility of profile plugins against the running DSH version.
+- `flutter-fluid-design`: Каноны плавных интерфейсов Apple для Flutter. Использовать при создании или правке жестов, анимаций, шторок, диалогов, свайпов, перетаскивания, переходов, стекла/blur, тактильного отклика, типографики и режима уменьшенного движения.
+- `flutter-fluid-motion-refactor`: Плейбук поэтапного fluid-рефакторинга Flutter-приложения (канонические motion-токены, стеклянные компоненты): точечные edit-правки с предварительным чтением кода, гейт analyze+test, фоновые сборки Android/macOS и визуальная регрессия с ожиданием job_output перед коммитом, перф-проверки и fluid_scanner. Использовать, когда пользователь просит «этап fluid», перевод литералов на motion-токены, или проверку/фикс падений тестов, overflow и visual-regression.
+- `flutter-on-device-performance-testing`: Runs on-device Flutter performance benchmarks (profile mode via flutter drive on a connected Android device) and writes a per-run log plus a summary report. Use when asked to measure frame performance or FPS of a Flutter app on a device.
+- `frontend-design`: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direct
+[TOOL] bash({"command":"export PATH=\"$HOME/.local/bin:$PATH\"; echo \"=== uv tool uninstall ===\"; uv tool unin)
+[TOOL] bash({"command":"rm -rf \"$HOME/Library/Application Support/powercontext\" && echo \"App Support removed\)
+[TOOL] bash({"command":"export PATH=\"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin:$HOM)
+[TOOL] bash({"command":"echo \"=== node_modules remnants ===\"; find ~/.dsh/profiles/desktop/node_modules -maxde)
+[TOOL] bash({"command":"cd ~/.dsh/profiles/desktop && diff -q node_modules/.pnpm/lock.yaml pnpm-lock.yaml.bak-po)
+[TOOL] bash({"command":"echo \"=== uv tools dir ===\"; ls ~/.local/share/uv/tools 2>/dev/null || echo \"(empty/a)

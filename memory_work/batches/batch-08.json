@@ -1,0 +1,41 @@
+{
+ "sessions": [
+  {
+   "session_id": "session-b311d1f7-c6df-4958-99b3-fd551973dd9f",
+   "date": "2026-12-21T20:20:04.838000+00:00",
+   "title": "Создай навык DeepSeek Harness",
+   "chunks": 1,
+   "chunk_bytes": 32926,
+   "prompt_bytes": 5804,
+   "events": 83
+  },
+  {
+   "session_id": "session-29489d1d-4097-45ce-8e79-9e536295a28c",
+   "date": "2026-12-15T10:11:08.800000+00:00",
+   "title": "glass-visual-regression. Скриншо",
+   "chunks": 1,
+   "chunk_bytes": 31113,
+   "prompt_bytes": 262,
+   "events": 106
+  },
+  {
+   "session_id": "session-1057bfa2-90b2-4317-bf69-8d81f00cc8b5",
+   "date": "2026-12-20T16:25:05.429000+00:00",
+   "title": "на мак не запускается",
+   "chunks": 1,
+   "chunk_bytes": 30755,
+   "prompt_bytes": 67,
+   "events": 114
+  },
+  {
+   "session_id": "session-ed736ca0-4fd9-4818-b77b-d3e38abc6aec",
+   "date": "2026-12-23T11:29:36.490000+00:00",
+   "title": "mneko attach → AGENTS.md",
+   "chunks": 1,
+   "chunk_bytes": 30605,
+   "prompt_bytes": 26,
+   "events": 153
+  }
+ ],
+ "total_bytes": 125399
+}

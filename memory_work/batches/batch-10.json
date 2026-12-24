@@ -1,0 +1,41 @@
+{
+ "sessions": [
+  {
+   "session_id": "session-1657234f-e680-4be6-83c3-2704fb5500de",
+   "date": "2026-12-15T10:11:49.261000+00:00",
+   "title": "update-channel-test. Матрица об",
+   "chunks": 1,
+   "chunk_bytes": 27426,
+   "prompt_bytes": 145,
+   "events": 56
+  },
+  {
+   "session_id": "session-5237e7e0-dd37-411d-84d7-991aa7ba949e",
+   "date": "2026-12-17T09:41:21.275000+00:00",
+   "title": "Задача: полностью уда",
+   "chunks": 1,
+   "chunk_bytes": 26924,
+   "prompt_bytes": 5012,
+   "events": 43
+  },
+  {
+   "session_id": "session-6058f9b2-a530-499c-a26d-0fa77b3e1dc3",
+   "date": "2026-12-17T07:27:33.211000+00:00",
+   "title": "Задача: обновить суще",
+   "chunks": 1,
+   "chunk_bytes": 25277,
+   "prompt_bytes": 5659,
+   "events": 13
+  },
+  {
+   "session_id": "session-4130ec38-fc76-4b91-bea0-c10567370c19",
+   "date": "2026-12-15T12:20:09.939000+00:00",
+   "title": "Задача: установить пл",
+   "chunks": 1,
+   "chunk_bytes": 23226,
+   "prompt_bytes": 4829,
+   "events": 19
+  }
+ ],
+ "total_bytes": 102853
+}

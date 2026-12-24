@@ -1,0 +1,113 @@
+[bash] adb devices -l
+
+[bash] grep -n "applicationId" /Users/diotim/Downloads/phone_intake_flutter/android/app/build.gradle* 2>/dev/null; grep -n "^version" /Users/diotim/Downloads/phone_intake_flutter/pubspec.yaml
+
+[bash] export ANDROID_HOME="$HOME/Library/Android/sdk"; "$ANDROID_HOME/platform-tools/adb" devices -l
+
+[bash] grep -rn "appIdSuffix\|applicationIdSuffix" /Users/diotim/Downloads/phone_intake_flutter/android/app/build.gradle* /Users/diotim/Downloads/phone_intake_flutter/scripts/build-android.sh 2>/dev/null | head -20
+
+[bash] export ADB="$HOME/Library/Android/sdk/platform-tools/adb"
+echo "== device model/props =="
+"$ADB" -s AE3UVB6311002931 shell getprop ro.product.model
+"$ADB" -s AE3UVB6311002931 shell getprop ro.product.brand
+"$ADB" -s AE3UVB6311002931 shell getprop ro.build.version.release
+"$ADB" -s AE3UVB6311002931 shell getprop ro.build.version.sdk
+"$ADB" -s AE3UVB6311002931 shell getprop ro.build.version.emui
+"$ADB" -s AE3UVB6311002931 shell getprop ro.build.version.incremental
+echo "== abi =="
+"$ADB" -s AE3UVB6311002931 shell getprop ro.product.cpu.abilist
+
+[bash] export ADB="$HOME/Library/Android/sdk/platform-tools/adb"
+for pkg in com.example.phone_intake_flutter com.example.phone_intake_flutter.dev com.example.phone_intake_flutter.stg; do
+  echo "== $pkg =="
+  "$ADB" -s AE3UVB6311002931 shell dumpsys package "$pkg" 2>/dev/null | grep -E "versionName|versionCode|minSdk|targetSdk|firstInstallTime|lastUpdateTime" | head -8
+done
+
+[bash] ls -lh /Users/diotim/Downloads/phone_intake_flutter/dist/android/ 2>/dev/null; ls -t /Users/diotim/Downloads/phone_intake_flutter/dist/ 2>/dev/null | head
+
+[bash] export AAPT2="$HOME/Library/Android/sdk/build-tools/36.0.0/aapt2"
+ls "$HOME/Library/Android/sdk/build-tools/" 2>/dev/null
+for apk in /Users/diotim/Downloads/phone_intake_flutter/dist/android/diagnostics-1.1.5-android-arm64.apk /Users/diotim/Downloads/phone_intake_flutter/dist/android/diagnostics-1.1.6-android-arm64.apk /Users/diotim/Downloads/phone_intake_flutter/dist/android/diagnostics-1.2.0-beta.4-android-arm64.apk; do
+  echo "== $(basename "$apk") =="
+  "$AAPT2" dump badging "$apk" 2>/dev/null | grep -E "^package|sdkVersion|targetSdkVersion" | head -3
+done
+
+[bash] export ADB="$HOME/Library/Android/sdk/platform-tools/adb"
+"$ADB" -s AE3UVB6311002931 shell dumpsys package com.example.phone_intake_flutter | grep -E "installerPackageName|installOriginator|originatingUri|installer" | head -5
+"$ADB" -s AE3UVB6311002931 shell dumpsys package com.example.phone_intake_flutter | grep -A3 "signatures" | head -6
+"$ADB" -s AE3UVB6311002931 shell pm path com.example.phone_intake_flutter
+
+[bash] export ADB="$HOME/Library/Android/sdk/platform-tools/adb"
+"$ADB" -s AE3UVB6311002931 logcat -c 2>/dev/null
+echo "== install attempt: diagnostics-1.2.0-beta.4 (versionCode 15 < installed 18) =="
+"$ADB" -s AE3UVB6311002931 install -r /Users/diotim/Downloads/phone_intake_flutter/dist/android/diagnostics-1.2.0-beta.4-android-arm64.apk 2>&1
+echo "== logcat (PackageInstaller / DefContainer) =="
+"$ADB" -s AE3UVB6311002931 logcat -d 2>/dev/null | grep -iE "PackageInstaller|DefContainer|phone_intake" | grep -v "HeapTaskDaemon" | head -30
+
+[bash] export ADB="$HOME/Library/Android/sdk/platform-tools/adb"
+"$ADB" -s AE3UVB6311002931 logcat -d -b main 2>/dev/null | grep -iE "install|package" | grep -viE "HeapTask|chatty" | tail -20
+
+[bash] export AAPT2="$HOME/Library/Android/sdk/build-tools/36.0.0/aapt2"
+find /Users/diotim/Downloads/phone_intake_flutter/dist /Users/diotim/Downloads/phone_intake_flutter/build/app/outputs -name "*.apk" 2>/dev/null | while read apk; do
+  v=$("$AAPT2" dump badging "$apk" 2>/dev/null | grep -oE "versionCode='[0-9]+'" | head -1)
+  echo "$v  $apk"
+done | sort
+
+[bash] mkdir -p logs && ./scripts/build-android.sh release > logs/build-android-check.log 2>&1; echo "exit=$?"
+
+[bash] export ADB="$HOME/Library/Android/sdk/platform-tools/adb"
+P=com.example.phone_intake_flutter
+echo "== installer info =="
+"$ADB" -s AE3UVB6311002931 shell dumpsys package $P | grep -iE "installorigin|installerPackage|installInitiat" | head
+echo "== deviceConfig install source (settings) =="
+"$ADB" -s AE3UVB6311002931 shell dumpsys package domain-preferred-apps 2>/dev/null | head -3
+echo "== logcat availability =="
+"$ADB" -s AE3UVB6311002931 logcat -g 2>&1 | head -5
+echo "== last install events (events buffer) =="
+"$ADB" -s AE3UVB6311002931 logcat -d -b events 2>/dev/null | grep -iE "install" | 
+
+[bash] export ADB="$HOME/Library/Android/sdk/platform-tools/adb"
+mkdir -p logs
+# launch logcat capture in background on device timeline, run install, stop capture
+( "$ADB" -s AE3UVB6311002931 logcat -v time > logs/logcat-downgrade-capture.log 2>&1 & echo $! > /tmp/logcat.pid )
+sleep 1
+"$ADB" -s AE3UVB6311002931 install -r /Users/diotim/Downloads/phone_intake_flutter/dist/android/diagnostics-1.2.0-beta.4-android-arm64.apk 2>&1
+sleep 1
+kill $(cat /tmp/logcat.pid) 2>/dev/null
+echo "== captured install-related lines =="
+grep -iE "packageinstaller|defcontainer|phone_intake|install" logs/logcat-downgrade-c
+
+[bash] tail -5 /Users/diotim/Downloads/phone_intake_flutter/logs/build-android-check.log 2>/dev/null; echo "---"; ls -la /Users/diotim/Downloads/phone_intake_flutter/build/app/outputs/apk/release/ 2>/dev/null
+
+[bash] tail -40 /Users/diotim/Downloads/phone_intake_flutter/logs/build-android-check.log
+
+[bash] grep -n -iE "error|failure|exception|what went wrong" /Users/diotim/Downloads/phone_intake_flutter/logs/build-android-check.log | head -20; wc -l /Users/diotim/Downloads/phone_intake_flutter/logs/build-android-check.log
+
+[bash] ls -la /Users/diotim/Downloads/phone_intake_flutter/android/keystore.properties 2>&1; sed -n '1,60p' /Users/diotim/Downloads/phone_intake_flutter/scripts/build-android.sh
+
+[bash] grep -n -iE "error|FAILURE|What went wrong|Exception" /Users/diotim/Downloads/phone_intake_flutter/logs/build-release.log | head; echo ---; tail -30 /Users/diotim/Downloads/phone_intake_flutter/logs/build-release.log
+
+[bash] export ADB="$HOME/Library/Android/sdk/platform-tools/adb"
+mkdir -p /Users/diotim/Downloads/phone_intake_flutter/dist/ota-diag
+"$ADB" -s AE3UVB6311002931 pull "$( $ADB -s AE3UVB6311002931 shell pm path com.example.phone_intake_flutter | sed 's/package://' | head -1 )" /Users/diotim/Downloads/phone_intake_flutter/dist/ota-diag/installed-120-plus18.apk 2>&1
+"$HOME/Library/Android/sdk/build-tools/36.0.0/aapt2" dump badging /Users/diotim/Downloads/phone_intake_flutter/dist/ota-diag/installed-120-plus18.apk | grep -E "^package"
+
+[bash] export ADB="$HOME/Library/Android/sdk/platform-tools/adb"
+"$ADB" -s AE3UVB6311002931 install -r /Users/diotim/Downloads/phone_intake_flutter/dist/ota-diag/installed-120-plus18.apk 2>&1
+echo "== version after reinstall =="
+"$ADB" -s AE3UVB6311002931 shell dumpsys package com.example.phone_intake_flutter | grep -E "versionCode=|versionName=" | head -2
+"$ADB" -s AE3UVB6311002931 shell dumpsys package com.example.phone_intake_flutter | grep -E "firstInstallTime|lastUpdateTime" | head -2
+
+[bash] find "$HOME/.deepseek" "$HOME/.dsh" "$HOME/Library/Application Support" -maxdepth 6 -type d -name "skills" 2>/dev/null | head; find /Users/diotim/Downloads/phone_intake_flutter -maxdepth 4 -type d -name "skills" 2>/dev/null
+
+[bash] ls -la /Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/; ls -la /Users/diotim/Downloads/phone_intake_flutter/.dsh/skills/*/ 2>/dev/null | head -30
+
+[write] ---
+name: android-device-check
+description: "Проверка Android-устройства и установленного приложения по adb: модель, версия Android, установленная версия и versionCode, логи установки, ожидаемые ошибки (INSTALL_FAILED_VERSION_DOWNGRADE). Строго без adb uninstall без подтверждения."
+whenToUse: "Когда нужно проверить, что стоит на подключённом Android-устройстве: версия приложения и versionCode, свежесть сборки, почему установка не проходит или проходит — до релиза и проверки автообновления."
+---
+
+# Проверка Android-устройства
+
+Диагностика устройства по adb **только на чтение и установку**. Глав

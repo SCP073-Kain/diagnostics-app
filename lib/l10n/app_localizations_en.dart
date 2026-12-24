@@ -2070,4 +2070,44 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bottomBarHandleHint =>
       'Swipe the panel down to collapse it or up to expand it. Double-tap to toggle the panel.';
+
+  @override
+  String deviceHeaderConnected(int count) {
+    return 'Connected devices: $count';
+  }
+
+  @override
+  String get deviceNamePending => 'Identifying model…';
+
+  @override
+  String get deviceStatusLoading => 'Reading device data…';
+
+  @override
+  String get deviceStatusReady => 'Data received';
+
+  @override
+  String get deviceStatusProbeMissing => 'Probe not installed';
+
+  @override
+  String get deviceStatusDisconnected => 'Device disconnected';
+
+  @override
+  String get deviceStatusError => 'Could not read device data';
+
+  @override
+  String get deviceUpdatedJustNow => 'updated just now';
+
+  @override
+  String deviceUpdatedAgo(int count) {
+    return 'updated $count s ago';
+  }
+
+  @override
+  String get deviceUnknownValue => 'n/a';
+
+  @override
+  String get deviceStatusStale => 'data is stale';
+
+  @override
+  String get journalSearchHintShort => 'Search by model…';
 }
