@@ -1,39 +1,47 @@
-# Статус проекта «Диагностика» — багфикс UI (24.12.2026)
+# Статус проекта «Диагностика» — рефакторинг навигации (24.12.2026)
 
 ## Итог
 Все 6 критериев приёмки выполнены. Коммит НЕ сделан — ожидается подтверждение человека.
 
-## Исходное состояние
-- Большая часть багфикса уже лежала в рабочем дереве незакоммиченной (23.12): lib/widgets/device/ (DeviceCard, BatteryRing, InfoRow, UnavailableTile, StatusBanner), lib/theme/app_theme_colors.dart (ThemeExtension-токены), merge снимков в lib/models/device.dart, breakpoints экрана «Устройство», режимы рельсы, мобильная NavigationBar/Rail, golden- и widget-тесты.
-- На телефоне стояла устаревшая сборка 2.4.3-beta.4 (34); поставлена 2.4.3-beta.5 (35) обновлением, без удаления.
+## Допущения
+- Нижний бар только на мобильных в портрете при ширине <600 dp; в остальных случаях боковое меню (рельса). Граница desktop-сайдбара — 1000 dp (AppDimens.shellDesktopBreakpoint).
+- Нажатие на бабл закрывает боковое меню и разворачивает бар.
+- Ручного сворачивания/разворачивания бара нет ни в каком режиме.
 
-## Проверка по группам багов
-| Группа | Статус | Доказательства |
-|---|---|---|
-| 1. Экран «Устройство»: дубли, пустые значения, статусы зонда | принято | mergeDeviceStats на каждом раунде (lib/models/device.dart), плейсхолдер имени вместо UDID, skeleton «Определение модели…»; кадры artifacts/desk/device-800x600-{light,dark}.png, device-1280x800-light.png |
-| 2. Адаптивность desktop (<900 / 900–1280 / >1280), шапка «Подключено устройств: N» | принято | одна колонка на 800×600, основная колонка + правая панель на 1280×800; cadры artifacts/desk/, тесты test/device_layout_golden_test.dart, test/ui/device_matrix_test.dart |
-| 3. Навигация: expanded/collapsed, токены темы активного пункта | принято | lib/widgets/glass_sidebar.dart (navActiveBackground/Foreground), кадры sidebar-collapsed-800x600-*.png |
-| 4. Темы: контраст WCAG AA, ThemeExtension, кнопка темы, непрозрачный фон | принято | lib/theme/app_theme_colors.dart, контракт контраста test/theme_tokens_test.dart; отчёт docs/regression/current/REPORT.md — 0 нарушений |
-| 5. Мобильная версия (портрет/ландшафт) | принято | кадры artifacts/m35/ (сборка 35): рельса без обрезки, плитки статистики компактные, logcat без overflow |
-| 6. Общие виджеты, анимации, polling | принято | AnimatedSwitcher по значению в InfoRow, ValueKey(deviceId) в списках |
+## Что сделано
+- Единый резолвер навигации: lib/navigation/nav_resolver.dart (NavResolver.resolve → desktopSidebar / landscapeRail / bottomBar; showHamburger; список пунктов бара [Приёмка, Журнал, Статистика, О тестере]; отсечка системного жеста «назад» — системный отступ + 24 dp; labelsFit — измерение подписей).
+- Жест свайпа: lib/navigation/bar_gesture.dart (BarDragController — индикатор следует за пальцем, хаптика на смене ближайшего пункта, примагничивание, один жест — максимум один раздел).
+- R1: на desktop и в ландшафте — рельса со всеми 5 разделами, гамбургера в шапке нет; expanded/collapsed автоматически по ширине.
+- R2: в портрете <600 dp бар из 4 пунктов, «Устройство» только через drawer (5 пунктов), гамбургер только в этом режиме; при активном «Устройстве» ни один пункт бара не выделен.
+- R3: ручное сворачивание (вертикальный drag и ручка) удалено; бар сворачивается в бабл только при открытом drawer; сворачивание 360 мс, разворот 300 мс (токены MotionDurations).
+- R4: свайп по бару в стиле iPhone, «линза» 1.12 во время drag, Reduce Motion упрощает анимацию.
+- R5: подсветка-пилюля вынесена в отдельный AnimatedBuilder — поверхность с blur не пересоздаётся на каждом кадре drag; фолбэк при Reduce Transparency — уплотнённая заливка той же геометрии.
 
-## Найденный и исправленный дефект в этой сессии
-- Дефект: пока раздел «Устройство» открыт, снимки статистики не обновлялись сами (детектор опрашивал только список устройств каждые 4 с) — через 30 с все устройства навсегда показывали «данные устарели».
-- Причина: DeviceInfoCards делал снимок один раз при подключении и дальше только по кнопке «Обновить».
-- Правка (lib/widgets/device_section.dart): тихий периодический опрос каждые 15 с, пока раздел смонтирован (refreshInterval, Duration.zero отключает). Фоновый раунд не публикует статус «Получение данных…», не дублирует раунд в полёте, не запускает живой цикл зонда (берёт только кэшированный отчёт).
-- Тесты (test/widgets/device_section_test.dart): «background refresh keeps the snapshot fresh without flashing», «background round never starts a live probe cycle».
-- Доказательство: серия artifacts/desk/poll-01.png … poll-06.png (интервал 10 с, без «Обновить»): «обновлено 14 с назад» → «5 с назад», «данные устарели» не появилось, значения стабильны (80 %, 98 циклов, 31.8 °C).
+## Изменённые файлы
+Код: lib/navigation/nav_resolver.dart (новый), lib/navigation/bar_gesture.dart (новый), lib/app.dart, lib/widgets/app_controls.dart, lib/ui/motion/motion.dart.
+Тесты: test/ui/nav_resolver_test.dart (новый, 18 кейсов), test/ui/adaptive_shell_test.dart, test/ui/device_matrix_test.dart, test/ui/header_capsule_test.dart, test/widgets/mobile_bottom_panel_test.dart, test/glass_structure_test.dart; перегенерированы goldens test/goldens/ (нижний бар стал 4-табовым).
+Проверочный файл для ресайза окна macOS: integration_test/n11c_resize_shots_test.dart (не отслёжен в git; нужен ли он в репозитории — решает человек).
+
+## Доказательства (artifacts/N-11/)
+- macos-800x600.png, macos-1280x800.png — рельса, без гамбургера.
+- 01-portrait-bottom-bar.png, 03-portrait-bar-back.png — бар из 4 пунктов + гамбургер.
+- 02-portrait-drawer.png — drawer с 5 пунктами, бар свёрнут в бабл.
+- 04-portrait-device.png — «Устройство» открыт, ни один пункт бара не выделен.
+- swipe.mp4 и swipe-frames/f0002-bar.png, f0004-bar.png, f0009-bar.png, f0035-bar.png — индикатор за пальцем и примагничивание.
+- 06-landscape.png — рельса из иконок, без гамбургера, раздел сохранился; 07-portrait-back.png — возврат в портрет.
+- 05-portrait-dark.png — тёмная тема.
+- logcat-errors.txt — 0 совпадений RenderFlex/overflow/Exception.
+- Baseline «до»: artifacts/N-01/ (8 скриншотов + README.md).
 
 ## Результаты проверок
-- flutter analyze: No issues found (logs/final-analyze.log).
-- flutter test: 684 passed, 1 skipped (logs/final-test.log).
-- Android logcat (портрет + ландшафт): 0 совпадений RenderFlex/overflow/Exception (artifacts/m35/logcat-errors.txt).
+- flutter analyze: No issues found (logs/nav-analyze4.log).
+- flutter test: 701 passed, 1 skipped, 0 failed (logs/nav-test5.log).
 
-## Не исправлено / ограничения
-- 1920×1080 на живом окне не снят: экран Mac вмещает максимум 1680×942; размер 1920×1080 покрыт widget-тестами (test/ui/device_matrix_test.dart, width_matrix_test.dart).
-- В портрете пилюля активного пункта нижней панели на Android уже подписи «Статистика»; подпись читаема. Компонент входит в эталон дизайна 2.3.0 и не менялся без согласия пользователя.
-- Поиск с клавиатурой на телефоне не снят: в пустом журнале поле поиска не отображается (штатное поведение).
-- Вердиктов «unsure» от субагентов нет. Субагент ultra недоступен (HTTP 404) — аудит и ревью выполнены super_vl.
+## Спорные места и ограничения
+- Нижний бар теперь из 4 пунктов (раньше 5) и на desktop нет гамбургера — расходится с эталоном 2.3.0 (b991550, docs/regression/); сделано по явному требованию задачи, требует согласия пользователя.
+- Рельса в ландшафте телефона остаётся только с иконками: подписи не помещаются в её ширину ни при каком масштабе.
+- Вид нижнего бара в остальных режимах стекла (simplified, frosted, off) подтверждён golden-тестами, на устройстве снят только режим full.
+- textScaleFactor 1.3 и размер 1920×1080 покрыты виджет-тестами, на устройстве не снимались.
 
 ## Использование субагентов
-ultra: 2 вызова (оба упали, 404). super_vl: 3 (аудит навигации/тем/мобильной версии; ревью правки — 1 таймаут, повтор успешен). hands: 5 (baseline desktop+Android, мобильные кадры сборки 35, desktop кадры и серии, живая проверка опроса, запись статуса не входит). lite: 1 (этот файл).
+ultra: 5 вызовов (аудит, реализация, 2 исправления). super_vl: 4 вызова (README baseline — 3 с обрывом связи, аудит стекла). hands: 14 вызовов, из них 9 оборвались по ошибке сервера (HTTP 524). lite: 1 вызов (этот файл).
