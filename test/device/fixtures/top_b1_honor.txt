@@ -1,0 +1,958 @@
+Tasks: 953 total,   1 running, 952 sleeping,   0 stopped,   0 zombie
+  Mem:  7724780K total,  7588904K used,   135876K free,     2924K buffers
+ Swap: 16777212K total,  3275044K used, 13502168K free,  2080884K cached
+800%cpu  14%user   0%nice  31%sys 731%idle   0%iow  21%irq   3%sirq   0%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 7994 shell        20   0  12G 3.8M 2.5M R 13.7   0.0   0:00.05 top -b -n 1
+18909 u0_a144      20   0  20G 137M  83M S 10.3   1.8  25:18.73 com.microsoft.appmanager
+ 3120 u0_a127      10 -10  26G 381M 234M S  6.8   5.0 363:33.25 com.hihonor.android.launcher
+31950 root         10 -10    0    0    0 S  3.4   0.0  82:16.75 [hif_thread]
+ 3432 system       20   0  18G  84M  48M S  3.4   1.1  94:23.72 com.hihonor.iaware
+ 2199 root         -3   0    0    0    0 S  3.4   0.0  74:42.36 [mali-gpuq-kthread]
+ 1763 system       -3 -20  18G  69M  55M S  3.4   0.9 727:56.37 surfaceflinger
+ 1659 system       -3  -8  12G 6.9M 4.5M S  3.4   0.0 407:21.45 android.hardware.graphics.composer@3.4-service
+ 7822 root         20   0    0    0    0 I  0.0   0.0   0:00.02 [kworker/0:3-mm_percpu_wq]
+ 7507 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/0:1]
+ 7190 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/5:0]
+ 7134 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/1:3-events]
+ 6951 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/3:0]
+ 6794 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/2:0]
+ 6706 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/0:4H]
+ 6460 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/6:8H]
+ 6459 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/6:7H-kblockd]
+ 6458 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/6:6H-fsverity_read_queue]
+ 6457 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/6:5H-fsverity_read_queue]
+ 6456 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/6:4H-fsverity_read_queue]
+ 6306 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/7:4H-kverityd]
+ 6305 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/7:3H]
+ 6294 root          0 -20  16G  16M 1.4M S  0.0   0.2   0:00.00 usap64
+ 6281 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/5:4H-kblockd]
+ 6280 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/5:2H-kverityd]
+ 6203 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/4:5H-kverityd]
+ 6202 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/4:3H]
+ 6171 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/2:4H-kblockd]
+ 5831 u0_a418      20   0  19G 275M 178M S  0.0   3.6   0:08.34 com.vk.im
+ 5199 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/5:1H-fsverity_read_queue]
+ 5198 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/6:0]
+ 4097 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/1:2-mm_percpu_wq]
+ 4088 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [kworker/4:0]
+ 3341 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/2:3H-fsverity_read_queue]
+ 3176 root          0 -20    0    0    0 I  0.0   0.0   0:00.03 [kworker/0:2H-kblockd]
+ 3123 u0_a63       20   0  17G 144M  97M S  0.0   1.9   0:01.18 com.hihonor.id:p0
+ 3105 root          0 -20    0    0    0 I  0.0   0.0   0:00.03 [kworker/1:3H-kblockd]
+ 3052 root          0 -20    0    0    0 I  0.0   0.0   0:00.03 [kworker/0:1H-kverityd]
+ 2910 root          0 -20    0    0    0 I  0.0   0.0   0:00.01 [kworker/7:1H-fsverity_read_queue]
+ 2876 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/4:2H-fsverity_read_queue]
+ 2859 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/4:1H-fsverity_read_queue]
+ 2779 u0_a237       0 -20  20G 341M 221M S  0.0   4.5   0:07.60 com.instagram.android
+ 2768 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/6:3H-fsverity_read_queue]
+ 1296 u0_a239      20   0  17G 134M 107M S  0.0   1.7   0:00.50 com.google.android.apps.work.clouddpc
+  546 root          0 -20    0    0    0 I  0.0   0.0   0:00.38 [kworker/u33:2-ged_notify_sw_vsync]
+31832 root         20   0    0    0    0 I  0.0   0.0   0:00.83 [kworker/u32:5-kvfree_rcu_reclaim]
+31831 root          0 -20    0    0    0 I  0.0   0.0   0:00.01 [kworker/5:3H-kverityd]
+31828 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/6:1H-fsverity_read_queue]
+31824 root          0 -20    0    0    0 I  0.0   0.0   0:00.11 [kworker/u33:1-ged_notify_sw_vsync]
+31563 root          0 -20    0    0    0 I  0.0   0.0   0:00.01 [kworker/1:0H-kblockd]
+31562 root          0 -20    0    0    0 I  0.0   0.0   0:00.01 [kworker/3:1H-kverityd]
+31558 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/7:0H-fsverity_read_queue]
+31541 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/2:1H-kverityd]
+31304 root         20   0    0    0    0 I  0.0   0.0   0:00.02 [kworker/4:2-pm]
+31220 u0_a159      20   0  17G 110M  85M S  0.0   1.4   0:00.51 com.google.android.gms.unstable
+31097 root         20   0    0    0    0 I  0.0   0.0   0:01.04 [kworker/u32:3-ged_kpi]
+30700 root          0 -20    0    0    0 I  0.0   0.0   0:00.40 [kworker/u33:0-f2fs_post_read_wq]
+30694 root          0 -20    0    0    0 I  0.0   0.0   0:00.02 [kworker/4:0H-kverityd]
+30587 root         20   0    0    0    0 I  0.0   0.0   0:01.60 [kworker/u32:2-cmdq_irq_handler_thread]
+30084 root         20   0    0    0    0 I  0.0   0.0   0:00.30 [kworker/2:3-mm_percpu_wq]
+29423 u0_a147      20   0  16G  91M  68M S  0.0   1.2   0:00.34 com.google.android.projection.gearhead:provider
+29418 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/0:3H-kverityd]
+29367 root          0 -20    0    0    0 I  0.0   0.0   0:00.06 [kworker/2:2H-kverityd]
+29320 u0_a376      20   0  18G 166M 109M S  0.0   2.2   0:05.88 com.whatsapp
+29259 root          0 -20    0    0    0 I  0.0   0.0   0:00.01 [kworker/1:1H-kverityd]
+29258 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/7:2H-fsverity_read_queue]
+28872 root         20   0    0    0    0 I  0.0   0.0   0:00.07 [kworker/5:1-pm]
+28679 u0_a149      20   0  17G  79M  59M S  0.0   1.0   0:00.42 com.google.android.partnersetup
+28301 root         20   0    0    0    0 I  0.0   0.0   0:00.45 [kworker/3:2-pm]
+27874 root         20   0    0    0    0 I  0.0   0.0   0:00.05 [kworker/6:1-mm_percpu_wq]
+27550 root          0 -20  16G  16M 1.4M S  0.0   0.2   0:00.00 usap64
+27497 u0_a173      20   0  18G 107M  77M S  0.0   1.4   0:00.65 com.google.android.videos
+27488 root          0 -20    0    0    0 I  0.0   0.0   0:00.04 [kworker/7:6H-fsverity_read_queue]
+27402 u0_a164      20   0  40G  98M  74M S  0.0   1.3   0:00.39 com.android.chrome
+27366 u0_a111      20   0  16G  68M  50M S  0.0   0.9   0:00.14 com.hihonor.deviceauth
+27330 system       20   0  16G  39M  22M S  0.0   0.5   0:00.19 com.android.keychain
+27263 u0_a122      20   0  16G  73M  54M S  0.0   0.9   0:00.22 com.hihonor.securitypluginbase:service
+27222 u0_a42       20   0  16G  69M  52M S  0.0   0.9   0:00.09 com.google.android.packageinstaller
+27146 root          0 -20    0    0    0 I  0.0   0.0   0:00.08 [kworker/0:0H-kverityd]
+27085 u0_a44       20   0  17G  81M  58M S  0.0   1.0   0:00.26 com.google.android.odad
+27068 system       20   0  17G  48M  30M S  0.0   0.6   0:00.31 com.hihonor.systemmanager:security_scan
+27051 system       20   0  17G  50M  32M S  0.0   0.6   0:00.44 com.hihonor.systemmanager
+27018 root          0 -20    0    0    0 I  0.0   0.0   0:00.13 [kworker/2:0H-kblockd]
+26958 root          0 -20    0    0    0 I  0.0   0.0   0:00.06 [kworker/6:2H-fsverity_read_queue]
+26910 u0_a196      20   0  17G  93M  70M S  0.0   1.2   0:00.51 com.google.android.verifier
+26901 shell        20   0  12G 2.5M 2.5M S  0.0   0.0   0:00.03 abb
+26900 root          0 -20    0    0    0 I  0.0   0.0   0:00.19 [kworker/1:2H-kverityd]
+26887 root          0 -20    0    0    0 I  0.0   0.0   0:00.02 [kworker/6:0H-kblockd]
+26885 root          0 -20    0    0    0 I  0.0   0.0   0:00.02 [kworker/5:0H-fsverity_read_queue]
+26586 u0_a144      20   0  17G 103M  71M S  0.0   1.3   0:03.32 com.microsoft.appmanager:auth
+26531 u0_a214      20   0  17G 105M  75M S  0.0   1.3   0:02.05 com.touchtype.swiftkey
+26458 root         20   0    0    0    0 I  0.0   0.0   0:00.78 [kworker/1:1-mm_percpu_wq]
+26457 root         20   0    0    0    0 I  0.0   0.0   0:00.65 [kworker/1:0-events]
+25923 u0_a308      20   0  19G 165M 113M S  0.0   2.1   0:03.13 com.vk.vkvideo
+25823 u0_a307      20   0  19G 189M 123M S  0.0   2.5   0:09.59 com.vkontakte.android
+25778 root          0 -20  16G  15M 1.4M S  0.0   0.2   0:00.00 usap64
+25777 u0_a418      20   0  17G 141M  91M S  0.0   1.8   0:00.29 com.vk.im:com.vk.push.service
+25415 u0_a147      20   0  17G  82M  65M S  0.0   1.0   0:00.52 com.google.android.projection.gearhead:shared
+25359 u0_a147      20   0  17G  78M  60M S  0.0   1.0   0:00.24 com.google.android.projection.gearhead:car
+25320 system       20   0  16G  37M  20M S  0.0   0.4   0:00.13 com.android.DeviceAsWebcam
+25308 u0_a43       20   0  18G 103M  75M S  0.0   1.3   0:04.40 com.hihonor.gameassistant
+25238 root         20   0    0    0    0 I  0.0   0.0   0:00.10 [kworker/4:4-events]
+25194 u0_a50       20   0  42G 110M  81M S  0.0   1.4   0:10.36 com.hihonor.gamecenter
+25192 system       20   0  12G 2.5M 2.4M S  0.0   0.0   0:05.93 bms_behavior
+25191 system       20   0  12G 2.0M 1.9M S  0.0   0.0   0:00.03 bms_auth
+25185 system       20   0  12G 2.2M 1.9M S  0.0   0.0   0:00.02 bms_soc
+25182 system       20   0  12G 1.6M 1.7M S  0.0   0.0   0:00.03 usb_port
+25179 root         20   0    0    0    0 I  0.0   0.0   0:00.72 [kworker/3:4-mm_percpu_wq]
+24658 root         20   0    0    0    0 I  0.0   0.0   0:02.92 [kworker/u32:4-cmdq_pkt_destroy_wq]
+24432 u0_a377      20   0  18G 135M  90M S  0.0   1.7   0:03.13 com.duolingo
+24153 u0_a48       20   0  17G  87M  67M S  0.0   1.1   0:00.75 com.hihonor.android.pushagent
+24109 root         20   0    0    0    0 I  0.0   0.0   0:00.75 [kworker/2:1-pm]
+24063 root          0 -20    0    0    0 I  0.0   0.0   0:00.17 [kworker/3:3H-kblockd]
+23673 root         20   0    0    0    0 I  0.0   0.0   0:02.19 [kworker/0:0-pm]
+23562 u0_a307      20   0  17G  97M  70M S  0.0   1.2   0:00.51 com.vkontakte.android:com.vk.push.service
+23301 root         20   0    0    0    0 I  0.0   0.0   0:02.98 [kworker/0:2-events]
+23100 root          0 -20    0    0    0 I  0.0   0.0   0:00.17 [kworker/4:4H-fsverity_read_queue]
+22692 u0_a252      20   0  19G 142M  92M S  0.0   1.8   0:14.47 ru.vk.store
+22591 root         20   0    0    0    0 I  0.0   0.0   0:00.11 [kworker/5:2-events]
+22322 u0_a156      20   0  17G  96M  73M S  0.0   1.2   0:01.57 com.android.vending:background
+21573 u0_a160      20   0  18G 103M  75M S  0.0   1.3   0:04.75 com.google.android.googlequicksearchbox:search
+21040 system       20   0  18G  55M  35M S  0.0   0.7   0:57.09 com.hihonor.searchservice
+20653 u0_i9400     20   0  16G  63M  47M S  0.0   0.8   0:00.13 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+18255 shell        20   0  12G 5.5M 2.2M S  0.0   0.0   0:14.53 adbd --root_seclabel=u:r:su:s0 --tim_seclabel=u:r:adbd_tradeinmode:s0
+18157 u0_a112      20   0  17G 119M 101M S  0.0   1.5   0:00.72 com.hihonor.coauthservice
+17492 u0_a74       20   0  17G  70M  49M S  0.0   0.9   0:00.88 com.hihonor.android.totemweather
+16818 u0_a36       20   0  16G  79M  61M S  0.0   1.0   0:00.98 android.process.media
+16383 u0_a189      20   0  16G  82M  62M S  0.0   1.0   0:00.52 com.google.android.cellbroadcastreceiver
+16226 u0_a74       20   0  17G  78M  59M S  0.0   1.0   0:00.63 com.hihonor.android.totemweather:widgetProvider
+16167 u0_a339      20   0  16G  62M  46M S  0.0   0.8   0:00.37 com.hihonor.dms
+15981 system       20   0  17G 119M  71M S  0.0   1.5  15:57.65 com.android.settings
+11773 u0_a166      16  -4  43G 167M 109M S  0.0   2.2   0:14.63 com.google.android.gm
+10821 u0_a490      20   0  23G 174M 141M S  0.0   2.3   0:02.80 com.example.phone_intake_flutter
+ 6585 u0_a155      20   0  18G 127M  82M S  0.0   1.6   0:17.18 com.google.android.apps.messaging
+ 5752 root         20   0    0    0    0 I  0.0   0.0   0:00.16 [kworker/7:6-mm_percpu_wq]
+ 5749 root         20   0    0    0    0 I  0.0   0.0   0:00.18 [kworker/7:3-pm]
+ 5748 root         20   0    0    0    0 D  0.0   0.0   0:01.05 [kworker/u32:19+vcore_wq]
+16972 u0_a336      20   0  18G 114M  89M S  0.0   1.5   0:06.56 ai.perplexity.app.android
+14028 u0_a33       20   0  17G 132M 111M S  0.0   1.7   0:07.21 com.hihonor.deskclock
+12098 root         20   0    0    0    0 I  0.0   0.0   0:00.33 [kworker/6:2-pm]
+32709 u0_a155      20   0  17G  76M  59M S  0.0   1.0   0:00.90 com.google.android.apps.messaging:rcs
+30988 system       20   0  17G  49M  32M S  0.0   0.6   0:01.19 com.hihonor.detectrepair
+30620 u0_a47       20   0  17G 112M  73M S  0.0   1.4   0:16.29 com.hihonor.brain
+ 8647 u0_a28       20   0  17G 101M  74M S  0.0   1.3   0:06.33 android.process.acore
+26187 u0_a160      10 -10  43G 193M 140M S  0.0   2.5   0:30.11 com.google.android.googlequicksearchbox:googleapp
+30742 u0_a221      20   0  17G  97M  72M S  0.0   1.2   0:09.25 com.facebook.services
+18883 u0_a144      20   0  17G  80M  59M S  0.0   1.0   0:07.22 com.microsoft.appmanager:pnsvc
+18473 u0_a99       20   0  16G  62M  47M S  0.0   0.8   0:00.59 com.microsoftsdk.crossdeviceservicebroker
+18448 u0_a315      20   0  16G  75M  58M S  0.0   0.9   0:02.29 com.microsoft.deviceintegrationservice
+15353 u0_a63       20   0  17G  96M  72M S  0.0   1.2   0:11.67 com.hihonor.id:core
+15327 u0_a63       20   0  17G  88M  69M S  0.0   1.1   0:03.37 com.hihonor.id:persistent
+17903 u0_a156      20   0  18G 136M  86M S  0.0   1.8   2:06.10 com.android.vending
+ 4404 u0_a283      20   0  45G 277M 185M S  0.0   3.6   4:34.50 com.twitter.android
+27571 u0_a184      20   0  17G  66M  51M S  0.0   0.8   0:00.63 com.google.android.adservices.api
+ 7728 u0_a159      20   0  19G 261M 149M S  0.0   3.4  13:00.45 com.google.android.gms
+19019 u0_a231      20   0  18G 102M  80M S  0.0   1.3   1:00.56 com.hihonor.health:DaemonService
+ 6404 root         20   0  12G 1.9M 1.7M S  0.0   0.0   1:41.77 ip6tables-restore --noflush -w -v
+ 6399 root         20   0  12G 1.7M 1.7M S  0.0   0.0   1:43.46 iptables-restore --noflush -w -v
+12851 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-workqueue_task]
+12850 root         20   0    0    0    0 S  0.0   0.0   1:48.14 [bt_tx_ps]
+12810 bluetooth    20   0  18G  59M  37M S  0.0   0.7  14:36.78 com.android.bluetooth
+ 1527 u0_a181      20   0  17G  99M  71M S  0.0   1.3   0:39.31 com.google.android.permissioncontroller
+21282 logd         30  10  12G 3.5M 1.9M S  0.0   0.0   0:47.65 hilogd
+ 1361 u0_a299      20   0  51G 230M 191M S  0.0   3.0 187:29.07 org.telegram.messenger
+11521 webview_zygote 20 0  16G  23M  10M S  0.0   0.3   0:02.22 webview_zygote
+12329 u0_a266      20   0  18G  78M  53M S  0.0   1.0  26:12.83 llc.itdev.incy:vpn
+31964 wifi         20   0  12G 2.7M 3.0M S  0.0   0.0   2:16.49 wpa_supplicant -O/data/vendor/wifi/wpa/sockets -puse_p2p_group_interface=1 -dd -g@android:wpa_wlan0
+31951 root         10 -10    0    0    0 S  0.0   0.0   2:40.22 [rx_thread]
+31949 root         10 -10    0    0    0 S  0.0   0.0  15:56.81 [main_thread]
+31884 root         20   0    0    0    0 S  0.0   0.0   0:06.39 [napi/-56]
+31859 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/517-wlan0]
+31858 root         RT   0    0    0    0 S  0.0   0.0   8:07.43 [irq/516-wlan0]
+14248 u0_a343      20   0  18G  77M  53M S  0.0   1.0  12:22.95 com.hihonor.nearby
+17408 u0_a107      20   0  16G  57M  43M S  0.0   0.7   0:02.95 com.hihonor.assetsync
+31708 u0_a57       20   0  18G 101M  82M S  0.0   1.3  25:15.51 com.hihonor.collectcenter
+12011 system       20   0  17G  58M  38M S  0.0   0.7   2:18.22 com.hihonor.hiview
+12578 system       20   0  17G  63M  40M S  0.0   0.8   5:26.72 com.hihonor.android.pushagent.HiPushService
+32102 u0_a150      20   0  17G  98M  66M S  0.0   1.2   2:15.60 com.google.android.as
+ 6547 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-fs_suspend_syssync]
+29601 system       20   0  12G 2.2M 2.2M S  0.0   0.0   0:00.31 vendor.honor.hardware.sensors.service
+ 6105 u0_a410      10 -10  20G 113M  86M S  0.0   1.4  31:04.19 com.google.android.inputmethod.latin
+ 5657 u0_a51       20   0  17G  61M  39M S  0.0   0.8   2:07.76 com.hihonor.awareness
+ 5410 nfc          20   0  17G  50M  28M S  0.0   0.6   3:43.60 com.android.nfc
+ 5311 u0_a204      20   0  17G  58M  33M S  0.0   0.7   7:10.37 com.google.android.providers.media.module
+ 4811 system       20   0  12G 2.3M 2.1M S  0.0   0.0   0:00.02 vendor.honor.hardware.isf-service
+ 4771 root         20   0  12G 2.1M 2.1M S  0.0   0.0   0:00.03 vendor.mediatek.hardware.mbrain-service.mediatek
+ 4764 root         20   0  12G 1.9M 1.6M S  0.0   0.0   0:12.40 frs
+ 4755 nobody       20   0  12G 1.6M 1.5M S  0.0   0.0   0:00.84 pmgd
+ 4712 system       20   0  16G  32M  18M S  0.0   0.4   1:01.11 com.hihonor.msdp
+ 4675 system       20   0  17G  43M  27M S  0.0   0.5   1:03.37 com.hihonor.lbs
+ 4645 root         20   0    0    0    0 S  0.0   0.0  12:28.97 [f2fs_ckpt-254:36]
+ 4643 root         20   0    0    0    0 S  0.0   0.0   0:40.94 [f2fs_discard-254:36]
+ 4595 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-hyperhold_async_read]
+ 4587 root         35  15    0    0    0 S  0.0   0.0   0:14.00 [hhgki_zswapd]
+ 4586 root         20   0    0    0    0 S  0.0   0.0   0:09.05 [hhgki_snapshotd]
+ 4585 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-proc_memcgext_destroy]
+ 3533 u0_a191      20   0  17G  61M  43M S  0.0   0.8   0:32.15 com.google.android.ext.services
+ 3523 radio        20   0  18G  88M  54M S  0.0   1.1  34:29.06 com.android.phone
+ 3462 system       20   0  17G  47M  30M S  0.0   0.6   2:29.33 com.hihonor.securityserver
+ 3450 system       20   0  17G  63M  36M S  0.0   0.8  11:58.66 com.hihonor.systemserver
+ 3420 radio        20   0  17G  45M  26M S  0.0   0.5   2:07.96 com.mediatek.ims
+ 3378 system       20   0  17G  79M  48M S  0.0   1.0   9:55.56 com.hihonor.systemmanager:service
+ 3344 network_stack 20  0  17G  52M  29M S  0.0   0.6  10:46.94 com.android.networkstack.process
+ 3129 u0_a89       10 -10  27G 349M 203M S  0.0   4.6 188:48.66 com.android.systemui
+ 3048 wifi         20   0  12G 3.9M 2.8M S  0.0   0.0   4:45.66 vendor.honor.hardware.wifi.service
+ 2986 root         20   0    0    0    0 S  0.0   0.0   1:12.18 [file-storage]
+ 2695 system       20   0  12G 896K 1.1M S  0.0   0.0   0:00.97 bip_ap
+ 2350 system       18  -2  26G 435M 209M S  0.0   5.7 795:58.80 system_server
+ 2201 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-sched_deferred_pages_wq]
+ 2200 root         -3   0    0    0    0 S  0.0   0.0  28:27.05 [mali-kcpuq-kthread]
+ 2166 system       20   0  12G 2.2M 2.2M S  0.0   0.0   2:33.14 android.hardware.health-service
+ 2125 root         RT   0  12G 1.5M 1.2M S  0.0   0.0   0:02.67 aee_aedv64_v2
+ 2084 system       20   0  12G 2.6M 2.6M S  0.0   0.0   2:08.60 vendor.honor.hardware.biometrics.fingerprint-service
+ 2083 system       20   0  12G 1.9M 2.1M S  0.0   0.0   0:00.93 netdagent
+ 2082 system       20   0  12G 2.0M 1.9M S  0.0   0.0   0:00.03 jxnosfastswitch
+ 2079 root         20   0  13G  12M 5.6M S  0.0   0.1  37:30.09 hiview
+ 2076 system       20   0  12G 2.1M 2.3M S  0.0   0.0   0:00.45 gatekeeperd /data/misc/gatekeeper
+ 2075 root         20   0  12G 2.0M 2.0M S  0.0   0.0   0:02.60 distributedfiledaemon
+ 2072 mediacodec   20   0  13G 7.8M 5.5M S  0.0   0.1 148:04.94 media.swcodec oid.media.swcodec/bin/mediaswcodec
+ 2064 system       20   0  12G 3.3M 3.0M S  0.0   0.0  71:58.84 vendor.mediatek.hardware.pq_aidl-service
+ 2058 system       30  10  12G 1.8M 2.0M S  0.0   0.0   0:01.45 mtk_storageproxyd -d /dev/trusty-ipc-dev1 -g /dev/trusty-ipc-dev0 -p /data/vendor/trusty -r /dev/0:0:0:49476
+ 2050 gps          20   0  12G 2.0M 1.6M S  0.0   0.0   0:00.02 mtk_agpsd
+ 2046 system        0 -20  12G 1.5M 1.2M S  0.0   0.0   0:01.98 ipsec_mon
+ 2042 root         20   0  12G 3.6M 3.5M S  0.0   0.0   4:10.54 hwpged
+ 2032 system       20   0  12G 2.0M 1.9M S  0.0   0.0   0:00.01 fm_hidl_service
+ 2026 root         20   0  12G 2.0M 2.1M S  0.0   0.0   0:05.91 eara_io_service
+ 2023 cameraserver 20   0  14G 4.2M 4.2M S  0.0   0.0  23:17.36 camerahalserver
+ 2021 wifi         20   0  12G 2.9M 2.6M S  0.0   0.0   5:15.49 wificond
+ 2016 shell        20   0  12G 1.4M 1.3M S  0.0   0.0   0:07.67 emdlogger
+ 2012 root         30  10  12G 4.0M 2.7M S  0.0   0.0   1:42.46 storaged
+ 2008 media        20   0  13G  12M  10M S  0.0   0.1   4:18.00 mediaserver
+ 1995 media        20   0  12G 5.3M 3.2M S  0.0   0.0   0:28.51 media.metrics diametrics
+ 1994 mediaex      20   0  13G 6.0M 4.7M S  0.0   0.0   0:25.01 media.extractor aextractor
+ 1984 root         20   0  12G 3.4M 2.9M S  0.0   0.0   6:14.66 installd
+ 1965 incidentd    20   0  12G 2.2M 2.1M S  0.0   0.0   0:00.95 incidentd
+ 1962 system       20   0  12G 2.1M 2.3M S  0.0   0.0   0:00.91 iGraphicsservice
+ 1958 root         20   0  12G  16M 6.0M S  0.0   0.2  47:26.78 dubaid
+ 1957 graphics     20   0  12G 3.9M 3.6M S  0.0   0.0  36:25.92 displayengineserver
+ 1956 cameraserver 20   0  13G 5.7M 5.3M S  0.0   0.0   2:43.47 cameraserver
+ 1953 system       -2   0  12G 5.2M 4.9M S  0.0   0.0   2:51.77 AGPService
+ 1952 gps          20   0  12G 3.0M 2.6M S  0.0   0.0   5:45.89 mnld
+ 1951 media        20   0  12G 2.0M 2.1M S  0.0   0.0   0:03.97 vendor.mediatek.hardware.vgoservice
+ 1950 system       20   0  12G 2.5M 2.7M S  0.0   0.0   0:30.09 vendor.honor.hardware.biometrics.hwfacerecognize.aidlservice
+ 1949 radio        20   0  13G 6.5M 4.5M S  0.0   0.0  27:22.61 mtkfusionrild -l libmtk-ril.so
+ 1948 root         20   0  12G 2.4M 2.3M S  0.0   0.0   4:51.65 thermal_core
+ 1943 system       20   0  13G 4.1M 3.8M S  0.0   0.0   0:04.88 vtservice
+ 1942 cameraserver  0 -20  13G 4.5M 4.4M S  0.0   0.0   0:16.35 HwServiceHost mtk6761 MRD
+ 1938 nobody       20   0  12G 2.9M 2.3M S  0.0   0.0   1:11.06 traced
+ 1937 nobody       20   0  12G 2.0M 2.1M S  0.0   0.0   6:33.39 traced_probes
+ 1923 root         20   0  12G 1.7M 1.8M S  0.0   0.0   0:01.72 emcomd
+ 1922 drm          20   0  12G 2.3M 2.4M S  0.0   0.0   0:01.55 drmserver
+ 1906 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1905 root         20   0    0    0    0 S  0.0   0.0   0:00.44 [jbd2/sdc93-8]
+ 1891 system       20   0  12G 2.1M 2.1M S  0.0   0.0   0:47.25 touch_boost
+ 1889 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [dpmaif_txq3_done_kt]
+ 1888 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [dpmaif_txq2_done_kt]
+ 1887 root         20   0    0    0    0 S  0.0   0.0   0:32.12 [dpmaif_txq1_done_kt]
+ 1886 root         20   0    0    0    0 S  0.0   0.0   0:19.99 [dpmaif_txq0_done_kt]
+ 1885 root         20   0    0    0    0 S  0.0   0.0   0:11.52 [skb_alloc_thread]
+ 1884 root         20   0    0    0    0 S  0.0   0.0   0:09.63 [bat_alloc_thread]
+ 1883 root         20   0    0    0    0 S  0.0   0.0   1:55.83 [dpmaif_rxq0_push]
+ 1882 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx15_worker]
+ 1881 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx14_worker]
+ 1880 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx13_worker]
+ 1879 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx12_worker]
+ 1878 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx11_worker]
+ 1877 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx10_worker]
+ 1876 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx9_worker]
+ 1875 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx8_worker]
+ 1874 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx7_worker]
+ 1873 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx6_worker]
+ 1872 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx5_worker]
+ 1871 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx4_worker]
+ 1870 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx3_worker]
+ 1869 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx2_worker]
+ 1868 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx1_worker]
+ 1867 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rx0_worker]
+ 1835 system       20   0  12G 2.2M 2.1M S  0.0   0.0   0:08.50 hisecd
+ 1834 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:83]
+ 1833 system       20   0  12G 1.5M 1.6M S  0.0   0.0   0:00.17 fpsgo
+ 1832 system       20   0  12G 1.5M 1.8M S  0.0   0.0   0:05.62 bsoh
+ 1831 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:82]
+ 1823 root         RT   0  12G 4.5M 3.5M S  0.0   0.0  97:37.41 aptouch_daemon
+ 1808 root          0 -20  13G 4.9M 5.2M S  0.0   0.0   0:01.80 zygote_next --name zygote_next --species android-native-app --log-level INFO --arg-buf-padding xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ 1773 system       20   0  12G 2.1M 2.1M S  0.0   0.0   6:44.11 powerlogd
+ 1772 radio        20   0  12G 1.5M 1.7M S  0.0   0.0   0:01.69 ccci_rpcd 0
+ 1771 system        0 -20  12G 2.1M 1.9M S  0.0   0.0   0:42.79 ccci_mdinit 0
+ 1765 system       20   0  12G 932K 1.3M S  0.0   0.0   5:35.18 fuelgauged
+ 1753 gpu_service  20   0  12G 3.0M 2.7M S  0.0   0.0   0:03.51 gpuservice
+ 1749 credstore    20   0  12G 2.4M 2.2M S  0.0   0.0   0:00.03 credstore /data/misc/credstore
+ 1746 audioserver  20   0  13G  12M 8.6M S  0.0   0.1 250:12.90 audioserver
+ 1735 media        20   0  12G 2.3M 2.0M S  0.0   0.0   0:00.01 android.hardware.cas-service.example
+ 1734 system       20   0  12G 2.0M 2.3M S  0.0   0.0   0:11.41 vendor.honor.hardware.side_press_button.service
+ 1733 system       20   0  12G 1.8M 2.0M S  0.0   0.0   0:00.05 vendor.mediatek.hardware.security.secretkeeper.trusty
+ 1732 root         20   0  12G 2.2M 2.0M S  0.0   0.0   0:00.01 vendor.mediatek.hardware.nvram-service
+ 1720 root         20   0  12G 5.7M 3.0M S  0.0   0.0  17:10.18 vendor.mediatek.hardware.mtkpower-service.mediatek
+ 1715 system       20   0  12G 2.1M 2.4M S  0.0   0.0   0:46.27 vendor.honor.hardware.vibrator.service
+ 1709 system       20   0  12G 2.4M 2.4M S  0.0   0.0   0:15.99 vendor.honor.hardware.tp.service
+ 1708 system       20   0  12G 3.4M 2.7M S  0.0   0.0   1:09.95 vendor.honor.hardware.power-service
+ 1705 system       20   0  12G 2.5M 2.2M S  0.0   0.0   1:03.13 vendor.honor.hardware.motion.service
+ 1704 system       20   0  12G 2.0M 2.0M S  0.0   0.0   0:00.01 vendor.honor.hardware.lights.service
+ 1702 system        3 -17  12G 2.3M 2.6M S  0.0   0.0   1:55.07 vendor.honor.hardware.iawareperf-service
+ 1700 root         20   0  12G 2.0M 2.2M S  0.0   0.0   0:02.42 vendor.honor.hardware.hwhiview.service
+ 1695 root         20   0  12G 2.0M 2.1M S  0.0   0.0   0:00.73 vendor.honor.hardware.hwfs.service
+ 1691 root         20   0  12G 2.0M 2.3M S  0.0   0.0   0:02.37 vendor.honor.hardware.hwfactoryinterface-service
+ 1685 system       20   0  12G 2.0M 2.2M S  0.0   0.0   0:09.44 vendor.honor.hardware.hwdisplay.service
+ 1684 system       20   0  12G 3.2M 2.9M S  0.0   0.0  33:22.82 vendor.honor.hardware.hwdisplay.displayengine.service
+ 1674 system       20   0  12G 2.5M 2.3M S  0.0   0.0   0:20.57 vendor.honor.hardware.activity_recognition-service
+ 1673 system       20   0  12G 2.4M 2.3M S  0.0   0.0   0:13.47 android.hardware.thermal-service.mediatek
+ 1672 nfc          20   0  12G 2.9M 2.6M S  0.0   0.0   0:30.88 android.hardware.nfc-service.nxp
+ 1671 system       20   0  12G 2.4M 2.6M S  0.0   0.0   0:25.23 vendor.mediatek.hardware.mtkpower_applist-service.mediatek
+ 1670 system       20   0  12G 2.1M 2.2M S  0.0   0.0   0:08.24 mtk_lbs_service
+ 1669 system       20   0  12G 2.0M 2.1M S  0.0   0.0   0:59.79 android.hardware.memtrack-service.mediatek
+ 1667 system       20   0  12G 1.9M 2.1M S  0.0   0.0   0:00.13 vtservice_aidl
+ 1665 system       20   0  12G 2.1M 2.2M S  0.0   0.0   0:01.28 fusion_daemon_aidl
+ 1664 system       20   0  12G 2.1M 2.2M S  0.0   0.0   0:01.25 android.hardware.usb.gadget-aidl-service.mediatek
+ 1663 system       20   0  12G 2.0M 2.1M S  0.0   0.0   1:04.86 android.hardware.usb-aidl-service.mediatek
+ 1662 system       20   0  12G 2.7M 2.5M S  0.0   0.0  63:38.03 android.hardware.sensors-service.multihal
+ 1661 secure_element 20 0  12G 2.0M 2.2M S  0.0   0.0   0:04.12 android.hardware.secure_element@1.2-service-mediatek
+ 1660 mediacodec   20   0  13G 8.9M 5.9M S  0.0   0.1  18:48.21 android.hardware.media.c2-mediatek-64b
+ 1658 system       -3 -10  12G 3.0M 2.8M S  0.0   0.0   1:17.25 android.hardware.graphics.allocator-V2-service-mediatek
+ 1656 system       20   0  12G 2.5M 2.4M S  0.0   0.0   0:31.73 android.hardware.gnss-service.mediatek
+ 1655 system       20   0  12G 1.9M 2.1M S  0.0   0.0   0:00.13 android.hardware.gatekeeper-service.hn
+ 1654 bluetooth    20   0  12G 2.3M 2.5M S  0.0   0.0  52:01.44 android.hardware.bluetooth-service-mediatek
+ 1653 audioserver  20   0  13G 7.0M 5.2M S  0.0   0.0 129:41.05 android.hardware.audio.service-aidl.mediatek
+ 1643 system       20   0  12G 2.3M 2.5M S  0.0   0.0   0:00.17 vendor.honor.hardware.security-service
+ 1642 system       20   0  12G 1.1M 1.2M S  0.0   0.0   0:00.01 vendor.honor.hardware.hwsecurity-service
+ 1640 system       20   0  12G 2.8M 2.5M S  0.0   0.0   0:10.46 tee_auth_daemon
+ 1623 root         20   0  17G  49M  34M S  0.0   0.6   3:20.36 zygote64
+ 1622 statsd       20   0  12G 9.2M 3.7M S  0.0   0.1  21:05.44 statsd
+ 1621 root         20   0  12G 5.7M 3.9M S  0.0   0.0  19:12.06 netd
+ 1202 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1201 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1200 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1199 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1198 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1197 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1196 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1195 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1194 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1193 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1192 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1191 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1190 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1189 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1188 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1187 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1186 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1185 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1184 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1183 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1182 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1181 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1180 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1179 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1178 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1177 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1176 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1175 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1174 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1173 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1172 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1171 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1170 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1169 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1168 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1167 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1165 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1164 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1163 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1162 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1159 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1158 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1154 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1153 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1152 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1151 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1150 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1149 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1148 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1147 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1146 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1145 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1144 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1143 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1142 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+ 1140 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1139 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1138 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1137 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1136 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1135 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1134 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+ 1031 tombstoned   20   0  12G 1.3M 1.3M S  0.0   0.0   0:01.91 tombstoned
+ 1022 system       20   0  12G 1.5M 1.4M S  0.0   0.0   0:05.78 bms_event
+ 1021 root         20   0    0    0    0 S  0.0   0.0   1:33.33 [f2fs_gc-254:36]
+  953 root         RT   0    0    0    0 S  0.0   0.0   0:00.27 [irq/69-spb_irq]
+  915 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cfid_put_wq]
+  914 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-serverclose]
+  913 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-deferredclose]
+  912 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cifsoplockd]
+  911 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cifsfileinfoput]
+  910 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-smb3decryptd]
+  909 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cifsiod]
+  907 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cpuload_limit_wq]
+  906 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-g_workqueue_stat_io]
+  905 root         20   0    0    0    0 S  0.0   0.0   0:02.22 [hn_kstate]
+  903 root         RT   0    0    0    0 S  0.0   0.0  11:24.66 [irq/52-thp]
+  899 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-antiroot-ca]
+  898 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-EIMA]
+  897 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-host0]
+  895 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-io_measure]
+  894 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-HN_KERNEL_STP_SCANNER]
+  893 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-HN_KERNEL_STP_MODULE]
+  892 root         20   0    0    0    0 S  0.0   0.0   0:04.42 [c2ps_regulator_loop]
+  891 root          0 -20    0    0    0 S  0.0   0.0   0:00.04 [c2ps_thread_loop]
+  888 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  887 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-MSF-CMDQ-WQ]
+  886 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-MSS-CMDQ-WQ]
+  885 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  883 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  882 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-task_exec_wq_11]
+  881 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  879 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-lt_wq]
+  878 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  877 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-RSC-CMDQ-WQ]
+  874 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-uether_rps]
+  873 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-uether_rx1]
+  872 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-uether]
+  871 root         RT   0    0    0    0 S  0.0   0.0   6:49.28 [beif_rxd]
+  870 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-BTMTK_RX_WQ]
+  868 root         RT   0    0    0    0 S  0.0   0.0   2:09.01 [ts_thread:0]
+  867 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_mdp_task]
+  866 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_resource]
+  865 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  864 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  863 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  862 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  861 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  860 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  859 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  858 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  857 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  856 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  855 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  854 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  853 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  852 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  851 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  850 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  849 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  848 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  847 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  846 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  845 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  844 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  843 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  842 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_auto_release_thread]
+  841 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  840 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  839 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  838 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  837 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  836 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-task_exec_wq_10]
+  833 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_sec_timeout_wq]
+  832 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_sec_notify_wq]
+  831 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_sec_timeout_wq]
+  830 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_sec_notify_wq]
+  829 root         20   0    0    0    0 S  0.0   0.0   0:38.61 [mtk_mm_refill_thread]
+  822 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-sensor_ready]
+  821 root         RT   0    0    0    0 S  0.0   0.0  10:04.75 [transceiver]
+  820 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ipi_comm]
+  819 root         20   0    0    0    0 S  0.0   0.0   0:07.54 [touch_boost]
+  818 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-mt_usrtch__work]
+  816 root         RT   0    0    0    0 S  0.0   0.0   0:12.12 [irq/497-gps_dma]
+  815 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/496-gps_mb1]
+  814 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/495-gps_nd1]
+  813 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/494-gps_da1]
+  812 root         RT   0    0    0    0 S  0.0   0.0   0:00.47 [irq/493-gps_mb0]
+  811 root         RT   0    0    0    0 S  0.0   0.0   0:01.81 [irq/492-gps_nd0]
+  810 root         RT   0    0    0    0 S  0.0   0.0   0:03.58 [irq/491-gps_da0]
+  809 root         20   0    0    0    0 S  0.0   0.0   0:33.52 [gps_kctrld]
+  808 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-fm_eint_wq]
+  807 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-fm_timer_wq]
+  803 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-LPM_LOG_WQ]
+  801 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [wlan_rst_thread]
+  798 root         20   0    0    0    0 S  0.0   0.0   0:00.83 [mtk_wland_thread]
+  797 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [sub_conninfra_t]
+  796 root         20   0    0    0    0 S  0.0   0.0   0:01.17 [sub_wifi_thrd]
+  795 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [sub_gps_thrd]
+  794 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [sub_fm_thrd]
+  793 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [sub_bt_thrd]
+  792 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [conninfra_cb]
+  791 root         20   0    0    0    0 S  0.0   0.0   3:25.17 [conninfra_cored]
+  789 root         20   0    0    0    0 S  0.0   0.0   0:04.78 [ccci_spd]
+  788 root         20   0    0    0    0 S  0.0   0.0   0:00.36 [swpm_psp_update]
+  787 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-swpm_init_retry]
+  786 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-swpm_common_wq]
+  785 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-loom_rescue_workque]
+  784 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-loom_ofp_wq]
+  783 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-mt_game_fi]
+  782 root          0 -20    0    0    0 S  0.0   0.0   0:00.00 [kGameThread]
+  780 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-process_exit_wq]
+  778 root         20   0    0    0    0 S  0.0   0.0   0:01.32 [ar_scp_ctrl]
+  777 root         20   0    0    0    0 S  0.0   0.0   0:21.85 [scp_motion_ctrl]
+  775 root         20   0    0    0    0 D  0.0   0.0   0:00.67 [mag_charging_current]
+  774 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [scp_ctrl]
+  773 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [hf_manager]
+  772 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-videogo_delayed_wq]
+  771 root         20   0    0    0    0 S  0.0   0.0   0:00.64 [videogo_controller]
+  770 root         20   0    0    0    0 S  0.0   0.0   0:01.46 [videogo_passive]
+  769 root         -2   0    0    0    0 S  0.0   0.0   0:26.68 [venc_ipi_recv]
+  768 root         RT -18    0    0    0 S  0.0   0.0   0:04.02 [venc_worker]
+  766 root         -2   0    0    0    0 S  0.0   0.0   1:13.87 [vdec_ipi_recv]
+  765 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-vdec_buf_dump]
+  764 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-vdec_check_alive]
+  763 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-vdec_set_frame]
+  762 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-vdec_q_work]
+  761 root          2 -18    0    0    0 S  0.0   0.0   0:34.62 [vdec_worker]
+  754 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [mddp_rx]
+  753 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [offload_work_thread]
+  750 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-accdet_eint]
+  749 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-dismicQueue]
+  748 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-accdet]
+  747 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-delay_init]
+  745 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-uclamp_singlethread_wq]
+  744 root         20   0    0    0    0 S  0.0   0.0   3:36.97 [sbe_kthread]
+  743 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-fpt_cpu_ctrl_wq]
+  742 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-fpt_cpu_load_wq]
+  741 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-mt_mini_top]
+  740 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-fbt_cpu]
+  739 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-composer_wq]
+  738 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-mt_fstb]
+  737 root          0 -20    0    0    0 S  0.0   0.0   9:37.77 [kfps]
+  735 root         RT   0    0    0    0 S  0.0   0.0   0:00.86 [core_ctl_v5/4]
+  734 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [core_ctl_v5/0]
+  733 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [pause_drain_rqs]
+  713 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-frsm_amp]
+  712 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-uo_hid_giveback]
+  686 system       20   0  12G 3.6M 3.9M S  0.0   0.0   0:36.89 vendor.honor.hardware.libteec-service
+  683 root         20   0  12G 2.8M 2.6M S  0.0   0.0   0:36.26 teecd
+  682 nobody       20   0  12G 3.9M 3.9M S  0.0   0.0   2:59.38 android.hardware.security.keymint-service-hn
+  681 root         20   0  12G 3.7M 3.5M S  0.0   0.0   0:00.05 android.hardware.boot-service.mtk
+  680 keystore     20   0  12G  12M 7.0M S  0.0   0.1   2:30.77 keystore2 /data/misc/keystore
+  679 system       20   0  12G 4.1M 3.7M S  0.0   0.0  27:47.32 android.system.suspend-service
+  669 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-audio_ipi_dump_workqueue]
+  668 root         -4   0    0    0    0 S  0.0   0.0   0:49.85 [dsp_recv_thread_id_4]
+  667 root         -4   0    0    0    0 S  0.0   0.0   2:18.55 [dsp_send_thread_id_4]
+  665 root         -2   0    0    0    0 S  0.0   0.0   7:39.82 [kbase_pm_poweroff_wait]
+  664 root         -3   0    0    0    0 S  0.0   0.0   0:00.25 [mali-jit-kthread]
+  663 root         -3   0    0    0    0 S  0.0   0.0   0:00.56 [mali-mmuPF-kthread]
+  662 root         -3   0    0    0    0 S  0.0   0.0   0:02.81 [mali-oom-kthread]
+  661 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-free_pages_workq]
+  659 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-tmem_regmgr_defer_off_17]
+  658 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-tmem_regmgr_defer_off_16]
+  657 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-tmem_regmgr_defer_off_13]
+  656 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-tmem_regmgr_defer_off_12]
+  655 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-tmem_regmgr_defer_off_8]
+  654 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-tmem_regmgr_defer_off_2]
+  653 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-tmem_regmgr_defer_off_1]
+  652 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-tmem_regmgr_defer_off_0]
+  650 root          0 -20    0    0    0 S  0.0   0.0   0:00.00 [id0_trusty_c/0]
+  649 root          0 -20    0    0    0 S  0.0   0.0   0:00.00 [id0_trusty_k/2]
+  648 root          0 -20    0    0    0 S  0.0   0.0   0:00.00 [id0_trusty_k/1]
+  647 root          0 -20    0    0    0 S  0.0   0.0   0:00.00 [id0_trusty_k/0]
+  645 root          0 -20    0    0    0 S  0.0   0.0   0:00.00 [trusty_poll_task]
+  644 root          1 -19    0    0    0 S  0.0   0.0   0:00.00 [id0_trusty_n/7]
+  643 root          1 -19    0    0    0 S  0.0   0.0   0:00.00 [id0_trusty_n/6]
+  642 root          1 -19    0    0    0 S  0.0   0.0   0:00.00 [id0_trusty_n/5]
+  641 root          1 -19    0    0    0 S  0.0   0.0   0:00.00 [id0_trusty_n/4]
+  640 root          1 -19    0    0    0 S  0.0   0.0   0:00.00 [id0_trusty_n/3]
+  639 root          1 -19    0    0    0 S  0.0   0.0   0:00.00 [id0_trusty_n/2]
+  638 root          1 -19    0    0    0 S  0.0   0.0   0:00.00 [id0_trusty_n/1]
+  637 root          1 -19    0    0    0 S  0.0   0.0   0:00.00 [id0_trusty_n/0]
+  636 root         -3   0    0    0    0 S  0.0   0.0   1:42.83 [mgm_refill_worker]
+  634 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ged_fence]
+  633 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ged_kpi]
+  632 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ged_notify_sw_vsync]
+  631 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ged_eb]
+  629 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-SCP_THERMAL_WQ]
+  628 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-SCP_RESET_WQ]
+  627 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-SCP_LOG_WQ]
+  626 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-SCP_WQ]
+  624 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [bp_notify_thread]
+  623 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-sspm_ts_wq]
+  622 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-SSPM_WQ]
+  621 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [ccci_ctrl]
+  620 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [ccci_sys]
+  619 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [ccci_ipc_8]
+  618 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [ccci_ipc_7]
+  617 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [ccci_ipc_6]
+  616 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [ccci_ipc_3]
+  615 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+  614 root         20   0    0    0    0 S  0.0   0.0   0:00.34 [jbd2/sdc9-8]
+  613 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [ccci_udc]
+  612 root         20   0    0    0    0 S  0.0   0.0   0:00.01 [ccci_rpc_k]
+  611 root         20   0    0    0    0 D  0.0   0.0   0:01.39 [ccci_poll]
+  610 root         20   0    0    0    0 S  0.0   0.0   0:00.01 [ccci_fsm]
+  609 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-pool_reload_work]
+  605 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+  604 root         20   0    0    0    0 S  0.0   0.0   0:02.74 [jbd2/sdc6-8]
+  602 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni20_rx_q_worker]
+  601 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni19_rx_q_worker]
+  600 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni18_rx_q_worker]
+  599 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni17_rx_q_worker]
+  598 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni16_rx_q_worker]
+  597 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni15_rx_q_worker]
+  596 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni14_rx_q_worker]
+  595 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni13_rx_q_worker]
+  594 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni12_rx_q_worker]
+  593 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni11_rx_q_worker]
+  592 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni10_rx_q_worker]
+  591 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni9_rx_q_worker]
+  590 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni8_rx_q_worker]
+  589 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni7_rx_q_worker]
+  588 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni6_rx_q_worker]
+  587 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni5_rx_q_worker]
+  586 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni4_rx_q_worker]
+  585 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni3_rx_q_worker]
+  584 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni2_rx_q_worker]
+  583 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni1_rx_q_worker]
+  582 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ccmni0_rx_q_worker]
+  581 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-mcupm_ts_wq]
+  576 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+  575 root         20   0    0    0    0 S  0.0   0.0   0:11.45 [jbd2/sdc7-8]
+  573 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cfg80211]
+  570 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [aal_sof_0]
+  569 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-aal_refresh_trigger]
+  568 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-pure_detect_wq]
+  567 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [ufcs_thread]
+  565 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [disp_rddic]
+  564 root         20   0    0    0    0 S  0.0   0.0   0:00.01 [mtk_drm_bind]
+  563 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [smi_info_dump_thread]
+  562 root         RT   0    0    0    0 S  0.0   0.0   0:05.74 [mode_switch]
+  561 root         RT   0    0    0    0 S  0.0   0.0  41:47.12 [signal_fence]
+  560 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [sf_pf_release_thread]
+  559 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [pf_release_thread]
+  558 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [ddp_cmdq_trig]
+  557 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [ddp_repaint]
+  556 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [ddp_trig_d]
+  555 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [ddp_trig]
+  554 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [mtk_drm_fake_vsync:0]
+  552 root         RT   0    0    0    0 D  0.0   0.0   0:23.68 [disp_echk]
+  551 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [mtk_drm_cwb]
+  550 root         20   0    0    0    0 S  0.0   0.0   0:04.10 [enable_vblank]
+  549 root         RT   0    0    0    0 S  0.0   0.0   0:55.84 [dis_ki-0]
+  548 root         20   0    0    0    0 S  0.0   0.0   2:00.88 [mtk_drm_disp_idlemgr-0]
+  547 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  545 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  543 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  542 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  541 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  540 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  539 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [card0-crtc3]
+  538 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [card0-crtc2]
+  537 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [card0-crtc1]
+  536 root         RT   0    0    0    0 S  0.0   0.0   0:00.05 [card0-crtc0]
+  535 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+  534 root         20   0    0    0    0 S  0.0   0.0   0:00.32 [jbd2/sdc13-8]
+  533 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/48-wl2868]
+  532 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-irq_event_workqueue]
+  529 root         20   0    0    0    0 S  0.0   0.0   0:00.43 [kcompressd:2]
+  528 root         20   0    0    0    0 S  0.0   0.0   0:05.70 [kcompressd:1]
+  527 root         20   0    0    0    0 S  0.0   0.0  21:38.70 [kcompressd:0]
+  524 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-thermal_task]
+  523 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+  522 root         20   0    0    0    0 S  0.0   0.0   0:00.38 [jbd2/sdc12-8]
+  517 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+  516 root         20   0    0    0    0 S  0.0   0.0   0:00.43 [jbd2/sdc25-8]
+  515 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-gpueb_ts_wq]
+  506 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+  505 root         20   0    0    0    0 S  0.0   0.0   0:31.31 [jbd2/sdc26-8]
+  503 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:81]
+  491 root         20   0  12G 2.4M 2.4M S  0.0   0.0   0:12.11 oeminfo_nvm_server
+  488 root         20   0  12G 4.1M 4.5M S  0.0   0.0   0:11.84 vold --blkid_context=u:r:blkid:s0 --blkid_untrusted_context=u:r:blkid_untrusted:s0 --fsck_context=u:r:fsck:s0 --fsck_untrusted_context=u:r:fsck_untrusted:s0
+  476 root         -2   0    0    0    0 S  0.0   0.0   1:25.27 [psimon]
+  472 system       20   0  12G 2.7M 2.6M S  0.0   0.0   0:14.98 vndservicemanager /dev/vndbinder
+  470 root         10 -10    0    0    0 S  0.0   0.0   0:00.00 [krfcommd]
+  469 system       20   0  12G 3.7M 3.0M S  0.0   0.0   9:37.60 servicemanager
+  468 lmkd         -2   0  12G 5.6M 4.4M S  0.0   0.0   4:12.02 lmkd
+  467 logd         30  10  12G 7.2M 3.6M S  0.0   0.0  10:15.22 logd
+  466 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-tls-strp]
+  435 prng_seeder  20   0  12G 2.7M 2.1M S  0.0   0.0   0:00.01 prng_seeder
+  425 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ext4-rsv-conversion]
+  419 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:79]
+  413 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:73]
+  412 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:72]
+  410 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:70]
+  408 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:68]
+  407 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:67]
+  405 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:65]
+  404 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:64]
+  402 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:62]
+  401 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:61]
+  399 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:59]
+  398 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:58]
+  395 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:55]
+  394 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:54]
+  393 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:53]
+  392 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:52]
+  391 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:51]
+  390 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:50]
+  389 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:49]
+  388 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:48]
+  387 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:47]
+  386 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:46]
+  385 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:45]
+  383 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:43]
+  382 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:42]
+  381 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:41]
+  380 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:40]
+  379 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:39]
+  378 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:38]
+  328 root         20   0  12G 3.8M 2.6M S  0.0   0.0   3:09.83 ueventd
+  324 root         20   0  12G 2.0M 2.3M S  0.0   0.0   0:03.21 init subcontext u:r:vendor_init:s0 21
+  321 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:36]
+  319 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  318 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:35]
+  317 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  316 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:34]
+  315 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  314 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:33]
+  313 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  312 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:32]
+  311 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  310 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:31]
+  309 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  308 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:30]
+  307 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  306 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:29]
+  305 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  304 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:28]
+  303 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  302 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:27]
+  301 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  300 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:26]
+  299 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  298 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:25]
+  297 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  296 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:24]
+  290 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  289 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:23]
+  288 root         -2   0    0    0    0 S  0.0   0.0   0:02.99 [erofs_worker/7]
+  287 root         -2   0    0    0    0 S  0.0   0.0   0:02.95 [erofs_worker/6]
+  286 root         -2   0    0    0    0 S  0.0   0.0   0:02.97 [erofs_worker/5]
+  285 root         -2   0    0    0    0 S  0.0   0.0   0:02.94 [erofs_worker/4]
+  284 root         -2   0    0    0    0 S  0.0   0.0   0:04.66 [erofs_worker/3]
+  283 root         -2   0    0    0    0 S  0.0   0.0   0:05.25 [erofs_worker/2]
+  282 root         -2   0    0    0    0 S  0.0   0.0   0:05.08 [erofs_worker/1]
+  281 root         -2   0    0    0    0 S  0.0   0.0   0:05.14 [erofs_worker/0]
+  280 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kverityd]
+  279 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:22]
+  278 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:21]
+  277 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:20]
+  276 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:19]
+  275 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:18]
+  274 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:17]
+  273 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:16]
+  272 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:15]
+  271 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:14]
+  270 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:13]
+  269 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:12]
+  268 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:11]
+  267 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:10]
+  266 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:9]
+  265 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:8]
+  264 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:7]
+  263 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:6]
+  262 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:5]
+  261 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:4]
+  260 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:3]
+  259 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:2]
+  258 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:1]
+  257 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kdmflush/254:0]
+  256 root         20   0    0    0    0 S  0.0   0.0   0:00.52 [f2fs_gc-259:15]
+  255 root         20   0    0    0    0 S  0.0   0.0   0:00.84 [f2fs_discard-259:15]
+  254 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [f2fs_flush-259:15]
+  253 root         20   0    0    0    0 S  0.0   0.0   0:01.75 [f2fs_ckpt-259:15]
+  252 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [smc_svc_thread]
+  251 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [ipihelper]
+  250 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [siqthread/0]
+  249 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-usb_switch_port_wq]
+  248 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/439-smpu]
+  247 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/438-smpu]
+  246 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/437-emimpu]
+  238 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ufs_clk_gating_0]
+  237 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ufs_eh_wq_0]
+  236 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ufs_mtk_mb_wq]
+  235 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ufs_mtk_eh_wq]
+  234 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-scsi_tmf_0]
+  233 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [scsi_eh_0]
+  232 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/434-mtk_tinysys_mbox]
+  231 root         RT   0    0    0    0 S  0.0   0.0   0:00.04 [irq/433-mtk_tinysys_mbox]
+  230 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-extcon_usb]
+  229 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [power_misc_thread]
+  228 root         20   0    0    0    0 S  0.0   0.0   0:21.23 [battery_manager_thread]
+  227 root         20   0    0    0    0 S  0.0   0.0   1:11.82 [fgauge]
+  226 root         20   0    0    0    0 S  0.0   0.0   0:13.48 [fgauge gct]
+  225 root         20   0    0    0    0 S  0.0   0.0   0:21.58 [mtk_bat_irq_thread]
+  224 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-lbat_service]
+  223 root         RT   0    0    0    0 S  0.0   0.0   0:01.24 [tcpc_event_type_c_port0]
+  222 root         RT   0    0    0    0 S  0.0   0.0   0:00.80 [tcpc_timer_type_c_port0]
+  221 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-11282000.i2c:mt6720@34:chg]
+  220 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-pd_dpm_usb_wq]
+  219 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-sc_wtd_wq]
+  218 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-sc_charging_wq]
+  217 root         20   0    0    0    0 S  0.0   0.0   1:33.55 [charger_control_thread]
+  216 root         20   0    0    0    0 S  0.0   0.0   0:00.19 [charger_event_thread]
+  215 root         RT   0    0    0    0 S  0.0   0.0   0:59.16 [irq/164-5-0034]
+  214 root         20   0    0    0    0 S  0.0   0.0   0:00.14 [spi7]
+  213 root         20   0    0    0    0 S  0.0   0.0   0:00.15 [spi6]
+  212 root         20   0    0    0    0 S  0.0   0.0   0:00.05 [spi5]
+  211 root         20   0    0    0    0 S  0.0   0.0   0:00.16 [spi4]
+  210 root         20   0    0    0    0 S  0.0   0.0   0:00.04 [spi3]
+  208 root         20   0    0    0    0 S  0.0   0.0   0:00.04 [spi2]
+  207 root         20   0    0    0    0 S  0.0   0.0   0:00.17 [spi1]
+  206 root         20   0    0    0    0 S  0.0   0.0   0:00.20 [spi0]
+  205 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-regulator_vibrator]
+  203 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-otg_sx]
+  202 root         RT   0    0    0    0 S  0.0   0.0   1:36.26 [irq/357-11201000.usb0]
+  201 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/245-11201000.usb0:wakeup]
+  200 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-usb_audio_wq]
+  199 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-vcore_wq]
+  198 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-dram_vcore_wq]
+  197 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cpu_core_wq]
+  196 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cpu_freq_wq]
+  194 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-xsphy]
+  193 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [vidle-timeout-thread]
+  192 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [dpc-monitor]
+  191 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-dsm_wq]
+  190 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-init_wdt_wkq]
+  189 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-hung_wp_screen_workq]
+  188 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-log_file_del]
+  187 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-hwlog_wq]
+  186 root         20   0    0    0    0 D  0.0   0.0   0:00.03 [cmdq_buffer_usage]
+  185 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_pkt_destroy_wq]
+  184 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_vcp_power_handler]
+  183 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  182 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_timeout_handler]
+  181 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_buf_dump]
+  180 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_flushq]
+  179 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_timeout_handler]
+  178 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-cmdq_buf_dump]
+  174 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-mmdvfs_debug_workq]
+  171 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-VCP_RESET_WQ]
+  170 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-VCP_LOG_WQ]
+  169 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-VCP_WQ]
+  168 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [dma_pool_fill_thread]
+  167 root         39  19    0    0    0 S  0.0   0.0   0:51.30 [dmabuf-deferred-free-worker]
+  164 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-vmm_notify_wq]
+  162 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/266-spmi_nack_irq]
+  161 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/265-spmi_nack_irq]
+  160 root         RT   0    0    0    0 S  0.0   0.0   0:08.00 [irq/259-rcs_irq]
+  159 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/264-event_4]
+  158 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/264-event_3]
+  157 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/264-event_2]
+  156 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/264-event_1]
+  155 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/264-event_0]
+  154 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/263-event_4]
+  153 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/263-event_3]
+  152 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/263-event_2]
+  151 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/263-event_1]
+  150 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [irq/263-event_0]
+  147 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [hang_detect1]
+  146 root         RT   0    0    0    0 D  0.0   0.0   0:00.61 [hang_detect]
+  145 root         RT   0    0    0    0 D  0.0   0.0   0:35.64 [wdtk-7]
+  144 root         RT   0    0    0    0 D  0.0   0.0   0:35.28 [wdtk-6]
+  143 root         RT   0    0    0    0 D  0.0   0.0   0:35.05 [wdtk-5]
+  142 root         RT   0    0    0    0 D  0.0   0.0   0:32.64 [wdtk-4]
+  141 root         RT   0    0    0    0 D  0.0   0.0   1:25.21 [wdtk-3]
+  140 root         RT   0    0    0    0 D  0.0   0.0   1:24.65 [wdtk-2]
+  139 root         RT   0    0    0    0 D  0.0   0.0   1:23.61 [wdtk-1]
+  138 root         RT   0    0    0    0 D  0.0   0.0   1:05.73 [wdtk-0]
+  137 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-mt-wdk]
+  134 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kstrp]
+  133 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-ipv6_addrconf]
+  132 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-mld]
+  130 root         20   0    0    0    0 S  0.0   0.0   0:00.91 [hwrng]
+  129 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-dm_bufio_cache]
+  128 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-uas]
+  127 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-vfio-irqfd-cleanup]
+  126 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-nvme-delete-wq]
+  125 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-nvme-reset-wq]
+  124 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-nvme-wq]
+   94 root         20   0    0    0    0 S  0.0   0.0  61:18.48 [kswapd0]
+   90 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-quota_events_unbound]
+   88 root         RT   0    0    0    0 S  0.0   0.0   0:02.22 [watchdogd]
+   87 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-devfreq_wq]
+   86 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-edac-poller]
+   83 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kblockd]
+   82 root         20   0    0    0    0 S  0.0   0.0   8:21.42 [kcompactd0]
+   81 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-writeback]
+   80 root          2 -18    0    0    0 S  0.0   0.0   0:01.43 [oom_reaper]
+   79 root         20   0    0    0    0 S  0.0   0.0   1:47.40 [khungtaskd]
+   78 root         20   0    0    0    0 S  0.0   0.0   0:10.41 [kauditd]
+   77 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-inet_frag_wq]
+   76 root         20   0    0    0    0 S  0.0   0.0   0:52.34 [rcuop/7]
+   73 root         20   0    0    0    0 S  0.0   0.0   0:22.12 [ksoftirqd/7]
+   72 root         RT   0    0    0    0 S  0.0   0.0   0:02.27 [migration/7]
+   71 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [idle_inject/7]
+   70 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [cpuhp/7]
+   69 root         20   0    0    0    0 S  0.0   0.0   0:58.11 [rcuop/6]
+   66 root         20   0    0    0    0 S  0.0   0.0   0:22.69 [ksoftirqd/6]
+   65 root         RT   0    0    0    0 S  0.0   0.0   0:02.31 [migration/6]
+   64 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [idle_inject/6]
+   63 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [cpuhp/6]
+   62 root         20   0    0    0    0 S  0.0   0.0   0:59.97 [rcuop/5]
+   59 root         20   0    0    0    0 S  0.0   0.0   0:23.50 [ksoftirqd/5]
+   58 root         RT   0    0    0    0 S  0.0   0.0   0:02.44 [migration/5]
+   57 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [idle_inject/5]
+   56 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [cpuhp/5]
+   55 root         20   0    0    0    0 S  0.0   0.0   1:05.31 [rcuop/4]
+   54 root         -2   0    0    0    0 S  0.0   0.0   0:31.54 [rcuog/4]
+   51 root         20   0    0    0    0 S  0.0   0.0   0:24.70 [ksoftirqd/4]
+   50 root         RT   0    0    0    0 S  0.0   0.0   0:02.51 [migration/4]
+   49 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [idle_inject/4]
+   48 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [cpuhp/4]
+   47 root         20   0    0    0    0 S  0.0   0.0   0:49.20 [rcuop/3]
+   44 root         20   0    0    0    0 S  0.0   0.0   2:28.75 [ksoftirqd/3]
+   43 root         RT   0    0    0    0 S  0.0   0.0   1:08.07 [migration/3]
+   42 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [idle_inject/3]
+   41 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [cpuhp/3]
+   40 root         20   0    0    0    0 S  0.0   0.0   0:56.08 [rcuop/2]
+   37 root         20   0    0    0    0 S  0.0   0.0   2:36.82 [ksoftirqd/2]
+   36 root         RT   0    0    0    0 S  0.0   0.0   1:07.60 [migration/2]
+   35 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [idle_inject/2]
+   34 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [cpuhp/2]
+   33 root         20   0    0    0    0 S  0.0   0.0   0:56.90 [rcuop/1]
+   30 root         20   0    0    0    0 S  0.0   0.0   2:59.98 [ksoftirqd/1]
+   29 root         RT   0    0    0    0 S  0.0   0.0   1:09.97 [migration/1]
+   28 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [idle_inject/1]
+   27 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [cpuhp/1]
+   26 root         20   0    0    0    0 S  0.0   0.0   0:00.00 [cpuhp/0]
+   25 root         RT   0    0    0    0 S  0.0   0.0   0:00.00 [idle_inject/0]
+   24 root         RT   0    0    0    0 S  0.0   0.0   1:14.53 [migration/0]
+   23 root         -2   0    0    0    0 S  0.0   0.0   1:20.17 [rcu_exp_gp_kthread_worker]
+   22 root         -2   0    0    0    0 S  0.0   0.0   0:00.00 [rcu_exp_par_gp_kthread_worker/0]
+   21 root         -2   0    0    0    0 S  0.0   0.0   0:06.65 [rcub/0]
+   20 root         20   0    0    0    0 S  0.0   0.0   0:51.78 [rcuop/0]
+   19 root         -2   0    0    0    0 S  0.0   0.0   1:45.39 [rcuog/0]
+   18 root         -2   0    0    0    0 I  0.0   0.0   1:13.78 [rcu_preempt]
+   17 root         20   0    0    0    0 S  0.0   0.0   3:18.12 [ksoftirqd/0]
+   16 root         20   0    0    0    0 I  0.0   0.0   0:00.04 [rcu_tasks_trace_kthread]
+   15 root         20   0    0    0    0 I  0.0   0.0   0:00.00 [rcu_tasks_kthread]
+   13 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-mm_percpu_wq]
+    8 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-netns]
+    7 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-slub_flushwq]
+    6 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-sync_wq]
+    5 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-rcu_gp]
+    4 root          0 -20    0    0    0 I  0.0   0.0   0:00.00 [kworker/R-kvfree_rcu_reclaim]
+    3 root         20   0    0    0    0 S  0.0   0.0   0:00.06 [pool_workqueue_release]
+    2 root         20   0    0    0    0 S  0.0   0.0   0:07.59 [kthreadd]
+    1 root         20   0  12G 4.9M 3.2M S  0.0   0.0  36:22.88 init second_stage

@@ -238,21 +238,21 @@ void main() {
     // The model is shown on the card title and repeated in «Общее».
     expect(find.text('iPhone 14 Pro Max'), findsNWidgets(2));
     expect(find.text(l10n.deviceModeNormal), findsNWidgets(2));
-    expect(find.text('HONOR'), findsOneWidget);
-    expect(find.text('16 · API 36'), findsOneWidget);
-    expect(find.text('80% · исправна'), findsOneWidget);
+    expect(find.textContaining('HONOR'), findsWidgets);
+    expect(find.textContaining('16 · API 36'), findsWidgets);
+    expect(find.text('80%'), findsWidgets);
+    expect(find.text('Исправна'), findsOneWidget);
     expect(find.text('5216 ${l10n.deviceUnitMah}'), findsOneWidget);
+    expect(find.text('7.4 ${l10n.deviceUnitGb}'), findsOneWidget);
     expect(
-      find.text(
-        '7.4 ${l10n.deviceUnitGb} · ${l10n.deviceFreePrefix} '
-        '2.4 ${l10n.deviceUnitGb}',
-      ),
+      find.text('${l10n.deviceFreePrefix} 2.4 ${l10n.deviceUnitGb}'),
       findsOneWidget,
     );
-    expect(find.text('"Pedant" · 192.168.1.89'), findsOneWidget);
+    expect(find.text('"Pedant"'), findsOneWidget);
+    expect(find.text('192.168.1.89'), findsWidgets);
     expect(find.textContaining(l10n.deviceUptimeFormat(5, 23)), findsOneWidget);
-    expect(find.text('Apple'), findsOneWidget);
-    expect(find.text('17.5.1'), findsOneWidget);
+    expect(find.textContaining('Apple'), findsWidgets);
+    expect(find.textContaining('17.5.1'), findsWidgets);
     // The ring falls back to the current charge (87%) next to the wear row.
     expect(find.text('87%'), findsNWidgets(2));
     // The long «недоступно · причина» sentence no longer sits in value cells:
@@ -470,7 +470,8 @@ void main() {
       findsOneWidget,
     );
     // The data that did arrive stays on screen behind the banner.
-    expect(find.text('80% · исправна'), findsOneWidget);
+    expect(find.text('80%'), findsWidgets);
+    expect(find.text('Исправна'), findsOneWidget);
     // No adb query was made by the status derivation.
     expect(probe.lastError('RF8N20ABCD'), isNull);
     // The action is wired to a new round; while it is in flight the settled

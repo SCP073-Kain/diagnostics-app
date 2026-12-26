@@ -23,6 +23,18 @@ class AdbBinaryResolver {
     'ADB_SERVER_SOCKET': 'tcp:127.0.0.1:5037',
   };
 
+  /// Non-macOS adb client calls run without any `ADB_SERVER_SOCKET`
+  /// override (ProcessRunner also removes an inherited variable from the
+  /// child environment block).
+  static const Map<String, String> localServerEnvironment = {};
+
+  /// Socket environment for regular adb client calls on this host. Only
+  /// macOS App Sandbox needs the numeric loopback address (`localhost`
+  /// resolution is restricted there); Windows and Linux must use adb's
+  /// native `tcp:5037` default so auto-start of the local server works.
+  static Map<String, String> get platformServerEnvironment =>
+      Platform.isMacOS ? serverEnvironment : localServerEnvironment;
+
   AdbBinaryResolver({
     this.bundleCandidates,
     String? sdkRoot = _fromEnvironment,
@@ -34,8 +46,8 @@ class AdbBinaryResolver {
        home = home == _fromEnvironment ? Platform.environment['HOME'] : home,
        _runner =
            runner ??
-           const ProcessRunner(
-             environment: AdbBinaryResolver.serverEnvironment,
+           ProcessRunner(
+             environment: AdbBinaryResolver.platformServerEnvironment,
            );
 
   /// Sentinel: «read [Platform.environment]» — passing an explicit null

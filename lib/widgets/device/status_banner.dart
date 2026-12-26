@@ -68,61 +68,68 @@ class DeviceStatus {
 /// two lines) message and an optional action. The text is never empty; the
 /// icon always travels together with its text (no lone icons).
 class StatusBanner extends StatelessWidget {
-  const StatusBanner({required this.status, super.key});
+  const StatusBanner({required this.status, this.compact = false, super.key});
 
   final DeviceStatus status;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = AppThemeColors.of(context);
-    final (Color accent, Color foreground, Color background, IconData? icon) =
-        switch (status.kind) {
-          DeviceStatusKind.loading => (
-            tokens.secondaryText,
-            tokens.bannerNeutralForeground,
-            tokens.bannerNeutralBackground,
-            null,
-          ),
-          DeviceStatusKind.ready => (
-            LiquidGlassTheme.success(theme.brightness),
-            theme.colorScheme.onSurface,
-            tokens.bannerNeutralBackground,
-            Icons.check_circle_outline,
-          ),
-          DeviceStatusKind.probeMissing => (
-            LiquidGlassTheme.warning(theme.brightness),
-            LiquidGlassTheme.warning(theme.brightness),
-            LiquidGlassTheme.warning(
-              theme.brightness,
-            ).withValues(alpha: 0.10),
-            Icons.science_outlined,
-          ),
-          DeviceStatusKind.disconnected => (
-            theme.colorScheme.error,
-            theme.colorScheme.error,
-            theme.colorScheme.error.withValues(alpha: 0.10),
-            Icons.link_off,
-          ),
-          DeviceStatusKind.error => (
-            theme.colorScheme.error,
-            theme.colorScheme.error,
-            theme.colorScheme.error.withValues(alpha: 0.10),
-            Icons.error_outline,
-          ),
-        };
+    final (
+      Color accent,
+      Color foreground,
+      Color background,
+      IconData? icon,
+    ) = switch (status.kind) {
+      DeviceStatusKind.loading => (
+        tokens.secondaryText,
+        tokens.bannerNeutralForeground,
+        tokens.bannerNeutralBackground,
+        null,
+      ),
+      DeviceStatusKind.ready => (
+        LiquidGlassTheme.success(theme.brightness),
+        theme.colorScheme.onSurface,
+        tokens.bannerNeutralBackground,
+        Icons.check_circle_outline,
+      ),
+      DeviceStatusKind.probeMissing => (
+        LiquidGlassTheme.warning(theme.brightness),
+        LiquidGlassTheme.warning(theme.brightness),
+        LiquidGlassTheme.warning(theme.brightness).withValues(alpha: 0.10),
+        Icons.science_outlined,
+      ),
+      DeviceStatusKind.disconnected => (
+        theme.colorScheme.error,
+        theme.colorScheme.error,
+        theme.colorScheme.error.withValues(alpha: 0.10),
+        Icons.link_off,
+      ),
+      DeviceStatusKind.error => (
+        theme.colorScheme.error,
+        theme.colorScheme.error,
+        theme.colorScheme.error.withValues(alpha: 0.10),
+        Icons.error_outline,
+      ),
+    };
     final label = status.actionLabel;
     return Container(
       key: ValueKey('status-banner-${status.kind.name}'),
-      constraints: const BoxConstraints(minHeight: 40),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTokens.space3,
+      constraints: BoxConstraints(minHeight: compact ? 32 : 40),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? AppTokens.space2 : AppTokens.space3,
         vertical: AppTokens.space1,
       ),
       decoration: BoxDecoration(
-        color: background,
+        color: compact && status.kind == DeviceStatusKind.ready
+            ? LiquidGlassTheme.success(theme.brightness).withValues(alpha: 0.08)
+            : background,
         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        border: Border.all(color: accent.withValues(alpha: 0.30)),
+        border: Border.all(
+          color: accent.withValues(alpha: compact ? 0.16 : 0.30),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,

@@ -168,12 +168,12 @@ class JournalSearchField extends StatelessWidget {
       textInputAction: TextInputAction.search,
       // The scrollable scrolls the focused field into view using this
       // padding, so the keyboard never covers it.
-      scrollPadding: EdgeInsets.only(
-        bottom: keyboard + keyboardScrollMargin,
-      ),
+      scrollPadding: EdgeInsets.only(bottom: keyboard + keyboardScrollMargin),
       decoration: InputDecoration(
         prefixIcon: const Icon(Icons.search),
-        hintText: compact ? l10n.journalSearchHintShort : l10n.journalSearchHint,
+        hintText: compact
+            ? l10n.journalSearchHintShort
+            : l10n.journalSearchHint,
         hintMaxLines: 1,
       ),
       onChanged: onChanged,

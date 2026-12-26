@@ -71,7 +71,10 @@ void main() {
 
   test('extra environment reaches the spawned process', () async {
     const runner = ProcessRunner(environment: {'DIAG_TEST_ENV': 'yes-42'});
-    final record = await runner.runRecorded('/usr/bin/env', []);
+    final record = await runner.runRecorded(
+      Platform.isWindows ? 'cmd.exe' : '/usr/bin/env',
+      Platform.isWindows ? const ['/c', 'set'] : const [],
+    );
     expect(record.outcome, ProcessOutcome.ok);
     expect(record.stdout, contains('DIAG_TEST_ENV=yes-42'));
   });

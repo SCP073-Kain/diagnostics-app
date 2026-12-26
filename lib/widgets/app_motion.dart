@@ -679,6 +679,12 @@ class AppExpandablePanel extends StatefulWidget {
     this.expanded,
     this.onChanged,
     this.panelKey,
+    this.headerPadding,
+    this.contentPadding,
+    this.headerMinHeight,
+    this.backgroundColor,
+    this.borderColor,
+    this.flatSurface = false,
     super.key,
   });
 
@@ -706,6 +712,12 @@ class AppExpandablePanel extends StatefulWidget {
   /// Key for the collapsible area, e.g. a ValueKey by group id, so content
   /// stays addressable when the panel sits inside a keyed list.
   final Key? panelKey;
+  final EdgeInsets? headerPadding;
+  final EdgeInsets? contentPadding;
+  final double? headerMinHeight;
+  final Color? backgroundColor;
+  final Color? borderColor;
+  final bool flatSurface;
 
   @override
   State<AppExpandablePanel> createState() => _AppExpandablePanelState();
@@ -734,10 +746,18 @@ class _AppExpandablePanelState extends State<AppExpandablePanel> {
     // surface that lets the page read through).
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-      side: BorderSide(color: tokens.cardBorder),
+      side: BorderSide(
+        color: widget.borderColor ?? tokens.cardBorder,
+        width: 1,
+      ),
     );
     return Card(
-      color: scheme.surfaceContainerLow,
+      color: widget.backgroundColor ?? scheme.surfaceContainerLow,
+      elevation: widget.flatSurface ? 0 : null,
+      shadowColor: widget.flatSurface ? Colors.transparent : null,
+      surfaceTintColor: widget.flatSurface ? Colors.transparent : null,
+      margin: widget.flatSurface ? EdgeInsets.zero : null,
+      clipBehavior: widget.flatSurface ? Clip.antiAlias : Clip.none,
       shape: shape,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -750,11 +770,11 @@ class _AppExpandablePanelState extends State<AppExpandablePanel> {
                 onTap: _toggle,
                 borderRadius: BorderRadius.circular(12),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: AppTokens.touchTarget,
+                  constraints: BoxConstraints(
+                    minHeight: widget.headerMinHeight ?? AppTokens.touchTarget,
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: widget.headerPadding ?? const EdgeInsets.all(16),
                     child: Row(
                       children: [
                         if (widget.leading != null) ...[
@@ -814,7 +834,9 @@ class _AppExpandablePanelState extends State<AppExpandablePanel> {
             key: widget.panelKey,
             expanded: _isExpanded,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              padding:
+                  widget.contentPadding ??
+                  const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: widget.child,
             ),
           ),

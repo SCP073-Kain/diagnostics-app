@@ -61,10 +61,28 @@ class AdbTrackDevicesClient {
   bool _disposed = false;
   StreamSubscription<Uint8List>? _subscription;
 
+  /// True while the track-devices socket has completed the `OKAY` handshake.
+  bool get isConnected => _socket != null && _handshakeDone && !_disposed;
+
   Future<void> connect() async {
     if (_disposed) return;
+    // Reconnects replace any previous socket cleanly (never leak a stale
+    // subscription that would keep calling _fail from an old connection).
+    await _subscription?.cancel();
+    _subscription = null;
+    _socket?.destroy();
+    _socket = null;
+    _handshakeDone = false;
+    _buffer.clear();
     try {
+      // No artificial connect-timeout Timer here: loopback TCP fails fast
+      // when refused, and a Timer registered inside widget tests' FakeAsync
+      // would outlive disposed detectors and trip '!timersPending'.
       final socket = await Socket.connect(host, port);
+      if (_disposed) {
+        socket.destroy();
+        return;
+      }
       _socket = socket;
       _handshakeDone = false;
       _buffer.clear();

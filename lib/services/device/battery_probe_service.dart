@@ -83,7 +83,12 @@ class BatteryProbeService {
     this.pollInterval = const Duration(milliseconds: 700),
     Future<void> Function(Duration delay)? delay,
     DateTime Function()? clock,
-  }) : _runner = runner ?? const ProcessRunner(environment: AdbBinaryResolver.serverEnvironment, timeout: Duration(seconds: 20)),
+  }) : _runner =
+           runner ??
+           ProcessRunner(
+             environment: AdbBinaryResolver.platformServerEnvironment,
+             timeout: const Duration(seconds: 20),
+           ),
        _adb = adb ?? AdbBinaryResolver(),
        _apkPathProvider = apkPathProvider ?? _assetApkPath,
        _delay = delay ?? Future<void>.delayed,
@@ -139,9 +144,8 @@ class BatteryProbeService {
 
   /// Production wiring: the residue store lives next to the device journal
   /// (`<support>/logs`), so «зонд мог остаться» survives app restarts.
-  factory BatteryProbeService.production() => BatteryProbeService(
-    residueStoreProvider: defaultResidueStore,
-  );
+  factory BatteryProbeService.production() =>
+      BatteryProbeService(residueStoreProvider: defaultResidueStore);
 
   /// Resolves the directory for the residue file; null when the support
   /// directory is unavailable (in-memory only).
@@ -209,8 +213,8 @@ class BatteryProbeService {
       return _completed[serial];
     }
     await _ensureResidueLoaded();
-    if (device.issue == DeviceIssue.androidUnauthorized ||
-        device.state == 'unauthorized') {
+    if (device.issue != null ||
+        (device.state != null && device.state != 'device')) {
       return null;
     }
     BatteryProbeReport? report;
@@ -320,10 +324,7 @@ class BatteryProbeService {
     }
     final alive = await _shell(adb, serial, 'true');
     if (alive.failure != null) {
-      throw ProbeException(
-        ProbeErrorKind.deviceOffline,
-        detail: alive.stderr,
-      );
+      throw ProbeException(ProbeErrorKind.deviceOffline, detail: alive.stderr);
     }
 
     await _ensureInstalled(adb, serial);
@@ -373,10 +374,7 @@ class BatteryProbeService {
   }
 
   Future<void> _installApk(String adb, String serial, String apkPath) async {
-    final record = await _run(
-      adb,
-      ['-s', serial, 'install', '-r', apkPath],
-    );
+    final record = await _run(adb, ['-s', serial, 'install', '-r', apkPath]);
     if (record.outcome == ProcessOutcome.ok) return;
     final output = '${record.stderrHead}\n${record.stdout ?? ''}'.toLowerCase();
     if (output.contains('unauthorized')) {
@@ -385,7 +383,8 @@ class BatteryProbeService {
         detail: _excerpt(record),
       );
     }
-    if (output.contains('device offline') || output.contains('device not found')) {
+    if (output.contains('device offline') ||
+        output.contains('device not found')) {
       throw ProbeException(
         ProbeErrorKind.deviceOffline,
         detail: _excerpt(record),
@@ -410,18 +409,9 @@ class BatteryProbeService {
       // A stale probe with a higher versionCode blocks the update: remove
       // it once and retry a single time before giving up.
       await _uninstallVerified(adb, serial);
-      final retry = await _run(adb, [
-        '-s',
-        serial,
-        'install',
-        '-r',
-        apkPath,
-      ]);
+      final retry = await _run(adb, ['-s', serial, 'install', '-r', apkPath]);
       if (retry.outcome == ProcessOutcome.ok) return;
-      throw ProbeException(
-        ProbeErrorKind.downgrade,
-        detail: _excerpt(retry),
-      );
+      throw ProbeException(ProbeErrorKind.downgrade, detail: _excerpt(retry));
     }
     throw ProbeException(
       ProbeErrorKind.installFailed,
@@ -438,10 +428,7 @@ class BatteryProbeService {
   /// - some ROMs suppress third-party app logs entirely, so logcat may
   ///   never carry the report — the file in the probe's own external dir
   ///   is polled alongside logcat, never as a last resort.
-  Future<BatteryProbeReport?> _launchAndRead(
-    String adb,
-    String serial,
-  ) async {
+  Future<BatteryProbeReport?> _launchAndRead(String adb, String serial) async {
     final deadline = _now().add(resultTimeout);
     final receiver = await _shell(
       adb,
@@ -514,9 +501,7 @@ class BatteryProbeService {
       'pm list packages $kBatteryProbePackage',
     );
     if (record.failure != null) return false;
-    return (record.stdout ?? '').contains(
-      'package:$kBatteryProbePackage',
-    );
+    return (record.stdout ?? '').contains('package:$kBatteryProbePackage');
   }
 
   Future<String?> _installedVersion(String adb, String serial) async {
@@ -526,9 +511,8 @@ class BatteryProbeService {
       'dumpsys package $kBatteryProbePackage',
     );
     if (record.failure != null) return null;
-    final match = RegExp(
-      r'versionName=([\w.\-]+)',
-    ).firstMatch(record.stdout ?? '');
+    final match = RegExp(r'versionName=([\w.\-]+)')
+        .firstMatch(record.stdout ?? '');
     return match?.group(1);
   }
 
@@ -552,9 +536,7 @@ class BatteryProbeService {
     return _Source(
       stdout: record.stdout ?? record.stdoutHead,
       stderr: record.stderrHead,
-      failure: record.outcome == ProcessOutcome.ok
-          ? null
-          : record.outcome,
+      failure: record.outcome == ProcessOutcome.ok ? null : record.outcome,
     );
   }
 
@@ -567,9 +549,7 @@ class BatteryProbeService {
   }
 
   static String _excerpt(ProcessRunRecord record) =>
-    '${record.stderrHead} ${record.stdout ?? ''}'
-          .trim()
-          .substringSafe(200);
+      '${record.stderrHead} ${record.stdout ?? ''}'.trim().substringSafe(200);
 
   Future<String?> _resolveAdb() => _adb.resolve();
 
@@ -618,9 +598,7 @@ class BatteryProbeService {
     final file = _residueFile ?? await _resolveResidueFile();
     try {
       await file.writeAsString(
-        jsonEncode({
-          'serials': _residue.toList()..sort(),
-        }),
+        jsonEncode({'serials': _residue.toList()..sort()}),
         flush: true,
       );
     } on Object {

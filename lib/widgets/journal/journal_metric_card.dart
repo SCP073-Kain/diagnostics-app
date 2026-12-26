@@ -120,13 +120,11 @@ class JournalMetricGrid extends StatelessWidget {
     );
   }
 
-  static TextStyle? _labelStyle(
-    TextTheme textTheme,
-    AppThemeColors tokens,
-  ) => textTheme.bodySmall?.copyWith(
-    color: tokens.secondaryText,
-    height: AppTokens.lineHeightTight,
-  );
+  static TextStyle? _labelStyle(TextTheme textTheme, AppThemeColors tokens) =>
+      textTheme.bodySmall?.copyWith(
+        color: tokens.secondaryText,
+        height: AppTokens.lineHeightTight,
+      );
 
   static TextStyle? _valueStyle(TextTheme textTheme, ThemeData theme) =>
       textTheme.titleLarge?.copyWith(

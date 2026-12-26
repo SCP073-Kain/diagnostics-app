@@ -175,8 +175,7 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     navActiveBackground: navActiveBackground ?? this.navActiveBackground,
     navActiveForeground: navActiveForeground ?? this.navActiveForeground,
     navSelectedForeground: navSelectedForeground ?? this.navSelectedForeground,
-    navInactiveForeground:
-        navInactiveForeground ?? this.navInactiveForeground,
+    navInactiveForeground: navInactiveForeground ?? this.navInactiveForeground,
     navIndicator: navIndicator ?? this.navIndicator,
     panelOpaque: panelOpaque ?? this.panelOpaque,
     bannerNeutralBackground:

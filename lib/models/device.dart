@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'gpu_load.dart';
+
 /// Platform of a device attached over USB or Wi-Fi, as far as it could be
 /// confirmed by a protocol-level source (adb, usbmuxd, irecovery). The USB
 /// VID alone never sets this — Apple VID accessories are not iPhones.
@@ -209,6 +211,7 @@ class DeviceStats {
     this.capabilities = const [],
     this.unavailable = const {},
     this.provenance = const {},
+    this.gpuReading,
   });
 
   final String? model;
@@ -275,6 +278,7 @@ class DeviceStats {
   /// absent here either have no value or come from a source that carries no
   /// extra metadata.
   final Map<String, FieldProvenance> provenance;
+  final GpuLoadReading? gpuReading;
 
   /// Wear percent from two measured capacities, or null (reference or
   /// missing values never produce a wear number).
@@ -317,6 +321,7 @@ class DeviceStats {
     List<String>? capabilities,
     Map<String, StatsUnavailableReason>? unavailable,
     Map<String, FieldProvenance>? provenance,
+    GpuLoadReading? gpuReading,
   }) => DeviceStats(
     model: model ?? this.model,
     manufacturer: manufacturer ?? this.manufacturer,
@@ -352,6 +357,7 @@ class DeviceStats {
     capabilities: capabilities ?? this.capabilities,
     unavailable: unavailable ?? this.unavailable,
     provenance: provenance ?? this.provenance,
+    gpuReading: gpuReading ?? this.gpuReading,
   );
 }
 
@@ -500,15 +506,13 @@ DeviceStats mergeDeviceStats(DeviceStats? previous, DeviceStats? next) {
     capabilities: next.capabilities.isNotEmpty
         ? next.capabilities
         : previous.capabilities,
+    gpuReading: next.gpuReading ?? previous.gpuReading,
   );
 
   final fields = _statsFieldValues(merged);
   final nextFields = _statsFieldValues(next);
   final unavailable = <String, StatsUnavailableReason>{};
-  final keys = <String>{
-    ...previous.unavailable.keys,
-    ...next.unavailable.keys,
-  };
+  final keys = <String>{...previous.unavailable.keys, ...next.unavailable.keys};
   for (final key in keys) {
     final reason = next.unavailable[key] ?? previous.unavailable[key];
     if (reason == null) continue;
@@ -569,5 +573,6 @@ DeviceStats mergeDeviceStats(DeviceStats? previous, DeviceStats? next) {
     capabilities: merged.capabilities,
     unavailable: unavailable,
     provenance: provenance,
+    gpuReading: next.gpuReading ?? previous.gpuReading,
   );
 }

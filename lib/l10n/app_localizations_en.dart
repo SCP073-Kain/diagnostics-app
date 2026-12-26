@@ -2110,4 +2110,314 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get journalSearchHintShort => 'Search by model…';
+
+  @override
+  String get androidDoctorButton => 'Android diagnostics';
+
+  @override
+  String get androidDoctorTitle => 'Android connection diagnostics & repair';
+
+  @override
+  String get androidDoctorRunning => 'Checking connection…';
+
+  @override
+  String get androidDoctorAutoFix => 'Fix automatically';
+
+  @override
+  String get androidDoctorRepairServer => 'Restart ADB server';
+
+  @override
+  String get androidDoctorReconnect => 'Request authorization';
+
+  @override
+  String get androidDoctorRestartUsb => 'Restart USB interface';
+
+  @override
+  String get androidDoctorRestartUsbAdmin => 'Restart USB (admin)';
+
+  @override
+  String get androidDoctorDeviceManager => 'Device Manager';
+
+  @override
+  String get androidDoctorCopyReport => 'Copy report';
+
+  @override
+  String get androidDoctorCopied => 'Report copied (serials masked).';
+
+  @override
+  String get androidDoctorRefresh => 'Check again';
+
+  @override
+  String get androidDoctorActionOk =>
+      'Action completed — connection state refreshed.';
+
+  @override
+  String get androidDoctorActionFailed =>
+      'Automatic repair did not succeed — check the status below and follow the manual steps.';
+
+  @override
+  String get androidDoctorNeedsAdmin =>
+      'Windows requires administrator rights to restart this USB device. Tap \"Restart USB (admin)\" and confirm the UAC prompt.';
+
+  @override
+  String get androidDoctorLabelAdb => 'adb.exe binary';
+
+  @override
+  String get androidDoctorLabelServer => 'Local ADB server';
+
+  @override
+  String get androidDoctorServerOk => 'running';
+
+  @override
+  String get androidDoctorServerDown => 'not responding or stopped';
+
+  @override
+  String get androidDoctorLabelUsb => 'Windows USB enumeration';
+
+  @override
+  String get androidDoctorUsbOk => 'available';
+
+  @override
+  String get androidDoctorUsbFailed => 'PnP query failed (WMI/registry)';
+
+  @override
+  String get androidDoctorLabelDevices => 'adb devices';
+
+  @override
+  String get androidDoctorProblemCodePrefix => 'Windows error code';
+
+  @override
+  String get androidFindingAdbMissingTitle => 'adb.exe was not found';
+
+  @override
+  String get androidFindingAdbMissingBody =>
+      'The bundled binary was not found in bin next to the executable, nor in PATH/ANDROID_HOME. Reinstall the app or install Android platform-tools.';
+
+  @override
+  String get androidFindingServerRemoteHostBlockedTitle =>
+      'ADB server startup blocked by environment';
+
+  @override
+  String get androidFindingServerRemoteHostBlockedBody =>
+      'ADB_SERVER_SOCKET is set to a tcp address — adb treats the server as remote and refuses to start the local daemon (\"cannot start server on remote host\"). Repair starts the daemon with a clean environment.';
+
+  @override
+  String get androidFindingServerNotRunningTitle =>
+      'ADB server on this PC is not running';
+
+  @override
+  String get androidFindingServerNotRunningBody =>
+      'Clients cannot connect to 127.0.0.1:5037, so Android devices never reach the app. \"Fix automatically\" or \"Restart ADB server\" starts the bundled daemon and reconnects monitoring.';
+
+  @override
+  String get androidFindingServerVersionMismatchTitle =>
+      'ADB server version conflict';
+
+  @override
+  String get androidFindingServerVersionMismatchBody =>
+      'Port 5037 is owned by another adb.exe version (another tool, emulator or Android SDK). Use \"Restart ADB server\" to switch to the bundled adb and close tools that grab ADB (HiSuite, scrcpy, emulators).';
+
+  @override
+  String get androidFindingUsbEnumerationFailedTitle =>
+      'Could not read the USB device list';
+
+  @override
+  String get androidFindingUsbEnumerationFailedBody =>
+      'Windows returned no PnP enumeration data (WMI/registry failure or timeout). Tap \"Check again\" or open Device Manager.';
+
+  @override
+  String get androidFindingUsbDriverProblemTitle =>
+      'Android / ADB USB driver problem';
+
+  @override
+  String get androidFindingUsbDriverProblemBody =>
+      'The Android or ADB interface reports a driver error (code 28 = driver not installed, code 43 = device failure, code 10 = failed to start). Try restarting the USB interface, another cable/port, or in Device Manager manually pick \"Android ADB Interface\" (WinUSB).';
+
+  @override
+  String get androidFindingUnauthorizedTitle =>
+      'Confirm debugging on the phone screen';
+
+  @override
+  String get androidFindingUnauthorizedBody =>
+      'The phone is connected and visible to adb, but does not trust this PC\'s RSA key. Unlock the phone and tap Allow in \"Allow USB debugging?\" (tick \"Always allow from this computer\"). If no dialog appears, tap \"Request authorization\" and follow the steps below.';
+
+  @override
+  String get androidFindingOfflineTitle => 'Phone is in offline state';
+
+  @override
+  String get androidFindingOfflineBody =>
+      'The adb transport stalled (often after switching USB mode, sleep or reboot). Tap \"Fix automatically\" or \"Restart ADB server\", then reconnect the cable if needed.';
+
+  @override
+  String get androidFindingDebuggingDisabledTitle =>
+      'Phone is on USB, but adb does not list it';
+
+  @override
+  String get androidFindingDebuggingDisabledBody =>
+      'USB debugging may be off, USB mode set to charge-only, or Windows failed to bind an ADB driver. Enable USB debugging, choose File Transfer (MTP) in the USB notification and check Device Manager.';
+
+  @override
+  String get androidFindingNoPhoneOnUsbTitle =>
+      'Phone is not detected on the USB bus';
+
+  @override
+  String get androidFindingNoPhoneOnUsbBody =>
+      'Make sure the cable carries data (many cables are charge-only), plug it directly into a rear USB 2.0 port without a hub, and select File Transfer / MTP in the phone\'s USB notification. Then enable USB debugging for full diagnostics.';
+
+  @override
+  String get androidFindingHealthyTitle =>
+      'Android is connected and authorized';
+
+  @override
+  String get androidFindingHealthyBody =>
+      'The ADB server is running and the device answers normally. No repair is needed — you can hide this panel.';
+
+  @override
+  String get androidDoctorManualTitle =>
+      'Steps: enable and authorize USB debugging';
+
+  @override
+  String get androidDoctorManualSteps =>
+      '1. On the phone open Settings → About phone and tap Build number 7 times (Honor/MagicOS: About phone → Build number) to enable Developer options.\n2. Open Settings → System & updates → Developer options (on some ROMs: System → Developer options).\n3. Turn on USB debugging. Standard USB debugging is enough for reading statistics.\n4. With this window open, tap \"Request authorization\" and watch the phone screen immediately: \"Allow USB debugging?\" should appear. Tick \"Always allow from this computer\" and tap OK.\n5. If no dialog appears: in Developer options tap Revoke USB debugging authorizations, toggle USB debugging off/on and unplug/replug the cable.\n6. In the phone\'s USB notification (default: Charging) choose File Transfer / MTP. On Honor/MagicOS, disable HDB/HiSuite mode if it takes over USB.\n7. Try another data-capable cable or a rear USB 2.0 port directly on the motherboard (no hub), with the phone unlocked and battery saver off.';
+
+  @override
+  String get androidDoctorDriverSteps =>
+      'How to check the ADB driver in Windows manually:\n1. Open Device Manager with the button below and expand \"Other devices\" and \"Portable devices\".\n2. For a device with a warning icon or \"Unknown USB device\": right-click → Update driver → Browse my computer → Let me pick from a list → Android Device → Android ADB Interface.\n3. If \"Android ADB Interface\" is missing, install Google USB Driver (usb_driver package) or your phone vendor\'s driver, then tap \"Check again\".';
+
+  @override
+  String get monitorCpuTitle => 'CPU';
+
+  @override
+  String get monitorCoresTitle => 'Cores';
+
+  @override
+  String get monitorRamTitle => 'RAM';
+
+  @override
+  String get monitorRamBatteryTitle => 'Memory & battery';
+
+  @override
+  String get monitorWindowLabel => '60 s';
+
+  @override
+  String get monitorCollecting => 'Collecting telemetry…';
+
+  @override
+  String get monitorBatteryCharging => 'Charging';
+
+  @override
+  String get monitorBatteryDischarging => 'On battery';
+
+  @override
+  String get monitorBatteryFull => 'Full';
+
+  @override
+  String get monitorFreqUnit => 'MHz';
+
+  @override
+  String get monitorToggleButton => 'Device monitoring';
+
+  @override
+  String get androidFindingUsbAdbSilentTitle =>
+      'USB ADB interface present, but adb cannot open it';
+
+  @override
+  String get androidFindingUsbAdbSilentBody =>
+      'Windows shows a healthy ADB Interface driver, yet the adb server is denied access to the USB device handle. Typically VMware USB Arbitrator / Phone Link holds the interface or the USB port stalled after sleep. Tap \"Restart USB (admin)\" and confirm UAC — or physically replug the cable into another USB port. Then check USB debugging is enabled on an unlocked phone.';
+
+  @override
+  String get androidDoctorProgressDone =>
+      'Repair steps finished — see result below';
+
+  @override
+  String get androidDoctorFixedSuccess =>
+      'Done: phone is connected and authorized — device data is loading into the card.';
+
+  @override
+  String get doctorStepStateDone => 'done';
+
+  @override
+  String get doctorStepStateFailed => 'step failed';
+
+  @override
+  String get doctorStepStateRunning => 'running…';
+
+  @override
+  String get doctorStepDiagnose =>
+      'Checking ADB and USB state to pick the repair';
+
+  @override
+  String get doctorStepKillServer => 'Stopping previous ADB server';
+
+  @override
+  String get doctorStepStartServer =>
+      'Starting local ADB server with a clean environment';
+
+  @override
+  String get doctorStepWaitDevices => 'Checking device list via adb devices';
+
+  @override
+  String get doctorStepReconnectTrack =>
+      'Reconnecting live device monitoring stream';
+
+  @override
+  String get doctorStepSendReconnect =>
+      'Sending reconnect request to the phone (adb reconnect)';
+
+  @override
+  String get doctorStepRestartUsb =>
+      'Restarting Windows USB ADB interface (pnputil)';
+
+  @override
+  String get doctorStepWaitUsb =>
+      'Waiting for USB interface to reappear in Windows';
+
+  @override
+  String get doctorStepVerify => 'Verifying that the app and ADB see the phone';
+
+  @override
+  String get monitorStartButton => 'Start monitoring';
+
+  @override
+  String get monitorStopButton => 'Stop monitoring';
+
+  @override
+  String get monitorStoppedNote => 'Monitoring stopped';
+
+  @override
+  String get monitorIntervalLabel => 'Interval';
+
+  @override
+  String get monitorSecShort => 's';
+
+  @override
+  String get monitorGpuTitle => 'GPU';
+
+  @override
+  String get monitorGpuUnavailable =>
+      'GPU node found, but load counters are not published (not exposed to shell on this ROM).';
+
+  @override
+  String get monitorSensorsTitle => 'Temperatures';
+
+  @override
+  String get monitorSensorColumn => 'Sensor';
+
+  @override
+  String get monitorTempColumn => 'Temperature';
+
+  @override
+  String get monitorTempsEmpty => 'Temperatures unavailable';
+
+  @override
+  String get monitorProcessesTitle => 'Top processes';
+
+  @override
+  String get monitorProcessesEmpty => 'Process list is not available yet';
+
+  @override
+  String get monitorProcessNameHeader => 'Process';
+
+  @override
+  String get monitorProcessMemHeader => 'RAM %';
 }

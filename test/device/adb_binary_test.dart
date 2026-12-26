@@ -92,7 +92,8 @@ void main() {
   test('sdk candidate is used when the bundle is empty', () async {
     final dir = await Directory.systemTemp.createTemp('adb_binary_test');
     addTearDown(() => dir.delete(recursive: true));
-    final adb = File('${dir.path}/platform-tools/adb')
+    final name = Platform.isWindows ? 'adb.exe' : 'adb';
+    final adb = File('${dir.path}/platform-tools/$name')
       ..parent.createSync(recursive: true)
       ..writeAsStringSync('#!/bin/sh\n');
     final resolver = AdbBinaryResolver(
@@ -105,15 +106,16 @@ void main() {
   });
 
   test('PATH probe answers with the bare name', () async {
+    final name = Platform.isWindows ? 'adb.exe' : 'adb';
     final resolver = AdbBinaryResolver(
       bundleCandidates: const [],
       sdkRoot: null,
       home: null,
       runner: const _OkRunner(),
     );
-    expect(await resolver.resolve(), 'adb');
+    expect(await resolver.resolve(), name);
     expect(resolver.resolvedFrom, 'path');
-    expect(resolver.lastPath, 'adb');
+    expect(resolver.lastPath, name);
   });
 
   test('nothing found → null', () async {

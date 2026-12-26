@@ -1,5 +1,7 @@
 import '../../models/device.dart';
+import '../../models/gpu_load.dart';
 import 'adb_binary.dart';
+import 'gpu_provider.dart';
 import 'device_log.dart';
 import 'device_provider.dart';
 import 'process_runner.dart';
@@ -10,11 +12,18 @@ import 'process_runner.dart';
 /// ordering, extra lines and localized suffixes; a refused field degrades to
 /// null («недоступно»), never to zero and never to an exception.
 class AndroidDeviceProvider implements DeviceProvider {
-  AndroidDeviceProvider({ProcessRunner? runner, AdbBinaryResolver? adb})
-    : _runner =
-          runner ??
-          const ProcessRunner(environment: AdbBinaryResolver.serverEnvironment),
-      _adb = adb ?? AdbBinaryResolver();
+  AndroidDeviceProvider({
+    ProcessRunner? runner,
+    AdbBinaryResolver? adb,
+    AndroidGpuProvider? gpuProvider,
+  }) : _runner =
+           runner ??
+           ProcessRunner(
+             environment: AdbBinaryResolver.platformServerEnvironment,
+           ),
+       _adb = adb ?? AdbBinaryResolver(),
+       _gpu =
+           gpuProvider ?? (runner == null ? AndroidGpuProvider.shared : null);
 
   /// Result of one adb shell source: stdout when the command succeeded,
   /// otherwise the structured failure reason (never both meaningful).
@@ -22,9 +31,29 @@ class AndroidDeviceProvider implements DeviceProvider {
 
   final ProcessRunner _runner;
   final AdbBinaryResolver _adb;
+  final AndroidGpuProvider? _gpu;
 
   @override
   Future<DeviceStats?> stats(DeviceIdentity device) async {
+    // Never spawn adb shell or APK-probe processes for unconfirmed USB-only
+    // candidates or non-ready states — a synthetic USB id is not a phone
+    // serial and only floods device.log with `offline`/10061 failures.
+    if (device.platform == DetectedPlatform.android) {
+      if (device.issue == DeviceIssue.androidUnauthorized ||
+          device.state == 'unauthorized' ||
+          device.state == 'authorizing') {
+        return _allSources(StatsUnavailableReason.notAuthorized);
+      }
+      if (device.state == 'offline') {
+        return _allSources(StatsUnavailableReason.offline);
+      }
+      if (device.issue == DeviceIssue.toolsMissing) {
+        return _allSources(StatsUnavailableReason.adbNotFound);
+      }
+      if (device.issue != null) {
+        return _allSources(StatsUnavailableReason.notAuthorized);
+      }
+    }
     final adb = await _adb.resolve();
     if (adb == null) {
       // adb is simply not here (sandbox + no SDK + no PATH): explain every
@@ -51,14 +80,10 @@ class AndroidDeviceProvider implements DeviceProvider {
         },
       );
     }
-    if (device.issue == DeviceIssue.androidUnauthorized ||
-        device.state == 'unauthorized') {
-      return _allSources(StatsUnavailableReason.notAuthorized);
-    }
-    if (device.state == 'offline') {
-      return _allSources(StatsUnavailableReason.offline);
-    }
     final serial = device.id;
+    // GPU chain runs concurrently with the base shell batch; its own
+    // single-flight + >=1.5 s gate prevents parallel Perfetto runs.
+    final gpuFuture = _gpu?.read(serial);
 
     // All base commands in parallel: a hung source times out on its own
     // deadline instead of stretching the whole snapshot (N x 5 s serially).
@@ -98,6 +123,12 @@ class AndroidDeviceProvider implements DeviceProvider {
     final wifi = AndroidParsers.parseWifi(results[4].stdout);
     final uptime = AndroidParsers.parseUptime(results[5].stdout);
     final sysfs = AndroidParsers.parseSysfs(results[6].stdout);
+    GpuLoadReading? gpuReading;
+    try {
+      gpuReading = await gpuFuture;
+    } on Object {
+      gpuReading = null;
+    }
 
     // Xiaomi only, and only when dumpsys+sysfs did not expose the cycles:
     // the MIUI healthd daemon logs battery counters (`cc=/fc=/t=`) that no
@@ -228,6 +259,7 @@ class AndroidDeviceProvider implements DeviceProvider {
       wifiSsid: wifi.ssid,
       wifiIp: wifi.ip,
       uptimeSeconds: uptime,
+      gpuReading: gpuReading,
       capabilities: device.mode == DeviceMode.normal
           ? const ['info', 'stats', 'logs']
           : const [],

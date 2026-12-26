@@ -1653,7 +1653,7 @@ class _DiagnosticAppState extends State<DiagnosticApp>
   /// Header context of the «Устройство» section: the connected count while
   /// at least one device is attached, the connect prompt otherwise.
   String _deviceHeaderSubtitle(AppLocalizations l10n) {
-    final count = _deviceDetector.devices.length;
+    final count = _deviceDetector.confirmedDevicesCount;
     return count == 0
         ? l10n.deviceHeaderSubtitle
         : l10n.deviceHeaderConnected(count);

@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/device.dart';
+import '../../models/gpu_load.dart';
 import '../../theme/app_dimens.dart';
 import '../../theme/app_theme_colors.dart';
 import '../../theme/design_tokens.dart';
@@ -103,6 +107,8 @@ class DeviceRowData {
     this.unavailable = false,
     this.reason,
     this.tooltip,
+    this.sourceText,
+    this.secondaryText,
   }) : assert(
          unavailable || value != '',
          'a device row must have a value or be marked unavailable',
@@ -120,6 +126,10 @@ class DeviceRowData {
 
   /// Provenance source for a present value (tooltip).
   final String? tooltip;
+
+  /// Muted secondary/source lines shown under a value (used by GPU row).
+  final String? sourceText;
+  final String? secondaryText;
 }
 
 /// A titled group of [DeviceRowData].
@@ -178,125 +188,182 @@ class DeviceCard extends StatelessWidget {
       unavailableRows.addAll(missing);
     }
     final showSkeleton = loading && stats == null;
+    final theme = Theme.of(context);
+
+    const cardPadding = EdgeInsets.fromLTRB(
+      AppTokens.space6,
+      AppTokens.space5,
+      AppTokens.space6,
+      AppTokens.space4,
+    ); // 24 / 20 / 24 / 16 — header-to-first-row gap is exactly 16 px
+    const cardBodyPadding = EdgeInsets.fromLTRB(
+      AppTokens.space6,
+      0,
+      AppTokens.space6,
+      AppTokens.space5,
+    ); // 24 / 0 / 24 / 20 — bottom padding 20 px
+    final titleStyle = theme.textTheme.titleMedium!.copyWith(
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+    );
+    final cardSurface = theme.colorScheme.surfaceContainerLow;
+    final quietSurface = theme.colorScheme.surfaceContainerLowest;
+    final cardBorderColor = theme.colorScheme.onSurface.withValues(alpha: 0.10);
 
     Widget groupPane(int index) {
       final group = visible[index];
       return _StaggeredEntrance(
         index: index + 1,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: AppTokens.space4),
-          child: AppSection(
-            id: 'device-${device.key}-group-$index',
-            title: group.title,
-            child: showSkeleton
-                ? const DeviceSkeleton(rows: 4)
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (group.rows.isEmpty)
-                        Text(
-                          l10n.deviceUnavailable,
-                          key: ValueKey('group-empty-$index'),
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: AppThemeColors.of(
-                                  context,
-                                ).secondaryText,
-                              ),
-                        )
-                      else
-                        for (var r = 0; r < group.rows.length; r++)
-                          _rowWidget(
-                            context,
-                            l10n,
-                            group.rows[r],
-                            key: ValueKey(
-                              'device-row-${group.rows[r].field ?? r}-$r',
-                            ),
+        child: AppSection(
+          id: 'device-${device.key}-group-$index',
+          title: group.title,
+          titleStyle: titleStyle,
+          flatSurface: true,
+          surfaceColor: cardSurface,
+          surfaceBorderColor: cardBorderColor,
+          surfaceRadius: 16,
+          headerMinHeight: 40,
+          padding: cardPadding,
+          bodyPadding: cardBodyPadding,
+          child: showSkeleton
+              ? const DeviceSkeleton(rows: 4)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (group.rows.isEmpty)
+                      Text(
+                        l10n.deviceUnavailable,
+                        key: ValueKey('group-empty-$index'),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppThemeColors.of(context).secondaryText,
+                        ),
+                      )
+                    else
+                      for (var r = 0; r < group.rows.length; r++)
+                        _rowWidget(
+                          context,
+                          l10n,
+                          group.rows[r],
+                          key: ValueKey(
+                            'device-row-${group.rows[r].field ?? r}-$r',
                           ),
-                    ],
-                  ),
-          ),
+                        ),
+                  ],
+                ),
         ),
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppTokens.space4),
+    final Widget cardsBlock;
+    if (groupsInRow) {
+      final rowItems = <Widget>[];
+      for (var i = 0; i < visible.length; i++) {
+        if (i > 0) rowItems.add(const SizedBox(width: _deviceGridGap));
+        rowItems.add(Expanded(child: groupPane(i)));
+      }
+      cardsBlock = Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: rowItems,
+      );
+    } else {
+      final colItems = <Widget>[];
+      for (var i = 0; i < visible.length; i++) {
+        if (i > 0) colItems.add(const SizedBox(height: _deviceGridGap));
+        colItems.add(groupPane(i));
+      }
+      cardsBlock = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: colItems,
+      );
+    }
+
+    final headerPane = AppSection(
+      id: 'device-${device.key}-header',
+      title: title,
+      titleStyle: titleStyle,
+      flatSurface: true,
+      surfaceColor: cardSurface,
+      surfaceBorderColor: cardBorderColor,
+      surfaceRadius: 16,
+      headerMinHeight: 40,
+      padding: cardPadding,
+      bodyPadding: cardBodyPadding,
+      summary: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(deviceModeLabel(l10n, device.mode)),
+          if (onRefresh != null) ...[
+            const SizedBox(width: AppTokens.space2),
+            IconButton(
+              key: ValueKey('device-refresh-${device.key}'),
+              tooltip: refreshLabel ?? l10n.deviceRefresh,
+              onPressed: loading ? null : onRefresh,
+              icon: const Icon(Icons.refresh, size: 18),
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              padding: EdgeInsets.zero,
+            ),
+          ],
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppSection(
-            id: 'device-${device.key}-header',
-            title: title,
-            summary: Text(deviceModeLabel(l10n, device.mode)),
+          StatusBanner(
+            compact: true,
+            status: status.kind == DeviceStatusKind.ready && onRefresh != null
+                ? status.copyWith(actionLabel: null, onAction: null)
+                : status,
+          ),
+          const SizedBox(height: AppTokens.space3),
+          _HeaderMetaLine(
+            updatedAt: status.kind == DeviceStatusKind.ready ? updatedAt : null,
+            stats: stats,
+          ),
+        ],
+      ),
+    );
+
+    final columnItems = <Widget>[
+      headerPane,
+      const SizedBox(height: _deviceGridGap),
+      cardsBlock,
+    ];
+    if (unavailableRows.isNotEmpty) {
+      columnItems.add(const SizedBox(height: _deviceGridGap));
+      columnItems.add(
+        _StaggeredEntrance(
+          index: visible.length + 1,
+          child: AppExpandablePanel(
+            key: ValueKey('unavailable-panel-${device.key}'),
+            title: Text(
+              l10n.deviceUnavailableGroup(unavailableRows.length),
+              style: titleStyle.copyWith(
+                color: AppThemeColors.of(context).secondaryText,
+              ),
+            ),
+            flatSurface: true,
+            backgroundColor: quietSurface,
+            borderColor: cardBorderColor,
+            headerMinHeight: 40,
+            headerPadding: cardPadding,
+            contentPadding: cardBodyPadding,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                StatusBanner(status: status),
-                if (updatedAt != null &&
-                    status.kind == DeviceStatusKind.ready) ...[
-                  const SizedBox(height: AppTokens.space1),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: UpdatedAgoLabel(updatedAt: updatedAt!),
+                for (final row in unavailableRows)
+                  UnavailableTile(
+                    label: row.label,
+                    reason: row.reason ?? l10n.deviceReasonNotSupported,
                   ),
-                ],
-                const SizedBox(height: AppTokens.space2),
-                DeviceKeyFields(
-                  device: device,
-                  stats: stats,
-                  loading: loading,
-                ),
-                if (onRefresh != null) ...[
-                  const SizedBox(height: AppTokens.space1),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      key: ValueKey('device-refresh-${device.key}'),
-                      onPressed: loading ? null : onRefresh,
-                      icon: const Icon(Icons.refresh, size: AppTokens.iconMd),
-                      label: Text(
-                        refreshLabel ?? l10n.deviceRefresh,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
-          if (groupsInRow)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < visible.length; i++)
-                  Expanded(child: groupPane(i)),
-              ],
-            )
-          else
-            for (var i = 0; i < visible.length; i++) groupPane(i),
-          if (unavailableRows.isNotEmpty)
-            _StaggeredEntrance(
-              index: visible.length + 1,
-              child: AppExpandablePanel(
-                key: ValueKey('unavailable-panel-${device.key}'),
-                title: Text(l10n.deviceUnavailableGroup(unavailableRows.length)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final row in unavailableRows)
-                      UnavailableTile(
-                        label: row.label,
-                        reason: row.reason ?? l10n.deviceReasonNotSupported,
-                      ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: columnItems,
     );
   }
 
@@ -306,21 +373,507 @@ class DeviceCard extends StatelessWidget {
     DeviceRowData row, {
     Key? key,
   }) {
-    final unavailable = row.unavailable;
-    return InfoRow(
-      key: key,
-      label: row.label,
-      value: unavailable ? l10n.deviceChipUnavailable : row.value,
-      status: unavailable ? InfoStatus.unavailable : InfoStatus.normal,
-      tooltip: unavailable
-          ? (row.reason ?? l10n.deviceReasonNotSupported)
-          : (row.tooltip ?? row.value),
-      badge: row.estimated
-          ? InfoBadge(l10n.deviceChipEstimated, tooltip: l10n.deviceReferenceValue)
-          : null,
-      copyValue: row.copyable && !unavailable ? row.value : null,
+    return _DeviceValueCell(key: key, row: row, l10n: l10n, stats: stats);
+  }
+}
+
+/// Calm diagnostic-presentation cell for «Общее», «Батарея», «Память и сеть».
+/// Presentation only — values, sources and [buildDeviceGroups] are unchanged.
+class _DeviceValueCell extends StatelessWidget {
+  const _DeviceValueCell({
+    required this.row,
+    required this.l10n,
+    required this.stats,
+    super.key,
+  });
+
+  final DeviceRowData row;
+  final AppLocalizations l10n;
+  final DeviceStats? stats;
+
+  static String _capitalize(String s) =>
+      s.isEmpty ? s : '${s.substring(0, 1).toUpperCase()}${s.substring(1)}';
+
+  static String? _healthText(AppLocalizations l10n, String? h) => switch (h) {
+    'good' => l10n.deviceHealthGood,
+    'overheat' => l10n.deviceHealthOverheat,
+    'dead' => l10n.deviceHealthDead,
+    'overvoltage' => l10n.deviceHealthOvervoltage,
+    'failure' => l10n.deviceHealthFailure,
+    'cold' => l10n.deviceHealthCold,
+    _ => null,
+  };
+
+  Widget _textValue(
+    BuildContext context, {
+    required TextStyle baseStyle,
+    required bool monospace,
+  }) {
+    final style = monospace
+        ? baseStyle.copyWith(
+            fontFamily: 'Consolas',
+            fontFamilyFallback: const ['Menlo', 'monospace'],
+          )
+        : baseStyle;
+    final match = RegExp(r'^(.*?)(\s(?:мА·ч|мА|мВ|В|ГБ|МБ|Гц|МГц|°C|GB|MB))$')
+        .firstMatch(row.value);
+    if (match != null && !monospace) {
+      final unitColor = (style.color ?? Theme.of(context).colorScheme.onSurface)
+          .withValues(alpha: 0.72);
+      return Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: match.group(1)!, style: style),
+            TextSpan(
+              text: match.group(2)!,
+              style: style.copyWith(color: unitColor),
+            ),
+          ],
+        ),
+        textAlign: TextAlign.end,
+        maxLines: 2,
+        softWrap: true,
+      );
+    }
+    return Text(
+      row.value,
+      textAlign: TextAlign.end,
+      maxLines: 2,
+      softWrap: true,
+      style: style,
     );
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = AppThemeColors.of(context);
+    final scheme = theme.colorScheme;
+    final successColor = LiquidGlassTheme.success(theme.brightness);
+
+    final labelStyle = theme.textTheme.bodyMedium!.copyWith(
+      color: tokens.secondaryText,
+    );
+    final valueStyle = theme.textTheme.bodyMedium!.copyWith(
+      color: scheme.onSurface,
+      fontWeight: FontWeight.w500,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final secondaryStyle = theme.textTheme.bodySmall!.copyWith(
+      color: tokens.secondaryText,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+
+    Widget valueChild;
+    if (row.unavailable) {
+      valueChild = Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Flexible(
+            child: Text(
+              l10n.deviceChipUnavailable,
+              textAlign: TextAlign.end,
+              maxLines: 2,
+              style: valueStyle.copyWith(color: tokens.unavailableValue),
+            ),
+          ),
+          const SizedBox(width: AppTokens.space1),
+          Icon(Icons.info_outline, size: 14, color: tokens.unavailableValue),
+        ],
+      );
+    } else if (row.field == 'connection' &&
+        row.value == l10n.deviceConnectionUsb) {
+      valueChild = Align(
+        alignment: Alignment.centerRight,
+        child: _MiniPill(
+          label: row.value,
+          color: scheme.onSurface,
+          backgroundColor: tokens.bannerNeutralBackground.withValues(
+            alpha: 0.85,
+          ),
+        ),
+      );
+    } else if (row.field == 'state' && row.value == 'device') {
+      valueChild = Align(
+        alignment: Alignment.centerRight,
+        child: _MiniPill(
+          label: row.value,
+          color: successColor,
+          backgroundColor: successColor.withValues(alpha: 0.13),
+        ),
+      );
+    } else if (row.field == 'battery' && stats?.batteryLevel != null) {
+      final health = _healthText(l10n, stats!.batteryHealth);
+      valueChild = Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppTokens.space2,
+        runSpacing: AppTokens.space1,
+        children: [
+          Text(
+            '${stats!.batteryLevel}%',
+            textAlign: TextAlign.end,
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          if (health != null)
+            _MiniPill(
+              label: _capitalize(health),
+              color: successColor,
+              backgroundColor: successColor.withValues(alpha: 0.13),
+            ),
+        ],
+      );
+    } else if (row.field == 'gpu') {
+      final tinySource = theme.textTheme.labelSmall?.copyWith(
+        color: tokens.secondaryText.withValues(alpha: 0.85),
+      );
+      valueChild = Align(
+        alignment: Alignment.centerRight,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              row.value,
+              textAlign: TextAlign.end,
+              maxLines: 2,
+              style: valueStyle,
+            ),
+            if (row.secondaryText != null && row.secondaryText!.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                row.secondaryText!,
+                textAlign: TextAlign.end,
+                style: secondaryStyle,
+              ),
+            ],
+            if (row.sourceText != null && row.sourceText!.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                row.sourceText!,
+                textAlign: TextAlign.end,
+                maxLines: 2,
+                style: tinySource,
+              ),
+            ],
+          ],
+        ),
+      );
+    } else if ((row.field == 'ram' || row.field == 'storage') &&
+        stats != null) {
+      final String? primary;
+      String? secondary;
+      if (row.field == 'ram' && stats!.ramTotalKb != null) {
+        primary = _formatDeviceBytes(stats!.ramTotalKb! * 1024, l10n);
+        if (stats!.ramAvailableKb != null) {
+          secondary =
+              '${l10n.deviceFreePrefix} ${_formatDeviceBytes(stats!.ramAvailableKb! * 1024, l10n)}';
+        }
+      } else if (row.field == 'storage' && stats!.storageTotalBytes != null) {
+        primary = _formatDeviceBytes(stats!.storageTotalBytes!, l10n);
+        if (stats!.storageFreeBytes != null) {
+          secondary =
+              '${l10n.deviceFreePrefix} ${_formatDeviceBytes(stats!.storageFreeBytes!, l10n)}';
+        }
+      } else {
+        primary = null;
+      }
+      valueChild = primary == null
+          ? Align(
+              alignment: Alignment.centerRight,
+              child: _textValue(
+                context,
+                baseStyle: valueStyle,
+                monospace: false,
+              ),
+            )
+          : Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: AppTokens.space2,
+              runSpacing: 2,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: primary.substring(0, primary.indexOf(' ')),
+                      ),
+                      TextSpan(
+                        text: primary.substring(primary.indexOf(' ')),
+                        style: valueStyle.copyWith(
+                          fontWeight: FontWeight.w400,
+                          color: tokens.secondaryText,
+                        ),
+                      ),
+                    ],
+                  ),
+                  textAlign: TextAlign.end,
+                  style: valueStyle.copyWith(fontWeight: FontWeight.w600),
+                ),
+                if (secondary != null)
+                  Text(
+                    secondary,
+                    textAlign: TextAlign.end,
+                    style: secondaryStyle,
+                  ),
+              ],
+            );
+    } else if (row.field == 'wifi' &&
+        stats?.wifiEnabled != false &&
+        (stats?.wifiSsid != null || stats?.wifiIp != null)) {
+      final ssid = stats?.wifiSsid;
+      final ip = stats?.wifiIp;
+      valueChild = Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        spacing: AppTokens.space2,
+        runSpacing: 2,
+        children: [
+          if (ssid != null)
+            Text(
+              '"$ssid"',
+              textAlign: TextAlign.end,
+              maxLines: 2,
+              style: valueStyle.copyWith(fontWeight: FontWeight.w600),
+            ),
+          if (ip != null)
+            Text(ip, textAlign: TextAlign.end, style: secondaryStyle),
+        ],
+      );
+    } else {
+      valueChild = Align(
+        alignment: Alignment.centerRight,
+        child: _textValue(
+          context,
+          baseStyle: valueStyle,
+          monospace: row.field == 'serial',
+        ),
+      );
+    }
+
+    if (!row.unavailable) {
+      valueChild = Tooltip(
+        message: row.tooltip ?? row.value,
+        child: valueChild,
+      );
+    } else if (row.reason != null) {
+      valueChild = Tooltip(message: row.reason!, child: valueChild);
+    }
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 40),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppTokens.space1),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              flex: row.field == 'gpu' ? 4 : 5,
+              child: Text(row.label, style: labelStyle),
+            ),
+            const SizedBox(width: AppTokens.space3),
+            Expanded(flex: row.field == 'gpu' ? 8 : 7, child: valueChild),
+            Padding(
+              padding: const EdgeInsets.only(left: AppTokens.space1),
+              child: SizedBox(
+                width: 32,
+                height: 32,
+                child: row.copyable && !row.unavailable
+                    ? Center(
+                        child: _DeviceCopyIconButton(
+                          value: row.value,
+                          tooltip: l10n.deviceCopy,
+                        ),
+                      )
+                    : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact status/type capsule: light translucent fill, no glow.
+class _MiniPill extends StatelessWidget {
+  const _MiniPill({
+    required this.label,
+    required this.color,
+    required this.backgroundColor,
+  });
+
+  final String label;
+  final Color color;
+  final Color backgroundColor;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+    decoration: BoxDecoration(
+      color: backgroundColor,
+      borderRadius: BorderRadius.circular(AppTokens.radiusCapsule),
+    ),
+    child: Text(
+      label,
+      maxLines: 1,
+      softWrap: false,
+      style: themeLabelStyle(context, color),
+    ),
+  );
+
+  static TextStyle? themeLabelStyle(BuildContext context, Color color) =>
+      Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: color, fontWeight: FontWeight.w600);
+}
+
+/// Simple copy button for the identifier row (vertically centered slot).
+class _DeviceCopyIconButton extends StatefulWidget {
+  const _DeviceCopyIconButton({required this.value, required this.tooltip});
+
+  final String value;
+  final String tooltip;
+
+  @override
+  State<_DeviceCopyIconButton> createState() => _DeviceCopyIconButtonState();
+}
+
+class _DeviceCopyIconButtonState extends State<_DeviceCopyIconButton> {
+  bool _copied = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = AppThemeColors.of(context).infoIcon;
+    return IconButton(
+      tooltip: _copied ? 'OK' : widget.tooltip,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      iconSize: 16,
+      icon: Icon(_copied ? Icons.check : Icons.copy, size: 16, color: color),
+      onPressed: () async {
+        await Clipboard.setData(ClipboardData(text: widget.value));
+        if (!mounted) return;
+        setState(() => _copied = true);
+        await Future<void>.delayed(const Duration(seconds: 2));
+        if (mounted) setState(() => _copied = false);
+      },
+    );
+  }
+}
+
+/// Single grid gap (24 px: inside 24–28 range, multiple of 4 and 8) used by
+/// spacing between blocks — never as individual card margins.
+const double _deviceGridGap = AppTokens.space6;
+
+/// One combined muted secondary line: «обновлено … · Производитель … · Версия ОС …».
+/// Ticks locally once per second so time labels stay fresh.
+class _HeaderMetaLine extends StatefulWidget {
+  const _HeaderMetaLine({required this.updatedAt, required this.stats});
+
+  final DateTime? updatedAt;
+  final DeviceStats? stats;
+
+  @override
+  State<_HeaderMetaLine> createState() => _HeaderMetaLineState();
+}
+
+class _HeaderMetaLineState extends State<_HeaderMetaLine> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.updatedAt != null) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(_HeaderMetaLine oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final hadTimer = _timer != null;
+    final needsTimer = widget.updatedAt != null;
+    if (needsTimer && !hadTimer) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    } else if (!needsTimer && hadTimer) {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final tokens = AppThemeColors.of(context);
+    final s = widget.stats;
+    final osParts = <String>[
+      if (s?.osVersion != null) s!.osVersion!,
+      if (s?.osSdk != null) 'API ${s!.osSdk!}',
+    ];
+    final spans = <InlineSpan>[];
+    if (widget.updatedAt != null) {
+      final age = DateTime.now().difference(widget.updatedAt!);
+      final seconds = age.inSeconds < 0 ? 0 : age.inSeconds;
+      final stale = age >= const Duration(seconds: 30);
+      var ago = seconds < 1
+          ? l10n.deviceUpdatedJustNow
+          : l10n.deviceUpdatedAgo(seconds);
+      if (stale) ago = '$ago · ${l10n.deviceStatusStale}';
+      spans.add(TextSpan(text: ago));
+      if (s?.manufacturer != null || osParts.isNotEmpty) {
+        spans.add(const TextSpan(text: ' · '));
+      }
+    }
+    if (s?.manufacturer != null) {
+      spans.add(
+        TextSpan(text: '${l10n.deviceRowManufacturer} ${s!.manufacturer}'),
+      );
+      if (osParts.isNotEmpty) spans.add(const TextSpan(text: ' · '));
+    }
+    if (osParts.isNotEmpty) {
+      spans.add(TextSpan(text: '${l10n.deviceRowOs} ${osParts.join(' · ')}'));
+    }
+    final text = Text.rich(
+      key: const ValueKey('updated-ago'),
+      TextSpan(text: '', children: spans),
+      style: theme.textTheme.bodySmall?.copyWith(color: tokens.secondaryText),
+      maxLines: 2,
+      overflow: TextOverflow.clip,
+      softWrap: true,
+    );
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: KeyedSubtree(
+        key: const ValueKey('device-key-fields'),
+        child: text,
+      ),
+    );
+  }
+}
+
+String _formatDeviceBytes(int bytes, AppLocalizations l10n) {
+  if (bytes >= 1024 * 1024 * 1024) {
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} ${l10n.deviceUnitGb}';
+  }
+  return '${(bytes / (1024 * 1024)).round()} ${l10n.deviceUnitMb}';
 }
 
 /// Builds the three data groups of one device from the merged snapshot.
@@ -425,8 +978,8 @@ class _GroupBuilder {
           sources: const ['ios-mah', 'battery', 'sysfs'],
           estimated:
               stats?.provenance['batteryDesignCapacityMah']?.reference == true,
-          tooltip: stats?.provenance['batteryDesignCapacityMah']?.reference ==
-                  true
+          tooltip:
+              stats?.provenance['batteryDesignCapacityMah']?.reference == true
               ? l10n.deviceReferenceValue
               : stats?.provenance['batteryDesignCapacityMah']?.source,
         ),
@@ -459,24 +1012,15 @@ class _GroupBuilder {
         ),
       ]),
       DeviceRowGroup(l10n.deviceGroupMemory, [
-        _row(
-          l10n.deviceRowRam,
-          _ramValue(),
-          'ram',
-          sources: const ['meminfo'],
-        ),
+        _row(l10n.deviceRowRam, _ramValue(), 'ram', sources: const ['meminfo']),
         _row(
           l10n.deviceRowStorage,
           _storageValue(),
           'storage',
           sources: const ['storage'],
         ),
-        _row(
-          l10n.deviceRowWifi,
-          _wifiValue(),
-          'wifi',
-          sources: const ['wifi'],
-        ),
+        _row(l10n.deviceRowWifi, _wifiValue(), 'wifi', sources: const ['wifi']),
+        if (_gpuRow() case final DeviceRowData gpu) gpu,
         _row(
           l10n.deviceRowUptime,
           _uptimeValue(),
@@ -485,6 +1029,57 @@ class _GroupBuilder {
         ),
       ]),
     ];
+  }
+
+  DeviceRowData? _gpuRow() {
+    final g = stats?.gpuReading;
+    if (g == null) return null;
+    if (g.kind == GpuLoadKind.unavailable) {
+      return DeviceRowData(
+        'GPU',
+        '',
+        field: 'gpu',
+        unavailable: true,
+        reason: g.reason ?? l10n.deviceReasonNotSupported,
+      );
+    }
+    switch (g.kind) {
+      case GpuLoadKind.utilization:
+        final pct = (g.value ?? 0).round();
+        return DeviceRowData(
+          'GPU',
+          'Загрузка GPU: $pct%',
+          field: 'gpu',
+          sourceText: g.source,
+          tooltip: g.source,
+        );
+      case GpuLoadKind.frequency:
+        final mhz = (g.value ?? 0).round();
+        return DeviceRowData(
+          'GPU',
+          'Частота GPU: $mhz МГц',
+          field: 'gpu',
+          secondaryText: g.reason ?? 'нагрузка недоступна',
+          sourceText: g.source,
+          tooltip: g.source,
+        );
+      case GpuLoadKind.frameStats:
+        final val = (g.value ?? 0).toStringAsFixed(1);
+        final p50 = g.extra['p50Ms'];
+        final p50Text = p50 != null
+            ? ' · P50 ${p50 is double ? p50.toStringAsFixed(0) : p50} мс'
+            : '';
+        return DeviceRowData(
+          'GPU',
+          'Медленные: $val%',
+          field: 'gpu',
+          secondaryText: 'не общая загрузка GPU$p50Text',
+          sourceText: g.source,
+          tooltip: g.reason ?? g.source,
+        );
+      case GpuLoadKind.unavailable:
+        return null;
+    }
   }
 
   String _reason(List<String> sources) {
@@ -529,9 +1124,7 @@ class _GroupBuilder {
       '',
       field: field,
       unavailable: true,
-      reason: restricted
-          ? l10n.deviceRestrictedAndroid
-          : _reason([field]),
+      reason: restricted ? l10n.deviceRestrictedAndroid : _reason([field]),
     );
   }
 
@@ -644,10 +1237,7 @@ class DeviceKeyFields extends StatelessWidget {
         key: ValueKey('device-key-fields-skeleton'),
         spacing: AppTokens.space5,
         runSpacing: AppTokens.space1,
-        children: [
-          _KeySkeleton(width: 110),
-          _KeySkeleton(width: 140),
-        ],
+        children: [_KeySkeleton(width: 110), _KeySkeleton(width: 140)],
       );
     }
     final osParts = <String>[
@@ -800,7 +1390,9 @@ class _DeviceSkeletonState extends State<DeviceSkeleton>
             constraints: const BoxConstraints(minHeight: 44),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: AppTokens.space2),
-              child: Row(children: [bar(120), const Spacer(), bar(96 + i * 12)]),
+              child: Row(
+                children: [bar(120), const Spacer(), bar(96 + i * 12)],
+              ),
             ),
           ),
       ],
@@ -1069,10 +1661,8 @@ class _StatusChip extends StatelessWidget {
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: color,
-          fontWeight: AppTokens.weightSemibold,
-        ),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: color, fontWeight: AppTokens.weightSemibold),
       ),
     );
   }
@@ -1085,6 +1675,6 @@ Color deviceStatusColor(Brightness brightness, DeviceStatusKind kind) =>
       DeviceStatusKind.loading => LiquidGlassTheme.mutedForeground(brightness),
       DeviceStatusKind.ready => LiquidGlassTheme.success(brightness),
       DeviceStatusKind.probeMissing => LiquidGlassTheme.warning(brightness),
-      DeviceStatusKind.disconnected || DeviceStatusKind.error =>
-        LiquidGlassTheme.warning(brightness),
+      DeviceStatusKind.disconnected ||
+      DeviceStatusKind.error => LiquidGlassTheme.warning(brightness),
     };

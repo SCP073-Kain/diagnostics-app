@@ -141,9 +141,7 @@ class InfoRow extends StatelessWidget {
       label,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.bodySmall?.copyWith(
-        color: tokens.secondaryText,
-      ),
+      style: theme.textTheme.bodySmall?.copyWith(color: tokens.secondaryText),
     );
 
     return ConstrainedBox(
@@ -153,12 +151,16 @@ class InfoRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Flexible(flex: 5, child: labelText),
+            // Tight Expanded columns (never loose Flexible): labels share
+            // one column width and every value ends on the exact same
+            // vertical line on both narrow and wide cards.
+            Expanded(flex: 5, child: labelText),
             const SizedBox(width: AppTokens.space3),
-            Flexible(
+            Expanded(
               flex: 6,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
+                mainAxisSize: MainAxisSize.max,
                 children: [
                   if (badge != null)
                     Padding(
@@ -169,14 +171,22 @@ class InfoRow extends StatelessWidget {
                 ],
               ),
             ),
-            if (copyValue != null && status == InfoStatus.normal) ...[
-              const SizedBox(width: AppTokens.space1),
-              _CopyValueButton(
-                value: copyValue!,
-                tooltip: copyTooltip ?? l10n.deviceCopy,
-                copiedTooltip: copiedTooltip ?? l10n.deviceCopied,
+            // Uniform trailing slot reserved on EVERY row (even without copy
+            // icon) so copyable serial values never shift left of others.
+            Padding(
+              padding: const EdgeInsets.only(left: AppTokens.space1),
+              child: SizedBox(
+                width: 32,
+                height: 32,
+                child: copyValue != null && status == InfoStatus.normal
+                    ? _CopyValueButton(
+                        value: copyValue!,
+                        tooltip: copyTooltip ?? l10n.deviceCopy,
+                        copiedTooltip: copiedTooltip ?? l10n.deviceCopied,
+                      )
+                    : null,
               ),
-            ],
+            ),
           ],
         ),
       ),

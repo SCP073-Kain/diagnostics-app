@@ -38,7 +38,7 @@ class DeviceDetector extends ChangeNotifier {
            // The command journal (device.log / diagnostics report) records
            // every detector call: irecovery, idevice_id -l/-n, trust probe.
            ProcessRunner(
-             environment: AdbBinaryResolver.serverEnvironment,
+             environment: AdbBinaryResolver.platformServerEnvironment,
              observer: DeviceLog.instance.record,
            ),
        // Tests inject a concrete path and skip the lookup entirely;
@@ -63,8 +63,13 @@ class DeviceDetector extends ChangeNotifier {
   bool _adbAvailable = true;
   bool _running = false;
   bool _polling = false;
+  bool _trackConnected = false;
+  bool _recoveringAdb = false;
+  DateTime? _lastAdbStartAt;
+  DateTime? _lastAdbDetailsAt;
 
   Timer? _pollTimer;
+  Timer? _adbRetryTimer;
   AdbTrackDevicesClient? _adbClient;
   UsbmuxdSource? _usbmuxd;
 
@@ -146,6 +151,20 @@ class DeviceDetector extends ChangeNotifier {
   /// «установите platform-tools» notice.
   bool get adbAvailable => _adbAvailable;
 
+  /// Number of protocol-confirmed devices (adb / usbmuxd / recovery), excluding
+  /// unconfirmed USB-only VID guesses such as a debugging-off candidate on a
+  /// shared chipset VID. Drives the header «Подключено устройств: N» counter so
+  /// one physical phone never counts as 2–3 devices.
+  int get confirmedDevicesCount => devices.where((device) {
+    if (device.platform != DetectedPlatform.android) return true;
+    if (device.issue == DeviceIssue.androidDebuggingDisabled) return false;
+    if (device.issue == DeviceIssue.toolsMissing &&
+        device.state == 'adb missing') {
+      return false;
+    }
+    return true;
+  }).length;
+
   @visibleForTesting
   bool get isRunning => _running;
 
@@ -199,6 +218,9 @@ class DeviceDetector extends ChangeNotifier {
     _running = false;
     _pollTimer?.cancel();
     _pollTimer = null;
+    _adbRetryTimer?.cancel();
+    _adbRetryTimer = null;
+    _trackConnected = false;
     await _adbClient?.dispose();
     _adbClient = null;
     await _usbmuxd?.dispose();
@@ -213,44 +235,126 @@ class DeviceDetector extends ChangeNotifier {
 
   // ── Channels ─────────────────────────────────────────────────────────────
 
+  Future<void> _ensureAdbServerStarted({bool force = false}) async {
+    final adb = await _adbResolver.resolve();
+    if (adb == null) return;
+    final now = DateTime.now();
+    if (!force &&
+        _lastAdbStartAt != null &&
+        now.difference(_lastAdbStartAt!) < const Duration(seconds: 4)) {
+      return;
+    }
+    _lastAdbStartAt = now;
+    // ProcessRunner strips ADB_SERVER_SOCKET for start-server on every OS
+    // (a tcp socket value makes adb fail with "cannot start server on remote
+    // host" and never spawn the local daemon).
+    await _runner.run(adb, const ['start-server']);
+  }
+
+  void _scheduleAdbRecovery() {
+    if (!_running || _recoveringAdb) return;
+    _adbRetryTimer?.cancel();
+    _adbRetryTimer = Timer(const Duration(seconds: 2), () {
+      unawaited(_recoverAdb());
+    });
+  }
+
+  Future<void> _recoverAdb() async {
+    if (!_running || _recoveringAdb) return;
+    _recoveringAdb = true;
+    try {
+      await _ensureAdbServerStarted();
+      if (!_running) return;
+      final client = _adbClient;
+      if (client == null) {
+        await _startAdb();
+      } else if (!client.isConnected) {
+        await client.connect();
+      }
+      await _refreshAdbDetails();
+    } finally {
+      _recoveringAdb = false;
+    }
+  }
+
+  /// Doctor action: restarts the local adb server (when [restartServer]) and
+  /// re-establishes both `track-devices` and the `adb devices -l` snapshot.
+  Future<void> reconnectAdb({bool restartServer = false}) async {
+    final adb = await _adbResolver.resolve();
+    if (restartServer && adb != null) {
+      await _runner.run(adb, const ['kill-server']);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await _runner.run(adb, const ['start-server']);
+      _lastAdbStartAt = DateTime.now();
+    } else {
+      await _ensureAdbServerStarted(force: true);
+    }
+    if (!_running) return;
+    _adbRetryTimer?.cancel();
+    await _adbClient?.dispose();
+    _adbClient = null;
+    _trackConnected = false;
+    await _startAdb();
+    await _refreshAdbDetails(force: true);
+    await _poll();
+  }
+
   Future<void> _startAdb() async {
     // The track-devices socket needs no adb binary — the server on
     // 127.0.0.1:5037 answers regardless (and on macOS the sandboxed app can
     // only reach it over loopback; spawning outside binaries is restricted).
     // The resolver guards the *commands* (start-server, devices -l) only.
-    final adb = await _adbResolver.resolve();
     late final AdbTrackDevicesClient client;
     client = AdbTrackDevicesClient(
       onDevices: (lines) {
+        if (!identical(_adbClient, client) || !_running) return;
+        _trackConnected = true;
+        _adbAvailable = true;
         _adb = lines;
         _rebuild();
         // Model details arrive with `adb devices -l`; run it on changes.
         unawaited(_refreshAdbDetails());
       },
       onUnavailable: (error) {
-        // Server not running or adb missing: try to wake the server once and
-        // let the poll cycle retry the socket.
-        _adbAvailable = false;
-        if (adb == null) return;
-        unawaited(
-          _runner.run(adb, const ['start-server']).then((stdout) {
-            if (stdout != null) _adbAvailable = true;
-            unawaited(client.connect());
-          }),
-        );
+        if (!identical(_adbClient, client) || !_running) return;
+        // Server not running or socket closed: schedule a throttled recovery
+        // instead of hammering start-server in a tight reconnect loop.
+        // Note: track-devices being down does NOT mean adb binary is missing;
+        // keep _adbAvailable driven by binary/`devices -l` probes so USB
+        // phones are not mislabelled as «toolsMissing» during server restart.
+        _trackConnected = false;
+        _rebuild();
+        _scheduleAdbRecovery();
       },
     );
+    await _adbClient?.dispose();
     _adbClient = client;
+    await _ensureAdbServerStarted();
+    if (!_running || !identical(_adbClient, client)) return;
     await client.connect();
   }
 
-  Future<void> _refreshAdbDetails() async {
+  Future<void> _refreshAdbDetails({bool force = false}) async {
+    final now = DateTime.now();
+    if (!force &&
+        _lastAdbDetailsAt != null &&
+        now.difference(_lastAdbDetailsAt!) < const Duration(seconds: 2)) {
+      return;
+    }
+    _lastAdbDetailsAt = now;
     final adb = await _adbResolver.resolve();
-    if (adb == null) return;
-    final stdout = await _runner.run(adb, const ['devices', '-l']);
-    if (stdout == null) {
+    if (adb == null) {
       _adbAvailable = false;
       _rebuild();
+      return;
+    }
+    final stdout = await _runner.run(adb, const ['devices', '-l']);
+    if (stdout == null) {
+      // adb binary IS present — a transient daemon/socket error is not
+      // «platform-tools missing». Keep binary availability true and heal
+      // the daemon in the background instead.
+      _adbAvailable = true;
+      _scheduleAdbRecovery();
       return;
     }
     _adbAvailable = true;
@@ -289,6 +393,13 @@ class DeviceDetector extends ChangeNotifier {
     _polling = true;
     try {
       _usb = await UsbEnumerator(_runner).list();
+      if (!_trackConnected || !(_adbClient?.isConnected ?? false)) {
+        unawaited(_recoverAdb());
+      } else if (_lastAdbDetailsAt == null ||
+          DateTime.now().difference(_lastAdbDetailsAt!) >=
+              const Duration(seconds: 8)) {
+        unawaited(_refreshAdbDetails(force: true));
+      }
       final irecovery = await _resolveIrecovery();
       final recoveryOutput = irecovery == null
           ? null
@@ -393,12 +504,18 @@ class DeviceDetector extends ChangeNotifier {
       adbSerials.add(device.serial);
       result.add(_androidFromAdb(device));
     }
+    final adbSerialsLower = adbSerials
+        .map((serial) => serial.toLowerCase())
+        .toSet();
 
     // Android candidates on USB that adb does not report: debugging off.
     for (final device in _usb) {
       final hint = hintFor(device);
       if (hint != UsbHint.androidVendor) continue;
-      if (adbSerials.contains(device.serial ?? '')) continue;
+      if (device.serial != null &&
+          adbSerialsLower.contains(device.serial!.toLowerCase())) {
+        continue;
+      }
       result.add(
         DeviceIdentity(
           id:
@@ -489,6 +606,10 @@ class DeviceDetector extends ChangeNotifier {
       case 'device':
         issue = null;
       case 'unauthorized':
+        issue = DeviceIssue.androidUnauthorized;
+      case 'authorizing':
+        // Handshake waiting on the phone's RSA dialog: never treat it as a
+        // ready device or run shell/APK probes against it.
         issue = DeviceIssue.androidUnauthorized;
       case 'offline':
         issue = null; // raw state is shown on the card

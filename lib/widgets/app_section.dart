@@ -52,6 +52,13 @@ class AppSection extends StatefulWidget {
     this.expanded,
     this.onToggle,
     this.padding = const EdgeInsets.all(AppTokens.space4),
+    this.bodyPadding,
+    this.flatSurface = false,
+    this.surfaceColor,
+    this.surfaceBorderColor,
+    this.surfaceRadius,
+    this.titleStyle,
+    this.headerMinHeight,
     super.key,
   });
 
@@ -112,6 +119,20 @@ class AppSection extends StatefulWidget {
 
   /// Inner padding of the section (header and content), `space4` by default.
   final EdgeInsets padding;
+
+  /// Optional override for body padding (defaults to `padding` with top 0
+  /// when a header is present). Used only by opt-in flat layouts.
+  final EdgeInsets? bodyPadding;
+
+  /// When true, renders a plain flat card surface (single 1 px border, solid
+  /// fill, no glass rim/sheen/shadow) instead of GlassSurfaceCard. Default
+  /// false keeps every existing section unchanged.
+  final bool flatSurface;
+  final Color? surfaceColor;
+  final Color? surfaceBorderColor;
+  final double? surfaceRadius;
+  final TextStyle? titleStyle;
+  final double? headerMinHeight;
 
   @override
   State<AppSection> createState() => _AppSectionState();
@@ -244,6 +265,30 @@ class _AppSectionState extends State<AppSection>
   @override
   Widget build(BuildContext context) {
     final header = _buildHeader(context);
+    if (widget.flatSurface) {
+      final theme = Theme.of(context);
+      return Container(
+        decoration: BoxDecoration(
+          color: widget.surfaceColor ?? theme.colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(widget.surfaceRadius ?? 16),
+          border: Border.all(
+            color:
+                widget.surfaceBorderColor ??
+                theme.colorScheme.onSurface.withValues(alpha: 0.10),
+            width: 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (header != null) header,
+            if (widget.child != null) _buildBody(context, header != null),
+          ],
+        ),
+      );
+    }
     // The section card gets the shared hairline border token (opaque
     // `AppThemeColors.cardBorder`, ≥ 1.5:1 against the surface) on top of the
     // mode-specific glass shell; geometry and the glass materials stay as
@@ -275,7 +320,12 @@ class _AppSectionState extends State<AppSection>
     final tokens = AppThemeColors.of(context);
     final row = Row(
       children: [
-        Expanded(child: Text(title, style: theme.textTheme.titleMedium)),
+        Expanded(
+          child: Text(
+            title,
+            style: widget.titleStyle ?? theme.textTheme.titleMedium,
+          ),
+        ),
         if (widget.summary != null) ...[
           const SizedBox(width: AppTokens.space2),
           // Muted summary on the secondary-text token (≥ 4.5:1 on every
@@ -313,7 +363,9 @@ class _AppSectionState extends State<AppSection>
           behavior: HitTestBehavior.opaque,
           onTap: widget.collapsible ? _toggle : null,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: AppTokens.touchTarget),
+            constraints: BoxConstraints(
+              minHeight: widget.headerMinHeight ?? AppTokens.touchTarget,
+            ),
             child: Padding(padding: widget.padding, child: row),
           ),
         ),
@@ -322,15 +374,18 @@ class _AppSectionState extends State<AppSection>
   }
 
   Widget _buildBody(BuildContext context, bool hasHeader) {
+    final override = widget.bodyPadding;
     final p = widget.padding;
     final content = RepaintBoundary(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          p.left,
-          hasHeader ? 0 : p.top,
-          p.right,
-          p.bottom,
-        ),
+        padding:
+            override ??
+            EdgeInsets.fromLTRB(
+              p.left,
+              hasHeader ? 0 : p.top,
+              p.right,
+              p.bottom,
+            ),
         child: widget.child,
       ),
     );

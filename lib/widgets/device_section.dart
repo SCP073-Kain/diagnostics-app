@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../models/device.dart';
 import '../services/device/adb_binary.dart';
+import '../services/device/android_connection_doctor.dart';
+import '../services/device/android_monitor_service.dart';
 import '../services/device/android_provider.dart';
 import '../services/device/battery_probe.dart';
 import '../services/device/battery_probe_service.dart';
@@ -25,7 +27,9 @@ import '../theme/liquid_glass_theme.dart';
 import '../ui/scroll_affordance.dart';
 import 'app_motion.dart';
 import 'app_section.dart';
+import 'device/android_doctor_panel.dart';
 import 'device/device_card.dart';
+import 'device/hardware_monitor_panel.dart';
 import 'device/status_banner.dart';
 import 'glass_surface.dart' show GlassModeScope, GlassSurfaceButton;
 import 'restore_pane.dart';
@@ -145,6 +149,10 @@ class DeviceInfoCards extends StatefulWidget {
     this.pinnedRail = false,
     this.padding,
     this.refreshInterval = defaultStatsRefreshInterval,
+    this.androidDoctor,
+    this.androidDoctorInitiallyVisible = false,
+    this.hardwareMonitorInitiallyVisible = false,
+    this.monitorService,
     super.key,
   });
 
@@ -185,6 +193,20 @@ class DeviceInfoCards extends StatefulWidget {
   /// publishes the «loading» status, so the screen does not flicker; a round
   /// still in flight is never duplicated. [Duration.zero] disables it.
   final Duration refreshInterval;
+
+  /// Optional doctor override (tests inject a scripted doctor; production
+  /// builds its own with [detector] attached so repairs re-sync streams).
+  final AndroidConnectionDoctor? androidDoctor;
+
+  /// Test/preview seam: opens the Android doctor panel on mount. Production
+  /// defaults to closed so the 2.4.4 reference layout stays pixel-identical
+  /// until the user taps «Диагностика Android».
+  final bool androidDoctorInitiallyVisible;
+  final bool hardwareMonitorInitiallyVisible;
+
+  /// Optional live hardware monitor service (tests inject a stub; production
+  /// uses the bundled adb over `/proc/stat` + cpufreq + meminfo + battery).
+  final AndroidMonitorService? monitorService;
 
   @override
   State<DeviceInfoCards> createState() => _DeviceInfoCardsState();
@@ -242,6 +264,13 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
   Timer? _pollTimer;
 
   BatteryProbeService? get _probeService => widget.probeService;
+
+  /// Whether the Android connection doctor panel is expanded below the
+  /// device cards. Off by default (reference layout untouched).
+  late bool _androidDoctorVisible = widget.androidDoctorInitiallyVisible;
+
+  /// Whether the live CPU / RAM monitor is expanded below the device cards.
+  late bool _hardwareMonitorVisible = widget.hardwareMonitorInitiallyVisible;
 
   @override
   void initState() {
@@ -326,6 +355,11 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
     var changed = false;
     for (final device in connected) {
       final reconnected = _disconnected.remove(device.key) != null;
+      final previousIdentity = _lastKnownIdentity[device.key];
+      final stateChanged =
+          previousIdentity != null &&
+          (previousIdentity.state != device.state ||
+              previousIdentity.issue != device.issue);
       if (reconnected) {
         changed = true;
         // A returning device starts again from «Получение данных…»; the
@@ -334,13 +368,15 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
         _fetchFailed.remove(device.key);
         _probeErrors.remove(device.key);
       }
-      if (reconnected && device.mode == DeviceMode.normal) {
+      if ((reconnected || stateChanged) && device.mode == DeviceMode.normal) {
         unawaited(_refresh(device));
       } else if (!_stats.containsKey(device.key) &&
           !_inFlight.contains(device.key) &&
           device.mode == DeviceMode.normal &&
           !_fetchFailed.contains(device.key)) {
         unawaited(_refresh(device));
+      } else {
+        _lastKnownIdentity[device.key] = device;
       }
     }
     for (final entry in _stats.keys.toList(growable: false)) {
@@ -366,6 +402,8 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
           .where(
             (device) =>
                 device.platform == DetectedPlatform.android &&
+                device.issue == null &&
+                (device.state == null || device.state == 'device') &&
                 !_sweptSerials.contains(device.id),
           )
           .map((device) => device.id)
@@ -447,8 +485,12 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
                 probe.hasCompleted(device.id) &&
                 !probe.isFlagged(device.id)
           : probe != null;
+      final probeEligible =
+          device.issue == null &&
+          (device.state == null || device.state == 'device');
       if (allowProbe &&
           settled &&
+          probeEligible &&
           device.platform == DetectedPlatform.android) {
         if (!quiet &&
             (!probe.hasCompleted(device.id) || probe.isFlagged(device.id))) {
@@ -731,6 +773,7 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
             // is wide enough for readable columns; below that they stack.
             final groupsInRow = mainWidth >= AppDimens.deviceGroupsRowMinWidth;
             final heading = _heading(context, l10n);
+            final doctorSection = _doctorBlock(context, l10n);
             final cards = _cardsColumn(context, entries, groupsInRow);
             final hasSummary = entries.any(
               (entry) => entry.device.mode == DeviceMode.normal,
@@ -768,6 +811,7 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
                     const SizedBox(height: AppTokens.space4),
                   ],
                   cards,
+                  doctorSection,
                   if (firmware != null) ...[
                     const SizedBox(height: AppTokens.space4),
                     firmware,
@@ -806,6 +850,7 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
                           heading,
                           const SizedBox(height: AppTokens.space4),
                           cards,
+                          doctorSection,
                         ],
                       ),
                     ),
@@ -837,7 +882,12 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: cards),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [cards, doctorSection],
+                      ),
+                    ),
                     const SizedBox(width: AppTokens.space4),
                     if (hasRail) SizedBox(width: railWidth, child: rail),
                   ],
@@ -847,6 +897,73 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
           },
         );
       },
+    );
+  }
+
+  Widget _doctorBlock(BuildContext context, AppLocalizations l10n) {
+    if (!Platform.isWindows && !Platform.isMacOS && !Platform.isLinux) {
+      return const SizedBox.shrink();
+    }
+    final readyAndroid = widget.detector.devices
+        .where(
+          (device) =>
+              device.platform == DetectedPlatform.android &&
+              device.issue == null &&
+              (device.state == null || device.state == 'device'),
+        )
+        .toList(growable: false);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: AppTokens.space2,
+          runSpacing: AppTokens.space1,
+          children: [
+            if (readyAndroid.isNotEmpty)
+              TextButton.icon(
+                key: const ValueKey('hardware-monitor-toggle'),
+                onPressed: () => setState(
+                  () => _hardwareMonitorVisible = !_hardwareMonitorVisible,
+                ),
+                icon: const Icon(Icons.speed_outlined, size: AppTokens.iconMd),
+                label: Text(l10n.monitorToggleButton),
+              ),
+            TextButton.icon(
+              key: const ValueKey('android-doctor-toggle'),
+              onPressed: () => setState(
+                () => _androidDoctorVisible = !_androidDoctorVisible,
+              ),
+              icon: const Icon(
+                Icons.medical_information_outlined,
+                size: AppTokens.iconMd,
+              ),
+              label: Text(l10n.androidDoctorButton),
+            ),
+          ],
+        ),
+        if (_hardwareMonitorVisible && readyAndroid.isNotEmpty)
+          Padding(
+            key: const ValueKey('device-hardware-monitor-slot'),
+            padding: const EdgeInsets.only(bottom: AppTokens.space4),
+            child: HardwareMonitorPanel(
+              key: ValueKey('hw-monitor-${readyAndroid.first.key}'),
+              device: readyAndroid.first,
+              monitorService: widget.monitorService,
+              autoStart:
+                  widget.monitorService != null ||
+                  !Platform.environment.containsKey('FLUTTER_TEST'),
+            ),
+          ),
+        if (_androidDoctorVisible)
+          AndroidDoctorPanel(
+            key: const ValueKey('android-doctor-panel'),
+            detector: widget.detector,
+            doctor: widget.androidDoctor,
+            autoRun:
+                widget.androidDoctor != null ||
+                !Platform.environment.containsKey('FLUTTER_TEST'),
+          ),
+      ],
     );
   }
 
@@ -892,20 +1009,22 @@ class _DeviceInfoCardsState extends State<DeviceInfoCards> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final entry in entries)
+        for (var i = 0; i < entries.length; i++) ...[
+          if (i > 0) const SizedBox(height: AppTokens.space6),
           DeviceCard(
-            key: ValueKey('device-card-${entry.device.key}'),
-            device: entry.device,
-            title: entry.title,
-            status: entry.status,
-            stats: entry.stats,
-            updatedAt: entry.updatedAt,
-            loading: entry.loading,
+            key: ValueKey('device-card-${entries[i].device.key}'),
+            device: entries[i].device,
+            title: entries[i].title,
+            status: entries[i].status,
+            stats: entries[i].stats,
+            updatedAt: entries[i].updatedAt,
+            loading: entries[i].loading,
             groupsInRow: groupsInRow,
-            onRefresh: entry.device.mode == DeviceMode.normal
-                ? () => _manualRefresh(entry.device)
+            onRefresh: entries[i].device.mode == DeviceMode.normal
+                ? () => _manualRefresh(entries[i].device)
                 : null,
           ),
+        ],
       ],
     );
   }
@@ -1145,8 +1264,8 @@ class DiagnosticsExportButton extends StatelessWidget {
     // Wrap, not Row: on a phone-width window the two glass buttons drop to
     // the next line instead of overflowing.
     return Wrap(
-      spacing: AppTokens.space2,
-      runSpacing: AppTokens.space2,
+      spacing: AppTokens.space4,
+      runSpacing: AppTokens.space4,
       children: [
         GlassSurfaceButton(
           mode: mode,

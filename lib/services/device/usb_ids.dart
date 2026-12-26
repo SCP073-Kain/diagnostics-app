@@ -41,6 +41,8 @@ abstract final class UsbIds {
     0x2d00: 'Google (generic ADB)',
     0x2a45: 'Meizu',
     0x2916: 'Honor',
+    0x339b:
+        'Honor', // HONOR Device Co. (MagicOS phones, e.g. VID_339B&PID_107F)
   };
 
   /// Apple USB accessory PIDs that are definitely not phones (keyboards,
@@ -63,12 +65,28 @@ class UsbDeviceInfo {
     required this.pid,
     this.serial,
     this.name,
+    this.service,
+    this.pnpClass,
+    this.problemCode,
+    this.instanceId,
+    this.hasAdbInterface = false,
   });
 
   final int vid;
   final int pid;
   final String? serial;
   final String? name;
+  final String? service;
+  final String? pnpClass;
+
+  /// Windows ConfigManagerErrorCode (0 = OK, 28 = driver not installed,
+  /// 43 = device reported failure, 45 = not connected). Null off Windows.
+  final int? problemCode;
+
+  /// Full PnP DeviceID (or ADB interface DeviceID) on Windows, for doctor
+  /// actions such as `pnputil /restart-device`. Never shown unmasked.
+  final String? instanceId;
+  final bool hasAdbInterface;
 
   String get key => '$vid:$pid:${serial ?? ''}';
 
@@ -99,6 +117,34 @@ UsbHint hintFor(UsbDeviceInfo device) {
     }
     return UsbHint.applePhoneCandidate;
   }
-  if (UsbIds.androidVids.containsKey(device.vid)) return UsbHint.androidVendor;
+  if (UsbIds.androidVids.containsKey(device.vid)) {
+    // PC Bluetooth adapters share vendor IDs with phone SoCs (e.g. MediaTek
+    // RZ608 Bluetooth adapter VID_0E8D&PID_0608) — they are never phones.
+    final cls = device.pnpClass?.toLowerCase();
+    final service = device.service?.toLowerCase();
+    final name = device.name?.toLowerCase() ?? '';
+    if (cls == 'bluetooth' ||
+        service == 'bthusb' ||
+        name.contains('bluetooth')) {
+      return UsbHint.none;
+    }
+    // Generic chip vendors (MediaTek preloader, modems, dongles) expose dummy
+    // all-zero serials; a real phone exposes its serial over USB. Other
+    // handset brands keep working with a null serial (charge-only cable).
+    if (device.vid == 0x0e8d && isDummyUsbSerial(device.serial)) {
+      return UsbHint.none;
+    }
+    return UsbHint.androidVendor;
+  }
   return UsbHint.none;
+}
+
+/// True for absent, empty or placeholder serial numbers (`000000000` etc.)
+/// that must not be used as an adb `-s` serial or a card identity.
+bool isDummyUsbSerial(String? serial) {
+  final trimmed = serial?.trim() ?? '';
+  if (trimmed.isEmpty) return true;
+  if (RegExp(r'^0+$').hasMatch(trimmed)) return true;
+  const placeholders = {'unknown', 'serial', 'serialnumber', 'none', 'null'};
+  return placeholders.contains(trimmed.toLowerCase());
 }

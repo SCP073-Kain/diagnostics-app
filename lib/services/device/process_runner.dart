@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 /// Injectable thin wrapper over blocking process calls, so every source is
@@ -26,6 +27,28 @@ class ProcessRunner {
   /// fails) to fork its own.
   final Map<String, String> environment;
 
+  bool _isAdb(String executable) =>
+      executable.endsWith('adb.exe') ||
+      executable == 'adb' ||
+      executable.endsWith('/adb');
+
+  /// Full child environment map. For adb calls `includeParentEnvironment`
+  /// is false and `ADB_SERVER_SOCKET` is genuinely REMOVED from the map:
+  /// adb checks `getenv(...) != nullptr`, so passing an empty string sets
+  /// an empty socket spec («cannot connect to daemon at : unknown socket
+  /// specification») instead of clearing it.
+  Map<String, String>? _envFor(String executable, List<String> arguments) {
+    if (!_isAdb(executable)) return environment;
+    return buildAdbChildEnvironment(
+      arguments,
+      environment,
+      Platform.environment,
+      isMacOS: Platform.isMacOS,
+    );
+  }
+
+  bool _includeParentEnv(String executable) => !_isAdb(executable);
+
   /// Runs [executable] with [arguments]; returns stdout, or null when the
   /// binary is missing, times out or exits non-zero. Failures are reported
   /// through [onError] instead of thrown — detection must degrade, not die.
@@ -50,7 +73,10 @@ class ProcessRunner {
       final result = await Process.run(
         executable,
         arguments,
-        environment: environment,
+        environment: _envFor(executable, arguments),
+        includeParentEnvironment: _includeParentEnv(executable),
+        stdoutEncoding: utf8,
+        stderrEncoding: utf8,
       ).timeout(timeout);
       return ProcessResultInfo(
         stdout: result.stdout.toString(),
@@ -82,7 +108,10 @@ class ProcessRunner {
       final result = await Process.run(
         executable,
         arguments,
-        environment: environment,
+        environment: _envFor(executable, arguments),
+        includeParentEnvironment: _includeParentEnv(executable),
+        stdoutEncoding: utf8,
+        stderrEncoding: utf8,
       ).timeout(timeout);
       final durationMs = DateTime.now().difference(started).inMilliseconds;
       record = ProcessRunRecord(
@@ -127,6 +156,29 @@ class ProcessRunner {
     observer?.call(record);
     return record;
   }
+}
+
+/// Pure full-environment rule for spawning an adb client.
+///
+/// * Windows/Linux: `ADB_SERVER_SOCKET` is removed completely so adb uses
+///   its native local `tcp:5037` default and can start the local daemon.
+/// * macOS: non-lifecycle client calls keep the explicit numeric loopback
+///   socket (`tcp:127.0.0.1:5037`, passed via [extraEnvironment]); lifecycle
+///   verbs (`start-server`/`kill-server`) remove the key so the daemon starts
+///   locally and is never mistaken for a remote host.
+Map<String, String> buildAdbChildEnvironment(
+  List<String> arguments,
+  Map<String, String> extraEnvironment,
+  Map<String, String> parentEnvironment, {
+  required bool isMacOS,
+}) {
+  final env = <String, String>{...parentEnvironment, ...extraEnvironment};
+  final first = arguments.isEmpty ? '' : arguments.first;
+  final isLifecycle = first == 'start-server' || first == 'kill-server';
+  if (isLifecycle || !isMacOS) {
+    env.removeWhere((key, _) => key.toUpperCase() == 'ADB_SERVER_SOCKET');
+  }
+  return env;
 }
 
 String _head(String text) {

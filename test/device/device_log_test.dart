@@ -100,6 +100,25 @@ void main() {
     expect(line, isNot(contains('x' * 401)));
   });
 
+  test('Wi-Fi SSID, MAC/BSSID, IPv4 and 15-digit IMEI are masked in log text', () {
+    final log = DeviceLog();
+    const rawOut =
+        'mWifiInfo SSID: "Dio", BSSID: cc:d8:43:b6:21:53, MAC: ca:96:dc:1f:c2:14, IP: /192.168.10.161, IMEI 867123456789012';
+    log.record(record(stdout: rawOut));
+    final line = log.lines().single;
+    expect(line, isNot(contains('Dio')));
+    expect(line, isNot(contains('cc:d8:43:b6:21:53')));
+    expect(line, isNot(contains('ca:96:dc:1f:c2:14')));
+    expect(line, isNot(contains('192.168.10.161')));
+    expect(line, isNot(contains('867123456789012')));
+    expect(line, contains('SSID: "•••"'));
+    expect(line, contains('cc:d8:••:••:••:••'));
+    expect(line, contains('192.••.••'));
+    expect(line, contains('•••••••••••9012'));
+    // Original ProcessRunRecord payload is untouched for parsers/callers.
+    expect(record(stdout: rawOut).stdoutHead, rawOut);
+  });
+
   test('external sink receives every line', () {
     final log = DeviceLog();
     final received = <String>[];

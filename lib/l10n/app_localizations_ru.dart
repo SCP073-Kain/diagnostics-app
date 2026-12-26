@@ -2123,4 +2123,315 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get journalSearchHintShort => 'Поиск по модели…';
+
+  @override
+  String get androidDoctorButton => 'Диагностика Android';
+
+  @override
+  String get androidDoctorTitle => 'Диагностика и исправление Android';
+
+  @override
+  String get androidDoctorRunning => 'Проверка подключения…';
+
+  @override
+  String get androidDoctorAutoFix => 'Исправить автоматически';
+
+  @override
+  String get androidDoctorRepairServer => 'Перезапустить ADB-сервер';
+
+  @override
+  String get androidDoctorReconnect => 'Запросить авторизацию';
+
+  @override
+  String get androidDoctorRestartUsb => 'Перезапустить USB-интерфейс';
+
+  @override
+  String get androidDoctorRestartUsbAdmin => 'Перезапустить USB (админ)';
+
+  @override
+  String get androidDoctorDeviceManager => 'Диспетчер устройств';
+
+  @override
+  String get androidDoctorCopyReport => 'Копировать отчёт';
+
+  @override
+  String get androidDoctorCopied => 'Отчёт скопирован (серийники скрыты).';
+
+  @override
+  String get androidDoctorRefresh => 'Проверить снова';
+
+  @override
+  String get androidDoctorActionOk =>
+      'Действие выполнено — состояние подключения обновлено.';
+
+  @override
+  String get androidDoctorActionFailed =>
+      'Автоматически исправить не удалось — смотрите статус ниже и шаги вручную.';
+
+  @override
+  String get androidDoctorNeedsAdmin =>
+      'Для перезапуска USB-устройства Windows требует права администратора. Нажмите «Перезапустить USB (админ)» и подтвердите окно UAC.';
+
+  @override
+  String get androidDoctorLabelAdb => 'Файл adb.exe';
+
+  @override
+  String get androidDoctorLabelServer => 'ADB-сервер на ПК';
+
+  @override
+  String get androidDoctorServerOk => 'работает';
+
+  @override
+  String get androidDoctorServerDown => 'не отвечает или не запущен';
+
+  @override
+  String get androidDoctorLabelUsb => 'Перечисление USB в Windows';
+
+  @override
+  String get androidDoctorUsbOk => 'доступно';
+
+  @override
+  String get androidDoctorUsbFailed => 'ошибка чтения PnP (WMI/реестр)';
+
+  @override
+  String get androidDoctorLabelDevices => 'Устройства в adb';
+
+  @override
+  String get androidDoctorProblemCodePrefix => 'Код ошибки Windows';
+
+  @override
+  String get androidFindingAdbMissingTitle => 'Не найден adb.exe';
+
+  @override
+  String get androidFindingAdbMissingBody =>
+      'Встроенный инструмент не найден в папке bin рядом с программой и не найден в PATH/ANDROID_HOME. Переустановите приложение или установите Android platform-tools.';
+
+  @override
+  String get androidFindingServerRemoteHostBlockedTitle =>
+      'ADB-сервер заблокирован настройкой окружения';
+
+  @override
+  String get androidFindingServerRemoteHostBlockedBody =>
+      'Переменная ADB_SERVER_SOCKET задаёт tcp-адрес — adb считает сервер удалённым и отказывается запускать локальный демон («cannot start server on remote host»). Исправление запускает демон с очищенной переменной.';
+
+  @override
+  String get androidFindingServerNotRunningTitle =>
+      'ADB-сервер на компьютере не работает';
+
+  @override
+  String get androidFindingServerNotRunningBody =>
+      'Клиенту не удаётся подключиться к 127.0.0.1:5037, поэтому Android-устройства не передаются приложению. «Исправить автоматически» или «Перезапустить ADB-сервер» запустит встроенный демон и переподключит мониторинг.';
+
+  @override
+  String get androidFindingServerVersionMismatchTitle =>
+      'Конфликт версий ADB-серверов';
+
+  @override
+  String get androidFindingServerVersionMismatchBody =>
+      'Порт 5037 занят другим adb.exe другой версии (сторонняя программа, эмулятор или Android SDK). Нажмите «Перезапустить ADB-сервер», чтобы перейти на встроенный adb, и закройте сторонние программы, перехватывающие ADB (HiSuite, scrcpy, эмуляторы).';
+
+  @override
+  String get androidFindingUsbEnumerationFailedTitle =>
+      'Не удалось получить список USB-устройств';
+
+  @override
+  String get androidFindingUsbEnumerationFailedBody =>
+      'Windows не вернула данные PnP-перечисления (сбой WMI/реестра или превышено время ожидания). Нажмите «Проверить снова» или откройте «Диспетчер устройств».';
+
+  @override
+  String get androidFindingUsbDriverProblemTitle =>
+      'Проблема с USB-драйвером Android / ADB';
+
+  @override
+  String get androidFindingUsbDriverProblemBody =>
+      'Интерфейс Android или ADB сообщает об ошибке драйвера (код 28 — драйвер не установлен, код 43 — сбой устройства, код 10 — не запускается). Попробуйте перезапустить USB-интерфейс, сменить порт/кабель, а в «Диспетчере устройств» вручную выбрать драйвер «Android ADB Interface» (WinUSB).';
+
+  @override
+  String get androidFindingUnauthorizedTitle =>
+      'Подтвердите отладку на экране телефона';
+
+  @override
+  String get androidFindingUnauthorizedBody =>
+      'Телефон подключён и виден ADB, но не доверяет ключу этого ПК. Разблокируйте телефон и нажмите «Разрешить» в окне «Разрешить отладку по USB?» (отметьте «Всегда разрешать с этого компьютера»). Если окна нет — нажмите «Запросить авторизацию» и проверьте шаги ниже.';
+
+  @override
+  String get androidFindingOfflineTitle => 'Телефон в состоянии offline';
+
+  @override
+  String get androidFindingOfflineBody =>
+      'Соединение adb зависло (часто после переключения USB-режима, сна телефона или перезагрузки). Нажмите «Исправить автоматически» или «Перезапустить ADB-сервер», затем при необходимости переподключите кабель.';
+
+  @override
+  String get androidFindingDebuggingDisabledTitle =>
+      'Телефон виден на USB, но ADB его не показывает';
+
+  @override
+  String get androidFindingDebuggingDisabledBody =>
+      'Возможные причины: выключена «Отладка по USB», стоит режим «Только зарядка» или Windows не подхватила драйвер ADB-интерфейса. Включите отладку, выберите «Передача файлов (MTP)» в шторке USB и проверьте «Диспетчер устройств».';
+
+  @override
+  String get androidFindingNoPhoneOnUsbTitle =>
+      'Телефон не определяется на шине USB';
+
+  @override
+  String get androidFindingNoPhoneOnUsbBody =>
+      'Проверьте, что кабель передаёт данные (многие кабели — только зарядка), вставьте его напрямую в USB-порт без хаба (лучше USB 2.0), откройте на телефоне уведомление USB и выберите «Передача файлов / MTP». Для полной диагностики затем включите «Отладку по USB».';
+
+  @override
+  String get androidFindingHealthyTitle => 'Android подключён и авторизован';
+
+  @override
+  String get androidFindingHealthyBody =>
+      'ADB-сервер работает, устройство отвечает в штатном состоянии. Исправление не требуется — можно закрыть панель.';
+
+  @override
+  String get androidDoctorManualTitle =>
+      'Инструкция: как включить и подтвердить отладку';
+
+  @override
+  String get androidDoctorManualSteps =>
+      '1. На телефоне откройте «Настройки → О телефоне» и 7 раз нажмите «Номер сборки» (для Honor/MagicOS: «О телефоне → Номер сборки»), чтобы включить режим разработчика.\n2. Откройте «Настройки → Система и обновления → Для разработчиков» (на части прошивок: «Система → Для разработчиков»).\n3. Включите переключатель «Отладка по USB». Если там есть «Отладка по USB (настройки безопасности)» — для чтения статистики достаточно обычной отладки.\n4. Не закрывая этот экран, нажмите в приложении «Запросить авторизацию» и сразу смотрите на экран телефона: появится окно «Разрешить отладку по USB?». Отметьте «Всегда разрешать с этого компьютера» и нажмите «ОК».\n5. Если окно не появляется: в меню «Для разработчиков» нажмите «Отозвать разрешения отладки по USB», переключите «Отладку по USB» выкл/вкл и отключите/подключите кабель.\n6. На телефоне в уведомлении USB (по умолчанию «Зарядка через USB») выберите режим «Передача файлов / MTP» или «Передача фото (PTP)». На Honor/MagicOS отладка также может не запускаться, пока активен режим только HDB/HiSuite — выключите «Разрешить HDB» в настройках безопасности, если он перехватывает USB.\n7. Попробуйте другой кабель или порт USB 2.0 на задней панели ПК (без USB-хаба), разблокированный экран телефона и отключённый режим питания «Экономия энергии».';
+
+  @override
+  String get androidDoctorDriverSteps =>
+      'Как проверить драйвер ADB в Windows вручную:\n1. Откройте «Диспетчер устройств» кнопкой ниже и разделы «Другие устройства» и «Переносные устройства».\n2. Если у телефона стоит восклицательный знак или «Неизвестное USB-устройство» — кликните правой кнопкой → «Обновить драйвер» → «Найти драйверы вручную» → «Выбрать драйвер из списка» → «Android Device» → «Android ADB Interface».\n3. Если «Android ADB Interface» в списке нет, установите Google USB Driver (пакет platform-tools / usb_driver) или драйвер производителя телефона, затем повторите проверку кнопкой «Проверить снова».';
+
+  @override
+  String get monitorCpuTitle => 'Процессор (CPU)';
+
+  @override
+  String get monitorCoresTitle => 'Ядра';
+
+  @override
+  String get monitorRamTitle => 'ОЗУ';
+
+  @override
+  String get monitorRamBatteryTitle => 'Память и батарея';
+
+  @override
+  String get monitorWindowLabel => '60 с';
+
+  @override
+  String get monitorCollecting => 'Сбор данных с устройства…';
+
+  @override
+  String get monitorBatteryCharging => 'Заряжается';
+
+  @override
+  String get monitorBatteryDischarging => 'Разряд';
+
+  @override
+  String get monitorBatteryFull => 'Заряжено';
+
+  @override
+  String get monitorFreqUnit => 'МГц';
+
+  @override
+  String get monitorToggleButton => 'Мониторинг устройства';
+
+  @override
+  String get androidFindingUsbAdbSilentTitle =>
+      'USB ADB-интерфейс есть, но adb не может его открыть';
+
+  @override
+  String get androidFindingUsbAdbSilentBody =>
+      'Windows видит ADB Interface с рабочим драйвером, однако adb-серверу закрыт доступ к устройству (ошибка доступа к USB-дескриптору). Чаще всего интерфейс удерживает служба VMware USB Arbitrator / «Связь с телефоном» или порт завис после сна ПК. Нажмите «Перезапустить USB (админ)» и подтвердите UAC — либо физически переподключите кабель в другой порт USB на ПК. Затем на разблокированном телефоне проверьте, что «Отладка по USB» включена.';
+
+  @override
+  String get androidDoctorProgressDone =>
+      'Выполнение шагов завершено — результат ниже';
+
+  @override
+  String get androidDoctorFixedSuccess =>
+      'Готово: телефон определён и авторизован — данные загружаются в карточку устройства.';
+
+  @override
+  String get doctorStepStateDone => 'выполнено';
+
+  @override
+  String get doctorStepStateFailed => 'ошибка шага';
+
+  @override
+  String get doctorStepStateRunning => 'выполняется…';
+
+  @override
+  String get doctorStepDiagnose =>
+      'Проверка состояния ADB и USB перед выбором действия';
+
+  @override
+  String get doctorStepKillServer => 'Остановка предыдущего ADB-сервера';
+
+  @override
+  String get doctorStepStartServer =>
+      'Запуск локального ADB-сервера с чистым окружением';
+
+  @override
+  String get doctorStepWaitDevices =>
+      'Проверка списка устройств через adb devices';
+
+  @override
+  String get doctorStepReconnectTrack =>
+      'Переподключение живого мониторинга устройств приложения';
+
+  @override
+  String get doctorStepSendReconnect =>
+      'Отправка телефону запроса повторного подключения (adb reconnect)';
+
+  @override
+  String get doctorStepRestartUsb =>
+      'Перезапуск USB ADB-интерфейса в Windows (pnputil)';
+
+  @override
+  String get doctorStepWaitUsb =>
+      'Ожидание повторного появления USB-интерфейса в Windows';
+
+  @override
+  String get doctorStepVerify =>
+      'Итоговая проверка: видит ли приложение и ADB телефон';
+
+  @override
+  String get monitorStartButton => 'Начать мониторинг';
+
+  @override
+  String get monitorStopButton => 'Остановить мониторинг';
+
+  @override
+  String get monitorStoppedNote => 'Мониторинг остановлен';
+
+  @override
+  String get monitorIntervalLabel => 'Интервал';
+
+  @override
+  String get monitorSecShort => 'с';
+
+  @override
+  String get monitorGpuTitle => 'GPU';
+
+  @override
+  String get monitorGpuUnavailable =>
+      'Узел GPU найден, но не публикует счётчики нагрузки (на этой прошивке данные о загрузке GPU для shell недоступны).';
+
+  @override
+  String get monitorSensorsTitle => 'Температуры';
+
+  @override
+  String get monitorSensorColumn => 'Сенсор';
+
+  @override
+  String get monitorTempColumn => 'Температура';
+
+  @override
+  String get monitorTempsEmpty => 'Температуры недоступны';
+
+  @override
+  String get monitorProcessesTitle => 'Топ процессов';
+
+  @override
+  String get monitorProcessesEmpty => 'Список процессов пока недоступен';
+
+  @override
+  String get monitorProcessNameHeader => 'Процесс';
+
+  @override
+  String get monitorProcessMemHeader => 'ОЗУ %';
 }

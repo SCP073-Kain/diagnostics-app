@@ -3697,6 +3697,552 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Поиск по модели…'**
   String get journalSearchHintShort;
+
+  /// No description provided for @androidDoctorButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диагностика Android'**
+  String get androidDoctorButton;
+
+  /// No description provided for @androidDoctorTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диагностика и исправление Android'**
+  String get androidDoctorTitle;
+
+  /// No description provided for @androidDoctorRunning.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверка подключения…'**
+  String get androidDoctorRunning;
+
+  /// No description provided for @androidDoctorAutoFix.
+  ///
+  /// In ru, this message translates to:
+  /// **'Исправить автоматически'**
+  String get androidDoctorAutoFix;
+
+  /// No description provided for @androidDoctorRepairServer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перезапустить ADB-сервер'**
+  String get androidDoctorRepairServer;
+
+  /// No description provided for @androidDoctorReconnect.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запросить авторизацию'**
+  String get androidDoctorReconnect;
+
+  /// No description provided for @androidDoctorRestartUsb.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перезапустить USB-интерфейс'**
+  String get androidDoctorRestartUsb;
+
+  /// No description provided for @androidDoctorRestartUsbAdmin.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перезапустить USB (админ)'**
+  String get androidDoctorRestartUsbAdmin;
+
+  /// No description provided for @androidDoctorDeviceManager.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диспетчер устройств'**
+  String get androidDoctorDeviceManager;
+
+  /// No description provided for @androidDoctorCopyReport.
+  ///
+  /// In ru, this message translates to:
+  /// **'Копировать отчёт'**
+  String get androidDoctorCopyReport;
+
+  /// No description provided for @androidDoctorCopied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отчёт скопирован (серийники скрыты).'**
+  String get androidDoctorCopied;
+
+  /// No description provided for @androidDoctorRefresh.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверить снова'**
+  String get androidDoctorRefresh;
+
+  /// No description provided for @androidDoctorActionOk.
+  ///
+  /// In ru, this message translates to:
+  /// **'Действие выполнено — состояние подключения обновлено.'**
+  String get androidDoctorActionOk;
+
+  /// No description provided for @androidDoctorActionFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Автоматически исправить не удалось — смотрите статус ниже и шаги вручную.'**
+  String get androidDoctorActionFailed;
+
+  /// No description provided for @androidDoctorNeedsAdmin.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для перезапуска USB-устройства Windows требует права администратора. Нажмите «Перезапустить USB (админ)» и подтвердите окно UAC.'**
+  String get androidDoctorNeedsAdmin;
+
+  /// No description provided for @androidDoctorLabelAdb.
+  ///
+  /// In ru, this message translates to:
+  /// **'Файл adb.exe'**
+  String get androidDoctorLabelAdb;
+
+  /// No description provided for @androidDoctorLabelServer.
+  ///
+  /// In ru, this message translates to:
+  /// **'ADB-сервер на ПК'**
+  String get androidDoctorLabelServer;
+
+  /// No description provided for @androidDoctorServerOk.
+  ///
+  /// In ru, this message translates to:
+  /// **'работает'**
+  String get androidDoctorServerOk;
+
+  /// No description provided for @androidDoctorServerDown.
+  ///
+  /// In ru, this message translates to:
+  /// **'не отвечает или не запущен'**
+  String get androidDoctorServerDown;
+
+  /// No description provided for @androidDoctorLabelUsb.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перечисление USB в Windows'**
+  String get androidDoctorLabelUsb;
+
+  /// No description provided for @androidDoctorUsbOk.
+  ///
+  /// In ru, this message translates to:
+  /// **'доступно'**
+  String get androidDoctorUsbOk;
+
+  /// No description provided for @androidDoctorUsbFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'ошибка чтения PnP (WMI/реестр)'**
+  String get androidDoctorUsbFailed;
+
+  /// No description provided for @androidDoctorLabelDevices.
+  ///
+  /// In ru, this message translates to:
+  /// **'Устройства в adb'**
+  String get androidDoctorLabelDevices;
+
+  /// No description provided for @androidDoctorProblemCodePrefix.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код ошибки Windows'**
+  String get androidDoctorProblemCodePrefix;
+
+  /// No description provided for @androidFindingAdbMissingTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не найден adb.exe'**
+  String get androidFindingAdbMissingTitle;
+
+  /// No description provided for @androidFindingAdbMissingBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Встроенный инструмент не найден в папке bin рядом с программой и не найден в PATH/ANDROID_HOME. Переустановите приложение или установите Android platform-tools.'**
+  String get androidFindingAdbMissingBody;
+
+  /// No description provided for @androidFindingServerRemoteHostBlockedTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'ADB-сервер заблокирован настройкой окружения'**
+  String get androidFindingServerRemoteHostBlockedTitle;
+
+  /// No description provided for @androidFindingServerRemoteHostBlockedBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Переменная ADB_SERVER_SOCKET задаёт tcp-адрес — adb считает сервер удалённым и отказывается запускать локальный демон («cannot start server on remote host»). Исправление запускает демон с очищенной переменной.'**
+  String get androidFindingServerRemoteHostBlockedBody;
+
+  /// No description provided for @androidFindingServerNotRunningTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'ADB-сервер на компьютере не работает'**
+  String get androidFindingServerNotRunningTitle;
+
+  /// No description provided for @androidFindingServerNotRunningBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиенту не удаётся подключиться к 127.0.0.1:5037, поэтому Android-устройства не передаются приложению. «Исправить автоматически» или «Перезапустить ADB-сервер» запустит встроенный демон и переподключит мониторинг.'**
+  String get androidFindingServerNotRunningBody;
+
+  /// No description provided for @androidFindingServerVersionMismatchTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Конфликт версий ADB-серверов'**
+  String get androidFindingServerVersionMismatchTitle;
+
+  /// No description provided for @androidFindingServerVersionMismatchBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Порт 5037 занят другим adb.exe другой версии (сторонняя программа, эмулятор или Android SDK). Нажмите «Перезапустить ADB-сервер», чтобы перейти на встроенный adb, и закройте сторонние программы, перехватывающие ADB (HiSuite, scrcpy, эмуляторы).'**
+  String get androidFindingServerVersionMismatchBody;
+
+  /// No description provided for @androidFindingUsbEnumerationFailedTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось получить список USB-устройств'**
+  String get androidFindingUsbEnumerationFailedTitle;
+
+  /// No description provided for @androidFindingUsbEnumerationFailedBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Windows не вернула данные PnP-перечисления (сбой WMI/реестра или превышено время ожидания). Нажмите «Проверить снова» или откройте «Диспетчер устройств».'**
+  String get androidFindingUsbEnumerationFailedBody;
+
+  /// No description provided for @androidFindingUsbDriverProblemTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проблема с USB-драйвером Android / ADB'**
+  String get androidFindingUsbDriverProblemTitle;
+
+  /// No description provided for @androidFindingUsbDriverProblemBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Интерфейс Android или ADB сообщает об ошибке драйвера (код 28 — драйвер не установлен, код 43 — сбой устройства, код 10 — не запускается). Попробуйте перезапустить USB-интерфейс, сменить порт/кабель, а в «Диспетчере устройств» вручную выбрать драйвер «Android ADB Interface» (WinUSB).'**
+  String get androidFindingUsbDriverProblemBody;
+
+  /// No description provided for @androidFindingUnauthorizedTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердите отладку на экране телефона'**
+  String get androidFindingUnauthorizedTitle;
+
+  /// No description provided for @androidFindingUnauthorizedBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Телефон подключён и виден ADB, но не доверяет ключу этого ПК. Разблокируйте телефон и нажмите «Разрешить» в окне «Разрешить отладку по USB?» (отметьте «Всегда разрешать с этого компьютера»). Если окна нет — нажмите «Запросить авторизацию» и проверьте шаги ниже.'**
+  String get androidFindingUnauthorizedBody;
+
+  /// No description provided for @androidFindingOfflineTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Телефон в состоянии offline'**
+  String get androidFindingOfflineTitle;
+
+  /// No description provided for @androidFindingOfflineBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Соединение adb зависло (часто после переключения USB-режима, сна телефона или перезагрузки). Нажмите «Исправить автоматически» или «Перезапустить ADB-сервер», затем при необходимости переподключите кабель.'**
+  String get androidFindingOfflineBody;
+
+  /// No description provided for @androidFindingDebuggingDisabledTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Телефон виден на USB, но ADB его не показывает'**
+  String get androidFindingDebuggingDisabledTitle;
+
+  /// No description provided for @androidFindingDebuggingDisabledBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возможные причины: выключена «Отладка по USB», стоит режим «Только зарядка» или Windows не подхватила драйвер ADB-интерфейса. Включите отладку, выберите «Передача файлов (MTP)» в шторке USB и проверьте «Диспетчер устройств».'**
+  String get androidFindingDebuggingDisabledBody;
+
+  /// No description provided for @androidFindingNoPhoneOnUsbTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Телефон не определяется на шине USB'**
+  String get androidFindingNoPhoneOnUsbTitle;
+
+  /// No description provided for @androidFindingNoPhoneOnUsbBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте, что кабель передаёт данные (многие кабели — только зарядка), вставьте его напрямую в USB-порт без хаба (лучше USB 2.0), откройте на телефоне уведомление USB и выберите «Передача файлов / MTP». Для полной диагностики затем включите «Отладку по USB».'**
+  String get androidFindingNoPhoneOnUsbBody;
+
+  /// No description provided for @androidFindingHealthyTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Android подключён и авторизован'**
+  String get androidFindingHealthyTitle;
+
+  /// No description provided for @androidFindingHealthyBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'ADB-сервер работает, устройство отвечает в штатном состоянии. Исправление не требуется — можно закрыть панель.'**
+  String get androidFindingHealthyBody;
+
+  /// No description provided for @androidDoctorManualTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Инструкция: как включить и подтвердить отладку'**
+  String get androidDoctorManualTitle;
+
+  /// No description provided for @androidDoctorManualSteps.
+  ///
+  /// In ru, this message translates to:
+  /// **'1. На телефоне откройте «Настройки → О телефоне» и 7 раз нажмите «Номер сборки» (для Honor/MagicOS: «О телефоне → Номер сборки»), чтобы включить режим разработчика.\n2. Откройте «Настройки → Система и обновления → Для разработчиков» (на части прошивок: «Система → Для разработчиков»).\n3. Включите переключатель «Отладка по USB». Если там есть «Отладка по USB (настройки безопасности)» — для чтения статистики достаточно обычной отладки.\n4. Не закрывая этот экран, нажмите в приложении «Запросить авторизацию» и сразу смотрите на экран телефона: появится окно «Разрешить отладку по USB?». Отметьте «Всегда разрешать с этого компьютера» и нажмите «ОК».\n5. Если окно не появляется: в меню «Для разработчиков» нажмите «Отозвать разрешения отладки по USB», переключите «Отладку по USB» выкл/вкл и отключите/подключите кабель.\n6. На телефоне в уведомлении USB (по умолчанию «Зарядка через USB») выберите режим «Передача файлов / MTP» или «Передача фото (PTP)». На Honor/MagicOS отладка также может не запускаться, пока активен режим только HDB/HiSuite — выключите «Разрешить HDB» в настройках безопасности, если он перехватывает USB.\n7. Попробуйте другой кабель или порт USB 2.0 на задней панели ПК (без USB-хаба), разблокированный экран телефона и отключённый режим питания «Экономия энергии».'**
+  String get androidDoctorManualSteps;
+
+  /// No description provided for @androidDoctorDriverSteps.
+  ///
+  /// In ru, this message translates to:
+  /// **'Как проверить драйвер ADB в Windows вручную:\n1. Откройте «Диспетчер устройств» кнопкой ниже и разделы «Другие устройства» и «Переносные устройства».\n2. Если у телефона стоит восклицательный знак или «Неизвестное USB-устройство» — кликните правой кнопкой → «Обновить драйвер» → «Найти драйверы вручную» → «Выбрать драйвер из списка» → «Android Device» → «Android ADB Interface».\n3. Если «Android ADB Interface» в списке нет, установите Google USB Driver (пакет platform-tools / usb_driver) или драйвер производителя телефона, затем повторите проверку кнопкой «Проверить снова».'**
+  String get androidDoctorDriverSteps;
+
+  /// No description provided for @monitorCpuTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Процессор (CPU)'**
+  String get monitorCpuTitle;
+
+  /// No description provided for @monitorCoresTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ядра'**
+  String get monitorCoresTitle;
+
+  /// No description provided for @monitorRamTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'ОЗУ'**
+  String get monitorRamTitle;
+
+  /// No description provided for @monitorRamBatteryTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Память и батарея'**
+  String get monitorRamBatteryTitle;
+
+  /// No description provided for @monitorWindowLabel.
+  ///
+  /// In ru, this message translates to:
+  /// **'60 с'**
+  String get monitorWindowLabel;
+
+  /// No description provided for @monitorCollecting.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сбор данных с устройства…'**
+  String get monitorCollecting;
+
+  /// No description provided for @monitorBatteryCharging.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заряжается'**
+  String get monitorBatteryCharging;
+
+  /// No description provided for @monitorBatteryDischarging.
+  ///
+  /// In ru, this message translates to:
+  /// **'Разряд'**
+  String get monitorBatteryDischarging;
+
+  /// No description provided for @monitorBatteryFull.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заряжено'**
+  String get monitorBatteryFull;
+
+  /// No description provided for @monitorFreqUnit.
+  ///
+  /// In ru, this message translates to:
+  /// **'МГц'**
+  String get monitorFreqUnit;
+
+  /// No description provided for @monitorToggleButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мониторинг устройства'**
+  String get monitorToggleButton;
+
+  /// No description provided for @androidFindingUsbAdbSilentTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'USB ADB-интерфейс есть, но adb не может его открыть'**
+  String get androidFindingUsbAdbSilentTitle;
+
+  /// No description provided for @androidFindingUsbAdbSilentBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Windows видит ADB Interface с рабочим драйвером, однако adb-серверу закрыт доступ к устройству (ошибка доступа к USB-дескриптору). Чаще всего интерфейс удерживает служба VMware USB Arbitrator / «Связь с телефоном» или порт завис после сна ПК. Нажмите «Перезапустить USB (админ)» и подтвердите UAC — либо физически переподключите кабель в другой порт USB на ПК. Затем на разблокированном телефоне проверьте, что «Отладка по USB» включена.'**
+  String get androidFindingUsbAdbSilentBody;
+
+  /// No description provided for @androidDoctorProgressDone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выполнение шагов завершено — результат ниже'**
+  String get androidDoctorProgressDone;
+
+  /// No description provided for @androidDoctorFixedSuccess.
+  ///
+  /// In ru, this message translates to:
+  /// **'Готово: телефон определён и авторизован — данные загружаются в карточку устройства.'**
+  String get androidDoctorFixedSuccess;
+
+  /// No description provided for @doctorStepStateDone.
+  ///
+  /// In ru, this message translates to:
+  /// **'выполнено'**
+  String get doctorStepStateDone;
+
+  /// No description provided for @doctorStepStateFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'ошибка шага'**
+  String get doctorStepStateFailed;
+
+  /// No description provided for @doctorStepStateRunning.
+  ///
+  /// In ru, this message translates to:
+  /// **'выполняется…'**
+  String get doctorStepStateRunning;
+
+  /// No description provided for @doctorStepDiagnose.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверка состояния ADB и USB перед выбором действия'**
+  String get doctorStepDiagnose;
+
+  /// No description provided for @doctorStepKillServer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановка предыдущего ADB-сервера'**
+  String get doctorStepKillServer;
+
+  /// No description provided for @doctorStepStartServer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запуск локального ADB-сервера с чистым окружением'**
+  String get doctorStepStartServer;
+
+  /// No description provided for @doctorStepWaitDevices.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверка списка устройств через adb devices'**
+  String get doctorStepWaitDevices;
+
+  /// No description provided for @doctorStepReconnectTrack.
+  ///
+  /// In ru, this message translates to:
+  /// **'Переподключение живого мониторинга устройств приложения'**
+  String get doctorStepReconnectTrack;
+
+  /// No description provided for @doctorStepSendReconnect.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправка телефону запроса повторного подключения (adb reconnect)'**
+  String get doctorStepSendReconnect;
+
+  /// No description provided for @doctorStepRestartUsb.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перезапуск USB ADB-интерфейса в Windows (pnputil)'**
+  String get doctorStepRestartUsb;
+
+  /// No description provided for @doctorStepWaitUsb.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ожидание повторного появления USB-интерфейса в Windows'**
+  String get doctorStepWaitUsb;
+
+  /// No description provided for @doctorStepVerify.
+  ///
+  /// In ru, this message translates to:
+  /// **'Итоговая проверка: видит ли приложение и ADB телефон'**
+  String get doctorStepVerify;
+
+  /// No description provided for @monitorStartButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Начать мониторинг'**
+  String get monitorStartButton;
+
+  /// No description provided for @monitorStopButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Остановить мониторинг'**
+  String get monitorStopButton;
+
+  /// No description provided for @monitorStoppedNote.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мониторинг остановлен'**
+  String get monitorStoppedNote;
+
+  /// No description provided for @monitorIntervalLabel.
+  ///
+  /// In ru, this message translates to:
+  /// **'Интервал'**
+  String get monitorIntervalLabel;
+
+  /// No description provided for @monitorSecShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'с'**
+  String get monitorSecShort;
+
+  /// No description provided for @monitorGpuTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'GPU'**
+  String get monitorGpuTitle;
+
+  /// No description provided for @monitorGpuUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Узел GPU найден, но не публикует счётчики нагрузки (на этой прошивке данные о загрузке GPU для shell недоступны).'**
+  String get monitorGpuUnavailable;
+
+  /// No description provided for @monitorSensorsTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Температуры'**
+  String get monitorSensorsTitle;
+
+  /// No description provided for @monitorSensorColumn.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сенсор'**
+  String get monitorSensorColumn;
+
+  /// No description provided for @monitorTempColumn.
+  ///
+  /// In ru, this message translates to:
+  /// **'Температура'**
+  String get monitorTempColumn;
+
+  /// No description provided for @monitorTempsEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Температуры недоступны'**
+  String get monitorTempsEmpty;
+
+  /// No description provided for @monitorProcessesTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Топ процессов'**
+  String get monitorProcessesTitle;
+
+  /// No description provided for @monitorProcessesEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Список процессов пока недоступен'**
+  String get monitorProcessesEmpty;
+
+  /// No description provided for @monitorProcessNameHeader.
+  ///
+  /// In ru, this message translates to:
+  /// **'Процесс'**
+  String get monitorProcessNameHeader;
+
+  /// No description provided for @monitorProcessMemHeader.
+  ///
+  /// In ru, this message translates to:
+  /// **'ОЗУ %'**
+  String get monitorProcessMemHeader;
 }
 
 class _AppLocalizationsDelegate

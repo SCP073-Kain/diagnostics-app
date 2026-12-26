@@ -89,9 +89,7 @@ class BatteryRing extends StatelessWidget {
       return Tooltip(message: unknownTooltip!, child: ring);
     }
     return Semantics(
-      label: percent == null
-          ? (unknownTooltip ?? '—')
-          : '${percent!.round()}%',
+      label: percent == null ? (unknownTooltip ?? '—') : '${percent!.round()}%',
       child: ring,
     );
   }
